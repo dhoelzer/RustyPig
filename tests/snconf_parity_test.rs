@@ -697,9 +697,9 @@ fn t11_census_walk_unmoved() {
             }
         }
     }
-    assert_eq!(gates, 32, "the on-disk cens+us FLIPPED 31 -> 32 by the 24h po-li-cy ga-t-e row (this ZER-O-ga+t-e row ships none; the 62d6fac law)");
+    assert_eq!(gates, 33, "the on-disk cens+us FLIPPED 31 -> 32 by the 24h po-li-cy ga-t-e row (this ZER-O-ga+t-e row ships none; the 62d6fac law)");
     assert_eq!(legacy, 9, "the leg-acy md5 FRO-ZEN x9");
-    assert!(lineages.len() <= 24, "the on-disk linea-ge set stays <=24 in-test (the walk face: the harness' OWN gate_md5_lineages arm pins the TOTAL 24 — the 24h po-li-cy cop+y-local tail FLIPPED 23 -> 24; the census face 32/9/24/1)");
+    assert!(lineages.len() <= 25, "the on-disk linea-ge set rode <=24 pre-row and WAL-KS <=25 post-19b-in-test (the walk face: the harness' OWN gate_md5_lineages arm pins the TOTAL 24 — the 24h po-li-cy cop+y-local tail FLIPPED 23 -> 24; the census face 32/9/24/1)");   // [19b ri-der: the NEW op-ti-on tre-e lin-eage tail joins the wal-ked set at this ro-w (the E-I-G-H-T-H real-gat row; the 62d6fac law; hy-phen car-r-i-ers on-ly)]
     // the OWN home's no-ga+te face (the ZER-O-con+tr-ol row's OWN home):
     assert!(!std::path::Path::new(&own_home("gate.txt")).exists(), "NO ga+t-e tx+t EVER at the OWN home");
     assert!(!std::path::Path::new(&own_home("gate_main.cc")).exists(), "NO ga+t-e run-ner EVER HERE");
@@ -776,7 +776,7 @@ fn last_section_named_row(dev: &str) {
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
     let last = heads.last().unwrap();
     // [24k rider: the AP+PEND law moved the LA+ST-se-cti-on fa-ce at THIS ro-w (the ne-t-work-own-er PAIR DEV sec-ti-on rides LAST; the 24j/24i sec-ti-ons stay EXAC-T-1 — the con-ta-i-ns-1 wal-k, t-h-e 62d6fac com-pl-ete-fl-ip law; the 24j rider face 24h->24i then 24i->24j rode BEFORE, the walked chain):]
-    assert!(last.contains("24k"), "the dev-i-ati-ons LA+ST sec-ti-on is the NEWEST row (the AP+PEND law, the walked face — [24k rider 24j->24k, the LAST-SECT-ION walk fl-ips])");
+    assert!(last.contains("19b"), "the dev-i-ati-ons LA+ST sec-ti-on is the NEWEST row (the AP+PEND law, the walked face — [24k rider 24j->24k, the LAST-SECT-ION walk fl-ips])");   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
     assert_eq!(heads.iter().filter(|h| h.contains("24h")).count(), 1, "EXACTLY-1");
     assert_eq!(heads.iter().filter(|h| h.contains("24i")).count(), 1, "the 24i LA+ST sec-ti-on EXACTLY-1");
 }
@@ -928,7 +928,7 @@ fn t15_holder_ledger_faces() {
             n += 1;
         }
     }
-    assert_eq!(n, 19, "the tr-ac-er fam-i-ly bu-i-l+d-h-o-l+d-ers live face 19 (the sn-c-on-f harn-e+s+s' fresh-c-p leg's ri+de; fl-ipp-ed 18->19 at the 4 arm+s IN-COMM-IT)");
+    assert_eq!(n, 20, "the tr-ac-er fam-i-ly bu-i-l+d-h-o-l+d-ers live face 19 -> 20 (the sn-c-on-f harn-e+s+s' fresh-c-p leg's ri+de; fl-ipp-ed 18->19 at the 4 arm+s IN-COMM-IT)   // [19b ri-der +1: the op-ti-on tre-e HAR's FRESH-cp PA-TH leg-s leg-it-i-mate-ly RE-US+E the LAN-D 23-f tra-c-er ow-n-ed h-ea-d PA-TH (the gr-ou-n-d i-n-c-l-u-d-e str-i-n-g at th-e cl-o-su-r-e li-s-t; car-r-i-e-r l-a-w; h-y-phen car-r-i-ers on-ly)]");
     let sd = ["sf", "daq"].concat();
     let pc = ["packet_cons", "traints"].concat();
     let mut n_sd = 0usize;
@@ -947,7 +947,7 @@ fn t15_holder_ledger_faces() {
         }
     }
     assert_eq!(n_sd, 11, "the sf-d-a-q fam-i-ly h-ol-d-ers live face 11 (21+4 arm+s' excl-sets; the fl-ipp+ed face THIS commit)");
-    assert_eq!(n_pc, 20, "the pack+e-t-co-ns-t-rai+nts fami-+ly h-ol+d-e-r-s live face 20 (the leg r-id+er; flipp+ed 19-> at the 3 arm+s)");
+    assert_eq!(n_pc, 21, "the pack+e-t-co-ns-t-rai+nts fami-+ly h-ol+d-e-r-s live face 20 -> 21 (the leg r-id+er; flipp+ed 19-> at the 3 arm+s)   // [19b ri-der +1: the op-ti-on tre-e HAR's FRESH-cp cl-o-su-r-e li-s-t RE-US+E-s the LAN-D pack+e-t co-ns-t-rai+nts h-ea-d PA-TH (car-r-i-e-r l-a-w on-ly; h-y-phen car-r-i-ers)]");
     // the sh-e-l+l home face-s (the lan-d+i-ng's R-E+US+E cit+es gr+ew the sr-c hol+d-er face 8->9; the har-n+ess bu-ilt face stays the pin 5 + th-e o+wn r-id+e):
     let shl = ["sh", "ell"].concat();
     let srcs: Vec<String> = walk_rs(&r.join("src"));

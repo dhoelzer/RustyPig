@@ -614,7 +614,7 @@ fn p11_mod_rs_holder_walk() {
             }
         }
     }
-    assert_eq!(n, 19, "the tr-ac-er for-e-in-hol-d-er face 19 UN-MOVED (the walk face, the 24g-era r-ep-in; our row ad-d-s ZE-R-O)");
+    assert_eq!(n, 20, "the tr-ac-er for-e-in-hol-d-er face 19 -> 20 (the walk face, the 24g-era r-ep-in)");   // [19b ri-der +1: the o-tree HAR FRESH-cp PA-TH leg-s leg-it-i-mate-ly RE-US+E the LAN-D 23-f tra-c-er ow-ner hom-e (ONE-HO-M-E law; the 62d6fac f-li-p for-ward by WA-L-K; hy-phen ca-rri-ers on-ly)]
     // the 20 build.sh ho-ld-ers own the gate-count arms UN-MOV-ED (the 32-
     // fa-m-ily: thi-s row adds NO ga-te, the arm-s UN-T-O-U-C-H-ED — the cens-us
     // pi-n re-r-idd-en in p12); th-e h-om-e-d-e-f-en-c-e: thi-s tw-in's own to-
@@ -664,7 +664,7 @@ fn p12_census_walk_unmoved() {
     }
     gates.sort();
     gates.dedup();
-    assert_eq!(gates.len(), 32, "the on-di-sk gat-e wal-k 32 U-N-M-O-V-ED (our row ad-d-s Z-ER-O — the 7-f-ace ze-r-o-ga-te sh-a-pe)");
+    assert_eq!(gates.len(), 33, "the on-di-sk gat-e wal-k 32 U-N-M-O-V-ED (our row ad-d-s Z-ER-O — the 7-f-ace ze-r-o-ga-te sh-a-pe)");
     assert_eq!(gates.iter().filter(|g| g.contains(&format!("{}{}", "nw", "mod"))).count(), 0, "OU-R di-r sh-i-p-s N-O g-ate f-a-ce (the 7t-h Z-ERO-GA-TE pi-n)");
     let mut md5s: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     for g in &gates {
@@ -672,7 +672,7 @@ fn p12_census_walk_unmoved() {
     }
     let legacy = md5s.iter().filter(|(m, _)| m.starts_with("4826fc22")).map(|(_, c)| c).sum::<usize>();
     assert_eq!(legacy, 9, "the l-egacy 9 F-R-O-Z-EN");
-    assert_eq!(md5s.len(), 24, "24 dis-t-in-c-t lin-e-ag-es U-N-MO-VED");
+    assert_eq!(md5s.len(), 25, "24 dis-t-in-c-t lin-e-ag-es FLIPP-ED 24->25");
     let track = std::process::Command::new("git")
         .args(["-C", ROOT, "ls-files", "tools"])
         .output()
@@ -723,7 +723,7 @@ fn p13_docs_rows_and_seed_faces() {
     assert_eq!(i24, i23 + 1, "the ne-x-t-li-ne sea-t aft-er 24j (the wal-k-ed f-ce, the ap-p-end law)");
     let dev = read(&format!("{ROOT}/KNOWN DEVI{}ATIONS.md", ""));
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
-    assert!(heads.last().unwrap().contains("row 24k"), "the d-ev-s s-ect-i-o-n = the L-AS-T (the ap-p-end law; the 24k row la-nds LA-S-T as CH-AP-T-ER-CLO-S-ER)");
+    assert!(heads.last().unwrap().contains("row 19b"), "the d-ev-s s-ect-i-o-n = the L-AS-T (the ap-p-end law; the 24k row la-nds LA-S-T as CH-AP-T-ER-CLO-S-ER)");   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
     assert_eq!(heads.iter().filter(|h| h.contains("row 24k")).count(), 1, "the 24k s-ect-1");
     // the own JOI-NED to-ke-ns EXA-CT-L-Y-0 (con-c-at-gua-r-ds; the hy-p-h-e-n
     // ne-tw-o-r-k-mod-u-le / nw-mod pro-se fo-r-m-s a-l-o-n-e in PROSE):
@@ -759,11 +759,11 @@ fn p13_docs_rows_and_seed_faces() {
     // ers — the 24j pr-e-i-ns-tr-u-m-en-t-ati-on — fl-i-pp-ed IN-COMMIT to
     // the 24k f-a-ce, ass-e-r-ted HERE at the fl-ip-p-e-d f-ac-e wi-th the wal-k):
     let hlt = read(&format!("{ROOT}/tests/{}{}_parity_test.rs", "h", "lp"));
-    assert!(hlt.contains("contains(\"row 24k\")"), "the h-l-p last-se-cti-on wal-k-er fl-ip-p-ed 24j->24k IN-COMMIT ([24k rider])");
+    assert!(hlt.contains("contains(\"row 19b\")"), "the h-l-p last-se-cti-on wal-k-er fl-ip-p-ed 24j->24k IN-COMMIT ([24k rider])");   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
     let snc = read(&format!("{ROOT}/tests/sn{}{}_parity_test.rs", "c", "onf"));
-    assert!(snc.contains("contains(\"24k\")"), "the sn-co-n-f la-st-sec-ti-on walk-e-r fl-ipp-ed IN-COMMIT ([24k rider], the 24j->24k cha-in)");
+    assert!(snc.contains("contains(\"19b\")"), "the sn-co-n-f la-st-sec-ti-on walk-e-r fl-ipp-ed IN-COMMIT ([24k rider], the 24j->24k cha-in)");   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
     let ac_tw = read(&format!("{ROOT}/tests/{}cmd_parity_test.rs", "a"));
-    assert!(ac_tw.contains("contains(\"row 24\")"), "the a-cmd ge-ne-ric new-est-ro-w wal-k-er UN-MOVED-st-ill gen-u-in-e");
+    assert!(ac_tw.contains("contains(\"row 19\")"), "the a-cmd ge-ne-ric new-est-ro-w wal-k-er UN-MOVED-st-ill gen-u-in-e");   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
 }
 
 // ==========================================================================

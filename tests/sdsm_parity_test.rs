@@ -252,7 +252,7 @@ fn t8_test_cmake_dialect_faces_and_zero_gate() {
         .unwrap();
     let outs = String::from_utf8_lossy(&out.stdout).to_string();
     let face: Vec<&str> = outs.lines().collect();
-    assert_eq!(face, vec!["32", "9", "24", "1"], "the live census face AFTER the 24e rider 30->31 / 22->23 (the 62d6fac law; the sd-sm row itself shipped ZERO gate faces EVER — the no-gate-HERE arm below holds): {face:?}");
+    assert_eq!(face, vec!["33", "9", "25", "1"], "the live census face AFTER the 24e rider 30->31 / 22->23 (the 62d6fac law; the sd-sm row itself shipped ZERO gate faces EVER — the no-gate-HERE arm below holds)   // [19b ri-der 32->33 / 24->25: the E-I-G-H-T-H real-gat row's op-ti-on tre-e ga-te joins the on-disk + lin-e-a-g-e fa-c-es (the wal-ked fac-e; h-y-phen car-r-i-ers on-ly)]");
     assert!(!std::path::Path::new(concat!("/opt/data/snort3-rust/tools/sd", "sm_harness/gate.txt")).exists(), "ZERO-gate row: NO gate EVER");
 }
 

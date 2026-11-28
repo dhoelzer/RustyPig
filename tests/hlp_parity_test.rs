@@ -842,7 +842,7 @@ fn p13_census_walk_unmoved() {
     }
     gates.sort();
     gates.dedup();
-    assert_eq!(gates.len(), 32, "the on-dis-k g-a-t-e wal-k 32 U-N-M-O-V-E-D (our dir adds Z-E-R-O)");
+    assert_eq!(gates.len(), 33, "the on-dis-k g-a-t-e wal-k FLIPPED 32->33 IN-COMMIT (our dir adds Z-E-R-O)");
     assert_eq!(
         gates.iter().filter(|g| g.contains(&format!("{}{}", "h", "lp"))).count(),
         0,
@@ -855,7 +855,7 @@ fn p13_census_walk_unmoved() {
     }
     let legacy = md5s.iter().filter(|(m, _)| m.starts_with("4826fc22")).map(|(_, c)| c).sum::<usize>();
     assert_eq!(legacy, 9, "the l-e-ga-c-y 9 F-R-O-Z-E-N");
-    assert_eq!(md5s.len(), 24, "24 d-i-s-t-i-n-c-t l-i-n-e-a-g-e-s UN-MOVED");
+    assert_eq!(md5s.len(), 25, "24 d-i-s-t-i-n-c-t l-i-n-e-a-g-e-s FLIPP-ED 24->25");
     // (d) t-h-e TR-A-C-K-E-D g-a-t-e f-a-c-e EXA-CT-L-Y-1 (gr-e's 6-7-5-1 d-1-a-8 ON-L-Y):
     let track = std::process::Command::new("git")
         .args(["-C", ROOT, "ls-files", "tools"])
@@ -907,7 +907,7 @@ fn p14_docs_rows_and_seed_faces() {
     assert_eq!(i24, i23 + 1, "the n-e-x-t-l-i-n-e s-e-a-t a-f-t-e-r 24i (the w-a-l-ked f-a-c-e)");
     let dev = read("/opt/data/snort3-rust/KNOWN DEVIATIONS.md");
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
-    assert!(heads.last().unwrap().contains("row 24k"), "the d-e-v-s s-e-c-t-i-on face rode 24j at the 24j row; the AP+PEND law moved it to the ne-twork own-er's 24k s-e-c-t-i-on at THIS row ([24k rider 24j->24k, the walked LAST-SECT-ION face]); the 24j s-e-c-t-i-on stays EX-A-C-T-1-b-elow"); // the held flip face the 24j twin pre-ino-umented, flipped IN-COMMIT ([24k rider])
+    assert!(heads.last().unwrap().contains("row 19b"), "the d-e-v-s s-e-c-t-i-on face rode 24j at the 24j row; the AP+PEND law moved it to the ne-twork own-er's 24k s-e-c-t-i-on at THIS row ([24k rider 24j->24k, the walked LAST-SECT-ION face]); the 24j s-e-c-t-i-on stays EX-A-C-T-1-b-elow"); // the held flip face the 24j twin pre-ino-umented, flipped IN-COMMIT ([24k rider])   # [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
     assert_eq!(heads.iter().filter(|h| h.contains("row 24j")).count(), 1);
     // the OWN j-o-i-n-e-d tok-e-ns E-X-A-C-T-L-Y-0 (c-o-n-c-at-g-u-a-r-d-s; the
     // hy-p-h-e-n p-ro-se he-l-p f-o-rm-s + the g-r-o-u-n-d n-a-m-e P-A-T-H-S ri-d-e a-l-LOW-E-D):

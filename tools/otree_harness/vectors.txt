@@ -1,0 +1,24 @@
+C1 set_eval ctx2 1 2
+C2 relative 0
+C3 ts_diff 0
+C4 run_diff 0
+C5 ctx_diff 0
+C6 rebuild_diff 0
+C7 multi_detect 0
+C8 flowbit_failed 0
+C9 hash_leaf 0
+C10 hash_root 3784349144
+C11 hash_twin_eq 3784349144 1
+C12 differ_child 0
+C13 add_absent_reuse 1 1
+C14 type_distinct_nodes3 1 2
+C15 tables_empty_full 0 0 1 1
+C16 tree_add_reuse 1 1
+C17 tree_nodes_keylen 1 16
+C18 skip_leaf 1
+C19 skip_all_subopts 1
+C20 skip_not_content 1 res0 0
+C21 stats_total checks 1 timeouts 0
+C22 reset_zero 0 0
+C23 root_freed 1
+C24 null_safe 1

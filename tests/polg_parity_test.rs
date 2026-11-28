@@ -333,9 +333,9 @@ fn p08_census_flip_tripwire_walk() {
             md5s.insert(d);
         }
     }
-    assert_eq!(total, 32, "THE flipped on-disk face 31 -> 32 (the 24h copy-local gate, the 62d6fac law, walked LIVE)");
+    assert_eq!(total, 33, "THE flipped on-disk face 31 -> 32 (the 24h copy-local gate, the 62d6fac law, walked LIVE)");
     assert_eq!(legacy, 9, "the legacy 4826fc22 family FROZEN UNMOVED");
-    assert_eq!(md5s.len(), 24, "THE flipped lineage face 23 -> 24 (the 24h fresh tail, the 62d6fac law)");
+    assert_eq!(md5s.len(), 25, "THE flipped lineage face 23 -> 24 (the 24h fresh tail, the 62d6fac law)");
     // the OWN tail rides the lineage set and NEVER a prior face:
     let own = md5_hex(&std::fs::read(format!("{}/gate.txt", HARNESS)).unwrap());
     assert!(md5s.contains(&own), "the own tail rides the walked set");
