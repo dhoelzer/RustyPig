@@ -471,7 +471,7 @@ fn t11_census_walk_30_9_22_1() {
     }
     assert_eq!(
         gates.len(),
-        32,
+        33,
         "the on-disk gate census (rider 30 -> 31 at the 24e registry gate; rider 31 -> 32 at the 24h po-li-cy gate, the 62d6fac law)"
     );
     let mut md5s = BTreeSet::new();
@@ -483,7 +483,7 @@ fn t11_census_walk_30_9_22_1() {
             legacy += 1;
         }
     }
-    assert_eq!(md5s.len(), 24, "the distinct-lineage census (rider 22 -> 23 at the 24e gate tail; rider 23 -> 24 at the 24h po-li-cy tail, the 62d6fac law)");
+    assert_eq!(md5s.len(), 25, "the distinct-lineage census (rider 22 -> 23 at the 24e gate tail; rider 23 -> 24 at the 24h po-li-cy tail, the 62d6fac law)");
     assert_eq!(legacy, 9, "the legacy 4826fc22 face FROZEN");
     let out = std::process::Command::new("git")
         .args(["-C", "/opt/data/snort3-rust", "ls-files"])

@@ -1,5 +1,6 @@
 pub mod fp_config;
 pub mod fp_utils;
+pub mod detection_options;
 pub mod parse_rule;
 pub mod parser;
 pub mod rtn_checks;

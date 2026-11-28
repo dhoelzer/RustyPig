@@ -1,0 +1,12 @@
+A1 key_size 16 ordinals 0 1 2 3
+A2 bud 24 node 56 root 32
+A3 node_offsets evaluate 24 option_data 32 state 40 is_relative 48 option_type 52
+A4 node_state 112 eval_data 40
+A5 state_offsets result 0 ts_sec 8 ts_usec 16 ctx 24 rebuild 32 run 36 res 38 fbit 39 conts 40 context_num 48 run_num 56
+A6 otn_state 128 align64 1 ordinals 0 1 2 3
+A7 state_ticks 12 7 5 checks 2
+A8 reset_zero 0 0 0
+A9 hash_rows 16384 8192
+A10 tables_empty 0 0 full 1 1 memcap 0 0
+A11 state_array_zeroed 1 1
+A12 daq_hdr 56 ts_off 0 ts_size 16

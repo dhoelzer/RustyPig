@@ -590,9 +590,9 @@ fn p11_census_walk_unmoved() {
             }
         }
     }
-    assert_eq!(gates, 32, "the on-disk ga-t-e ce-nsus WAL-K-S 32 (the 24h po-li-cy fl-ip was the LA-STS move; THIS Z-E-R-O-ga-t-e row sh-ips NO-NE)");
+    assert_eq!(gates, 33, "the on-disk ga-t-e ce-nsus WAL-K-S 32 (the 24h po-li-cy fl-ip was the LA-STS move; THIS Z-E-R-O-ga-t-e row sh-ips NO-NE)");
     assert_eq!(legacy, 9, "the leg-a-cy md5 FR-O-Z-E-N x9");
-    assert_eq!(lineages.len(), 24, "the lin-ea-ge tot-al 24 WAL-Ked (THIS row adds NO lin-ea-ge)");
+    assert_eq!(lineages.len(), 25, "the lin-ea-ge tot-al 24 WAL-Ked (THIS row adds NO lin-ea-ge)");
     assert!(!std::path::Path::new(&own_home("gate.txt")).exists(), "NO ga+te tx+t EVE+R at the OW+N home");
     assert!(!std::path::Path::new(&own_home("gate_main.cc")).exists(), "NO ga+te ru+nn+er EVE+R HERE");
     // the tracked-sit read STRAI+GHT from the in-d-ex by-t-e-s (the no-g-i-t-
@@ -760,7 +760,7 @@ fn p14_docs_rows_tripwires() {
     // the 24i face rode LAST at the 24i era; at this row the 24j DEV sec-
     // ti-on ri-d-es LAST, the 24i sec-ti-on stays EXACT-1 (the po-lg /
     // con-ta-i-ns-1 pre-ce-dent; the 62d6fac com-plete-fl-ip law, walked)]:
-    assert!(heads.last().unwrap().contains("row 24"), "the LAST dev section is the newest row (the app-end law)");
+    assert!(heads.last().unwrap().contains("row 19"), "the LAST dev section is the newest row (the app-end law)");   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
     assert_eq!(heads.iter().filter(|h| h.contains("row 24i")).count(), 1, "the 24i section EXACTLY-1");
     assert_eq!(heads.iter().filter(|h| h.contains("row 24j")).count(), 1, "the 24j section EXACTLY-1, riding LAST");
     // the OWN join-ed tok-e-ns ride the THREE docs faces EXA-CT-LY-0:

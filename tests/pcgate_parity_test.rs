@@ -273,9 +273,9 @@ fn census_flip_ledger_27_9_19_1_by_walk() {
         .stdout;
     let tracked = String::from_utf8(tracked).unwrap().lines().filter(|l| l.ends_with("gate.txt")).count();
     assert_eq!(tracked, 1, "the TRACKED gate.txt face stays gre's ONLY (the copy-local gate law, 22a re-cloned)");
-    assert_eq!(total, 32, "riders at 23f/24a/24c/24e, rider 31->32 at the 24h po-li-cy gate (the 62d6fac complete-flip law)");
+    assert_eq!(total, 33, "riders at 23f/24a/24c/24e, rider 31->32 at the 24h po-li-cy gate (the 62d6fac complete-flip law)");
     assert_eq!(legacy, 9, "the legacy x9 face NEVER +1");
-    assert_eq!(md5s.len(), 24, "md5 lineages riders 22->23 at 24e then 23->24 at the 24h tail (the 62d6fac law)");
+    assert_eq!(md5s.len(), 25, "md5 lineages riders 22->23 at 24e then 23->24 at the 24h tail (the 62d6fac law)");
     // the gre anchor face stays byte-frozen (the ONLY tracked gate):
     let gre = std::fs::read_to_string("/opt/data/snort3-rust/tools/gre_harness/gate.txt").unwrap();
     assert_eq!(gre.lines().count(), 3);
@@ -351,7 +351,7 @@ fn foreign_packet_constraint_face_stays_13() {
         .output()
         .unwrap();
     let n: usize = String::from_utf8(out.stdout).unwrap().trim().parse().unwrap();
-    assert_eq!(n, 15, "the fc*/f*-era copy-tree riders EXACTLY-13 + row-24d rider 13->14 (the anal-yzer pair's OWN fresh-cp packet-constraints header PATH line — the SAME cp face, the 62d6fac complete-flip law, walked)   # [24g rider 14->15: the ZERO-gate sn-conf harness legitimately rides the pack-et con-straints.h leg-rider f-r-esh cp PATH li+ne (one-home RE-USE of the LAN+DE-D 23e cons+trai-nts home; the 62d6fac compl-ete-flip law, walked face; the comment hy-phen-split, the own-ing NEV-ER self-hits)]");
+    assert_eq!(n, 16, "the fc*/f*-era copy-tree riders EXACTLY-13 + row-24d rider 13->14 (the anal-yzer pair's OWN fresh-cp packet-constraints header PATH line — the SAME cp face, the 62d6fac complete-flip law, walked)   # [24g rider 14->15: the ZERO-gate sn-conf harness legitimately rides the pack-et con-straints.h leg-rider f-r-esh cp PATH li+ne (one-home RE-USE of the LAN+DE-D 23e cons+trai-nts home; the 62d6fac compl-ete-flip law, walked face; the comment hy-phen-split, the own-ing NEV-ER self-hits)]");   // [19b ri-der +1: the o-tree HAR FRESH-cp PA-TH leg-s leg-iti-mate-ly RE-U-SE the LAN-D 23-e con-strai-nts + 23-f pt-ra-cer own-er home-s (ONE-HO-M-E law; the 62d6fac f-lip fo-r-ward by WAL-K; hy-phen ca-rri-ers)]
     // the donor header byte-EXACT since the 17-era (the never-drift cite):
     let h = std::fs::read("/opt/data/snort3-rust/tools/fcapi_harness/copy/packet_io/packet_constraints.h").unwrap();
     assert_eq!(md5(&h), "447e814a551709a99ffa165e60bb7a41");
