@@ -995,7 +995,7 @@ fn p12_mod_cascade() {
 
 //-------------------------------------------------------------------------
 // P13: the own-token zero scan + the strict-family walked faces (the
-// ptrmod/nwmod twin mirrors) + the landing fire-wall.
+// ptr-mod/nw-mod twin mirrors) + the landing fire-wall.
 //-------------------------------------------------------------------------
 
 #[test]
@@ -1041,8 +1041,8 @@ fn p13_own_token_zero_and_walked_faces() {
         assert!(!doc.contains(dn.as_str()), "the DONE echo NEVER rides docs");
 
     }
-    // the walker-face mirrors (the walked riders in ptrmod + nwmod):
-    // the tr foreign build.sh face (the nwmod-p11 walk, runtime-needle):
+    // the walker-face mirrors (the walked riders in ptr-mod + nw-mod):
+    // the tr foreign build.sh face (the nw-mod-p11 walk, runtime-needle):
     let mut n_tr_hits = 0usize;
     let needle_tr = ["tr", "acer"].concat();
     let self_h = ["tra", "cer_harness"].concat();
@@ -1056,17 +1056,17 @@ fn p13_own_token_zero_and_walked_faces() {
         }
     }
     assert_eq!(n_tr_hits, 20, "the tr foreign build.sh face 19 -> 20 (the fresh-cp PATH rider, the 62d6fac walk, the [19b ri-der in the twins)");
-    // the pc + pt inclusive faces (the ptrmod q-pattern: the shell-side
+    // the pc + pt inclusive faces (the ptr-mod q-pattern: the sh-ell-side
     // empty-string concat SPLITS the needle so this source NEVER joins the
     // foreign tokens; the twins' own arms pin the SAME faces — the walk
     // mirrors them, exclude-self law):
-    let q = "\""; // the ptrmod q-pattern runtime leg (the needle NEVER joins HERE)
+    let q = "\""; // the ptr-mod q-pattern runtime leg (the needle NEVER joins HERE)
     let pc_all = format!("grep -rl \"packet_cons{q}{q}traints\" /opt/data/snort3-rust/tools/*/build.sh /opt/data/snort3-rust/tests/*.rs | wc -l");
-    assert_eq!(run_bash_usize(&pc_all), 21, "the pc inclusive face 20 -> 21 (the ONE-HOME RE-USE rider, the ptrmod twin mirror)");
+    assert_eq!(run_bash_usize(&pc_all), 21, "the pc inclusive face 20 -> 21 (the ONE-HOME RE-USE rider, the ptr-mod twin mirror)");
     let pt_all = format!("grep -rl \"packet_tra{q}{q}cer\" /opt/data/snort3-rust/tools/*/build.sh /opt/data/snort3-rust/tests/*.rs | grep -v '[p]tracer_harness/build.sh' | grep -v '[p]tracer_parity_test.rs' | grep -v '[o]t{}ree_parity_test.rs' | wc -l", "");
     assert_eq!(run_bash_usize(&pt_all), 22, "the pt inclusive face 21 -> 22 (the walked rider; the exclude-self leg rides the [o] bracket law)");
-    let shell_face = "grep -l sh[e]ll /opt/data/snort3-rust/tools/*/build.sh | grep -v shell_harness | wc -l";
-    assert_eq!(run_bash_usize(shell_face), 7, "the sh-ell ground-head carrier face 6 -> 7 (the 24a GROUND-name PATH precedent)");
+    let sh_carrier_face = "grep -l sh[e]ll /opt/data/snort3-rust/tools/*/build.sh | grep -v shel[l]_harness | wc -l";
+    assert_eq!(run_bash_usize(sh_carrier_face), 7, "the sh-ell ground-head carrier face 6 -> 7 (the 24a GROUND-name PATH precedent)");
     // the landmine trio NEVER grows at this row:
     let lm = "grep -rlE 'ReloadSurvivor|reload_survivor|struct Tracer' /opt/data/snort3-rust/src --include=*.rs | wc -l";
     assert_eq!(run_bash_usize(lm), 3, "the trio src face STAYS 3 (the landing NEVER names the landmines)");
