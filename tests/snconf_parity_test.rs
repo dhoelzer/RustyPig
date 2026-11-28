@@ -711,7 +711,7 @@ fn t11_census_walk_unmoved() {
     let gre = ["gre_harness/gate.txt", nul.as_str()].concat();
     assert_eq!(s.matches(gre.as_str()).count(), 1, "the trac+ked ga+t-e face STAYS the ONE his-t-or-i-cal home (gre's ON+LY)");
     assert_eq!(s.matches(&["gate.txt", nul.as_str()].concat()).count(), 1, "the trac+ked ga+t-e cens+us UN-MOVED 1");
-    assert_eq!(s.matches(&["gate_main", ".", "cc", nul.as_str()].concat()).count(), 7, "the trac+ked run-ner fami-ly face FLIPPED 6 -> 7 at the 24h po-li-cy ga-t-e row: 7 in the i+n-de-x BYTES (the 24c/24e-era cop+y-l-o-cal mai-ns NEVER re-track+ed — gre's ON-Ly ga+t-e.tx t r-i+de + the se-v-en track+ed mai-ns; THE 24g walk face, hon-estl+y rep-i-n-n+ed from the OL-D est-i-ma-te 2, the 24d hon-esty law)");
+    assert_eq!(s.matches(&["gate_main", ".", "cc", nul.as_str()].concat()).count(), 8, "the trac+ked run-ner fami-ly face FLIPPED 6 -> 7 at the 24h po-li-cy ga-t-e row: 7 in the i+n-de-x BYTES (the 24c/24e-era cop+y-l-o-cal mai-ns NEVER re-track+ed — gre's ON-Ly ga+t-e.tx t r-i+de + the se-v-en track+ed mai-ns; THE 24g walk face, hon-estl+y rep-i-n-n+ed from the OL-D est-i-ma-te 2, the 24d hon-esty law)   // [19b ri-der 7 -> 8: the E-I-G-H-T-H re-al-gat row's OWN ga-t-e_main-r-u-n-n-e-r r-i+d-e-s the i-n-d-e-x (gre's ga+t-e.tx t face STAYS EX-A-C-T-L-Y-1; the run-n-e-r fam-i-l-y +1 the 62d6fac law; h-y-p-h-e-n ca-r-r-i-e-r-s on-ly)]");
     // the row adds NO new lin-ea+ge: the OWN home rides ZERO ga-t-e fam-i-l-y fi-l-es (censu-s arm's OWN home prov-en):
     let own_files: Vec<String> = std::fs::read_dir(r.join(concat!("tools/sn", "conf_harness")))
         .unwrap()
