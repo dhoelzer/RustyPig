@@ -9,3 +9,4 @@ pub mod rules;
 pub mod sfrim;
 pub mod signature;
 pub mod treenodes;
+pub mod fp_detect;

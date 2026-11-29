@@ -1,0 +1,54 @@
+# the row-19d HARNESS (chapter-19 option campaign, THIRD campaign control:
+# the fast-pattern EVALUATION TU PAIR — ground names ride PATHS; the dir
+# token rides ONLY the runtime concat, NEVER joined HERE, not even one
+# hyphen-less letter of it).
+# TRACKED faces EXACTLY-7: .gitignore + build.sh + probe.cc + probe_faceA.cc
+# + witness_row.cc + vectors.txt + vectors_faceA.txt.
+# THE TENTH ZERO-GATE CONTROL ROW: NO gate.txt EVER ships HERE (the walked
+# census STAYS 33/9/25/1 — the 19b gate landed the 33/25 face IN-COMMIT in
+# its OWN row; the controls walk it UNMOVED); NO gate_main.cc; NO PLAN.md;
+# NO stderr-wall faces (the pair is the fast-pattern event-select + MPSE-
+# stash evaluation body — the honest omission; the ParseError count wall
+# NEVER lands on the ZE-R-O-rule ladder). NO Lua archive face HERE (the
+# pair + the THIRTEEN real legs ride EXACTLY-0 lua seats — MEASURED).
+copy/
+o2/
+copy/detection/fp_detect.cc
+copy/detection/fp_detect.h
+copy/detection/*_plain.o
+copy/detection/*_ut.o
+probe_x
+probe_x_O2
+probe_x_cross
+probe_faceA_x
+probe_faceA_x_O2
+probe_faceA_x_cross
+probe.o
+probe_faceA.o
+witness.o
+leg_*.o
+o2/leg_*.o
+o2/probe*.o
+o2/witness.o
+E_leg_*.txt
+vectors_O0.txt
+vectors_O2.txt
+vectors_O2b.txt
+vectors_faceA_O0.txt
+vectors_faceA_O2.txt
+vectors_faceA_O0b.txt
+E4_bare.txt
+E4_graft.txt
+E4_real.txt
+E4_ut.txt
+E9_dup.txt
+nm_U_plain.txt
+nm_U_ut.txt
+gate_md5_lineages.txt
+.e9dup
+.tamper_v
+.tamper_va
+zlface
+stageables.txt
+run*.log
+*.o
