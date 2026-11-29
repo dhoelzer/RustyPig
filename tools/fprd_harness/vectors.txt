@@ -1,0 +1,27 @@
+Q row19d-dec-ladder
+W SnortConfig.ctor ex=get-conf-leak (witness shape-init)
+W get_ips_policy hits=1 (mirror)
+W get_ips_policy hits=2 (mirror)
+W get_ips_policy hits=3 (mirror)
+W get_ips_policy hits=4 (mirror)
+W get_ips_policy hits=5 (mirror)
+D1 fpAddMatch: add=0 dup=0 no-rtn=2 second=0 cap=1 count=2 have_match=1 match-limit=1
+W fake-rule-head FALSE arm check_ports=0
+W fake-rule-head TRUE arm check_ports=1
+D2 fp_eval_rtn: null=0 disabled=0 head-false=0 usermode-true=1
+W mock-option eval fired (the eval-status rail)
+D3 fp_eval_option: eval=1 (the MATCH rail)
+D4 populate_trace_data: silent (the tr-len==0 arm, the daq-log wall NEVER fired)
+D5 rtn rails: hit=1 short-rail-miss=0 null-otn-miss=0
+W SnortConfig.ctor ex=(none) (witness shape-init)
+D6 set/clear-context: stash-new=1 info-new=1 context-num=0 matchinfo-bytes=13056
+W SnortConfig.dtor (witness shape)
+D7 record rails: MAX_NUM_RULE_TYPES=16 MAX_EVENT_MATCH=100 sizeof-MatchArray=800 sizeof-MatchInfo=816 sizeof-Otnx=16 fresh-count=0
+D8 fp-config rails: max-queue=5 queue-limit=0 dedup=1
+K print_pattern quiet: pmd=abc/3 (the trace-NULL silent seat)
+NF the fpLogEvent / fp-partial / fp-complete / fp-full / fp-eval-service-group walls NEVER fire (ZERO Packets ride — the packet rails NEVER re-forked)
+NF the MpseStash push/process walls NEVER fire (ZERO batch items + the offload-thread seat)
+NF the REG_TEST tie arms (the two sort-comparator seats) NEVER compile in (the dialect macro OFF, the h/cc seat face)
+NF the trace daq-log print ladder NEVER fires (detection-trace nullptr + the tr-len==0 seat)
+NF the rate-filter / sfthreshold / tag walls NEVER fire (the rate-action short arm, the witness seals)
+fin=PASS

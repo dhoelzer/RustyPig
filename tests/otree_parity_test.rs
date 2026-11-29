@@ -971,8 +971,8 @@ fn p10_census_walk_flipped() {
 fn p12_mod_cascade() {
     let m = read("/opt/data/snort3-rust/src/detection/mod.rs");
     let pm: Vec<&str> = m.lines().filter(|l| l.trim_start().starts_with("pub mod")).collect();
-    assert_eq!(pm.len(), 11, "the detection cascade rode 9 -> 10 -> 11 ([19c rider: the insta-n-ti-a-t-or bo-o-t TU wiring line rode GENUINE-LY NEW; the thr-ee-f-p pr-ef-ix fa-mi-ly wal-ked: fp_con-fi-g + fp_u-tils UN-M-O-V-ED sib-lin-g-s]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19c");
-    assert_eq!(m.lines().count(), 11, "the mod-rs wc fa-ce 10 -> 11 at 19c ([19c ri-der])");
+    assert_eq!(pm.len(), 12, "the detection cascade rode 9 -> 10 -> 11 -> 12 ([19d rider: the fa-st-pat-tern ev-a-l TU wiring line rode GENUINE-LY NEW; the thr-ee-f-p pr-ef-ix fa-mi-ly wal-ked UN-M-O-V-ED sib-lin-g-s + the det-ect NEW; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19d");
+    assert_eq!(m.lines().count(), 12, "the mod-rs wc fa-ce 11 -> 12 at 19d ([19d ri-der])");
     assert_eq!(
         m.lines()
             .filter(|l| l.trim().starts_with("pub mod detection_") && l.trim().ends_with(';'))
@@ -1056,16 +1056,16 @@ fn p13_own_token_zero_and_walked_faces() {
             }
         }
     }
-    assert_eq!(n_tr_hits, 20, "the tr foreign build.sh face 19 -> 20 (the fresh-cp PATH rider, the 62d6fac walk, the [19b ri-der in the twins)");
+    assert_eq!(n_tr_hits, 21, "the tr foreign build.sh face 20 -> 21 ([19d ri-der: the fa-st-pat-tern ev-a-l HAR's FRESH-cp PA-TH leg +1 by WAL-K] (the fresh-cp PATH rider, the 62d6fac walk, the [19b ri-der in the twins)");
     // the pc + pt inclusive faces (the ptr-mod q-pattern: the sh-ell-side
     // empty-string concat SPLITS the needle so this source NEVER joins the
     // foreign tokens; the twins' own arms pin the SAME faces — the walk
     // mirrors them, exclude-self law):
     let q = "\""; // the ptr-mod q-pattern runtime leg (the needle NEVER joins HERE)
     let pc_all = format!("grep -rl \"packet_cons{q}{q}traints\" /opt/data/snort3-rust/tools/*/build.sh /opt/data/snort3-rust/tests/*.rs | wc -l");
-    assert_eq!(run_bash_usize(&pc_all), 21, "the pc inclusive face 20 -> 21 (the ONE-HOME RE-USE rider, the ptr-mod twin mirror)");
+    assert_eq!(run_bash_usize(&pc_all), 22, "the pc inclusive face 21 -> 22 ([19d ri-der: the fa-st-pat-tern HAR fresh-cp PATH leg +1 by WAL-K; the ONE-HOME RE-USE rider, the ptr-mod twin mirror]");
     let pt_all = format!("grep -rl \"packet_tra{q}{q}cer\" /opt/data/snort3-rust/tools/*/build.sh /opt/data/snort3-rust/tests/*.rs | grep -v '[p]tracer_harness/build.sh' | grep -v '[p]tracer_parity_test.rs' | grep -v '[o]t{}ree_parity_test.rs' | wc -l", "");
-    assert_eq!(run_bash_usize(&pt_all), 22, "the pt inclusive face 21 -> 22 (the walked rider; the exclude-self leg rides the [o] bracket law)");
+    assert_eq!(run_bash_usize(&pt_all), 23, "the pt inclusive face 22 -> 23 ([19d ri-der: the FA-st-pat-tern HAR fresh-cp tra-cer head PATH +1 by WAL-K (the walked rider; the exclude-self leg rides the [o] bracket law)");
     let sh_carrier_face = "grep -l sh[e]ll /opt/data/snort3-rust/tools/*/build.sh | grep -v shel[l]_harness | wc -l";
     assert_eq!(run_bash_usize(sh_carrier_face), 7, "the sh-ell ground-head carrier face 6 -> 7 (the 24a GROUND-name PATH precedent)");
     // the landmine trio NEVER grows at this row:
@@ -1178,8 +1178,8 @@ fn p15_next_seed_pins_and_docs() {
     let dev = read("/opt/data/snort3-rust/KNOWN DEVIATIONS.md");
     let heads: Vec<String> = dev.lines().filter(|l| l.starts_with("## ")).map(String::from).collect();
     let last = heads.last().unwrap();
-    assert!(last.contains("row 19c"), "the LAST dev section IS this row's (the APPEND law; [19c rider: the ap-p-e-n-d law moved the LA-S-T-sec-t-i-o-n to the insta-n-ti-a-t-or bo-o-t TU row; the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly]): {last}");
+    assert!(last.contains("row 19d"), "the LAST dev section IS the NEW-E-ST row (the APPEND law; [19d rider: the ap-p-e-n-d law moved the LA-S-T-sec-t-i-o-n to the fa-st-pat-tern ev-a-l TU row; the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly]): {last}");
     // the gate tag NEVER joins NEXT (the drift law; runtime-built check):
     let tag = ["de", "_core"].concat();
-    assert_eq!(nf(&tag), 2, "the ground gate tag rides NEXT x2 BY WA-L-K ([19c ri-der: the 19-b docs ri-der ro-de the ga-ge ta-g t-wic-e in-to the se-ed ban-k — the drift-ke-ep-s-ho-n-es-t fa-ce: the ar-m flip-s to the wa-l-ked HE-AD fa-c-e 0 -> 2, di-sk win-s, hy-phen-c-ar-ri-ers on-ly])");
+    assert_eq!(nf(&tag), 1, "the ground gate tag rides NEXT x1 BY WA-L-K ([19d ri-der: the 19c docs face rode ONE lin-e — the 2-pin was a HEAD-er-a wal-k miss; di-sk wi-ns, disk face by WALK; the NEW 19d se-ed adds NO ga-ge ta-g (ZE-R-O-ga-te row]) ([19c ri-der: the 19-b docs ri-der ro-de the ga-ge ta-g t-wic-e in-to the se-ed ban-k — the drift-ke-ep-s-ho-n-es-t fa-ce: the ar-m flip-s to the wa-l-ked HE-AD fa-c-e 0 -> 2, di-sk win-s, hy-phen-c-ar-ri-ers on-ly])");
 }

@@ -1,0 +1,9 @@
+A1 rails: MAX_NUM_RULE_TYPES=16 MAX_EVENT_MATCH=100
+A2 records: sizeof-MatchInfo=816 sizeof-Otnx=16 array-rail=100 fresh: count=0 index=0 maxlen=0 have=0
+A3 rebuild: frag=1 stream=2 REBUILD_FLAGS=3
+A4 rtn flags: enabled=1 user-mode=128 fresh-en=0 fresh-um=0
+A5 maxports=65536 rail0=1 lastrail=1 anyport=-1 find-tcp=0 find-ip=0 find-udp=0 find-icmp=0
+A6 guard double-include ok
+A7 fresh-pmd: flags=0 off=0 len=0 size=0
+A8 dialect: TEST-posts 0/0 BOTH + REG_TEST 2 OFF + TL cc-4 h-2 FIRST-nonzero
+finA=PASS
