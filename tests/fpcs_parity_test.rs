@@ -26,8 +26,8 @@
 //! fi-l-es (p01 wal-ks the gro-u-nd fa-mi-ly tri-a-l-s); the C-ppu hos-t ab-
 //! sen-t (fin-d-0); th-e TE-S-T dir na-mes NEI-TH-E-R own-er TU. The mo-d-
 //! r-s cas-ca-de FIRED GE-NU-INE-L-Y at this ro-w: de-tec-ti-on 10 -> 11
-//! (ONE N-EW wir-ing li-ne; the pre-fix col-li-si-on fa-mi-ly fp_c-on-fi-g
-//! + fp_u-til-s + fp_c-rea-te Wal-ked pi-nn-ed EX-A-C-T in p02); the MA-
+//! (ONE N-EW wir-ing li-ne; the pre-fix col-li-si-on fa-mi-ly fp_c-on-fi-g /
+//! fp_u-til-s / fp_c-rea-te Wal-ked pi-nn-ed EX-A-C-T in p02); the MA-
 //! IN m-o-d-r-s-15 NEVER moves (the 24k ca-s-ca-de fa-ce UN-M-O-V-ED).
 //! St-a-ti-cs the MEA-S-UR-ED ec-ho: ^st-a-ti-c cc EX-A-CT-L-Y-47 + h EX-
 //! A-C-T-L-Y-0 = 47 (the BIG-GEST sta-ti-cs bo-d-y of the ch-apt-er, MEA-
@@ -266,12 +266,14 @@ fn p03_statics_census_walk() {
 // (the K-vi-tri-ne-pi-ns th-e g-e-t-p-a-t-t-e-r-n-i-n-f-o E-X-A-C-T f-a-c-e).
 //-------------------------------------------------------------------------
 fn k_face(pattern: &[u8], fp_off: u16, fp_len: u16, flags: u16) -> (String, String, String) {
-    let mut p = FpPatternFace::default();
-    p.pattern_buf = pattern.to_vec();
-    p.pattern_size = pattern.len() as u32;
-    p.fp_offset = fp_off;
-    p.fp_length = fp_len;
-    p.flags = flags;
+    let p = FpPatternFace {
+        pattern_buf: pattern.to_vec(),
+        pattern_size: pattern.len() as u32,
+        fp_offset: fp_off,
+        fp_length: fp_len,
+        flags,
+        ..FpPatternFace::default()
+    };
     let (mut hex, mut txt, mut opts) = (String::new(), String::new(), String::new());
     get_pattern_info(&p, &mut hex, &mut txt, &mut opts);
     (hex, txt, opts)
@@ -396,7 +398,7 @@ fn p05_zero_rule_boot_ladder_replay() {
 // R-S r-ai-l, t-h-e d-e-f-a-u-l-t c-arr-ier s-e-a-t-s, th-e f-r-e-s-h p-m-d).
 //-------------------------------------------------------------------------
 #[test]
-fn p06_faceA_records_vs_vectors() {
+fn p06_face_a_records_vs_vectors() {
     let va = read(&own_home("vectors_faceA.txt"));
     let p = FpPatternFace::default();
     assert_eq!(p.flags, 0, "th-e A7 f-r-e-s-h pmd fl-ag-s 0 f-a-c-e");
@@ -700,7 +702,7 @@ fn p10_own_token_zero_and_helpers() {
         ["packet_", "cons", "traints"].concat(),
         ["land", "mine"].concat(),
         ["pc_", "gate"].concat(),
-        ["shell.", "h"].concat(),
+        ["sh", "ell.", "h"].concat(),
     ];
     let land_hits = {
         let mut bad: Vec<String> = Vec::new();
