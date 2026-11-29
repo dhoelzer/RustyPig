@@ -1,0 +1,104 @@
+# the row-19c HAR (chapter-19 option campaign FIRST control: the instantia-
+# tor/boot PAIR — ground names ride PATHS; the dir token rides ONLY the run-
+# time concat, NEVER joined HERE, not even one hyphen-less letter of it).
+# TRACKED faces EXACTLY-7: .gitignore + build.sh + probe.cc + probe_faceA.cc
+# + witness_row.cc + vectors.txt + vectors_faceA.txt.
+# THE EIGHTH ZERO-GATE CONTROL ROW: NO gate.txt EVER ships HERE (the walked
+# census STAYS 33/9/25/1 — the 19b gate ride landed that face IN-COMMIT in
+# its OWN row; the controls walk it UNMOVED); NO gate_main.cc; NO PLAN.md;
+# NO stderr-wall faces (the PAIR is the rule-group compiler + the MPSE ins-
+# tantiator — the honest omission; the ParseError count wall NEVER lands on
+# the ZE-R-O-rule ladder). NO Lua archive face HERE (the pair + the TWELVE
+# real legs ride EXACTLY-0 lua seats — MEASURED).
+copy/
+o2/
+copy/detection/fp_create.cc
+copy/detection/fp_create.h
+copy/extract.h
+copy/detection/detect_trace.h
+copy/detection/detection_buf.h
+copy/detection/detection_options.h
+copy/detection/fp_config.h
+copy/detection/fp_utils.h
+copy/detection/ips_context.h
+copy/detection/memory_defs.h
+copy/detection/memory_profiler_defs.h
+copy/detection/pattern_match_data.h
+copy/detection/pcrm.h
+copy/detection/profiler_defs.h
+copy/detection/rule_option_types.h
+copy/detection/rule_profiler_defs.h
+copy/detection/rules.h
+copy/detection/service_map.h
+copy/detection/signature.h
+copy/detection/time_profiler_defs.h
+copy/detection/treenodes.h
+copy/filters/detection_filter.h
+copy/framework/cursor.h
+copy/framework/endianness.h
+copy/framework/ips_option.h
+copy/framework/mpse.h
+copy/framework/mpse_batch.h
+copy/helpers/grouped_list.h
+copy/helpers/memcap_allocator.h
+copy/ips_options/ips_flowbits.h
+copy/latency/packet_latency.h
+copy/latency/rule_latency.h
+copy/latency/rule_latency_state.h
+copy/log/log_stats.h
+copy/main/snort.h
+copy/managers/ips_manager.h
+copy/managers/mpse_manager.h
+copy/parser/parse_conf.h
+copy/parser/parse_rule.h
+copy/parser/parser.h
+copy/ports/port_group.h
+copy/ports/port_item.h
+copy/ports/port_object.h
+copy/ports/port_object2.h
+copy/ports/port_table.h
+copy/ports/rule_port_tables.h
+copy/profiler/profiler.h
+copy/profiler/profiler_defs.h
+copy/profiler/rule_profiler_defs.h
+copy/search_engines/search_common.h
+copy/time/stopwatch.h
+copy/trace/trace_api.h
+copy/utils/sflsq.h
+copy/daq.h
+copy/daq_common.h
+copy/daq_dlt.h
+copy/fpc_plain.o
+copy/fpc_ut.o
+probe_x
+probe_x_O2
+probe_x_cross
+probe_faceA_x
+probe_faceA_x_O2
+probe_faceA_x_cross
+probe.o
+probe_faceA.o
+witness.o
+leg_*.o
+o2/leg_*.o
+E_leg_*.txt
+vectors_O0.txt
+vectors_O2.txt
+vectors_O2b.txt
+vectors_faceA_O0.txt
+vectors_faceA_O2.txt
+vectors_faceA_O0b.txt
+E4_bare.txt
+E4_graft.txt
+E4_real.txt
+E4_ut.txt
+E9_dup.txt
+nm_U_plain.txt
+nm_U_ut.txt
+gate_md5_lineages.txt
+.e9dup
+.tamper_v
+.tamper_va
+stageables.txt
+run*.log
+*.o

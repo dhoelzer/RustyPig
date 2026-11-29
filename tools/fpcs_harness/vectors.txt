@@ -1,0 +1,29 @@
+Q row19c-dec-ladder
+D1 delete-null returned (the cc :1659 ELSE)
+W SnortConfig.ctor ex=(none) (witness shape-init)
+W get_rule_count -> 0 (mirror)
+D2 rc=0 sopg=1 srv=6 cli=6
+D3 delete-shape: sopg-retained=1 prm-null=1 otn-tables=1
+K empty hex=[| |] txt=[''] opts=[( )]
+K abc hex=[| 61 62 63 |] txt=['abc'] opts=[( )]
+K window hex=[| 62 63 |] txt=['bc'] opts=[( )]
+K nonprint hex=[| 61 01 62 7F 63 |] txt=['a.b.c'] opts=[( )]
+K user hex=[| 78 79 |] txt=['xy'] opts=[( user )]
+K neg hex=[| 78 79 |] txt=['xy'] opts=[( negated )]
+K both hex=[| 78 79 |] txt=['xy'] opts=[( user negated )]
+K6 max: 3 4 4 trunc=1 nolimit=99999
+W get_api MISS name=zznope (the lookup-MISS FALSE arm)
+D4 method ac_bnfa->bc ok-bc=1 miss=0 regex=1 mtbld=0
+D5 pc-mt=1 pc-base=0 (the parallel-compiles seats, REAL leg)
+W start-hook fired hits=1
+D6 start-hits=1 (the real start seat)
+W SnortConfig.ctor ex=get-conf-leak (witness shape-init)
+D7 svc-map=1 free-arm-survived sopg7=7:7
+D8 cold-map zeros=1 find-tcp=0 find-ip=0 ports=65536
+NF the full boot wall (rulebook + compile counting + ParseError arithmetic) NEVER fires (ZERO rules ride)
+NF the hyperscan serialize/deserialize block NEVER compiles in (HAVE_HYPERSCAN OFF, the config seat face)
+NF print-nfp-info + the warn-rule ParseWarning wall NEVER fires (no OTN rides)
+NF the trace print family NEVER fires (detection-trace nullptr, the witness seat)
+NF the port-object finalize/iterate/dup walls NEVER fire (ZERO port groups ride)
+fin=PASS
+W SnortConfig.dtor (witness shape)
