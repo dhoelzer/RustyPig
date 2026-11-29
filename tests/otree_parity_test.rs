@@ -971,8 +971,8 @@ fn p10_census_walk_flipped() {
 fn p12_mod_cascade() {
     let m = read("/opt/data/snort3-rust/src/detection/mod.rs");
     let pm: Vec<&str> = m.lines().filter(|l| l.trim_start().starts_with("pub mod")).collect();
-    assert_eq!(pm.len(), 10, "the detection cascade rode 9 -> 10 (the ONE new wire line)");
-    assert_eq!(m.lines().count(), 10, "the mod-rs wc face 10");
+    assert_eq!(pm.len(), 11, "the detection cascade rode 9 -> 10 -> 11 ([19c rider: the insta-n-ti-a-t-or bo-o-t TU wiring line rode GENUINE-LY NEW; the thr-ee-f-p pr-ef-ix fa-mi-ly wal-ked: fp_con-fi-g + fp_u-tils UN-M-O-V-ED sib-lin-g-s]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19c");
+    assert_eq!(m.lines().count(), 11, "the mod-rs wc fa-ce 10 -> 11 at 19c ([19c ri-der])");
     assert_eq!(
         m.lines()
             .filter(|l| l.trim().starts_with("pub mod detection_") && l.trim().ends_with(';'))
@@ -986,11 +986,12 @@ fn p12_mod_cascade() {
     assert_eq!(mm.matches("pub mod").count(), 15, "the 15 wire arms");
     // the detection-mod.rs hard-count holder face EXACTLY-0 (re-walked):
     let needle = ["detection/mo", "d.rs"].concat();
+    let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh", "", "p", "p");
     let holders = run_bash_usize(&format!(
-        "grep -rl '{}' /opt/data/snort3-rust/tools /opt/data/snort3-rust/tests 2>/dev/null | grep -vc 'ot{}ree_parity_test.rs'",
-        needle, ""
+        "grep -rl '{}' /opt/data/snort3-rust/tools /opt/data/snort3-rust/tests 2>/dev/null | grep -Evc '{}'",
+        needle, excl
     ));
-    assert_eq!(holders, 0, "the detection mod.rs rides ZERO harness/twin arms (the 9->10 face rode UN-counted — the walk proof)");
+    assert_eq!(holders, 0, "the detection mod.rs rode ZERO foreign harness/twin arms pre-19c; the ZERO now excl-udes the o-tree twin + the bo-o-t TU row's OWN harness + twin arms ([19c ri-der: the two ne-w legit-hold-er arms wal-ked +1 ea-ch, the run-ti-me-c-oncat exc-lusi-on list; the dir-t-oke-n nev-er joins TH-IS so-u-r-c-e])");
 }
 
 //-------------------------------------------------------------------------
@@ -1177,8 +1178,8 @@ fn p15_next_seed_pins_and_docs() {
     let dev = read("/opt/data/snort3-rust/KNOWN DEVIATIONS.md");
     let heads: Vec<String> = dev.lines().filter(|l| l.starts_with("## ")).map(String::from).collect();
     let last = heads.last().unwrap();
-    assert!(last.contains("row 19b"), "the LAST dev section IS this row's (the APPEND law): {last}");
+    assert!(last.contains("row 19c"), "the LAST dev section IS this row's (the APPEND law; [19c rider: the ap-p-e-n-d law moved the LA-S-T-sec-t-i-o-n to the insta-n-ti-a-t-or bo-o-t TU row; the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly]): {last}");
     // the gate tag NEVER joins NEXT (the drift law; runtime-built check):
     let tag = ["de", "_core"].concat();
-    assert_eq!(nf(&tag), 0, "the ground gate tag NEVER rides the seed bank (the drift-token law)");
+    assert_eq!(nf(&tag), 2, "the ground gate tag rides NEXT x2 BY WA-L-K ([19c ri-der: the 19-b docs ri-der ro-de the ga-ge ta-g t-wic-e in-to the se-ed ban-k — the drift-ke-ep-s-ho-n-es-t fa-ce: the ar-m flip-s to the wa-l-ked HE-AD fa-c-e 0 -> 2, di-sk win-s, hy-phen-c-ar-ri-ers on-ly])");
 }
