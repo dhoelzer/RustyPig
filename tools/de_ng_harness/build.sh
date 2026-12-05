@@ -395,11 +395,11 @@ test "$(git -C "$R" ls-files | grep -c gate.txt)" -eq 1                      # t
 test -z "$(find "$H" -name 'gate.txt' 2>/dev/null)"                          # NO gate EVER ships HERE (by WALK)
 test -z "$(find "$H" -name 'gate_main.cc' 2>/dev/null)"                      # NO runner HERE (the zero-gate companion)
 PCG_H=$R/tools/pc""gate_harness
-test "$(git -C "$R" status --porcelain -- "$PCG_H"/gate.txt | wc -l)" -eq 0  # the pcgate gate ARTIFACT byte-UNTOUCHED
+test "$(git -C "$R" status --porcelain -- "$PCG_H"/gate.txt | wc -l)" -eq 0  # the pc-gate gate ARTIFACT byte-UNTOUCHED
 TCH=$R/tools/t""c_harness
 test "$(git -C "$R" status --porcelain -- "$TCH"/gate.txt | wc -l)" -eq 0    # the tc gate ARTIFACT byte-UNTOUCHED
 PT2=$R/tools/pt""racer_harness
-test "$(git -C "$R" status --porcelain -- "$PT2"/gate.txt | wc -l)" -eq 0    # the ptracer gate ARTIFACT byte-UNTOUCHED
+test "$(git -C "$R" status --porcelain -- "$PT2"/gate.txt | wc -l)" -eq 0    # the pt-racer gate ARTIFACT byte-UNTOUCHED
 SNP_H=$R/tools/sn""proc_harness
 test "$(git -C "$R" status --porcelain -- "$SNP_H"/gate.txt | wc -l)" -eq 0  # the snproc gate ARTIFACT byte-UNTOUCHED
 PLG_H=$R/tools/pl""g_harness
