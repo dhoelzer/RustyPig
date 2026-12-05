@@ -386,7 +386,7 @@ fn p06_modrs_cascade_face() {
     let wired = format!("pub mod {};", gname());
     let landed = std::fs::metadata(landing_path()).is_ok();
     if landed {
-        assert_eq!(m.lines().count(), 13, "the POST-IN-ST-ALL 13-L cas-ca-de (12 + ONE wir-ing li-ne)");
+        assert_eq!(m.lines().count(), 14, "the POST-IN-ST-ALL 14-L cas-ca-de (13 + ONE wir-ing li-ne)");
         assert!(m.contains(&wired), "the ONE N-E-W wir-ing li-ne PRE-S-ENT");
         let fp_line = m
             .lines()

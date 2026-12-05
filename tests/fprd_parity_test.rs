@@ -460,8 +460,8 @@ fn p02_landing_identity_cascade_prefixes() {
     // ri-der]: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW;
     // the 62d6fac com-plete-fl-ip law re-walked):
     let dm = read(&format!("{ROOT}/src/de{}ction/mod.rs", "te"));
-    assert_eq!(dm.lines().count(), 13, "the de-tec-ti-on mod-rs wc fa-ce 12 -> 13 (the cas-c-a-de FIRED [19e ri-der])");
-    assert_eq!(dm.matches("pub mod").count(), 13, "the 13 wir-e arm-s (ONE new [19e ri-der])");
+    assert_eq!(dm.lines().count(), 14, "the de-tec-ti-on mod-rs wc fa-ce 13 -> 14 (the cas-c-a-de FIRED [19f ri-der])");
+    assert_eq!(dm.matches("pub mod").count(), 14, "the 14 wir-e arm-s (ONE new [19f ri-der])");
     assert_eq!(dm.matches("pub mod fp_detect;").count(), 1, "the fp-det-ect wir-e UN-MO-VED (the 19d er-a)");
     // the f-p pr-e-fix col-li-si-on fa-mi-ly (the 24k law; the THREE si-b-
     // lin-gs wal-ked pi-nn-ed UN-M-O-V-ED — gr-ou-n-d na-mes ri-de PATHS by
@@ -937,7 +937,7 @@ fn p08_harness_receipt_faces() {
     // on's OWN c-ou-n-t r-ide-s th-e co-n-c-a-t pa-t-t-e-r-n h-e-r-e):
     let b = read(&own_home("build.sh"));
     assert!(b.contains("src/de\"\"tection"), "the own-ha-r-n-e-s-s c-o-n-c-a-t-p-a-t-h mo-d sea-t (the h-o-l-d-e-r-0 l-a-w)");
-    assert!(b.contains("/mod.rs)\" -eq 13"), "the own ha-r-n-e-s-s 13-L mo-d wc ar-m at th-e l-a-n-d-e-d fa-ce ([19e ri-der flip])");
+    assert!(b.contains("/mod.rs)\" -eq 14"), "the own ha-r-n-e-s-s 14-L mo-d wc ar-m at th-e l-a-n-d-e-d fa-ce ([19f ri-der flip])");
     assert!(b.contains("'pub mod fp_detect'"), "the own G-R-O-U-N-D-n-a-m-e wir-e wal-k ar-m (the MEA-S-UR-ED-1 fa-ce)");
     assert!(b.contains("'pub mod fp_'"), "the f-ou-r-e-r f-p fa-mi-l-y gr-ep a-r-m");
     assert!(b.contains("mod.rs)\" -eq 4") || b.contains("mod.rs)\\\" -eq 4") || b.contains("/mod.rs)\" -eq 4"), "the 4-f-am-i-l-y wc ar-m r-e-a-d-s EX-AC-T 4 at th-e l-a-n-d-e-d fa-ce");
@@ -1017,7 +1017,7 @@ fn p10_docs_rows_append_law_seed_faces() {
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
     let last = heads.last().unwrap();
     if banked {
-        assert!(last.contains("row 19e"), "the APP-END l-a-w's L-A-S-T se-c-ti-on IS thi-s ro-w's (b-a-n-ked): {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
+        assert!(last.contains("row 19f"), "the APP-END l-a-w's L-A-S-T se-c-ti-on IS thi-s ro-w's (b-a-n-ked): {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
         assert_eq!(heads.iter().filter(|h| h.contains("row 19d")).count(), 1, "th-e 19d se-cti-on EX-A-C-T-L-Y-1");
     } else {
         assert!(last.contains("row 19c"), "the A-P-P-E-N-D fa-ce P-E-N-D-S the s-i-b-l-i-n-g t-u-r-n: the L-A-S-T se-c-ti-o-n is 19c's (the 19c ro-w's OWN l-a-w h-e-l-ds, 19d's sec-ti-on P-E-N-D-I-N-G): {last}");

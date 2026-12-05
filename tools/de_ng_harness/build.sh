@@ -413,12 +413,12 @@ test "$(md5sum "$PCG_H"/vectors_faceA.txt | awk '{print $1}')" = "7b1974dcd85a5d
 test "$(md5sum "$PT2"/vectors.txt | awk '{print $1}')"         = "218ec5b6cde11566f9036e7e2f1f374d"
 test "$(md5sum "$PT2"/vectors_faceA.txt | awk '{print $1}')"   = "3a9b0a4b31ba291d98e3a980efc0c2de"
 
-# ---- the MODW state-aware landing audit (the POST-wiring faces: 13/1/2; the
+# ---- the MODW state-aware landing audit (the POST-wiring faces: 14/1/2; the
 # file-existence guard lets the script pass PRE-wiring). The foreign mod-path
 # needle NEVER rides THIS text — the MODW concat owns it. ----
 MODW="$R"/src/de""tection
 if [ -f "$MODW"/detection_engine.rs ]; then
-    test "$(wc -l < "$MODW"/mod.rs)" -eq 13                                  # the POST-wiring line count
+    test "$(wc -l < "$MODW"/mod.rs)" -eq 14                                  # the POST-wiring line count
     test "$(grep -c 'pub mod detection_engine' "$MODW"/mod.rs)" -eq 1        # the wiring line
     test "$(grep -c 'pub mod detection_' "$MODW"/mod.rs)" -eq 2              # the detection_ module count
 fi
