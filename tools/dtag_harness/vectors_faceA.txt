@@ -1,0 +1,11 @@
+Q row19f-faceA-md5-nm-witness
+A1 ground-identity: cc=637L md5=4985653cff9d1e2a399d6c69cf394f7b h=73L md5=28d33ad968d9c31697943c709ee83218 ledger=710
+A2 dialect-census: TEST-family EXACTLY-0/0 BOTH files; REG_TEST cc=0 h=0 seats=NONE (zero-gate)
+A3 statics-seats: cc col0=19 seats=105,106,107,109,110,115,118,119,165,168,179,200,237,249,277,384,389,556,580; h col0=0 seats=NONE
+A4 static-inline-h: word=0 col0=0 col0-seats=NONE (the h is the pure-API face)
+A5 THREAD_LOCAL: cc=7 seats=105,106,107,109,110,165,168 h=0 (the 7 ride the cc statics)
+A6 guard: h ifndef-seat=21 endif-seat=72; cc #if-seats=22
+A7 daq-face: cc=0 seats=NONE h=0 (the ts die at the nine pkth seats is the graft face)
+A8 cmake-seats: detection CMakeLists cc=57 h=58 md5=2e4be693735024fe80025f491cb3e0fc (ADJACENT)
+A9 object-witness: plain==ut VACUOUS md5=c17f456e3dddc0681642fb0ef96d34a4 (ZERO dialect posts => ut post 0-delta); _ZL-def=21 _ZL-undef=0 b=7 d=1 app-undef=16/16 delta=0
+finA=PASS

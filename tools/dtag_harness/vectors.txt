@@ -1,0 +1,10 @@
+Q row19f-dtc-ladder
+D1 ground: cc=637L/4985653cff9d1e2a399d6c69cf394f7b h=73L/28d33ad968d9c31697943c709ee83218 ledger=710
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0
+D3 dialect-REG_TEST: cc=0 h=0 seats=NONE (zero-gate control; no tie arms)
+D4 statics-cc: col0=19 seats=105,106,107,109,110,115,118,119,165,168,179,200,237,249,277,384,389,556,580 word=19
+D5 statics-h: word=0 col0=0 seats=NONE inline-word=0 inline-seats=NONE
+D6 THREAD_LOCAL: cc=7 seats=105,106,107,109,110,165,168 h=0
+D7 daq: cc=0 seats=NONE h=0
+D8 CMake: md5=2e4be693735024fe80025f491cb3e0fc lines=63 cc-seat=57 h-seat=58
+fin=PASS
