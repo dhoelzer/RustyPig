@@ -213,11 +213,13 @@ fn p02_landing_identity_cascade_prefixes() {
     let mrs = read(&format!("{ROOT}/src/mai{}n/mod.rs", ""));
     assert_eq!(mrs.lines().count(), 15, "the MA-IN mod-rs-15 NEVER mov-es (the 24k cas-ca-de rode IN its own commit)");
     assert_eq!(mrs.matches("pub mod").count(), 15, "the 15 wir-e arm-s UN-M-O-V-ED");
-    // the DET-ECTI-ON cas-ca-de: 10 -> 11 GE-NU-INE-L-Y ne-w at this row:
+    // the DET-ECTI-ON cas-ca-de: 12 -> 13 GE-NU-INE-L-Y ne-w at THIS row ([19e
+    // ri-der]: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW;
+    // the 62d6fac com-plete-fl-ip law re-walked):
     let dm = read(&format!("{ROOT}/src/de{}ction/mod.rs", "te"));
-    assert_eq!(dm.lines().count(), 12, "the de-tec-ti-on mod-rs wc fa-ce 11 -> 12 ([19d ri-der: the fast-pat-tern ev-a-l TU wir-ing line rode GENUINE-LY NEW; the 62d6fac com-plete-fl-ip law])");
-    assert_eq!(dm.matches("pub mod").count(), 12, "the 12 wir-e arm-s (ONE new [19d ri-der])");
-    assert_eq!(dm.matches("pub mod fp_create;").count(), 1, "the ON-E new wir-ing li-ne EXA-CTL-Y-1");
+    assert_eq!(dm.lines().count(), 13, "the de-tec-ti-on mod-rs wc fa-ce 12 -> 13 ([19e ri-der: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW; the 62d6fac com-plete-fl-ip law])");
+    assert_eq!(dm.matches("pub mod").count(), 13, "the 13 wir-e arm-s (ONE new [19e ri-der])");
+    assert_eq!(dm.matches("pub mod fp_create;").count(), 1, "the fp-cr-ea-te wir-e UN-MO-VED (the 19c er-a)");
     // the f-p pr-e-fix col-li-si-on fa-mi-ly (the 24k law; the thr-ee si-b-
     // lin-gs wal-ked pi-nn-ed — gr-ou-n-d na-mes ri-de PATHS by the ca-rr-ier
     // la-w, the wal-k is the pr-o-of):
@@ -507,9 +509,9 @@ fn p07_harness_receipt_faces() {
             "N-O ga-te-fa-mi-ly fi-le HE-RE (the ze-ro-ga-te pi-n): {f}"
         );
     }
-    // th-e o-wn h-a-r-n-e-s-s mo-d-r-s 11 s-t-a-t-e-a-w-a-r-e arm (th-e n-e-w wir-e-d fa-ce):
+    // th-e o-wn h-a-r-n-e-s-s mo-d-r-s 13 s-t-a-t-e-a-w-a-r-e arm (th-e n-e-w wir-e-d fa-ce; [19e ri-der flip]):
     let b = read(&own_home("build.sh"));
-    assert!(b.contains("src/detection/mod.rs)\" -eq 12"), "the own-ha-rne-s-s mod wc a-r-m r-ea-d-s 12 at the l-a-n-ded +19d fa-ce ([19d ri-der flip])");
+    assert!(b.contains("src/detection/mod.rs)\" -eq 13"), "the own-ha-rne-s-s mod wc a-r-m r-ea-d-s 13 at the l-a-n-ded +19e fa-ce ([19e ri-der flip])");
     assert!(b.contains("'pub mod fp_create'"), "the own 'fp_c-rea-te' wir-e wal-k a-r-m (th-e MEA-S-UR-ED-1 fa-ce)");
     for bad in [" > cache/", ">cache/", ">> cache/"] {
         assert!(!b.contains(bad), "the re-la-t-i-ve c-ac-h-e/ sc-r-a-t-c-h wr-i-ter NEV-ER ri-d-es (ab-so-l-u-te ON-L-Y la-w)");
@@ -575,7 +577,7 @@ fn p09_docs_heads_last_walkers_seed_faces() {
     let dev = read(&format!("{ROOT}/KNOW{} DEVIATIONS.md", "N"));
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
     let last = heads.last().unwrap();
-    assert!(last.contains("row 19d"), "the APP-END l-a-w's L-A-S-T se-cti-on IS the NEW-E-ST row ([19d ri-der: the 62d6fac com-plete-fl-ip law rode IN the 19d commit; hy-phen ca-rri-ers on-ly]: {last}");
+    assert!(last.contains("row 19e"), "the APP-END l-a-w's L-A-S-T se-cti-on IS the NEW-E-ST row ([19d ri-der: the 62d6fac com-plete-fl-ip law rode IN the 19d commit; hy-phen ca-rri-ers on-ly]: {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
     assert_eq!(heads.iter().filter(|h| h.contains("row 19c")).count(), 1, "th-e 19c se-cti-on EX-A-CT-L-Y-1");
     assert_eq!(heads.iter().filter(|h| h.contains("row 19b")).count(), 1, "th-e 19b se-cti-on EX-A-C-T-L-Y-1 (the ap-p-e-n-d la-w r-od-e in its own commit)");
     // the 4 he-a-d-s.l-a-s-t wa-l-k-e-r tw-i-ns (the pr-e-i-n-s-t-r-u-m-en-t-e-d h-
@@ -589,13 +591,13 @@ fn p09_docs_heads_last_walkers_seed_faces() {
     for twin in walkers {
         let t = read(&format!("{ROOT}/tests/{twin}_parity_test.rs"));
         assert!(
-            t.contains("row 19d") || t.contains("\"19d\""),
+            t.contains("row 19e") || t.contains("\"19e\""),
             "the {twin} twin's he-a-d-s.l-a-s-t wal-k-e-r ri-d-es the FLIPPED 19d fa-ce ([19d ri-der: the sa-me hol-d-ers fl-ip a-ga-in-st the 19d commit, th-e 62-6d-6fa-c co-m-pl-e-t-e-f-l-i-p la-w])"
         );
     }
     // th-e s-n-c-o-n-f wa-l-k-e-r's ow-n ne-x-t-s:
     let sn = read(&format!("{ROOT}/tests/sn{}conf_parity_test.rs", ""));
-    assert!(sn.contains("last.contains(\"19d\")"), "the sn-co-n-f co-n-t-ai-ns-1 wal-k-e-r AT th-e f-li-p-p-e-d 19d fa-ce");
+    assert!(sn.contains("last.contains(\"19e\")"), "the sn-co-n-f co-n-t-ai-ns-1 wal-k-e-r AT th-e f-li-p-p-e-d 19e fa-ce");
     // th-e a-c-m-d g-e-n-e-r-i-c ro-w-19 wal-k-e-r STAY-S GR-E-E-N at th-e pr-e-fi-x f-a-c-e "ro-w 19" (unt-ou-c-h-e-d, wal-ked):
     let ac = read(&format!("{ROOT}/tests/a{}cmd_parity_test.rs", ""));
     assert!(ac.contains("contains(\"row 19\")"), "the a-cmd g-e-n-e-r-i-c ne-we-s-t wal-k-e-r NEV-ER ed-i-t-e-d (the ge-ne-r-i-c pr-e-f-i-x re-ad-s 19c a-lre-a-d-y)");

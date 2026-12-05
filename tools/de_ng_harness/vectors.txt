@@ -1,0 +1,10 @@
+Q row19e-dec-ladder
+D1 ground: cc=818L/78eec81689952512d6831f760d768ba8 h=180L/dee3679b05ad29ea997183f09cb25b4d ledger=998
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0
+D3 dialect-REG_TEST: cc=2 h=0 seats=451,546 (macro OFF, tie arms cited NF)
+D4 statics-cc: col0=4 seats=62,63,66,780 word=6
+D5 statics-h: word=63 col0=3 seats=163,169,176 inline-word=5 inline-seats=80,81,163,169,176
+D6 THREAD_LOCAL: cc=4 seats=62,63,181,182 h=0
+D7 daq: cc=6 seats=212,213,222,223,256,668 h=0
+D8 CMake: md5=2e4be693735024fe80025f491cb3e0fc lines=63 h-seat=4 cc-seat=20
+fin=PASS

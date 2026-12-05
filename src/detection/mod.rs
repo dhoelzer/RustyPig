@@ -10,3 +10,4 @@ pub mod sfrim;
 pub mod signature;
 pub mod treenodes;
 pub mod fp_detect;
+pub mod detection_engine;
