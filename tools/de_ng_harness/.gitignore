@@ -1,0 +1,55 @@
+# the row-19e HARNESS (chapter-19 option campaign, the detection-engine pair
+# home — ground names ride PATHS only; the dir token rides ONLY the runtime
+# concat, NEVER joined HERE, not even one hyphen-less letter of it).
+# TRACKED faces EXACTLY-7 INCLUDING the PLAN face: .gitignore + build.sh
+# + probe.cc + probe_faceA.cc + vectors.txt + vectors_faceA.txt + PLAN.md.
+# (19d shipped its PLAN face UNTRACKED; THIS row's brief MANDATES the PLAN
+# face as a tracked face — the ONE tracked-set difference from the 19d shape.)
+# THE ELEVENTH ZERO-GATE CONTROL ROW: NO gate.txt EVER ships HERE (the
+# walked census STAYS 33/9/25/1 — the 19b gate row landed the 33/25 face
+# IN-COMMIT; the controls walk it UNMOVED); NO gate_main.cc; NO witness_row.cc
+# (19d shipped one; THIS row forbids it — the vectors ARE the walked faces).
+copy/
+o2/
+copy/detection/detection_engine.cc
+copy/detection/detection_engine.h
+copy/detection/*_plain.o
+copy/detection/*_ut.o
+copy/*.o
+copy/.obj/
+# the E9 dup-link objects ride the receipt's own naming (the E9MN concat in
+# build.sh) — the joined own token NEVER rides this TEXT, not even via the
+# E9 object seat:
+copy/.obj/deng_*.o
+probe.cc.err
+probe_faceA.cc.err
+probe.o
+probe_faceA.o
+leg_*.o
+o2/leg_*.o
+o2/probe*.o
+E4_bare.txt
+E4_graft.txt
+E4_real.txt
+E4_ut.txt
+E9_dup.txt
+nm_U_plain.txt
+nm_U_ut.txt
+gate_md5_lineages.txt
+vectors_O0.txt
+vectors_O2.txt
+vectors_O2b.txt
+vectors_faceA_O0.txt
+vectors_faceA_O2.txt
+vectors_faceA_O0b.txt
+.tamper_v
+.tamper_va
+.tamper_b
+.e9dup
+.e4bare_expected
+.e4graft_expected
+.vectors_walk
+.vectorsA_walk
+stageables.txt
+run*.log
+*.o

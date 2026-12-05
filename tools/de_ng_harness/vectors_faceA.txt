@@ -1,0 +1,11 @@
+Q row19e-faceA-md5-nm-witness
+A1 ground-identity: cc=818L md5=78eec81689952512d6831f760d768ba8 h=180L md5=dee3679b05ad29ea997183f09cb25b4d ledger=998
+A2 dialect-census: TEST-family EXACTLY-0/0 BOTH files; REG_TEST cc=2 h=0 seats=451,546 (tie arms OFF)
+A3 statics-seats: cc col0=4 seats=62,63,66,780 + function-local 181,182; h col0=3 seats=163,169,176
+A4 static-inline-h: word=5 col0=3 col0-seats=163,169,176 (the :80/:81 member decls ride the WORD face)
+A5 THREAD_LOCAL: cc=4 seats=62,63,181,182 h=0 (h is the FIRST-zero face of this row)
+A6 guard: h ifndef-seat=21 endif-seat=180; cc #if-seats=21,451,546
+A7 daq-face: cc=6 seats=212,213,222,223,256,668 h=0 (the ts die at cc:204:35 is the graft seat)
+A8 cmake-seats: detection CMakeLists h=4 cc=20 md5=2e4be693735024fe80025f491cb3e0fc (NOT the 19d :34/:35 adjacency)
+A9 object-witness: plain==ut VACUOUS md5=910c0f7769819b52c82eb7227a65bd8e (ZERO dialect posts => ut post 0-delta); _ZL-def=8 _ZL-undef=0 b=4 d=3 app-undef=58/58 delta=0
+finA=PASS
