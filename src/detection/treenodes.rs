@@ -28,6 +28,17 @@ pub const GID_DEFAULT: u32 = 1;
 pub const GID_BUILTIN_MIN: u32 = 40;
 pub const GID_BUILTIN_MAX: u32 = 999;
 
+/// signature.h :91-:92 `enum Target { TARGET_NONE, TARGET_SRC, TARGET_DST,
+/// TARGET_MAX = TARGET_DST }` — the Target face the SigInfo target seat
+/// (field :57, `Target TARGET_NONE = 0`) and IpsOption::set_target read.
+/// Landed as u8 constants (the field is u8; C enum ordinals 0/1/2). The
+/// row-19u set_target static writes TARGET_SRC/TARGET_DST here; the ground
+/// TARGET_MAX alias (== TARGET_DST) rides as TARGET_MAX.
+pub const TARGET_NONE: u8 = 0; // TARGET_NONE
+pub const TARGET_SRC: u8 = 1; // TARGET_SRC
+pub const TARGET_DST: u8 = 2; // TARGET_DST
+pub const TARGET_MAX: u8 = TARGET_DST; // TARGET_MAX = TARGET_DST
+
 /// signature.h SignatureServiceInfo
 #[derive(Clone, Debug, Default)]
 pub struct SignatureServiceInfo {

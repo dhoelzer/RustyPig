@@ -147,6 +147,18 @@ impl IpsOption {
     pub fn set_sid(info: &crate::framework::ips_info::IpsInfo, sid: u32) {
         info.otn.borrow_mut().sigInfo.sid = sid;
     }
+
+    /// cc:159-:160 `void IpsOption::set_target(const IpsInfo& info,
+    /// bool src_ip) { info.otn->sigInfo.target = (src_ip ? TARGET_SRC :
+    /// TARGET_DST); }` — the row-19u instantiator static: the target
+    /// write through the IpsInfo otn seat (the set_gid/set_rev/set_sid
+    /// twin, but the FOURTH and structurally different body of the
+    /// four-way 122-L tie — a bool arg, an enum numeric seat, and the
+    /// src_ip ? TARGET_SRC : TARGET_DST selection).
+    pub fn set_target(info: &crate::framework::ips_info::IpsInfo, src_ip: bool) {
+        info.otn.borrow_mut().sigInfo.target =
+            if src_ip { crate::detection::treenodes::TARGET_SRC } else { crate::detection::treenodes::TARGET_DST };
+    }
 }
 
 // ============================================================================
