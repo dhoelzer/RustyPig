@@ -1,0 +1,10 @@
+Q row19j-ro-ladder
+D1 ground: cc=332L/56adc9db16c11c334522b8167ac47a42 h=95L/8f4253adfb7c7844ee3cd9f6f2a44b10 ledger=427
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0
+D3 dialect-REG_TEST: cc=3 h=0 seats=:57,:234,:318 (the THREE #ifdef REG_TEST test-determinism sync guards — PREPROCESSOR seats, NOT dialect macros; the plain build leaves them dark, so the object face stays VACUOUS)
+D4 statics-cc: col0=0 seats=NONE word=0
+D5 statics-h: word=2 col0=0 seats=:46,:91 inline-word=0 inline-seats=NONE (the h is the pure-API face; the TWO static words ride the get_offloader factory + worker decls)
+D6 THREAD_LOCAL: cc=0 seats=NONE h=0
+D7 daq: cc=0 seats=NONE h=0
+D8 CMake: md5=2e4be693735024fe80025f491cb3e0fc lines=63 cc-seat=43 h-seat=44
+fin=PASS

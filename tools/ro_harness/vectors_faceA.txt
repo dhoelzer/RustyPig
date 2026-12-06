@@ -1,0 +1,11 @@
+Q row19j-faceA-md5-nm-witness
+A1 ground-identity: cc=332L md5=56adc9db16c11c334522b8167ac47a42 h=95L md5=8f4253adfb7c7844ee3cd9f6f2a44b10 ledger=427
+A2 dialect-census: TEST-family EXACTLY-0/0 BOTH files; REG_TEST cc=3 h=0 seats=:57,:234,:318 (the #ifdef REG_TEST test-sync guards; NOT dialect macros — the plain object stays VACUOUS)
+A3 statics-seats: cc col0=0 seats=NONE word=0; h col0=0 word=2 seats=:46,:91
+A4 static-inline-h: word=0 col0=0 col0-seats=NONE (the h is the pure-API face)
+A5 THREAD_LOCAL: cc=0 seats=NONE h=0 (ZERO thread-local storage — the ts-less-donor-graft face is VACUOUS)
+A6 guard: h ifndef-seat=21 endif-seat=94; cc #if-seats=21,57,234,318
+A7 daq-face: cc=0 seats=NONE h=0 (the daq trio swap is a VACUOUS byte-identical face)
+A8 cmake-seats: detection CMakeLists cc=43 h=44 md5=2e4be693735024fe80025f491cb3e0fc (ADJACENT)
+A9 object-witness: plain==ut VACUOUS md5=4dce69bf199b8b476284ef7c35429400 (ZERO dialect posts => ut post 0-delta); _ZL-def=8 _ZL-undef=0 b=1 d=2 app-undef=19/19 delta=0
+finA=PASS
