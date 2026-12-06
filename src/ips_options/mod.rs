@@ -1,18 +1,22 @@
 //! The ips_options fleet campaign (row 19p opener, row 19q first body,
 //! row 19r second body, row 19s third body, row 19t fourth body, row 19u
-//! fifth body): port of the 61-file ground src/ips_options/*.cc family.
-//! Row 19q lands the FIRST body, ips_rem.cc (the smallest META body,
-//! 109 L); row 19r lands ips_gid.cc (122 L) — the FIRST body that CONSUMES
-//! IpsInfo (gid_ctor -> IpsOption::set_gid -> otn sigInfo write); row 19s
-//! lands ips_rev.cc (122 L, the second of the four-way 122-L tie —
-//! rev_ctor -> IpsOption::set_rev -> otn sigInfo.rev, the gid_ctor twin);
-//! row 19t lands ips_sid.cc (122 L, the third of the tie — sid_ctor ->
-//! IpsOption::set_sid -> otn sigInfo.sid); row 19u lands ips_target.cc
-//! (122 L, the FOURTH and FINAL member of the tie — target_ctor ->
-//! IpsOption::set_target -> otn sigInfo.target, the structurally
-//! different body: bool arg, enum-numeric seat, src_ip ? SRC : DST).
+//! fifth body, row 19v sixth body): port of the 61-file ground
+//! src/ips_options/*.cc family. Row 19q lands the FIRST body, ips_rem.cc
+//! (the smallest META body, 109 L); row 19r lands ips_gid.cc (122 L) — the
+//! FIRST body that CONSUMES IpsInfo (gid_ctor -> IpsOption::set_gid ->
+//! otn sigInfo write); row 19s lands ips_rev.cc (122 L, the second of the
+//! four-way 122-L tie — rev_ctor -> IpsOption::set_rev -> otn sigInfo.rev,
+//! the gid_ctor twin); row 19t lands ips_sid.cc (122 L, the third of the
+//! tie — sid_ctor -> IpsOption::set_sid -> otn sigInfo.sid); row 19u lands
+//! ips_target.cc (122 L, the FOURTH and FINAL member of the tie —
+//! target_ctor -> IpsOption::set_target -> otn sigInfo.target, the
+//! structurally different body: bool arg, enum-numeric seat, src_ip ?
+//! SRC : DST); row 19v lands ips_msg.cc (123 L, the FIRST STRING-seat
+//! body — msg_ctor -> IpsOption::set_message -> otn sigInfo.message, a
+//! std::string seat over the PT_STRING param).
 
 pub mod ips_gid;
+pub mod ips_msg;
 pub mod ips_rem;
 pub mod ips_rev;
 pub mod ips_sid;

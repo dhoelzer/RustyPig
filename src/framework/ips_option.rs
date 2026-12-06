@@ -159,6 +159,17 @@ impl IpsOption {
         info.otn.borrow_mut().sigInfo.target =
             if src_ip { crate::detection::treenodes::TARGET_SRC } else { crate::detection::treenodes::TARGET_DST };
     }
+
+    /// cc:149-:150 `void IpsOption::set_message(const IpsInfo& info,
+    /// const char* msg) { info.otn->sigInfo.message = msg; }` — the row-19v
+    /// instantiator static: the message write through the IpsInfo otn
+    /// seat (the set_gid/set_rev/set_sid/set_target family, but the
+    /// FIRST STRING seat — the ground sigInfo.message is a std::string
+    /// (signature.h :96), so the landed Rust seat is a String and the
+    /// arg rides the C-string face as a &str).
+    pub fn set_message(info: &crate::framework::ips_info::IpsInfo, msg: &str) {
+        info.otn.borrow_mut().sigInfo.message = msg.to_string();
+    }
 }
 
 // ============================================================================

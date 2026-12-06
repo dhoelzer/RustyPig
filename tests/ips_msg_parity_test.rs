@@ -1,0 +1,334 @@
+//! Row 19v parity twin — the SIXTH body of the ips_options fleet campaign.
+//! Rows 19q-19u landed the first five bodies; this row lands ground
+//! ips_options/ips_msg.cc (123 L, md5 6d236b0f1442ed97648a36387a06c05f)
+//! ported to src/ips_options/ips_msg.rs — the MSG_API record, the
+//! MsgModule ctor + set() write seat, the s_params sentinel, the export
+//! table, AND the set_message instantiator static (src/framework/
+//! ips_option.rs, ground framework/ips_option.cc :149-:150) — the
+//! set_gid/set_rev/set_sid/set_target family, but the campaign's FIRST
+//! STRING seat (the ground sigInfo.message is a std::string, signature.h
+//! :96).
+//!
+//! The row's headline pin (r08) is the campaign's FIFTH behavioral pin:
+//! msg_ctor (cc:83-:88) writes through a constructed OtnHandle and the
+//! sigInfo.message mutation is observed — the String seat copies the module
+//! msg via to_string (the ground c_str() face), with the gid/sid/rev/target
+//! seats proven untouched. The set() calls ride the INHERENT MsgModule::set
+//! UFCS form (the 19r method-resolution lesson: the ModuleVirt::set &self
+//! trait default would otherwise shadow the inherent &mut self write at
+//! the call site). The string param binds via Value::from_str (the
+//! value.rs :115 VtStr face).
+//!
+//! Test-carrying convention: the landed body module carries ZERO in-module
+//! tests; the semantics ride this twin.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use snort3::detection::treenodes::{OptTreeNode, GID_DEFAULT, TARGET_NONE};
+use snort3::framework::ips_info::IpsInfo;
+use snort3::framework::ips_option::{IpsApiRecord, IpsOption, RuleOptType};
+use snort3::framework::module::ModuleVirt;
+use snort3::framework::parameter::{Parameter, Type as PtType};
+use snort3::framework::value::Value;
+use snort3::ips_options::ips_msg::{
+    mod_ctor, msg_ctor, IPS_MSG_API_TABLE, MSG_API, MSG_S_HELP, MSG_S_NAME, MSG_S_PARAMS,
+    MsgModule, PLUGIN_SO_RELOAD,
+};
+
+const SRC: &str = "/opt/data/snort3-src/src";
+
+fn ground(rel: &str) -> String {
+    std::fs::read_to_string(format!("{SRC}/{rel}")).expect("ground face unreadable")
+}
+
+// ---- the ground body provenance (content pins) ----
+
+#[test]
+fn r01_ground_body_provenance() {
+    let msg = ground("ips_options/ips_msg.cc");
+
+    // the name + help identity (cc:31, cc:45-:46)
+    assert!(msg.contains("#define s_name \"msg\""));
+    assert!(msg.contains("rule option summarizing rule purpose output with events"));
+
+    // the s_params table (cc:37-:43): the positional `~` STRING row + the
+    // PT_MAX sentinel
+    assert!(msg.contains("static const Parameter s_params[]"));
+    assert!(msg.contains("{ \"~\", Parameter::PT_STRING, nullptr, nullptr,"));
+    assert!(msg.contains("{ nullptr, Parameter::PT_MAX, nullptr, nullptr, nullptr }"));
+
+    // the module class + the DETECT usage override (cc:48-:55)
+    assert!(msg.contains("class MsgModule : public Module"));
+    assert!(msg.contains("Usage get_usage() const override"));
+    assert!(msg.contains("return DETECT;"));
+
+    // the set() write seat (cc:61-:66) — the string read face
+    assert!(msg.contains("bool MsgModule::set(const char*, Value& v, SnortConfig*)"));
+    assert!(msg.contains("assert(v.is(\"~\"));"));
+    assert!(msg.contains("msg = v.get_string();"));
+
+    // the IpsInfo-CONSUMING option ctor (cc:83-:88)
+    assert!(msg.contains("static IpsOption* msg_ctor(Module* p, IpsInfo& info)"));
+    assert!(msg.contains("IpsOption::set_message(info, m->msg.c_str());"));
+    assert!(msg.contains("return nullptr;"));
+
+    // the record + the export table (cc:90-:123)
+    assert!(msg.contains("static const IpsApi msg_api ="));
+    assert!(msg.contains("OPT_TYPE_META,"));
+    assert!(msg.contains("PROTO_BIT__NONE"));
+    assert!(msg.contains("const BaseApi* ips_msg[]"));
+}
+
+// ---- the landed record: MSG_API field-for-field vs the ground msg_api ----
+
+#[test]
+fn r02_landed_msg_api_record() {
+    // The landed MSG_API static (ips_msg.rs) IS the ground msg_api
+    // (cc:90-:113) — pinned here against the real face, not a
+    // reconstruction.
+    assert_eq!(MSG_API.ptype, 3); // PT_IPS_OPTION (base_api.h:76)
+    assert_eq!(MSG_API.size, 136); // sizeof(IpsApi) probe pin (base_api.h:77)
+    assert_eq!(MSG_API.api_version, 1900548); // IPSAPI_VERSION (base_api.h:78)
+    assert_eq!(MSG_API.version, 0); // base_api.h:79
+    assert_eq!(MSG_API.features, PLUGIN_SO_RELOAD); // PLUGIN_SO_RELOAD (base_api.h:80)
+    assert_eq!(MSG_API.options, 0); // API_OPTIONS (base_api.h:81)
+    assert_eq!(MSG_API.name, MSG_S_NAME); // s_name (base_api.h:82)
+    assert_eq!(MSG_API.help, MSG_S_HELP); // s_help (base_api.h:83)
+    assert_eq!(MSG_API.opt_type, RuleOptType::OptTypeMeta as u32); // OPT_TYPE_META=2
+    assert_eq!(MSG_API.max_per_rule, 1); // cc:105 `1,` — one msg per rule
+    assert_eq!(MSG_API.protos, 0); // PROTO_BIT__NONE (ips_option.h:184)
+}
+
+// ---- the landed record: the presence-bool pattern ----
+
+#[test]
+fn r03_landed_msg_api_presence() {
+    // mod_ctor/mod_dtor/ctor SET; everything else nullptr at the pinned
+    // posture (the 19p seam presence pattern, cc:101-:112).
+    assert!(MSG_API.mod_ctor && MSG_API.mod_dtor); // cc:101-:102
+    assert!(MSG_API.ctor); // cc:110 msg_ctor (the REAL write face)
+    assert!(!(MSG_API.pinit || MSG_API.pterm || MSG_API.tinit || MSG_API.tterm)); // cc:106-:109
+    assert!(!MSG_API.dtor); // cc:111
+    assert!(!MSG_API.verify); // cc:112
+}
+
+// ---- the landed s_params table ----
+
+#[test]
+fn r04_landed_s_params() {
+    // cc:37-:43: the positional `~` STRING row + the PT_MAX sentinel.
+    assert_eq!(MSG_S_PARAMS.len(), 2);
+
+    let row0 = &MSG_S_PARAMS[0];
+    assert_eq!(row0.name, Some("~")); // cc:39
+    assert_eq!(row0.ptype, PtType::PtString); // cc:39 PT_STRING
+
+    let sentinel = &MSG_S_PARAMS[1];
+    assert_eq!(sentinel.name, None); // cc:42 nullptr
+    assert_eq!(sentinel.ptype, PtType::PtMax); // cc:42 PT_MAX
+}
+
+// ---- the landed module ctor face ----
+
+#[test]
+fn r05_landed_msg_module_ctor() {
+    // cc:48-:55 `class MsgModule : public Module` over
+    // `Module(s_name, s_help, s_params)` (cc:51); cc:58 `std::string msg;`
+    // default-constructs to the empty string.
+    let m = MsgModule::new();
+    let base = m.base();
+
+    assert_eq!(base.get_name(), Some(MSG_S_NAME)); // cc:51 s_name
+    assert_eq!(base.get_help(), Some(MSG_S_HELP)); // cc:51 s_help
+    assert!(!base.is_list()); // cc:51 is_list defaults false
+    assert!(m.msg.is_empty()); // cc:58 std::string default ""
+    // cc:51 s_params — pinned field-wise (Parameter carries no PartialEq)
+    let landed = base.get_parameters().expect("params present");
+    assert_eq!(landed.len(), MSG_S_PARAMS.len());
+    for (l, g) in landed.iter().zip(MSG_S_PARAMS.iter()) {
+        assert_eq!(l.name, g.name);
+        assert_eq!(l.ptype as u32, g.ptype as u32);
+        assert_eq!(l.deflt, g.deflt);
+    }
+    // the identity face: the ctor passed the same static table through
+    assert!(landed.as_ptr() == MSG_S_PARAMS.as_ptr());
+}
+
+// ---- the landed module usage override ----
+
+#[test]
+fn r06_landed_msg_module_usage() {
+    // cc:54-:55 `Usage get_usage() const override { return DETECT; }` —
+    // DETECT=3 (module.h:216 enum order, pinned at the 18d home).
+    let m = MsgModule::new();
+    assert_eq!(m.get_usage(), 3);
+}
+
+// ---- the set() write seat (cc:61-:66) — the module-level behavioral pin ----
+
+#[test]
+fn r07_landed_msg_module_set() {
+    // cc:61-:66 `bool MsgModule::set(const char*, Value& v, SnortConfig*)
+    // { assert(v.is("~")); msg = v.get_string(); return true; }`. The
+    // cc:64 read is a std::string assignment from the Value's string face.
+    let mut m = MsgModule::new();
+
+    // bind the `~` STRING parameter onto the Value (the C v.set(&pp)
+    // posture, flog_parity_test.rs :297 precedent — a local static rides
+    // the &'static Parameter face set_param needs). The string value rides
+    // Value::from_str (value.rs :115 VtStr face).
+    static TILDE: Parameter =
+        Parameter { name: Some("~"), ptype: PtType::PtString, deflt: None };
+    let mut v = Value::from_str("rule message body");
+    v.set_param(&TILDE);
+    assert!(v.is("~")); // cc:63 assert(v.is("~"))
+
+    // the UFCS form (the 19r method-resolution lesson): the ModuleVirt::set
+    // &self trait default would otherwise shadow the inherent &mut self
+    assert!(MsgModule::set(&mut m, "~", &mut v)); // cc:65 `return true;`
+    assert_eq!(m.msg, "rule message body"); // cc:64 `msg = v.get_string();`
+}
+
+// ---- THE HEADLINE PIN: msg_ctor -> set_message -> sigInfo.message write (cc:83-:88) ----
+
+#[test]
+fn r08_landed_msg_ctor_writes_siginfo() {
+    // cc:83-:88 `static IpsOption* msg_ctor(Module* p, IpsInfo& info)` —
+    // the IpsInfo-CONSUMING ctor (the 19r gid_ctor / 19s rev_ctor / 19t
+    // sid_ctor / 19u target_ctor twin). The ground body casts p to
+    // MsgModule*, calls IpsOption::set_message(info, m->msg.c_str())
+    // (framework/ips_option.cc :149-:150 `info.otn->sigInfo.message =
+    // msg;`), then `return nullptr;` (cc:87).
+    //
+    // THE STRUCTURAL DIFFERENCE of the campaign: the seat is a std::string
+    // (signature.h :96), not a numeric — the landed Rust seat is a String
+    // and the write copies the module msg via to_string.
+    let mut m = MsgModule::new();
+    static TILDE: Parameter =
+        Parameter { name: Some("~"), ptype: PtType::PtString, deflt: None };
+
+    // set the module msg seat first (the set() face)
+    let mut v = Value::from_str("attack message");
+    v.set_param(&TILDE);
+    assert!(MsgModule::set(&mut m, "~", &mut v));
+    assert_eq!(m.msg, "attack message"); // cc:58 seat
+
+    let otn: snort3::detection::treenodes::OtnHandle = Rc::new(RefCell::new(OptTreeNode::new()));
+    assert!(otn.borrow().sigInfo.message.is_empty()); // pre-write = "" (treenodes.rs :75)
+    assert_eq!(otn.borrow().sigInfo.gid, GID_DEFAULT); // the gid seat untouched
+    assert_eq!(otn.borrow().sigInfo.sid, 0); // the sid seat untouched
+    assert_eq!(otn.borrow().sigInfo.rev, 0); // the rev seat untouched
+    assert_eq!(otn.borrow().sigInfo.target, TARGET_NONE); // the target seat untouched
+
+    let info = IpsInfo::new(otn.clone(), None);
+
+    // THE WRITE: msg_ctor drives set_message through the carrier
+    let opt = msg_ctor(&m, &info);
+    // cc:87 `return nullptr;` — the option INSTANCE is absent (META writer)
+    assert!(opt.is_none());
+    // cc:86 -> ips_option.cc:150 `info.otn->sigInfo.message = msg;` — the
+    // message String seat copies "attack message". OBSERVED.
+    assert_eq!(otn.borrow().sigInfo.message, "attack message");
+    // the message write did NOT disturb the gid/sid/rev/target seats (the
+    // set_gid/set_sid/set_rev/set_target faces are independent — each
+    // writes a DIFFERENT SigInfo field)
+    assert_eq!(otn.borrow().sigInfo.gid, GID_DEFAULT);
+    assert_eq!(otn.borrow().sigInfo.sid, 0);
+    assert_eq!(otn.borrow().sigInfo.rev, 0);
+    assert_eq!(otn.borrow().sigInfo.target, TARGET_NONE);
+}
+
+// ---- the set_message instantiator static face (ips_option.cc :149-:150) ----
+
+#[test]
+fn r09_set_message_instantiator_static() {
+    // The landed IpsOption::set_message static (framework/ips_option.rs)
+    // is the ground ips_option.cc :149-:150 body. Drive it directly over
+    // a carrier and observe the sigInfo.message write (the friend-write
+    // face).
+    let otn: snort3::detection::treenodes::OtnHandle = Rc::new(RefCell::new(OptTreeNode::new()));
+    let info = IpsInfo::new(otn.clone(), None);
+
+    assert!(otn.borrow().sigInfo.message.is_empty()); // pre-write = "" (treenodes.rs :75)
+    IpsOption::set_message(&info, "a message"); // cc:149-:150
+    assert_eq!(otn.borrow().sigInfo.message, "a message"); // cc:150 `= msg;`
+
+    // the ground body is the one-line string assignment; the landed face
+    // matches the ips_option.cc provenance
+    let opt_cc = ground("framework/ips_option.cc");
+    assert!(opt_cc.contains("void IpsOption::set_message(const IpsInfo& info, const char* msg)"));
+    assert!(opt_cc.contains("{ info.otn->sigInfo.message = msg; }"));
+}
+
+// ---- the string seat face (ground signature.h :96) ----
+
+#[test]
+fn r10_string_seat_provenance() {
+    // The ground SigInfo.message seat is a std::string (signature.h :96),
+    // the campaign's FIRST STRING seat — pinned here against the ground
+    // header face.
+    let sig_h = ground("detection/signature.h");
+    assert!(sig_h.contains("std::string message;"));
+    // the landed Rust seat (detection/treenodes.rs :52) is a String
+    let tn = std::fs::read_to_string("/opt/data/snort3-rust/src/detection/treenodes.rs").unwrap();
+    assert!(tn.contains("pub message: String,"));
+}
+
+// ---- the mod_ctor presence face ----
+
+#[test]
+fn r11_ctor_faces() {
+    // cc:72-:75 mod_ctor() returns a MsgModule (the record's mod_ctor=true).
+    let _module = mod_ctor();
+    // the record slot rides ctor=true (the fn EXISTS with a real body)
+    assert!(MSG_API.ctor);
+}
+
+// ---- the export table shape ----
+
+#[test]
+fn r12_export_table() {
+    // cc:115-:123 the `const BaseApi* ips_msg[]` export — the 19p
+    // IpsApiTable deviation: the trailing nullptr rides the slice length.
+    assert_eq!(IPS_MSG_API_TABLE.len(), 1);
+    assert!(std::ptr::eq(IPS_MSG_API_TABLE[0], &MSG_API));
+}
+
+// ---- the record type identity (the seam REUSE face) ----
+
+#[test]
+fn r13_record_type_is_the_seam_and_matches_the_fleet() {
+    // The landed MSG_API is the 19p seam IpsApiRecord (REUSE, not a new
+    // type) — the field order is the seam's — and its slots match the
+    // 19r/19s/19t/19u records EXACTLY except name/help (the fleet shares
+    // max_per_rule=1, OPT_TYPE_META, ctor=true across the first six
+    // bodies).
+    let rec: &IpsApiRecord = &MSG_API;
+    assert_eq!(rec.name, "msg");
+    assert_eq!(rec.opt_type, 2);
+
+    use snort3::ips_options::ips_gid::GID_API;
+    use snort3::ips_options::ips_rev::REV_API;
+    use snort3::ips_options::ips_sid::SID_API;
+    use snort3::ips_options::ips_target::TARGET_API;
+    // the shared fleet record-shape slots
+    assert_eq!(MSG_API.max_per_rule, GID_API.max_per_rule);
+    assert_eq!(MSG_API.opt_type, GID_API.opt_type);
+    assert_eq!(MSG_API.ctor, GID_API.ctor);
+    assert_eq!(MSG_API.features, GID_API.features);
+    assert_eq!(MSG_API.size, GID_API.size);
+    assert_eq!(MSG_API.max_per_rule, REV_API.max_per_rule);
+    assert_eq!(MSG_API.max_per_rule, SID_API.max_per_rule);
+    assert_eq!(MSG_API.max_per_rule, TARGET_API.max_per_rule);
+    assert_eq!(MSG_API.opt_type, TARGET_API.opt_type);
+    // the name/help DO differ (the fleet's only record-slot divergence)
+    assert_ne!(MSG_API.name, GID_API.name);
+    assert_ne!(MSG_API.name, REV_API.name);
+    assert_ne!(MSG_API.name, SID_API.name);
+    assert_ne!(MSG_API.name, TARGET_API.name);
+    assert_ne!(MSG_API.help, GID_API.help);
+    assert_ne!(MSG_API.help, REV_API.help);
+    assert_ne!(MSG_API.help, SID_API.help);
+    assert_ne!(MSG_API.help, TARGET_API.help);
+}
