@@ -396,10 +396,10 @@ fn p10_modrs_cascade_face() {
     let m = read(&modrs_path());
     assert_eq!(
         m.lines().count(),
-        20,
-        "the POST-IN-ST-ALL 20-L cas-ca-de (19 + ONE wir-ing li-ne; [19l: the ser-vice-ma-p ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19k de-tec-ti-on-mo-du-le line rode 18 -> 19])"
+        21,
+        "the POST-IN-ST-ALL 21-L cas-ca-de (20 + ONE wir-ing li-ne; [19m: the de-tec-t-trace ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19l ser-vice-ma-p line rode 19 -> 20])"
     );
-    assert_eq!(m.matches("pub mod").count(), 20, "the 20 wir-e arm-s (ONE new [19l])");
+    assert_eq!(m.matches("pub mod").count(), 21, "the 21 wir-e arm-s (ONE new [19m])");
     assert!(
         m.contains("pub mod detection_module;"),
         "the de-tec-ti-on-mo-du-le wir-ing li-ne rides the mod.rs cascade"
@@ -408,8 +408,8 @@ fn p10_modrs_cascade_face() {
     let pm: Vec<String> = m.lines().filter(|l| l.contains("pub mod")).map(String::from).collect();
     assert_eq!(
         pm.len(),
-        20,
-        "the detection cascade rode 9 -> 10 -> ... -> 20; the 62d6fac com-plete-fl-ip law: EX-A-C-T-L-Y-1 new at 19l"
+        21,
+        "the detection cascade rode 9 -> 10 -> ... -> 21; the 62d6fac com-plete-fl-ip law: EX-A-C-T-L-Y-1 new at 19m"
     );
 }
 

@@ -217,8 +217,8 @@ fn p02_landing_identity_cascade_prefixes() {
     // ri-der]: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW;
     // the 62d6fac com-plete-fl-ip law re-walked):
     let dm = read(&format!("{ROOT}/src/de{}ction/mod.rs", "te"));
-    assert_eq!(dm.lines().count(), 20, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 19 -> 20 ([19l: the ser-vice-ma-p ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19k de-tec-ti-on-mo-du-le rode 18 -> 19, now 20])");
-    assert_eq!(dm.matches("pub mod").count(), 20, "the 20 wir-e arm-s (ONE new [19l])");
+    assert_eq!(dm.lines().count(), 21, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 19 -> 20 -> 21 ([19m: the de-tec-t-trace ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19l ser-vice-ma-p line rode 19 -> 20])");
+    assert_eq!(dm.matches("pub mod").count(), 21, "the 21 wir-e arm-s (ONE new [19m])");
     assert_eq!(dm.matches("pub mod fp_create;").count(), 1, "the fp-cr-ea-te wir-e UN-MO-VED (the 19c er-a)");
     // the f-p pr-e-fix col-li-si-on fa-mi-ly (the 24k law; the thr-ee si-b-
     // lin-gs wal-ked pi-nn-ed — gr-ou-n-d na-mes ri-de PATHS by the ca-rr-ier
@@ -511,7 +511,7 @@ fn p07_harness_receipt_faces() {
     }
     // th-e o-wn h-a-r-n-e-s-s mo-d-r-s 13 s-t-a-t-e-a-w-a-r-e arm (th-e n-e-w wir-e-d fa-ce; [19e ri-der flip]):
     let b = read(&own_home("build.sh"));
-    assert!(b.contains("src/detection/mod.rs)\" -eq 20"), "the own-ha-rne-s-s mod wc a-r-m r-ea-d-s 20 at the l-a-n-ded +19l fa-ce ([19l flip])");
+    assert!(b.contains("src/detection/mod.rs)\" -eq 21"), "the own-ha-rne-s-s mod wc a-r-m r-ea-d-s 21 at the l-a-n-ded +19m fa-ce ([19m flip])");
     assert!(b.contains("'pub mod fp_create'"), "the own 'fp_c-rea-te' wir-e wal-k a-r-m (th-e MEA-S-UR-ED-1 fa-ce)");
     for bad in [" > cache/", ">cache/", ">> cache/"] {
         assert!(!b.contains(bad), "the re-la-t-i-ve c-ac-h-e/ sc-r-a-t-c-h wr-i-ter NEV-ER ri-d-es (ab-so-l-u-te ON-L-Y la-w)");

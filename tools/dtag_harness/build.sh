@@ -372,7 +372,7 @@ test "$(git -C "$R" status --porcelain -- "$PLG_H"/gate.txt | wc -l)" -eq 0  # t
 # needle NEVER rides THIS text — the MODW concat owns it. ----
 MODW="$R"/src/de""tection
 if [ -f "$MODW"/tag.rs ]; then
-    test "$(wc -l < "$MODW"/mod.rs)" -eq 20                                  # the POST-wiring line count ([19l: the cascade rode 19 -> 20 by the ser-vice-ma-p ow-ner TU wir-ing line])
+    test "$(wc -l < "$MODW"/mod.rs)" -eq 21                                  # the POST-wiring line count ([19m: the cascade rode 20 -> 21 by the de-tec-t-trace ow-ner TU wir-ing line; [19l: the cascade rode 19 -> 20 by the ser-vice-ma-p ow-ner TU wir-ing line])
     test "$(grep -c 'pub mod tag' "$MODW"/mod.rs)" -eq 1                     # the wiring line
 fi
 
