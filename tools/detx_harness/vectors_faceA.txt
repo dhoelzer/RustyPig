@@ -1,0 +1,11 @@
+Q row19g-faceA-md5-nm-witness
+A1 ground-identity: cc=697L md5=dc172df40c77fdc8930c08fb73bd3d20 h=85L md5=e65b910efc4bf40d4d1de2244b86e799 ledger=782
+A2 dialect-census: TEST_CASE=5/0 UNIT_TEST=2/0 SECTION=32/0 REQUIRE=23/54CHECK (TEST-CARRYING; NOT zero-gate)
+A3 statics-seats: cc col0=3 seats=45,46,47; h col0=0 seats=NONE
+A4 static-inline-h: word=0 col0=0 col0-seats=NONE (the h is the pure-API face)
+A5 THREAD_LOCAL: cc=2 seats=46,47 h=0 (the 2 ride the cc statics)
+A6 guard: h ifndef-seat=20 endif-seat=85; cc #if-seats=22,36,255,371
+A7 daq-face: cc=0 seats=NONE h=0 (no DAQ dependency)
+A8 cmake-seats: detection CMakeLists cc=29 h=5 md5=2e4be693735024fe80025f491cb3e0fc (NON-adjacent, 19e-style)
+A9 object-witness: plain!=ut NON-VACUOUS plain-md5=c974e6448f3b7ad1fa0e7b90d691ee65 ut-md5=47032a54efe5458713ecdf2123d8d709; ut Catch::=18 T-testcase=5 app-undef=5/29 _ZL-ut-def=17 b-ut=8 e9=86501B/13/562
+finA=PASS
