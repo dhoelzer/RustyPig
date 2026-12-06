@@ -396,20 +396,20 @@ fn p10_modrs_cascade_face() {
     let m = read(&modrs_path());
     assert_eq!(
         m.lines().count(),
-        18,
-        "the POST-IN-ST-ALL 18-L cas-ca-de (17 + ONE wir-ing li-ne; [19j ri-der: the re-gex-of-fl-oad ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19i ips-con-text line rode 16 -> 17])"
+        19,
+        "the POST-IN-ST-ALL 19-L cas-ca-de (18 + ONE wir-ing li-ne; [19k: the de-tec-ti-on-mo-du-le ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19j re-gex-of-fl-oad line rode 17 -> 18])"
     );
-    assert_eq!(m.matches("pub mod").count(), 18, "the 18 wir-e arm-s (ONE new [19j ri-der])");
+    assert_eq!(m.matches("pub mod").count(), 19, "the 19 wir-e arm-s (ONE new [19k])");
     assert!(
-        m.lines().last().unwrap().contains("pub mod regex_offload;"),
-        "the re-gex-of-fl-oad wir-ing li-ne rides the mod.rs tail (seat :18)"
+        m.contains("pub mod regex_offload;"),
+        "the re-gex-of-fl-oad wir-ing li-ne rides the mod.rs cascade (seat :18; the 19k ow-ner li-ne rode :19)"
     );
     // the walk of the detection cascade (the 62d6fac complete-fl-ip law).
     let pm: Vec<String> = m.lines().filter(|l| l.contains("pub mod")).map(String::from).collect();
     assert_eq!(
         pm.len(),
-        18,
-        "the detection cascade rode 9 -> 10 -> ... -> 18; the 62d6fac com-plete-fl-ip law: EX-A-C-T-L-Y-1 new at 19j"
+        19,
+        "the detection cascade rode 9 -> 10 -> ... -> 19; the 62d6fac com-plete-fl-ip law: EX-A-C-T-L-Y-1 new at 19k"
     );
 }
 

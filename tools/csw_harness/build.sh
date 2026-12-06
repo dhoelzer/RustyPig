@@ -229,7 +229,7 @@ RS="$R/src/detection/context_switcher.rs"
 MODRS="$R/src/detection/mod.rs"
 [ -f "$RS" ] || die "landing face missing: $RS"
 MODRS_LINES=$(wc -l < "$MODRS")
-[ "$MODRS_LINES" = "18" ] || die "mod.rs lines drift: $MODRS_LINES (want 18 — [19j ri-der: the re-gex-of-fl-oad ow-ner TU wir-ing line rode the cascade 17 -> 18])"
+[ "$MODRS_LINES" = "19" ] || die "mod.rs lines drift: $MODRS_LINES (want 19 — [19k: the de-tec-ti-on-mo-du-le ow-ner TU wir-ing line rode the cascade 18 -> 19])"
 grep -q 'pub mod context_switcher;' "$MODRS" || die "mod.rs wiring line missing"
 REAL_ALLOW=$(grep -cE '^[[:space:]]*#\[(allow|allow_)' "$RS" || true)
 BARE_UNSAFE=$(grep -cw unsafe "$RS" || true)

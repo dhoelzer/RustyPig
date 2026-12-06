@@ -1,0 +1,10 @@
+Q row19k-faceA-md5-nm-witness
+A1 ground-identity: cc=318L md5=9f7cab05909d0af41e671f68b925ed73 h=60L md5=b877c742159400ac6115f594de147cbe ledger=378
+A2 dialect-census: TEST-family EXACTLY-0/0 BOTH files; REG_TEST=0/0 (the pair carries NO test-determinism guards — the plain object stays VACUOUS)
+A3 statics-seats: cc col0=4 seats=:47,:65,:73,:84 word=4; h col0=0 word=0 (the h is the pure-API face)
+A4 THREAD_LOCAL: cc=1 seats=:45 (``THREAD_LOCAL const Trace* detection_trace = nullptr;``) h=0 (the ONE thread-local seat RESOLVES under the closure — the THREAD_LOCAL macro rides main/snort_types.h :71, the Trace class rides trace/trace.h :30; the FACE2 cc probe is SILENT-BY-RESOLUTION, NOT vacuous-by-absence)
+A5 guard: h ifndef-seat=22 define-seat=23 endif-seat=59; cc #if-seats=22,33,39,51,95,101,108,126
+A6 daq-face: cc=0 seats=NONE h=0 (the daq trio swap is a VACUOUS byte-identical face)
+A7 cmake-seats: detection CMakeLists cc=21 h=22 md5=2e4be693735024fe80025f491cb3e0fc (ADJACENT)
+A8 object-witness: plain==ut VACUOUS md5=fba5da33d9251cb4aee494296a178ca4 (ZERO dialect posts => ut post 0-delta); _ZL-def=8 _ZL-undef=0 b=4 d=1 app-undef=20
+finA=PASS
