@@ -113,6 +113,24 @@ impl IpsOption {
     pub fn default_pdu_section() -> SectionFlags {
         section_to_flag(PduSection::PsNone)
     }
+
+    // ====================================================================
+    // Row 19r — the FIRST instantiator static of the ips_options campaign.
+    // Ground: framework/ips_option.cc :140-:141
+    //   void IpsOption::set_gid(const IpsInfo& info, uint32_t gid)
+    //   { info.otn->sigInfo.gid = gid; }
+    // The IpsInfo friend-write face (ips_info.h :40 `friend class
+    // snort::IpsOption;`). The ground otn is a raw OptTreeNode*; the
+    // landed face rides the OtnHandle (Rc<RefCell<OptTreeNode>>,
+    // treenodes.rs :421) — the RefCell borrow_mut is the owned-face
+    // write seat for the ground raw-pointer write.
+    // ====================================================================
+    /// cc:140-:141 `void IpsOption::set_gid(const IpsInfo& info,
+    /// uint32_t gid) { info.otn->sigInfo.gid = gid; }` — the row-19r
+    /// instantiator static: the gid write through the IpsInfo otn seat.
+    pub fn set_gid(info: &crate::framework::ips_info::IpsInfo, gid: u32) {
+        info.otn.borrow_mut().sigInfo.gid = gid;
+    }
 }
 
 // ============================================================================
