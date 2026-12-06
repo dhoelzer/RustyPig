@@ -1858,6 +1858,39 @@ pub fn set_service_map_provider(p: Option<ServiceMapProvider>) {
     FP_SERVICE_POPULATE.with(|s| *s.borrow_mut() = p);
 }
 
+// [19l rider] the service-map owner's provider legs read the sc seats
+// through PUBLIC snapshot faces (the FP_SC_OTN_MAP / FP_BOOT_TABLES
+// thread-locals are private; the 19c seam fn(&mut FpWorld, &SnortConfig)
+// carries neither). The snapshot order = the entries_snapshot law (the
+// C GHash find_first/find_next walk order, the fp_create :1281 walk-
+// order deviation re-cited); the srmm leg hands the owner TU a borrow
+// of the FP_BOOT_TABLES srmm carrier for the duration of the populate
+// call (the boot installs the New seat at :1515 BEFORE the :4120
+// provider call and frees at :1528 AFTER — the seat is ALWAYS present
+// while the provider runs; the None face = the harness-pinned zero-
+// service boot, the arm lands NOTHING).
+/// the sc->otn_map snapshot (the cc :194-:196 find_first/find_next walk
+/// face over the landed OtnMap entries; EMPTY when no seats installed).
+pub fn fp_sc_otn_map_snapshot() -> Vec<crate::detection::treenodes::OtnHandle> {
+    FP_SC_OTN_MAP.with(|m| m.borrow().entries_snapshot())
+}
+/// the FP_BOOT_TABLES srmm carrier read leg: Some(&SrmmTableFace) while
+/// the boot holds the seat (the :1515 New .. :1528 free bracket), None
+/// on the un-booted face (the provider arm then lands NOTHING).
+pub fn with_boot_srmm<R>(f: impl FnOnce(Option<&SrmmTableFace>) -> R) -> R {
+    FP_BOOT_TABLES.with(|t| f(t.borrow().srmm_table.as_ref()))
+}
+/// the FP_BOOT_TABLES srmm carrier write leg (the populate walk mutates
+/// the to_srv/to_cli GHash pairs in place; the seat must be Some — the
+/// boot's :1515 New face; the None face = the arm lands NOTHING).
+pub fn with_boot_srmm_mut<F: FnOnce(&mut SrmmTableFace)>(f: F) {
+    FP_BOOT_TABLES.with(|t| {
+        if let Some(tb) = t.borrow_mut().srmm_table.as_mut() {
+            f(tb);
+        }
+    });
+}
+
 // the sc->fast_pattern_config CARRIER seat (fp_b :208-:214 declares
 // the carrier stand and its deviation; the C reads sc's POINTER seat
 // at :1017/:1092/:1127/:1311/:1513/:1561 — the row threads the value

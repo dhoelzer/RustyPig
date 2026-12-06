@@ -1,0 +1,9 @@
+Q row19l-svc-ladder
+D1 ground: cc=238L/2650e6ef3668c166576fccb8acd9f7be h=72L/a72dfda47f44cfab24462c87e31c0162 ledger=310
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0 REG_TEST=0/0
+D3 statics-cc: col0=7 seats=:56,:62,:93,:96,:102,:143,:161 word=7 (the alloc_srvmap/free_srvmap/delete_pg/alloc_spgmm/free_spgmm/ServiceMapAddOtnRaw/ServiceMapAddOtn helpers)
+D4 statics-h: word=0 col0=0 seats=NONE (the h is the pure-table-decl face)
+D5 THREAD_LOCAL: cc=0 seats=NONE h=0
+D6 daq: cc=0 seats=NONE h=0
+D7 CMake: md5=2e4be693735024fe80025f491cb3e0fc cc-seat=49 h-seat=50 (ADJACENT)
+fin=PASS

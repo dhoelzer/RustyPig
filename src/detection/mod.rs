@@ -17,3 +17,4 @@ pub mod context_switcher;
 pub mod ips_context;
 pub mod detection_module;
 pub mod regex_offload;
+pub mod service_map;
