@@ -1,0 +1,45 @@
+# =============================================================================
+# tools/dtt_harness/.gitignore — the row-19n harness (the de-tec-t pair
+# home — ground names ride PATHS only; the dir token rides ONLY the runtime
+# concat, NEVER joined HERE).
+#
+# THE EXACTLY-7 tracked-face contract (the 19g/19h/19i/19j/19k/19l/19m
+# mirror): ONLY these seven faces are tracked:
+#   .gitignore + build.sh + probe.cc + probe_faceA.cc + vectors.txt +
+#   vectors_faceA.txt + PLAN.md
+# NO gate.txt ships HERE — the walked gate census STAYS 33/9/25/1 UNMOVED
+# (the 19f zero-gate control set the EXACTLY-7 tracked-face contract this
+# row mirrors; SEVENTH zero-gate control row).
+#
+# Everything else is a RUN ARTIFACT and stays untracked: the cp'd donor
+# tree, the bare tree, the object faces, the E9 dup-link receipt, the
+# DONE receipt.
+# =============================================================================
+copy/
+bare/
+face1/
+face2/
+face3/
+.obj/
+*.o
+*.bak
+.e9dup
+.ro_DONE
+.vectors_walk
+.err.txt
+.uterr.txt
+.err3.txt
+E4_bare.txt
+E4_bare_h.txt
+E4_bare_cc.txt
+E9_dup.txt
+E_it.txt
+E_ut.txt
+E_ts_h.txt
+E_ts_cc.txt
+E_real.txt
+E_dbg.txt
+nm_U_plain.txt
+nm_U_ut.txt
+.e9rc
+.gate_md5_lineages.txt
