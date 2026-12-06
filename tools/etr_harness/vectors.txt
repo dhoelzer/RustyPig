@@ -1,0 +1,11 @@
+Q row19o-etr-ladder
+D1 ground: cc=136L/075ed1ef78b002ece50303cee40f3bf2 h=42L/d2cb8306fd674e4d241a1dea7d022051 ledger=178
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0 REG_TEST=0/0
+D3 statics-cc: col0=3 seat=:40/:41/:43 word=3 (the cc :40/:41 `static THREAD_LOCAL TextLog* tlog` + `static THREAD_LOCAL unsigned nEvents` DEFINITIONS + the cc :43 `static void LogBuffer` — all ride the SHIPPED arm, NOT behind a dialect gate)
+D4 statics-h: word=0 seat=NONE (the h is the pure-API face; the EventTrace_IsEnabled inline rides :36)
+D5 THREAD_LOCAL: cc=2 seat=:40/:41 h=0 (the cc DEFINITIONS ride the SHIPPED arm; the plain object carries the tlog + nEvents LOWERCASE-b-face seats — the 19n row's eventqPerfStats seat rode the UPPERCASE B TLS-bss face)
+D6 daq: cc=0 seats=NONE h=0 (but the trio swap is a CLOSURE REQUIREMENT: the donor daq.h stub's DAQ_PktHdr_t has NO `ts` member; the cc's transitive detection_options.h reads `DAQ_PktHdr_t::ts` — so the REAL libdaq trio from api/ is swapped UP FRONT, BEFORE the graft loop)
+D7 CMake: md5=2e4be693735024fe80025f491cb3e0fc cc-seat=27 h-seat=28 (ADJACENT); main/CMakeLists event_trace=0
+D8 bare-regime: ASYMMETRIC (the 19l shape) — the h is SELF-CONTAINED (bare h probe SILENT rc0); the cc pulls events/event.h (ABSENT from the bare tree) so the bare cc probe DIES at cc :27:10
+D9 app-undef: the cc body calls the unlanded TextLog/SnortConfig/Packet/Event/IpsAction faces => app-undef=10 (the 19m empty ladder posted ZERO); plain==ut VACUOUS-BY-ABSENCE (the dialect gates are ABSENT => the -DUNIT_TEST object is the SAME bytes)
+fin=PASS

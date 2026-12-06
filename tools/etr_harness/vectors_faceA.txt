@@ -1,0 +1,11 @@
+Q row19o-faceA-md5-nm-witness
+A1 ground-identity: cc=136L md5=075ed1ef78b002ece50303cee40f3bf2 h=42L md5=d2cb8306fd674e4d241a1dea7d022051 ledger=178
+A2 dialect-census: TEST-family EXACTLY-0/0 BOTH files; REG_TEST=0/0 (the pair carries NO test-determinism guards — the plain object stays VACUOUS-BY-ABSENCE)
+A3 statics-seats: cc col0=3 word=3 seat=:40/:41/:43 (the tlog/nEvents THREAD_LOCAL DEFINITIONS + the LogBuffer static fn at column 0 — ride the SHIPPED arm); h col0=0 word=0 (the pure-API face)
+A4 THREAD_LOCAL: cc=2 seat=:40/:41 h=0 (the cc DEFINITIONS ride the SHIPPED arm; the plain object carries the tlog + nEvents LOWERCASE-b-face seats — the 19n eventqPerfStats seat rode the UPPERCASE B TLS-bss face)
+A5 guard: h ifndef-seat=21 define-seat=22 endif-seat=41; cc #if-seat=:21 (HAVE_CONFIG_H only — NO DEBUG_MSGS gate on this pair); the ut object face is VACUOUS-BY-ABSENCE byte-identical
+A6 daq-face: cc=0 seats=NONE h=0 (BUT the trio swap is a CLOSURE REQUIREMENT — the donor stub DAQ_PktHdr_t lacks `ts`; the REAL trio rides /opt/data/libdaq/api/, swapped UP FRONT before the graft loop)
+A7 cmake-seats: detection CMakeLists cc=27 h=28 md5=2e4be693735024fe80025f491cb3e0fc (ADJACENT)
+A8 object-witness: plain==ut VACUOUS-BY-ABSENCE md5=b648197e4cdb781b248104baf80684d8 (the dialect gates are ABSENT => the -DUNIT_TEST object is the SAME bytes); app-undef=10 (the unlanded TextLog/SnortConfig/Packet/Event/IpsAction faces); _ZL-def=7 b=2 d=1 (the tlog/nEvents tls seats ride the nm LOWERCASE b data face — the 19n eventqPerfStats seat rode the `B` TLS-bss face)
+A9 bare-regime: ASYMMETRIC (the 19l shape) — the h is SELF-CONTAINED (bare h probe SILENT rc0); the cc probe DIES at cc :27:10 (events/event.h absent from the bare tree)
+finA=PASS
