@@ -13,10 +13,14 @@
 //! structurally different body: bool arg, enum-numeric seat, src_ip ?
 //! SRC : DST); row 19v lands ips_msg.cc (123 L, the FIRST STRING-seat
 //! body — msg_ctor -> IpsOption::set_message -> otn sigInfo.message, a
-//! std::string seat over the PT_STRING param).
+//! std::string seat over the PT_STRING param); row 19w lands
+//! ips_priority.cc (123 L — priority_ctor -> IpsOption::set_priority ->
+//! otn sigInfo.priority, the tie-body record shape with the PT_INT param
+//! + the i32-read-into-u32-seat face).
 
 pub mod ips_gid;
 pub mod ips_msg;
+pub mod ips_priority;
 pub mod ips_rem;
 pub mod ips_rev;
 pub mod ips_sid;
