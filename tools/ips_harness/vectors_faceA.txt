@@ -1,0 +1,11 @@
+Q row19i-ips-faceA-md5-nm-witness
+A1 ground-identity: cc=339L md5=6b141584caeab669e57ffbcdcf98eede h=191L md5=c216e1a5a97e1b9f33c17597bbd84267 ledger=530
+A2 dialect-census: TEST_CASE=5/0 UNIT_TEST=2/0 SECTION=2/0 REQUIRE=0/55CHECK (TEST-CARRYING; NOT zero-gate)
+A3 statics-seats: cc col0=2 seats=224,225; h col0=0 seats=NONE
+A4 static-inline-h: word=2 col0=0 inline-seats=173,177 (the buf_size + max_ips_id constants)
+A5 THREAD_LOCAL: cc=0 seats=NONE h=0 (this row carries NO thread-local seat)
+A6 guard: h ifndef-seat=21 define-seat=22 endif-seat=191; cc #if-seats=21,37,172
+A7 daq-face: cc=1 seat=58 h=1 (the DAQ_PktHdr_t pkth member)
+A8 cmake-seats: detection CMakeLists cc=38 h=6 md5=2e4be693735024fe80025f491cb3e0fc (ADJACENT pair, 19f-style)
+A9 object-witness: plain!=ut NON-VACUOUS plain-md5=5d5002e7686d8132ea1bcab542a30186; ut Catch::=16 T-testcase=5 app-undef=25/62 _ZL-plain-def=4 e9=7687B/12/26
+finA=PASS

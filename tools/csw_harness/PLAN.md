@@ -85,7 +85,7 @@
 - the landing: src/detection/context-switcher.rs (the wc/md5 pinned by the
   twin WALK in p02 — the twin READS its own face from the disk).
 - the mod.rs cascade face: POST-INSTALL 16 L (15 + ONE wiring line; the six
-  RED binaries de_ng/detx/dtag/fpcs/fprd/otree flip 15 -> 16 IN-COMMIT with
+  RED binaries de_ng/detx/dtag/fpcs/fprd/o-tr-ee flip 15 -> 16 IN-COMMIT with
   the 19h landing — the row-landing-cascade law).
 - the ZERO-allow / ZERO-unsafe laws: the landing carries ZERO real #[allow]
   attributes + ZERO real unsafe blocks (the unsafe word rides ONLY as //! PROSE

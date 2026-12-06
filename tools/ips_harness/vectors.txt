@@ -1,0 +1,10 @@
+Q row19i-ips-ladder
+D1 ground: cc=339L/6b141584caeab669e57ffbcdcf98eede h=191L/c216e1a5a97e1b9f33c17597bbd84267 ledger=530
+D2 dialect-TEST-carrying: TEST_CASE=5/0 UNIT_TEST=2/0 CPPUTEST=0/0 CATCH=0/0 SECTION=2/0 REQUIRE=0/55CHECK
+D3 dialect-TEST_CASE-seats: 187,228,244,266,291 (the 5 Catch2 cases; the UT closure is NON-vacuous)
+D4 statics-cc: col0=2 seats=224,225 word=3 (the post_val + test_post UT helpers)
+D5 statics-h: word=2 col0=0 seats=173,177 inline-word=2 inline-seats=173,177
+D6 THREAD_LOCAL: cc=0 seats=NONE h=0
+D7 daq: cc=1 seats=58 h=1
+D8 CMake: md5=2e4be693735024fe80025f491cb3e0fc lines=63 cc-seat=38 h-seat=6
+fin=PASS
