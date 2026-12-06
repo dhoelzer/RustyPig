@@ -1,0 +1,10 @@
+Q row19l-faceA-md5-nm-witness
+A1 ground-identity: cc=238L md5=2650e6ef3668c166576fccb8acd9f7be h=72L md5=a72dfda47f44cfab24462c87e31c0162 ledger=310
+A2 dialect-census: TEST-family EXACTLY-0/0 BOTH files; REG_TEST=0/0 (the pair carries NO test-determinism guards — the plain object stays VACUOUS)
+A3 statics-seats: cc col0=7 seats=:56,:62,:93,:96,:102,:143,:161 word=7; h col0=0 word=0 (the h is the pure-API face)
+A4 THREAD_LOCAL: cc=0 seats=NONE h=0 (the pair is TLS-free — the FACE2 cc probe is VACUOUS-BY-ABSENCE, the 19j ro precedent)
+A5 guard: h ifndef-seat=25 define-seat=26 endif-seat=71; cc #if-seats=:32 (HAVE_CONFIG_H — the SINGLE seat; the ut object face is VACUOUS byte-identical)
+A6 daq-face: cc=0 seats=NONE h=0 (the daq trio swap is a VACUOUS byte-identical face)
+A7 cmake-seats: detection CMakeLists cc=49 h=50 md5=2e4be693735024fe80025f491cb3e0fc (ADJACENT)
+A8 object-witness: plain==ut VACUOUS md5=fe1a781dfdbada35de50240c42224525 (ZERO dialect posts => ut post 0-delta); _ZL-def=9 _ZL-undef=0 b=0 d=1 app-undef=13
+finA=PASS

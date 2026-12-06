@@ -233,7 +233,7 @@ RS="$R/src/detection/ips_context.rs"
 MODRS="$R/src/detection/mod.rs"
 [ -f "$RS" ] || die "landing face missing: $RS"
 MODRS_LINES=$(wc -l < "$MODRS")
-[ "$MODRS_LINES" = "19" ] || die "mod.rs lines drift: $MODRS_LINES (want 19 — [19k: the de-tec-ti-on-mo-du-le ow-ner TU wir-ing line rode 18 -> 19])"
+[ "$MODRS_LINES" = "20" ] || die "mod.rs lines drift: $MODRS_LINES (want 20 — [19l: the ser-vice-ma-p ow-ner TU wir-ing line rode 19 -> 20])"
 grep -q 'pub mod ips_context;' "$MODRS" || die "mod.rs wiring line missing"
 REAL_ALLOW=$(grep -cE '^[[:space:]]*#\[(allow|allow_)' "$RS" || true)
 BARE_UNSAFE=$(grep -cw unsafe "$RS" || true)
