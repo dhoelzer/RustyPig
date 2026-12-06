@@ -170,6 +170,15 @@ impl IpsOption {
     pub fn set_message(info: &crate::framework::ips_info::IpsInfo, msg: &str) {
         info.otn.borrow_mut().sigInfo.message = msg.to_string();
     }
+
+    /// cc:77-:78 `void IpsOption::set_priority(const IpsInfo& info,
+    /// uint32_t pri) { info.otn->sigInfo.priority = pri; }` — the row-19w
+    /// instantiator static: the priority write through the IpsInfo otn
+    /// seat (the set_gid/rev/sid/target/message family; the numeric u32
+    /// seat at detection/treenodes.rs :65, ground signature.h :109).
+    pub fn set_priority(info: &crate::framework::ips_info::IpsInfo, pri: u32) {
+        info.otn.borrow_mut().sigInfo.priority = pri;
+    }
 }
 
 // ============================================================================
