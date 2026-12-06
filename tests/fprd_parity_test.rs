@@ -460,8 +460,8 @@ fn p02_landing_identity_cascade_prefixes() {
     // ri-der]: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW;
     // the 62d6fac com-plete-fl-ip law re-walked):
     let dm = read(&format!("{ROOT}/src/de{}ction/mod.rs", "te"));
-    assert_eq!(dm.lines().count(), 20, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 19 -> 20 ([19l: the ser-vice-ma-p ow-ner TU wir-ing line rode GENUINE-LY NEW; the cas-c-a-de FIRED])");
-    assert_eq!(dm.matches("pub mod").count(), 20, "the 20 wir-e arm-s (ONE new [19l])");
+    assert_eq!(dm.lines().count(), 21, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 19 -> 20 -> 21 ([19m: the de-tec-t-trace ow-ner TU wir-ing line rode GENUINE-LY NEW; the cas-c-a-de FIRED])");
+    assert_eq!(dm.matches("pub mod").count(), 21, "the 21 wir-e arm-s (ONE new [19m])");
     assert_eq!(dm.matches("pub mod fp_detect;").count(), 1, "the fp-det-ect wir-e UN-MO-VED (the 19d er-a)");
     // the f-p pr-e-fix col-li-si-on fa-mi-ly (the 24k law; the THREE si-b-
     // lin-gs wal-ked pi-nn-ed UN-M-O-V-ED — gr-ou-n-d na-mes ri-de PATHS by
@@ -937,7 +937,7 @@ fn p08_harness_receipt_faces() {
     // on's OWN c-ou-n-t r-ide-s th-e co-n-c-a-t pa-t-t-e-r-n h-e-r-e):
     let b = read(&own_home("build.sh"));
     assert!(b.contains("src/de\"\"tection"), "the own-ha-r-n-e-s-s c-o-n-c-a-t-p-a-t-h mo-d sea-t (the h-o-l-d-e-r-0 l-a-w)");
-    assert!(b.contains("/mod.rs)\" -eq 20"), "the own ha-r-n-e-s-s 20-L mo-d wc ar-m at th-e l-a-n-d-e-d fa-ce ([19l flip])");
+    assert!(b.contains("/mod.rs)\" -eq 21"), "the own ha-r-n-e-s-s 21-L mo-d wc ar-m at th-e l-a-n-d-e-d fa-ce ([19m flip])");
     assert!(b.contains("'pub mod fp_detect'"), "the own G-R-O-U-N-D-n-a-m-e wir-e wal-k ar-m (the MEA-S-UR-ED-1 fa-ce)");
     assert!(b.contains("'pub mod fp_'"), "the f-ou-r-e-r f-p fa-mi-l-y gr-ep a-r-m");
     assert!(b.contains("mod.rs)\" -eq 4") || b.contains("mod.rs)\\\" -eq 4") || b.contains("/mod.rs)\" -eq 4"), "the 4-f-am-i-l-y wc ar-m r-e-a-d-s EX-AC-T 4 at th-e l-a-n-d-e-d fa-ce");

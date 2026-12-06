@@ -1,0 +1,11 @@
+Q row19m-faceA-md5-nm-witness
+A1 ground-identity: cc=203L md5=f75b4218a6faf531fea577ffbf8e3037 h=63L md5=c873465e89576fa80485616aeced99e1 ledger=266
+A2 dialect-census: TEST-family EXACTLY-0/0 BOTH files; REG_TEST=0/0 (the pair carries NO test-determinism guards — the plain object stays VACUOUS-BY-GUARD)
+A3 statics-seats: cc col0=2 seats=:46,:47 word=2 (the cursor_name + cursor_pos tls seats, INSIDE the DEBUG_MSGS arm); h col0=0 word=1 seat=:35 (the extern detection_trace decl)
+A4 THREAD_LOCAL: cc=2 seats=:46,:47 h=1 (the cc seats ride ONLY the DEBUG_MSGS arm; the SHIPPED object carries ZERO tls seat — the FACE2 cc probe is VACUOUS-BY-ABSENCE, the 19j ro precedent)
+A5 guard: h ifndef-seat=21 define-seat=22 endif-seat=62; cc #if-seats=:21 (HAVE_CONFIG_H) + :44 (DEBUG_MSGS — the REAL-BODY gate) + :193 (#else — the shipped empty ladder) + :203 (#endif); the ut object face is VACUOUS-BY-GUARD byte-identical
+A6 daq-face: cc=0 seats=NONE h=0 (BUT the trio swap is a CLOSURE REQUIREMENT — the donor stub DAQ_PktHdr_t lacks `ts`; the REAL trio rides /opt/data/libdaq/api/, NOT the 19l template's src/ face)
+A7 cmake-seats: detection CMakeLists cc=25 h=26 md5=2e4be693735024fe80025f491cb3e0fc (ADJACENT)
+A8 object-witness: plain==ut VACUOUS-BY-GUARD md5=640b35bff2cd3c296b9eb25b1462ee07 (the empty #else ladder posts NO external calls => app-undef=0); _ZL-def=4 _ZL-undef=0 b=0 d=1
+A9 debug-msgs-face: the THIRD face md5=b1cd7996d3bc5e3bb2fd51f75ccea0d3 app-undef=13 + the TWO tls seats (_ZL11cursor_name b / _ZL10cursor_pos d) — CITED, never shipped
+finA=PASS

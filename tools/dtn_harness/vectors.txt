@@ -1,0 +1,10 @@
+Q row19m-dtn-ladder
+D1 ground: cc=203L/f75b4218a6faf531fea577ffbf8e3037 h=63L/c873465e89576fa80485616aeced99e1 ledger=266
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0 REG_TEST=0/0
+D3 statics-cc: col0=2 seats=:46,:47 word=2 (the cursor_name + cursor_pos THREAD_LOCAL seats — INSIDE the DEBUG_MSGS arm; the shipped empty ladder posts NEITHER)
+D4 statics-h: word=1 col0=0 seats=:35 (the extern THREAD_LOCAL detection_trace decl — the h is the pure-API face)
+D5 THREAD_LOCAL: cc=2 seats=:46,:47 h=1 (the cc seats live INSIDE `#ifdef DEBUG_MSGS` cc :44-:191; the SHIPPED object carries ZERO tls seat — the FACE2 cc probe is VACUOUS-BY-ABSENCE, the 19j ro precedent)
+D6 daq: cc=0 seats=NONE h=0 (but the trio swap is a CLOSURE REQUIREMENT: the donor daq.h stub's DAQ_PktHdr_t has NO `ts` member; the grafted detection_options.h :74 reads `ts = p.pkth->ts;` — so FACE3 swaps the REAL libdaq trio from api/)
+D7 CMake: md5=2e4be693735024fe80025f491cb3e0fc cc-seat=25 h-seat=26 (ADJACENT); main/CMakeLists detect_trace=0
+D8 empty-ladder: the shipped build posts ZERO DEBUG_MSGS, so the compiling arm is cc :193-:203 — the SEVEN empty stubs; plain==ut VACUOUS-BY-GUARD (md5-identical, app-undef=0)
+fin=PASS
