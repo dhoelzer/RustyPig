@@ -16,7 +16,10 @@
 //! std::string seat over the PT_STRING param); row 19w lands
 //! ips_priority.cc (123 L — priority_ctor -> IpsOption::set_priority ->
 //! otn sigInfo.priority, the tie-body record shape with the PT_INT param
-//! + the i32-read-into-u32-seat face).
+//! + the i32-read-into-u32-seat face); row 19x lands ips_soid.cc (123 L —
+//!   soid_ctor -> IpsOption::set_soid -> otn soid, the SECOND STRING-seat
+//!   body and the FIRST NON-SigInfo seat: the otn-level Option<String>
+//!   over the PT_STRING param).
 
 pub mod ips_gid;
 pub mod ips_msg;
@@ -24,4 +27,5 @@ pub mod ips_priority;
 pub mod ips_rem;
 pub mod ips_rev;
 pub mod ips_sid;
+pub mod ips_soid;
 pub mod ips_target;
