@@ -357,7 +357,7 @@ test "$(md5sum "$PT2"/vectors_faceA.txt | awk '{print $1}')"   = "3a9b0a4b31ba29
 # the sweep, NEVER an -eq 11 EVER) ----
 MODW="$R"/src/de""tection
 if [ -f "$MODW"/"${A_H%.h}".rs ]; then
-    test "$(wc -l < "$MODW"/mod.rs)" -eq 18                                   # the landed face (MEASURED THIS pass, state-aware; [19j ri-der: the cascade rode 17 -> 18])
+    test "$(wc -l < "$MODW"/mod.rs)" -eq 19                                   # the landed face (MEASURED THIS pass, state-aware; [19k: the cascade rode 18 -> 19])
     test "$(grep -c 'pub mod fp_detect' "$MODW"/mod.rs)" -eq 1                # the GROUND-name wiring line (carrier law)
     test "$(grep -c 'pub mod fp_' "$MODW"/mod.rs)" -eq 4                      # [19d] the f-p prefix family face EXACTLY-4 (MEASURED; UNMOVED at 19e)
 fi

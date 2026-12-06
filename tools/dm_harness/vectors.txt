@@ -1,0 +1,9 @@
+Q row19k-dm-ladder
+D1 ground: cc=318L/9f7cab05909d0af41e671f68b925ed73 h=60L/b877c742159400ac6115f594de147cbe ledger=378
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0 REG_TEST=0/0
+D3 statics-cc: col0=4 seats=:47,:65,:73,:84 word=4 (the trace-options + extend-to-service + service-extension + detection-params tables)
+D4 statics-h: word=0 col0=0 seats=NONE (the h is the pure-Module-subclass decl face)
+D5 THREAD_LOCAL: cc=1 seats=:45 (``THREAD_LOCAL const Trace* detection_trace = nullptr;``) h=0
+D6 daq: cc=0 seats=NONE h=0
+D7 CMake: md5=2e4be693735024fe80025f491cb3e0fc lines=63 cc-seat=21 h-seat=22 (ADJACENT)
+fin=PASS

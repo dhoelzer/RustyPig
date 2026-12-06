@@ -418,7 +418,7 @@ test "$(md5sum "$PT2"/vectors_faceA.txt | awk '{print $1}')"   = "3a9b0a4b31ba29
 # needle NEVER rides THIS text — the MODW concat owns it. ----
 MODW="$R"/src/de""tection
 if [ -f "$MODW"/detection_engine.rs ]; then
-    test "$(wc -l < "$MODW"/mod.rs)" -eq 18                                  # the POST-wiring line count ([19j ri-der: the cascade rode 17 -> 18 by the re-gex-of-fl-oad ow-ner TU wir-ing line])
+    test "$(wc -l < "$MODW"/mod.rs)" -eq 19                                  # the POST-wiring line count ([19k: the cascade rode 18 -> 19 by the de-tec-ti-on-mo-du-le ow-ner TU wir-ing line])
     test "$(grep -c 'pub mod detection_engine' "$MODW"/mod.rs)" -eq 1        # the wiring line
     test "$(grep -c 'pub mod detection_' "$MODW"/mod.rs)" -eq 2              # the detection_ module count
 fi
