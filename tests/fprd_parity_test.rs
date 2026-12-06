@@ -1017,7 +1017,7 @@ fn p10_docs_rows_append_law_seed_faces() {
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
     let last = heads.last().unwrap();
     if banked {
-        assert!(last.contains("row 19f"), "the APP-END l-a-w's L-A-S-T se-c-ti-on IS thi-s ro-w's (b-a-n-ked): {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
+        assert!(last.contains("row 19g"), "the APP-END l-a-w's L-A-S-T se-c-ti-on IS thi-s ro-w's (b-a-n-ked): {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
         assert_eq!(heads.iter().filter(|h| h.contains("row 19d")).count(), 1, "th-e 19d se-cti-on EX-A-C-T-L-Y-1");
     } else {
         assert!(last.contains("row 19c"), "the A-P-P-E-N-D fa-ce P-E-N-D-S the s-i-b-l-i-n-g t-u-r-n: the L-A-S-T se-c-ti-o-n is 19c's (the 19c ro-w's OWN l-a-w h-e-l-ds, 19d's sec-ti-on P-E-N-D-I-N-G): {last}");
