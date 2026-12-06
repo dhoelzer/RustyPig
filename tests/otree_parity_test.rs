@@ -971,8 +971,8 @@ fn p10_census_walk_flipped() {
 fn p12_mod_cascade() {
     let m = read("/opt/data/snort3-rust/src/detection/mod.rs");
     let pm: Vec<&str> = m.lines().filter(|l| l.trim_start().starts_with("pub mod")).collect();
-    assert_eq!(pm.len(), 22, "the detection cascade rode 9 -> 10 -> 11 -> ... -> 21 -> 22 ([19n: the de-tec-t ow-ner TU wiring line rode GENUINE-LY NEW; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19n");
-    assert_eq!(m.lines().count(), 22, "the mod-rs wc fa-ce 14 -> 15 -> 16 -> ... -> 21 -> 22 at 19n ([19n])");
+    assert_eq!(pm.len(), 23, "the detection cascade rode 9 -> 10 -> 11 -> ... -> 22 -> 23 ([19o: the e-vent-tra-ce ow-ner TU wiring line rode GENUINE-LY NEW; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19o");
+    assert_eq!(m.lines().count(), 23, "the mod-rs wc fa-ce 14 -> 15 -> 16 -> ... -> 22 -> 23 at 19o ([19o])");
     assert_eq!(
         m.lines()
             .filter(|l| l.trim().starts_with("pub mod detection_") && l.trim().ends_with(';'))
@@ -986,7 +986,7 @@ fn p12_mod_cascade() {
     assert_eq!(mm.matches("pub mod").count(), 15, "the 15 wire arms");
     // the detection-mod.rs hard-count holder face EXACTLY-0 (re-walked):
     let needle = ["detection/mo", "d.rs"].concat();
-    let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh|d{}tx_harness|cs{}w_harness/build.sh|i{}ps_harness/build.sh|dt{}t_harness", "", "p", "p", "e", "", "", "");
+    let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh|d{}tx_harness|cs{}w_harness/build.sh|i{}ps_harness/build.sh|dt{}t_harness|et{}r_harness", "", "p", "p", "e", "", "", "", "");
     let holders = run_bash_usize(&format!(
         "grep -rl '{}' /opt/data/snort3-rust/tools /opt/data/snort3-rust/tests 2>/dev/null | grep -Evc '{}'",
         needle, excl
