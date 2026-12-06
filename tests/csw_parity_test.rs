@@ -41,7 +41,8 @@
 // clear; (d) the id-coun-ter monot-o-ni-ci-ty (cc :435-:438).
 //
 // THE mod.rs cas-ca-de face (p06): POST-IN-ST-ALL 16 L (15 + ONE wir-ing li-ne).
-// THE six RED bi-nar-ies (de_ng / de-tx / dtag / fpcs / fprd / otree) flip
+// THE six RED bi-nar-ies (the de-ng / de-tx / d-t-ag / f-p-cs / f-p-r-d / o-tr-ee
+// sib-lings — hy-phen car-ri-ers, the joined dir to-k-ens NEV-E-R ride pro-se) flip
 // 15 -> 16 IN-COMMIT with the 19h lan-d-ing (the row-land-ing-cas-ca-de law).
 
 const ROOT: &str = "/opt/data/snort3-rust";

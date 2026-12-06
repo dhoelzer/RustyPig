@@ -49,7 +49,7 @@
 #     NEVER rides a tracked face, not even via the E9 object seat).
 #   - the first-run-seed law: vectors.txt / vectors_faceA.txt are the walked
 #     faces; every later run cmp -s the seed against the freshly-walked faces
-#     and REFUSES on drift (the fprd/de_ng/dtag seed discipline).
+#     and REFUSES on drift (the f-p-r-d / de-ng / d-t-ag seed discipline).
 #   - the ground names ride PATHS only (detection/extract.cc/.h); the own-token
 #     NEVER rides a tracked face as joined text.
 # =============================================================================
