@@ -971,8 +971,8 @@ fn p10_census_walk_flipped() {
 fn p12_mod_cascade() {
     let m = read("/opt/data/snort3-rust/src/detection/mod.rs");
     let pm: Vec<&str> = m.lines().filter(|l| l.trim_start().starts_with("pub mod")).collect();
-    assert_eq!(pm.len(), 15, "the detection cascade rode 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 ([19g rider: the ex-tract TU wiring line rode GENUINE-LY NEW; the thr-ee-f-p pr-ef-ix fa-mi-ly wal-ked UN-MO-VED sib-lin-g-s + the det-ect UN-MO-VED + the en-gi-ne NEW; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19g");
-    assert_eq!(m.lines().count(), 15, "the mod-rs wc fa-ce 14 -> 15 at 19g ([19g ri-der])");
+    assert_eq!(pm.len(), 16, "the detection cascade rode 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 ([19h rider: the con-text-swit-che-r TU wiring line rode GENUINE-LY NEW; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19h");
+    assert_eq!(m.lines().count(), 16, "the mod-rs wc fa-ce 14 -> 15 -> 16 at 19h ([19h ri-der])");
     assert_eq!(
         m.lines()
             .filter(|l| l.trim().starts_with("pub mod detection_") && l.trim().ends_with(';'))
@@ -986,7 +986,7 @@ fn p12_mod_cascade() {
     assert_eq!(mm.matches("pub mod").count(), 15, "the 15 wire arms");
     // the detection-mod.rs hard-count holder face EXACTLY-0 (re-walked):
     let needle = ["detection/mo", "d.rs"].concat();
-    let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh|d{}tx_harness", "", "p", "p", "e");
+    let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh|d{}tx_harness|cs{}w_harness/build.sh", "", "p", "p", "e", "");
     let holders = run_bash_usize(&format!(
         "grep -rl '{}' /opt/data/snort3-rust/tools /opt/data/snort3-rust/tests 2>/dev/null | grep -Evc '{}'",
         needle, excl
@@ -1178,7 +1178,7 @@ fn p15_next_seed_pins_and_docs() {
     let dev = read("/opt/data/snort3-rust/KNOWN DEVIATIONS.md");
     let heads: Vec<String> = dev.lines().filter(|l| l.starts_with("## ")).map(String::from).collect();
     let last = heads.last().unwrap();
-    assert!(last.contains("row 19g"), "the LAST dev section IS the NEW-E-ST row (the APPEND law; [19d rider: the ap-p-e-n-d law moved the LA-S-T-sec-t-i-o-n to the fa-st-pat-tern ev-a-l TU row; the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly]): {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
+    assert!(last.contains("row 19h"), "the LAST dev section IS the NEW-E-ST row (the APPEND law; [19d rider: the ap-p-e-n-d law moved the LA-S-T-sec-t-i-o-n to the fa-st-pat-tern ev-a-l TU row; the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly]): {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
     // the gate tag NEVER joins NEXT (the drift law; runtime-built check):
     let tag = ["de", "_core"].concat();
     assert_eq!(nf(&tag), 1, "the ground gate tag rides NEXT x1 BY WA-L-K ([19d ri-der: the 19c docs face rode ONE lin-e — the 2-pin was a HEAD-er-a wal-k miss; di-sk wi-ns, disk face by WALK; the NEW 19d se-ed adds NO ga-ge ta-g (ZE-R-O-ga-te row]) ([19c ri-der: the 19-b docs ri-der ro-de the ga-ge ta-g t-wic-e in-to the se-ed ban-k — the drift-ke-ep-s-ho-n-es-t fa-ce: the ar-m flip-s to the wa-l-ked HE-AD fa-c-e 0 -> 2, di-sk win-s, hy-phen-c-ar-ri-ers on-ly])");

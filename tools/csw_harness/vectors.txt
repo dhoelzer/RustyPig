@@ -1,0 +1,10 @@
+Q row19h-csw-ladder
+D1 ground: cc=454L/4585d4b54f1c9dddca1c1a72e4464864 h=91L/04a3bc1073051530515e9387f758da9f ledger=545
+D2 dialect-TEST-carrying: TEST_CASE=3/0 UNIT_TEST=2/0 CPPUTEST=0/0 CATCH=0/0 SECTION=0/0 REQUIRE=0/53CHECK
+D3 dialect-TEST_CASE-seats: 271,366,431 (the 3 CppUTest cases; the UT closure is NON-vacuous)
+D4 statics-cc: col0=1 seats=43 word=1 (global_context_num; the cc :43 THREAD_LOCAL seat)
+D5 statics-h: word=0 col0=0 seats=NONE inline-word=0 inline-seats=NONE
+D6 THREAD_LOCAL: cc=1 seats=43 h=0
+D7 daq: cc=0 seats=NONE h=0
+D8 CMake: md5=2e4be693735024fe80025f491cb3e0fc lines=63 cc-seat=15 h-seat=16
+fin=PASS

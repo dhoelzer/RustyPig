@@ -13,3 +13,4 @@ pub mod fp_detect;
 pub mod detection_engine;
 pub mod extract;
 pub mod tag;
+pub mod context_switcher;
