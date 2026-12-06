@@ -131,6 +131,14 @@ impl IpsOption {
     pub fn set_gid(info: &crate::framework::ips_info::IpsInfo, gid: u32) {
         info.otn.borrow_mut().sigInfo.gid = gid;
     }
+
+    /// cc:146-:147 `void IpsOption::set_rev(const IpsInfo& info,
+    /// uint32_t rev) { info.otn->sigInfo.rev = rev; }` — the row-19s
+    /// instantiator static: the rev write through the IpsInfo otn seat
+    /// (the set_gid twin — the second body of the four-way 122-L tie).
+    pub fn set_rev(info: &crate::framework::ips_info::IpsInfo, rev: u32) {
+        info.otn.borrow_mut().sigInfo.rev = rev;
+    }
 }
 
 // ============================================================================
