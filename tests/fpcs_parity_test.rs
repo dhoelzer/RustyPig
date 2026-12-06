@@ -577,7 +577,7 @@ fn p09_docs_heads_last_walkers_seed_faces() {
     let dev = read(&format!("{ROOT}/KNOW{} DEVIATIONS.md", "N"));
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
     let last = heads.last().unwrap();
-    assert!(last.contains("row 19f"), "the APP-END l-a-w's L-A-S-T se-cti-on IS the NEW-E-ST row ([19d ri-der: the 62d6fac com-plete-fl-ip law rode IN the 19d commit; hy-phen ca-rri-ers on-ly]: {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
+    assert!(last.contains("row 19g"), "the APP-END l-a-w's L-A-S-T se-cti-on IS the NEW-E-ST row ([19d ri-der: the 62d6fac com-plete-fl-ip law rode IN the 19d commit; hy-phen ca-rri-ers on-ly]: {last}");   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
     assert_eq!(heads.iter().filter(|h| h.contains("row 19c")).count(), 1, "th-e 19c se-cti-on EX-A-CT-L-Y-1");
     assert_eq!(heads.iter().filter(|h| h.contains("row 19b")).count(), 1, "th-e 19b se-cti-on EX-A-C-T-L-Y-1 (the ap-p-e-n-d la-w r-od-e in its own commit)");
     // the 4 he-a-d-s.l-a-s-t wa-l-k-e-r tw-i-ns (the pr-e-i-n-s-t-r-u-m-en-t-e-d h-
@@ -591,13 +591,13 @@ fn p09_docs_heads_last_walkers_seed_faces() {
     for twin in walkers {
         let t = read(&format!("{ROOT}/tests/{twin}_parity_test.rs"));
         assert!(
-            t.contains("row 19f") || t.contains("\"19f\""),
+            t.contains("row 19g") || t.contains("\"19g\""),   // [19g ri-der: the sa-me hol-d-ers fl-ip a-ga-in-st the 19g commit (the 62d6fac law)]
             "the {twin} twin's he-a-d-s.l-a-s-t wal-k-e-r ri-d-es the FLIPPED 19d fa-ce ([19d ri-der: the sa-me hol-d-ers fl-ip a-ga-in-st the 19d commit, th-e 62-6d-6fa-c co-m-pl-e-t-e-f-l-i-p la-w])"
         );
     }
     // th-e s-n-c-o-n-f wa-l-k-e-r's ow-n ne-x-t-s:
     let sn = read(&format!("{ROOT}/tests/sn{}conf_parity_test.rs", ""));
-    assert!(sn.contains("last.contains(\"19f\")"), "the sn-co-n-f co-n-t-ai-ns-1 wal-k-e-r AT th-e f-li-p-p-e-d 19e fa-ce");   // [19f ri-der: the sn-co-n-f las-t-sec-ti-on wal-k-er fl-ipp-ed to 19f IN-COM-MIT (the tag-ca-che TU own-er s-ecti-on; the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
+    assert!(sn.contains("last.contains(\"19g\")"), "the sn-co-n-f co-n-t-ai-ns-1 wal-k-e-r AT th-e f-li-p-p-e-d 19g fa-ce");   // [19g ri-der: the de-vi-a-ti-ons APP-EN-D law mo-ved the LA-ST-se-cti-on face to the ex-tract TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the sn-co-n-f las-t-sec-ti-on wal-k-er fl-ipp-ed to 19f IN-COM-MIT (the tag-ca-che TU own-er s-ecti-on; the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]
     // th-e a-c-m-d g-e-n-e-r-i-c ro-w-19 wal-k-e-r STAY-S GR-E-E-N at th-e pr-e-fi-x f-a-c-e "ro-w 19" (unt-ou-c-h-e-d, wal-ked):
     let ac = read(&format!("{ROOT}/tests/a{}cmd_parity_test.rs", ""));
     assert!(ac.contains("contains(\"row 19\")"), "the a-cmd g-e-n-e-r-i-c ne-we-s-t wal-k-e-r NEV-ER ed-i-t-e-d (the ge-ne-r-i-c pr-e-f-i-x re-ad-s 19c a-lre-a-d-y)");
