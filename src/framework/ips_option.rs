@@ -179,6 +179,20 @@ impl IpsOption {
     pub fn set_priority(info: &crate::framework::ips_info::IpsInfo, pri: u32) {
         info.otn.borrow_mut().sigInfo.priority = pri;
     }
+
+    /// cc:169-:170 `void IpsOption::set_soid(IpsInfo& info, const char* s)
+    /// { info.otn->soid = snort_strdup(s); }` — the row-19x instantiator
+    /// static: the soid write through the IpsInfo otn seat. The ground
+    /// seat is OptTreeNode::soid `char* soid = nullptr;` (treenodes.h
+    /// :182 — strdup, freed at signature.cc :156-:157); the landed seat
+    /// is `Option<String>` (detection/treenodes.rs :285, default None at
+    /// :336), so the arg rides the C-string face as a &str and
+    /// Some(s.to_string()) carries the strdup semantics (the
+    /// set_message family; the snort_strdup/free face defers with the
+    /// allocator — the Option seat owns the String).
+    pub fn set_soid(info: &crate::framework::ips_info::IpsInfo, s: &str) {
+        info.otn.borrow_mut().soid = Some(s.to_string());
+    }
 }
 
 // ============================================================================
