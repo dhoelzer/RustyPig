@@ -223,13 +223,13 @@ TCASES_UT=$(nm -C "$HERE/.obj/csw_ut.o" | grep -c 'snort_test' || true)
 echo "object faces: plain=$PLAIN_MD5 ut=$UT_MD5 Catch::=$CATCH_UT T-cases=$TCASES_UT NON-VACUOUS"
 
 # =============================================================================
-# the landing gates — the Rust faces (mod.rs 17 lines, zero real allow/unsafe).
+# the landing gates — the Rust faces (mod.rs 18 lines, zero real allow/unsafe).
 # =============================================================================
 RS="$R/src/detection/context_switcher.rs"
 MODRS="$R/src/detection/mod.rs"
 [ -f "$RS" ] || die "landing face missing: $RS"
 MODRS_LINES=$(wc -l < "$MODRS")
-[ "$MODRS_LINES" = "17" ] || die "mod.rs lines drift: $MODRS_LINES (want 17 — [19i ri-der: the ips-con-text ow-ner TU wir-ing line rode the cascade 16 -> 17])"
+[ "$MODRS_LINES" = "18" ] || die "mod.rs lines drift: $MODRS_LINES (want 18 — [19j ri-der: the re-gex-of-fl-oad ow-ner TU wir-ing line rode the cascade 17 -> 18])"
 grep -q 'pub mod context_switcher;' "$MODRS" || die "mod.rs wiring line missing"
 REAL_ALLOW=$(grep -cE '^[[:space:]]*#\[(allow|allow_)' "$RS" || true)
 BARE_UNSAFE=$(grep -cw unsafe "$RS" || true)

@@ -336,7 +336,7 @@ test "$(md5sum "$PT2"/vectors_faceA.txt | awk '{print $1}')"   = "3a9b0a4b31ba29
 # (MEASURED find-0), the block SKIPS; once landed it walks the 11-L face.
 # NEVER hard-pin 10: the CURRENT disk face simply SKIPS the block. ----
 if [ -f "$R"/src/detection/fp_create.rs ]; then
-    test "$(wc -l < "$R"/src/detection/mod.rs)" -eq 17                       # the landing face ([19i ri-der: the cascade rode 16 -> 17 by the ips-con-text ow-ner TU wir-ing line; the 62d6fac law])
+    test "$(wc -l < "$R"/src/detection/mod.rs)" -eq 18                       # the landing face ([19j ri-der: the cascade rode 17 -> 18 by the re-gex-of-fl-oad ow-ner TU wir-ing line; the 62d6fac law])
     test "$(grep -c 'pub mod fp_create' "$R"/src/detection/mod.rs)" -eq 1    # the GROUND-name wiring line (carrier law)
 fi
 

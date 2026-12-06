@@ -15,3 +15,4 @@ pub mod extract;
 pub mod tag;
 pub mod context_switcher;
 pub mod ips_context;
+pub mod regex_offload;
