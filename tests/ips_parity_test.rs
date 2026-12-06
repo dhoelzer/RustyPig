@@ -392,7 +392,7 @@ fn p06_modrs_cascade_face() {
     let wired = format!("pub mod {};", gname());
     let landed = std::fs::metadata(landing_path()).is_ok();
     if landed {
-        assert_eq!(m.lines().count(), 21, "the POST-IN-ST-ALL 21-L cas-ca-de (20 + ONE wir-ing li-ne; [19m: the de-tec-t-trace ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19l ser-vice-ma-p line rode 19 -> 20])");
+        assert_eq!(m.lines().count(), 22, "the POST-IN-ST-ALL 22-L cas-ca-de (21 + ONE wir-ing li-ne; [19n: the de-tec-t ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19m de-tec-t-trace ow-ner line rode 20 -> 21])");
         assert!(m.contains(&wired), "the ONE N-E-W wir-ing li-ne PRE-S-ENT");
         let prev_line = m.lines().position(|l| l.trim() == "pub mod context_switcher;").expect("the con-text-swit-che-r wir-ing li-ne UN-MO-V-ED");
         let ips_line = m.lines().position(|l| l.trim() == wired.trim()).expect("the wir-ing li-ne PRE-S-ENT");

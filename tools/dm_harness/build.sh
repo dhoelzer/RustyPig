@@ -182,7 +182,7 @@ MODW="$R"/src/de""tection
 MODRS="$MODW/mod.rs"
 [ -f "$RS" ] || die "landing face missing: $RS"
 MODRS_LINES=$(wc -l < "$MODRS")
-[ "$MODRS_LINES" = "21" ] || die "mod.rs lines drift: $MODRS_LINES (want 21 — [19m: the de-tec-t-trace ow-ner TU wir-ing line rode the cascade 20 -> 21; [19l: the ser-vice-ma-p ow-ner TU wir-ing line rode the cascade 19 -> 20])"
+[ "$MODRS_LINES" = "22" ] || die "mod.rs lines drift: $MODRS_LINES (want 22 — [19n: the de-tec-t ow-ner TU wir-ing line rode the cascade 21 -> 22; [19m: the de-tec-t-trace ow-ner TU wir-ing line rode the cascade 20 -> 21])"
 grep -q 'pub mod detection_module;' "$MODRS" || die "mod.rs wiring line missing"
 REAL_ALLOW=$(grep -cE '^[[:space:]]*#\[(allow|allow_)' "$RS" || true)
 BARE_UNSAFE=$(grep -cw unsafe "$RS" || true)

@@ -1,0 +1,11 @@
+Q row19n-dtt-ladder
+D1 ground: cc=155L/c8355354946bf2943e56897d88ea4f47 h=50L/112bf4c596ab52a63b9fcfb4dbd49278 ledger=205
+D2 dialect-0: TEST_CASE=0/0 TEST(=0/0 CATCH=0/0 UNIT_TEST=0/0 CPPUTEST=0/0 REG_TEST=0/0
+D3 statics-cc: col0=1 seat=:54 word=1 (the cc :54 `THREAD_LOCAL ProfileStats eventqPerfStats;` DEFINITION at column 0 — rides the SHIPPED arm, NOT behind a dialect gate; the 19m row's seats lived INSIDE `#ifdef DEBUG_MSGS`)
+D4 statics-h: word=1 seat=:35 (the extern THREAD_LOCAL ProfileStats eventqPerfStats decl — the h is the pure-API face)
+D5 THREAD_LOCAL: cc=1 seat=:54 h=1 seat=:35 (the cc DEFINITION rides the SHIPPED arm; the plain object carries the eventqPerfStats B-seat — the 19m shipped object carried ZERO tls seat)
+D6 daq: cc=0 seats=NONE h=0 (but the trio swap is a CLOSURE REQUIREMENT: the donor daq.h stub's DAQ_PktHdr_t has NO `ts` member; the grafted detection_options.h :74 reads `ts = p.pkth->ts;` — so FACE3 swaps the REAL libdaq trio from api/)
+D7 CMake: md5=2e4be693735024fe80025f491cb3e0fc cc-seat=17 h-seat=18 (ADJACENT); main/CMakeLists detect=0
+D8 bare-regime: ASYMMETRIC (the 19l shape) — the h is SELF-CONTAINED (bare h probe SILENT rc0); the cc pulls events/event.h (ABSENT from the bare tree) so the bare cc probe DIES at cc :33:10
+D9 app-undef: the cc body calls the unlanded EventManager/DataBus/Event/DetectionEngine faces => app-undef=10 (the 19m empty ladder posted ZERO); plain==ut VACUOUS-BY-ABSENCE (the dialect gates are ABSENT => the -DUNIT_TEST object is the SAME bytes)
+fin=PASS
