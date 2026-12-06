@@ -114,3 +114,74 @@ impl IpsOption {
         section_to_flag(PduSection::PsNone)
     }
 }
+
+// ============================================================================
+// Row 19p — the ips_options campaign seam: the IpsApi record + RuleOptType.
+// Ground: framework/ips_option.h :167-:195 (RuleOptType + IpsApi over the
+// BaseApi head base_api.h :74-:87). This is the record EVERY one of the 61
+// src/ips_options/*.cc bodies is built around; it had ZERO token presence in
+// the repo before this row. Modeled on the landed 18c CodecApiRecord posture
+// (framework/codec.rs :448): fn-pointer slots ride PRESENCE bools (the frozen
+// vectors read nullptr-vs-set only; nothing calls through a null slot), and
+// `size` is a PROBE PIN, never Rust size_of.
+// ============================================================================
+
+/// framework/ips_option.h :167-:170 `enum RuleOptType { OPT_TYPE_LOGGING,
+/// OPT_TYPE_DETECTION, OPT_TYPE_META, OPT_TYPE_MAX }`. Ordinals pinned by the
+/// ground probe: OPT_TYPE_META=*** OPT_TYPE_MAX=3.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u32)]
+pub enum RuleOptType {
+    OptTypeLogging = 0,
+    OptTypeDetection = 1,
+    OptTypeMeta = 2,
+    OptTypeMax = 3,
+}
+
+/// base_api.h :52-:63 `enum PlugType` — PT_IPS_OPTION is the 4th arm (index
+/// 3), pinned by the ground probe. The other PlugType arms land with their own
+/// plugin families; only PT_IPS_OPTION is needed by the ips_options campaign.
+pub const PT_IPS_OPTION: u32 = 3;
+
+/// The PROBE PIN for the record `size` slot: ground probe (row 19p, against
+/// the fe29cbe tree) prints `sizeof(IpsApi)=136`. NEVER Rust size_of — the
+/// Rust IpsApiRecord has its own (different) layout; the constant is carried,
+/// computed by nothing (the CDAPI_SIZEOF_CODEC_API=112 / PROBE_SIZEOF
+/// precedent, codec.rs :440 / finspect 17w).
+pub const IPSAPI_SIZEOF_IPS_API: u32 = 136;
+
+/// The IpsApi record (ips_option.h :179-:195 over BaseApi base_api.h :74-:87),
+/// flattened exactly as the 18c CodecApiRecord flattened the codec head. The
+/// BaseApi fn slots (mod_ctor/mod_dtor) and the IpsApi fn slots (pinit/pterm/
+/// tinit/tterm/ctor/dtor/verify) ride PRESENCE bools — the ips_options bodies
+/// set ctor/dtor and leave the rest nullptr at the pinned posture. `size` is
+/// the probe pin (IPSAPI_SIZEOF_IPS_API), never size_of. Deviations row 19p.
+#[derive(Debug)]
+pub struct IpsApiRecord {
+    pub ptype: u32,             // PlugType (base_api.h:76) — PT_IPS_OPTION=3
+    pub size: u32,              // sizeof(IpsApi) (:77) — probe pin 136
+    pub api_version: u32,       // IPSAPI_VERSION (:78) — (29<<16)|4
+    pub version: u32,           // version of plugin (:79)
+    pub features: u64,          // any PLUGIN_* (:80) — PLUGIN_SO_RELOAD=0x1
+    pub options: u32,           // API_OPTIONS (:81) — 0
+    pub name: &'static str,     // (:82)
+    pub help: &'static str,     // (:83)
+    pub mod_ctor: bool,         // ModNewFunc (:84)
+    pub mod_dtor: bool,         // ModDelFunc (:85)
+    pub opt_type: u32,          // RuleOptType (ips_option.h:181) — OPT_TYPE_META=2
+    pub max_per_rule: i32,      // (ips_option.h:183) 0 = no limit
+    pub protos: u32,            // PROTO_BIT_* mask (ips_option.h:184) — NONE=0
+    pub pinit: bool,            // IpsApiFunc (ips_option.h:186)
+    pub pterm: bool,            // (:187)
+    pub tinit: bool,            // (:188)
+    pub tterm: bool,            // (:189)
+    pub ctor: bool,             // IpsNewFunc (ips_option.h:190)
+    pub dtor: bool,             // IpsDelFunc (ips_option.h:191)
+    pub verify: bool,           // IpsOptFunc (ips_option.h:192)
+}
+
+/// The exported null-terminated `const BaseApi* ips_x[]` shape folded to a
+/// static slice (the 18c CodecTable deviation: the trailing nullptr rides the
+/// slice length; load sinks read the head only). The real PluginManager walk
+/// is NOT in this row.
+pub type IpsApiTable = &'static [&'static IpsApiRecord];
