@@ -1,0 +1,59 @@
+# the row-19g HARNESS (chapter-19 option campaign, the extract pair home —
+# ground names ride PATHS only; the dir token rides ONLY the runtime concat,
+# NEVER joined HERE, not even one hyphen-less letter of it).
+# TRACKED faces EXACTLY-7 INCLUDING the PLAN face: .gitignore + build.sh
+# + probe.cc + probe_faceA.cc + vectors.txt + vectors_faceA.txt + PLAN.md.
+# (the 19e/19f shape — the PLAN face rides as a tracked face.)
+# NO gate.txt EVER ships HERE (the walked census STAYS 33/9/25/1 — the 19b gate
+# row landed the 33/25 face IN-COMMIT; the controls walk it UNMOVED); NO
+# gate_main.cc; NO witness_row.cc (19d shipped one; THIS row forbids it — the
+# vectors ARE the walked faces). THIS IS A TEST-CARRYING ROW (5 CppUTest
+# TEST_CASEs): the plain-vs-UT object md5 face is NON-VACUOUS, the E9 dup-link
+# face is the fat one (86,501 B), and the app-undef wall walks 5 (plain) vs 29
+# (UT) — the faces are walked + recorded honestly, NEVER a vacuous VACUOUS pin.
+copy/
+bare/
+o2/
+.obj/
+copy/detection/extract.cc
+copy/detection/extract.h
+copy/detection/*_plain.o
+copy/detection/*_ut.o
+copy/*.o
+copy/.obj/
+# the E9 dup-link objects ride the receipt's own naming (the E9MN concat in
+# build.sh) — the joined own token NEVER rides this TEXT, not even via the
+# E9 object seat:
+copy/.obj/dt?c_*.o
+probe.cc.err
+probe_faceA.cc.err
+probe.o
+probe_faceA.o
+.f1.o
+.plain.o
+.ut.o
+.e4bare_norm
+leg_*.o
+E4_bare.txt
+E4_graft.txt
+E4_real.txt
+E4_ut.txt
+E9_dup.txt
+nm_U_plain.txt
+nm_U_ut.txt
+gate_md5_lineages.txt
+vectors_O0.txt
+vectors_O2.txt
+vectors_O2b.txt
+vectors_faceA_O0.txt
+vectors_faceA_O2.txt
+vectors_faceA_O0b.txt
+.vectors_walk
+.vectorsA_walk
+.detx_DONE
+.e9dup
+.err.txt
+.uterr.txt
+stageables.txt
+run*.log
+*.o

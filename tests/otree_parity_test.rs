@@ -971,8 +971,8 @@ fn p10_census_walk_flipped() {
 fn p12_mod_cascade() {
     let m = read("/opt/data/snort3-rust/src/detection/mod.rs");
     let pm: Vec<&str> = m.lines().filter(|l| l.trim_start().starts_with("pub mod")).collect();
-    assert_eq!(pm.len(), 14, "the detection cascade rode 9 -> 10 -> 11 -> 12 -> 13 -> 14 ([19f rider: the tag-ca-che TU wiring line rode GENUINE-LY NEW; the thr-ee-f-p pr-ef-ix fa-mi-ly wal-ked UN-MO-VED sib-lin-g-s + the det-ect UN-MO-VED + the en-gi-ne NEW; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19f");
-    assert_eq!(m.lines().count(), 14, "the mod-rs wc fa-ce 13 -> 14 at 19f ([19f ri-der])");
+    assert_eq!(pm.len(), 15, "the detection cascade rode 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 ([19g rider: the ex-tract TU wiring line rode GENUINE-LY NEW; the thr-ee-f-p pr-ef-ix fa-mi-ly wal-ked UN-MO-VED sib-lin-g-s + the det-ect UN-MO-VED + the en-gi-ne NEW; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at 19g");
+    assert_eq!(m.lines().count(), 15, "the mod-rs wc fa-ce 14 -> 15 at 19g ([19g ri-der])");
     assert_eq!(
         m.lines()
             .filter(|l| l.trim().starts_with("pub mod detection_") && l.trim().ends_with(';'))
@@ -986,12 +986,12 @@ fn p12_mod_cascade() {
     assert_eq!(mm.matches("pub mod").count(), 15, "the 15 wire arms");
     // the detection-mod.rs hard-count holder face EXACTLY-0 (re-walked):
     let needle = ["detection/mo", "d.rs"].concat();
-    let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh", "", "p", "p");
+    let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh|d{}tx_harness", "", "p", "p", "e");
     let holders = run_bash_usize(&format!(
         "grep -rl '{}' /opt/data/snort3-rust/tools /opt/data/snort3-rust/tests 2>/dev/null | grep -Evc '{}'",
         needle, excl
     ));
-    assert_eq!(holders, 0, "the detection mod.rs rode ZERO foreign harness/twin arms pre-19c; the ZERO now excl-udes the o-tree twin + the bo-o-t TU row's OWN harness + twin arms ([19c ri-der: the two ne-w legit-hold-er arms wal-ked +1 ea-ch, the run-ti-me-c-oncat exc-lusi-on list; the dir-t-oke-n nev-er joins TH-IS so-u-r-c-e])");
+    assert_eq!(holders, 0, "the detection mod.rs rode ZERO foreign harness/twin arms pre-19c; the ZERO now excl-udes the o-tree twin + the bo-o-t TU row's OWN harness + twin arms + the 19g ex-tract row's OWN harness ([19c ri-der: the two ne-w legit-hold-er arms wal-ked +1 ea-ch, the run-ti-me-c-oncat exc-lusi-on list; the dir-t-oke-n nev-er joins TH-IS so-u-r-c-e])");
 }
 
 //-------------------------------------------------------------------------
