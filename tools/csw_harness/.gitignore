@@ -1,0 +1,32 @@
+# =============================================================================
+# tools/csw_harness/.gitignore — the row-19h harness (the context_switcher
+# pair home).
+#
+# THE EXACTLY-7 tracked-face contract (the 19g detx mirror): ONLY these seven
+# faces are tracked:
+#   .gitignore + build.sh + probe.cc + probe_faceA.cc + vectors.txt +
+#   vectors_faceA.txt + PLAN.md
+# NO gate.txt ships HERE — the walked gate census STAYS 33/9/25/1 UNMOVED (the
+# 19b gate row landed the 33/25 face IN-COMMIT; the controls walk it unmoved;
+# the 19f zero-gate control set the EXACTLY-7 tracked-face contract this row
+# mirrors).
+#
+# Everything else is a RUN ARTIFACT and stays untracked: the cp'd donor tree,
+# the bare tree, the object faces, the E9 dup-link receipt, the DONE receipt.
+# =============================================================================
+copy/
+bare/
+face1/
+.obj/
+*.o
+.e9dup
+.detx_DONE
+.csw_DONE
+.vectors_walk
+.err.txt
+.uterr.txt
+.uterr2.txt
+E4_bare.txt
+E9_dup.txt
+nm_U_plain.txt
+nm_U_ut.txt
