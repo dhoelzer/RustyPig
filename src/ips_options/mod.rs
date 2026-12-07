@@ -225,6 +225,23 @@
 //!     (cc:97, the u16 payload-size bound — shared with window). No ground
 //!     header artifact this row (ips_dsize.h does NOT exist). Twin 15/15
 //!     (r01-r15).
+//! Row 33: ips_id.cc -> ips_id.rs (198 L — DETECTION record cc:179
+//!     + `-1, 0,` cc:180, the ack/fragoffset/dsize RangeCheck shape reading
+//!     the IP IDENTIFICATION field cc:83
+//!     `config.eval(p->ptrs.ip_api.id())` — ip.h :58 `uint32_t id() const;`,
+//!     ip.cc :176-:189 the resolver; repo-wide grep:
+//!     config.eval(p->ptrs.ip_api.id()) in EXACTLY ONE ground body,
+//!     ips_id.cc). NOT a first ground ordinal for the cc:80 `!p->has_ip()`
+//!     gate (fragbits cc:320 + fragoffset cc:80 gate the same way) nor for
+//!     the IP-header READ seat (row 26 fragoffset = FIRST LANDED body to
+//!     read the IP header at packet runtime); NOT first: ~range/PT_INTERVAL
+//!     + RangeCheck-ctor seats (row 25 ack cc:97 / cc:154-:157), -1
+//!     max_per_rule (20 ground bodies). protos seat 0 (PROTO_BIT__NONE,
+//!     20b/fragoffset/dsize zero-mask posture). RANGE "0:" (cc:93, the
+//!     OPEN-ENDED ack posture — the u32 id has no field ceiling, so it
+//!     diverges from dsize "0:65535" / fragoffset "0:8192"). No ground
+//!     header artifact this row (ips_id.h does NOT exist). Twin 15/15
+//!     (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -234,6 +251,7 @@ pub mod ips_file_data;
 pub mod ips_file_meta;
 pub mod ips_fragoffset;
 pub mod ips_gid;
+pub mod ips_id;
 pub mod ips_dsize;
 pub mod ips_icode;
 pub mod ips_itype;
