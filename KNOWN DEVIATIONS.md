@@ -6427,3 +6427,50 @@ Structural deviations (behavior preserved):
   the ips_content (row-59) tripwire moved to FOURTH-to-last; the ips_pcre
   (row-58) tripwire moved to FIFTH-to-last; history EXACTLY-1 pins stay.
   NEXT.md untouched (rows 26-48 posture).
+
+## ips_options/ips_byte_math (row 63, ips_byte_math.cc 1621 L @ fe29cbe — the mathematical-operation rule option over the extract substrate; md5 51c97a63bc5530defea8b297d6a331c0, NO header)
+
+- **calc BM_DIVIDE divide-by-zero** (src/ips_options/ips_byte_math.rs calc
+  BM_DIVIDE arm): the ground rides `assert(rvalue != 0)` (cc:246, a
+  debug-only abort) followed by `if (!rvalue) return NO_MATCH` (the
+  release guard, cc:247-:248). The Rust face rides `debug_assert!` +
+  `checked_div` to mirror BOTH legs: in a debug build calc(...,0) aborts
+  exactly as the C assert does; in release the checked_div None leg
+  returns NoMatch like the C guard. The ground's own tests never exercise
+  calc(...,0) — the real divide-by-zero protection rides the eval
+  rvalue_var gate (cc:170-:171), pinned by the twin r26.
+- **set() LogEngine seat prefixed `_m`** (src/ips_options/ips_byte_math.rs
+  set): the ground `set()` (cc:350-:399) takes `LogEngine& m` but NEVER
+  emits a ParseError through it (only `end()` does, via byte_math_verify
+  cc:449-:479 / cc:402-:447). The Rust face keeps the seat for signature
+  parity but prefixes it `_m` (no zero-allow, no allow attribute).
+- **BM_Oper rides a u32 newtype seat** (src/ips_options/ips_byte_math.rs
+  BmOper(pub u32)): the ground `enum BM_Oper` (cc:52-:60) is a plain C
+  enum; the Rust face is a newtype over u32 so the twin can construct
+  out-of-range seats without a cast ladder. Order is preserved exactly
+  (BM_PLUS=0 ... BM_RIGHT_SHIFT=5, the cc:52 comment "must match the
+  exact order in Parameter table").
+- **result_name rides a String field** (src/ips_options/ips_byte_math.rs
+  ByteMathData.result_name): the ground holds `char* result_name` with
+  new/delete[] bookkeeping (cc:64-:72, cc:397). The Rust String seat
+  removes the manual memory; the ips_byte_extract.rs `pub name: String`
+  precedent applies. The operator== comparison (cc:129-:155) does NOT
+  compare result_name (the ByteMathDataMatcher cc:576-:577 compares 12
+  fields), so the String seat is parity-safe.
+- **eval cursor-position parity rides ec.set_pos in the twin** (not the
+  module): the ground eval-test preamble (cc:798-:814) drives a single
+  `Cursor c` whose `start()` returns `buf + current_pos`; the Rust
+  ExtractCursor::start() reads current_pos, so the twin calls
+  `ec.set_pos(N)` wherever the ground calls `c.set_pos(N)`. The module
+  itself is untouched — the deviation is twin-harness only.
+- **build() does NOT ride end()** (twin helper): the ground set-valid
+  tests (cc:1251-:1516) assert on `obj.data` right after `set()` and
+  NEVER call `end()`; only the dedicated end TEST_CASE (cc:1111-:1219)
+  drives end(). The twin build() helper mirrors the set-valid posture;
+  r18 (the end-without-vars mirror) drives end() explicitly.
+- **init_data rides tuple seats** (twin helper): the ground INITIALIZE
+  macro (cc:559-:574) takes 13 value args after the object seat. The
+  twin constructor bundles them into nums/flags/base_endian/vars tuple
+  seats to stay under clippy's 7-arg law WITHOUT a new #[allow]
+  (ZERO-ALLOW posture). Argument ORDER is still the macro's, not the
+  struct field order.
