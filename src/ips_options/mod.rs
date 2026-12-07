@@ -355,10 +355,21 @@
 //!     `add_pos(e.total_length)` caller. Option class BerSkipOption (cc:37),
 //!     module class BerSkipModule (cc:133). No ground header artifact this
 //!     row (ips_ber_skip.h does NOT exist). Twin 15/15 (r01-r15).
+//! Row 40: ips_so.cc -> ips_so.rs (247 L — DETECTION record cc:231 + `-1,
+//!     0x0,` cc:232). The DYNAMIC-FUNCTION dispatch body: ctor takes a plugin
+//!     id + so name + relative flag + eval-func + data (cc:45), eval (cc:113)
+//!     is a pure `func(data, c, p)` delegate. FIRST landed body to ride
+//!     API_RESERVED (cc:224) in the features slot; ONLY landed body whose hash
+//!     mixes STRING seats (mix_str soid + so, cc:88-:89); ONLY landed ctor with
+//!     TWO ParseError failure paths (cc:198 no-soid + cc:205 can't-link);
+//!     ONLY body whose eval is a function-pointer call. Option class SoOption
+//!     (cc:42), module class SoModule (cc:137). No ground header artifact this
+//!     row (ips_so.h does NOT exist). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
 pub mod ips_ber_skip;
+pub mod ips_so;
 pub mod ips_bufferlen;
 pub mod ips_classtype;
 pub mod ips_detection_filter;
