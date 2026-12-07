@@ -489,3 +489,5 @@ pub mod ips_hash;
 pub mod ips_pcre;
 // row 59 — ips_content.cc (900 L).
 pub mod ips_content;
+// row 60 — ips_byte_jump.cc (1158 L).
+pub mod ips_byte_jump;

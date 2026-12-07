@@ -413,17 +413,22 @@ fn r18_width_endian() {
 }
 
 // ---------------------------------------------------------------------------
-// r19 — docs rows tripwires: the row-59 faces ride the LAST section of
-// KNOWN DEVIATIONS.md and the PORTING_PLAN rider.
+// r19 — docs rows tripwires: the row-59 faces ride the SECOND-to-last section
+// of KNOWN DEVIATIONS.md (the row-60 section is now LAST, the APP-END law;
+// the row-58 pcre precedent) and the PORTING_PLAN rider.
 // ---------------------------------------------------------------------------
 #[test]
 fn r19_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("/opt/data/snort3-rust/KNOWN DEVIATIONS.md").unwrap();
-    let last = kd.rsplit("## ").next().unwrap();
-    assert!(last.contains("row 59"), "last KNOWN DEVIATIONS section must be row 59");
-    assert!(last.contains("ips_content"), "row 59 section must cite the module name");
+    // Row-60 flip: the LAST section is now the ips_byte_jump section; the
+    // row-59 face rides the SECOND-to-last section (the APP-END law).
+    let sections: Vec<&str> = kd.rsplit("## ").collect();
+    assert!(sections.len() >= 2, "KNOWN DEVIATIONS must carry >= 2 sections");
+    let second_to_last = sections[1];
+    assert!(second_to_last.contains("row 59"), "second-to-last KD section must be row 59");
+    assert!(second_to_last.contains("ips_content"), "row 59 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.
-    assert!(!last.contains("ips-content"), "joined content token must not ride the docs");
+    assert!(!second_to_last.contains("ips-content"), "joined content token must not ride the docs");
 
     let pp = std::fs::read_to_string("/opt/data/snort3-rust/PORTING_PLAN.md").unwrap();
     assert!(pp.contains("row 59"), "PORTING_PLAN must carry the row-59 rider");
