@@ -1,11 +1,11 @@
 //! Port of snort3 src/ips_options/ips_reference.cc (141 L, md5
-//! a7241126c81e69d9cf8e13dffd9a106b) — the FOURTEENTH body of the
-//! ips_options fleet campaign (rows 19q-20d landed the first THIRTEEN: rem,
+//! a7241126c81e69d9cf8e13dffd9a106b) — the FIFTEENTH body of the
+//! ips_options fleet campaign (rows 19q-20d landed the first FOURTEEN: rem,
 //! gid, rev, sid, target, msg, priority, soid, classtype, js_data, enable,
 //! pkt_data, metadata, detection_filter). The reference body rides the 20a
 //! enable / 19y classtype META-record shape (opt_type OPT_TYPE_META cc:121,
 //! ctor present, dtor nullptr cc:128-:129) and the 19v msg PT_STRING param
-//! shape, and diverges from ALL THIRTEEN in FOUR seats:
+//! shape, and diverges from ALL FOURTEEN in FOUR seats:
 //!
 //! * the FIRST set() of the fleet that returns FALSE on a malformed operand
 //!   (cc:77-:78 `if ( !sep or !strlen(sep + 1) ) return false;` — every
