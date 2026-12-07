@@ -235,6 +235,16 @@ impl FpPatternFace {
     pub fn set_no_case(&mut self) {
         self.flags |= PMD_NO_CASE; // :106-setter leg (harness K face driver)
     }
+    /// :82 ``void set_fast_pattern() { flags |= FAST_PAT; }`` — lands for
+    /// row 52 (ips_regex.cc cc:364 `config.pmd.set_fast_pattern()`).
+    pub fn set_fast_pattern(&mut self) {
+        self.flags |= PMD_FAST_PAT;
+    }
+    /// :91 ``void set_relative() { flags |= RELATIVE; }`` — lands for row 52
+    /// (ips_regex.cc cc:346 `config.pmd.set_relative()`).
+    pub fn set_relative(&mut self) {
+        self.flags |= PMD_RELATIVE;
+    }
     pub fn is_no_case(&self) -> bool {
         (self.flags & PMD_NO_CASE) != 0 // :106
     }

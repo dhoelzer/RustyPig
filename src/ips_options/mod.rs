@@ -460,6 +460,7 @@ pub mod ips_pkt_data;
 pub mod ips_priority;
 pub mod ips_raw_data;
 pub mod ips_reference;
+pub mod ips_regex;
 pub mod ips_rem;
 pub mod ips_rev;
 pub mod ips_seq;
