@@ -50,6 +50,14 @@
 //!   set_detection_filter static that CONSUMES a config face
 //!   (info.sc->detection_filter_config) and calls a NOT-landed create
 //!   family + the FIRST API_RESERVED (0) features slot of the fleet).
+//!   row 20e lands ips_reference.cc (141 L — the FIRST set() of the fleet
+//!   that returns FALSE on a malformed operand (cc:77-:78 !sep or empty
+//!   tail) + the FIRST two-member std::string clear in begin() (cc:65-:66
+//!   scheme/id) + the FIRST Vec push into the SigInfo.refs seat (signature
+//!   .cc :94) + the FIRST config-side reference-registry write
+//!   (references.insert, signature.cc :60/:88-:91) + the FIRST add_reference
+//!   static (ips_option.cc :162-:163 -> signature.cc :79-:94) + the FIRST
+//!   caller of the landed alert_refs accessor (snort_configp.rs :2836)).
 
 pub mod ips_classtype;
 pub mod ips_detection_filter;
@@ -60,6 +68,7 @@ pub mod ips_msg;
 pub mod ips_metadata;
 pub mod ips_pkt_data;
 pub mod ips_priority;
+pub mod ips_reference;
 pub mod ips_rem;
 pub mod ips_rev;
 pub mod ips_sid;

@@ -415,6 +415,72 @@ impl IpsOption {
         let _created: Option<()> = None; // detection_filter_create NOT landed — 0 posture
         info.otn.borrow_mut().detection_filter = _created;
     }
+
+    /// Ground framework/ips_option.cc :162-:163
+    /// `void IpsOption::add_reference(IpsInfo& info, const char* scheme,
+    /// const char* id) { ::add_reference(info.sc, info.otn, scheme, id); }`
+    /// -> detection/signature.cc :79-:94 — the FIRST add_* instantiator
+    /// static of the fleet (row 20e). Ground shape:
+    /// ```text
+    /// assert(sc and otn and !system.empty() and !id.empty());   // :83
+    /// if ( !sc->alert_refs() ) return;                          // :85-:86
+    /// const ReferenceSystem* sys = reference_system_lookup(sc, system);  // :88
+    /// if ( !sys ) sys = reference_system_add(sc, system);       // :90-:91
+    /// ReferenceNode* node = new ReferenceNode(sys, id);         // :93
+    /// otn->sigInfo.refs.push_back(node);                        // :94
+    /// ```
+    ///
+    /// DEVIATIONS (row 20e): the cc:83 assert's `sc` leg rides the landed
+    /// IpsInfo.sc Option carrier (a None sc early-outs — the 19y
+    /// set_classtype never-null posture); its two `!empty` legs ride a
+    /// debug_assert (the module-side house posture). The cc:85 alert_refs
+    /// early-out reads the landed SnortConfig::alert_refs accessor
+    /// (snort_configp.rs :2836, OUTPUT_FLAG__ALERT_REFS 0x0000_1000) — the
+    /// FIRST caller of that accessor. The cc:88-:91 lookup/add-on-miss rides
+    /// the landed `references: BTreeMap<String, ReferenceSystemFace>` seat
+    /// (snort_configp.rs :487, the ReferenceSystemFace unit struct :750 —
+    /// the reference-system NAME rides the map key, signature.cc :60
+    /// `sc->references[sys->name]`); the url member (signature.h :44,
+    /// defaulted "" at the :91 call site) has NO landed owner — cite-only.
+    /// The cc:93 ReferenceNode (signature.h :53-:56, members system+id) has
+    /// NO landed node owner, so the cc:94 push_back rides the unit `()` face
+    /// of the landed `refs: Vec<()>` seat (treenodes.rs :55) — the FIRST
+    /// push of the fleet into that seat. The reference-registry write
+    /// (references.insert) is the FIRST writer of that seat pre-landing.
+    pub fn add_reference(
+        info: &mut crate::framework::ips_info::IpsInfo,
+        scheme: &str,
+        id: &str,
+    ) {
+        // signature.cc :83 `assert(sc and otn and !system.empty() and
+        // !id.empty());` — the sc/otn legs ride the landed Option/borrow
+        // carriers; the two !empty legs ride the debug_assert house posture.
+        debug_assert!(!scheme.is_empty() && !id.is_empty(),
+            "signature.cc:83 C assert(!system.empty() and !id.empty())");
+        let Some(sc) = info.sc.as_mut() else {
+            return; // the sc leg of :83 (a None config early-outs)
+        };
+        // signature.cc :85-:86 `if ( !sc->alert_refs() ) return;` — the
+        // FIRST caller of the landed alert_refs accessor (snort_configp.rs
+        // :2836). When alert_refs is OFF the reference is dropped (no node,
+        // no registry write) — the ground early-out rides verbatim.
+        if !sc.alert_refs() {
+            return;
+        }
+        // signature.cc :88 `reference_system_lookup(sc, system)` — find the
+        // registry entry by the scheme key; :90-:91 add-on-miss via
+        // reference_system_add (the ReferenceSystemFace unit struct; the url
+        // member has no landed owner). The BTreeMap entry-insert API is the
+        // lookup-or-insert face (the 19y add_classification insert precedent).
+        if !sc.references.contains_key(scheme) {
+            sc.references.insert(scheme.to_string(), crate::main::snort_configp::ReferenceSystemFace);
+        }
+        // signature.cc :93-:94 `new ReferenceNode(sys, id);
+        // otn->sigInfo.refs.push_back(node);` — the node's system/id members
+        // have no landed owner, so the push rides the unit `()` face of the
+        // landed refs seat (treenodes.rs :55) — the FIRST push of the fleet.
+        info.otn.borrow_mut().sigInfo.refs.push(());
+    }
 }
 
 // ============================================================================
