@@ -65,10 +65,19 @@
 //!   (ips_option.cc :165-:166 -> parse_conf.cc :284-:301) + the FIRST fleet
 //!   ctor looping a landed add_* static per member (cc:103-:104) + the FIRST
 //!   push into the SigInfo.services seat (parse_conf.cc :281)).
+//!   row 21b lands ips_file_data.cc (151 L — the FIRST file-data eval of
+//!   the fleet (cc:55-:71 DetectionEngine::get_file_data over
+//!   p->context) + the FIRST 5-arg c.set(s_name, sid, data, len, ext)
+//!   overload (cc:67, cursor.h :101) + the FIRST set_pos_file/set_
+//!   accumulation seat pair (cc:68-:69, no landed Cursor face, no-op
+//!   cites) + the FIRST data-presence gate `!dp.data || !dp.len` (cc:64);
+//!   the cursor type RETURNS to CAT_SET_FAST_PATTERN (cc:43, the 19z
+//!   posture; 20b rode CAT_SET_RAW)).
 
 pub mod ips_classtype;
 pub mod ips_detection_filter;
 pub mod ips_enable;
+pub mod ips_file_data;
 pub mod ips_gid;
 pub mod ips_js_data;
 pub mod ips_msg;
