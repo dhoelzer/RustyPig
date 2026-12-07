@@ -6334,3 +6334,37 @@ Structural deviations (behavior preserved):
   row 60 IN-COMMIT; the ips_content (row-59) twin last-section tripwire moved
   to the SECOND-to-last section (the row-58 pcre precedent); history EXACTLY-1
   pins stay. NEXT.md untouched (rows 26-48 posture).
+
+## ips_options/ips_byte_extract (row 61, ips_byte_extract.cc 1167 L @ fe29cbe — the integer-variable rule option that extracts bytes and moves the detection cursor)
+- THE EXTRACT SUBSTRATE RIDES THE CRATE'S OWNED detection/extract.rs (ByteData +
+  extract_data / set_var_value_by_index / add_var_name_to_list / num_bytes_in_bitmask
+  / set_byte_order, extract.rs :546/:314/:275/:569/:324) instead of re-transcribing
+  the ground extract.cc bodies: the C free functions map onto the landed Rust faces
+  one-for-one (the row-59 searcher-leg posture, extended).
+- The cc:151 `value *= config.multiplier;` + cc:153 `apply_alignment(value);` +
+  cc:157-:161 cursor-move tail reproduce FAITHFULLY: the relative_flag seat rides
+  Cursor::add_pos (returns bool), the absolute seat rides Cursor::set_pos (returns
+  () in the crate, the row-59 deviation); the bounds check rides the eval tail
+  (the row-60 posture).
+- The cc:168/:172 alignment arms ride `is_multiple_of` (the clippy law) +
+  `wrapping_add` for the C uint32 wrap; the `config.align == 4 && !value.is_multiple_of(4)`
+  shape is the ZERO-ALLOW restructure (no new #[allow]).
+- The cc:182-:292 ByteExtractVerify gates ride the landed num_bytes_in_bitmask +
+  MAX_BYTES_TO_GRAB + PARSELEN faces; the ParseError legs ride presence-cite comments
+  (the parse_error face is a Messages method, not a free function).
+- The cc:88-:113 hash() rides THREE mix passes (cc:93/:100/:107) + finalize (cc:109),
+  returning c; the cc:115-:139 operator== rides the base name gate + ten-field
+  equality (left->/right-> over bytes_to_extract/offset/relative_flag/
+  string_convert_flag/align/endianness/base/multiplier/var_number/bitmask_val).
+- The cc:389-:402 byte_extract_ctor rides AddVarNameToList(data.name) ->
+  IPS_OPTIONS_NO_VAR -> nullptr; the NO_VAR leg rides the TABLE-OVERFLOW posture
+  (the ground ctor only returns nullptr when the var table is full, extract.cc :82-:89).
+- The cc:410-:433 byte_extract_api record rides OPT_TYPE_DETECTION (cc:421) +
+  PLUGIN_SO_RELOAD (cc:419) + API_OPTIONS (cc:420) + `0, 0,` max_per_rule/protos
+  (cc:422 — the 20b zero-mask posture).
+- twin tests/ips_byte_extract_parity_test.rs (30/30, r01-r30); the row-61 KNOWN
+  DEVIATIONS section appended LAST; the 7 heads.last walkers flipped to row 61
+  IN-COMMIT; the ips_content (row-59) twin tripwire moved to THIRD-to-last;
+  the ips_pcre (row-58) twin tripwire moved to FOURTH-to-last; the ips_byte_jump
+  (row-60) twin tripwire moved to SECOND-to-last; history EXACTLY-1 pins stay.
+  NEXT.md untouched (rows 26-48 posture).

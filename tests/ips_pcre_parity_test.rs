@@ -764,16 +764,17 @@ fn r29_retry_face() {
 #[test]
 fn r30_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("/opt/data/snort3-rust/KNOWN DEVIATIONS.md").unwrap();
-    // Row-60 flip: the LAST section is now the ips_byte_jump section; the
-    // row-59 face rides the SECOND-to-last; the row-58 face rides the
-    // THIRD-to-last section (the APP-END law).
+    // Row-61 flip: the LAST section is now the ips_byte_extract section; the
+    // row-60 face rides the SECOND-to-last; the row-59 face rides the
+    // THIRD-to-last; the row-58 face rides the FOURTH-to-last section (the
+    // APP-END law).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 3, "KNOWN DEVIATIONS must carry >= 3 sections");
-    let third_to_last = sections[2];
-    assert!(third_to_last.contains("row 58"), "third-to-last KD section must be row 58");
-    assert!(third_to_last.contains("ips_pcre"), "row 58 section must cite the module name");
+    assert!(sections.len() >= 4, "KNOWN DEVIATIONS must carry >= 4 sections");
+    let fourth_to_last = sections[3];
+    assert!(fourth_to_last.contains("row 58"), "fourth-to-last KD section must be row 58");
+    assert!(fourth_to_last.contains("ips_pcre"), "row 58 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.
-    assert!(!third_to_last.contains("ips-pcre"), "joined pcre token must not ride the docs");
+    assert!(!fourth_to_last.contains("ips-pcre"), "joined pcre token must not ride the docs");
 
     let pp = std::fs::read_to_string("/opt/data/snort3-rust/PORTING_PLAN.md").unwrap();
     assert!(pp.contains("row 58"), "PORTING_PLAN must carry the row-58 rider");
