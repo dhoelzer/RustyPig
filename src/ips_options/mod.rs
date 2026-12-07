@@ -327,6 +327,21 @@
 //!     outlier). Option class IcmpIdOption (cc:61), module class IcmpIdModule
 //!     (cc:136). No ground header artifact this row (ips_icmp_id.h does NOT
 //!     exist). Twin 15/15 (r01-r15).
+//! Row 38: ips_icmp_seq.cc -> ips_icmp_seq.rs (225 L — DETECTION record
+//!     cc:206 + `-1, PROTO_BIT__ICMP,` cc:207). The SIBLING of the row-37
+//!     icmp_id body: a line-for-line twin that reads the SEQUENCE seat
+//!     instead of the ID seat. eval cc:100-:118 — the cc:104 p->ptrs.icmph
+//!     null gate, the SAME cc:107-:110 four-way TYPE gate (ICMP_ECHO 8 /
+//!     ICMP_ECHOREPLY 0 / icmp6 ECHO_REQUEST 128 / ECHO_REPLY 129), then
+//!     `ntohs(p->ptrs.icmph->s_icmp_seq)` cc:112 (the idseq.seq u16,
+//!     icmp4.h :156) rides config.eval cc:114. NOT a first: the four-way
+//!     type gate is SHARED with the landed icmp_id body (row 37); the u16
+//!     seat is the seq twin of the landed id seat; RANGE "0:65535" cc:124 +
+//!     `-1, PROTO_BIT__ICMP,` cc:207 are the row-37 seats. The ONLY
+//!     genuinely new face is the seq read (s_icmp_seq). Option class
+//!     IcmpSeqOption (cc:61), module class IcmpSeqModule (cc:137). No ground
+//!     header artifact this row (ips_icmp_seq.h does NOT exist). Twin
+//!     15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
@@ -342,6 +357,7 @@ pub mod ips_id;
 pub mod ips_dsize;
 pub mod ips_icode;
 pub mod ips_icmp_id;
+pub mod ips_icmp_seq;
 pub mod ips_itype;
 pub mod ips_js_data;
 pub mod ips_msg;
