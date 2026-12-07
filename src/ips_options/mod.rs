@@ -428,6 +428,7 @@ pub mod ips_ber_data;
 pub mod ips_ber_skip;
 pub mod ips_file_type;
 pub mod ips_ip_proto;
+pub mod ips_isdataat;
 pub mod ips_replace;
 pub mod ips_ipopts;
 pub mod ips_luajit;
