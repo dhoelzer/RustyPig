@@ -44,8 +44,15 @@
 //!   substring test) + the FIRST conditional otn write (metadata_ctor ->
 //!   IpsOption::set_metadata_match ONLY when match) + the FIRST
 //!   set_metadata_match static (a FLAG write, not a SigInfo seat)).
+//!   row 20d lands ips_detection_filter.cc (138 L — the FIRST NAMED PT_ENUM
+//!   param + the FIRST named-enum read in a set() ladder + the FIRST
+//!   THREE-branch set() ladder (track/count/seconds) + the FIRST
+//!   set_detection_filter static that CONSUMES a config face
+//!   (info.sc->detection_filter_config) and calls a NOT-landed create
+//!   family + the FIRST API_RESERVED (0) features slot of the fleet).
 
 pub mod ips_classtype;
+pub mod ips_detection_filter;
 pub mod ips_enable;
 pub mod ips_gid;
 pub mod ips_js_data;
