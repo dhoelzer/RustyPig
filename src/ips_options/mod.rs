@@ -386,9 +386,10 @@
 //! its set() rides the `ipopts_parse` 11-way strcasecmp cascade (cc:126-:173)
 //! mapping a keyword to an `ip::IPOptionCodes` + the any_flag. THE ONLY landed
 //! body whose param is PT_SELECT (rows 19a-41 rode PT_STRING/PT_INT/PT_IMPLIED/
-//! PT_RANGE/PT_IP, never PT_SELECT). THE ONLY landed body carrying a STRUCT
+//! PT_RANGE/PT_IP, never PT_SELECT). THE FIRST landed body carrying a STRUCT
 //! config seat (`IpOptionData` cc:38-:42 — the ip_option code + any_flag pair;
-//! rows 19a-41 rode scalar or string seats). THE ONLY landed body whose eval
+//! rows 19a-41 rode scalar or string seats; row 45 ips_ip_proto landed the
+//! SECOND, `IpProtoData`). THE ONLY landed body whose eval
 //! rides an IpOptionIterator range-for over the IPv4 option list (cc:111-:117).
 //! CAT_READ is NOT overridden (NO get_cursor_type override — the base default
 //! rides). Option class IpOptOption (cc:44), module class IpOptModule (cc:193).
@@ -406,11 +407,27 @@
 //! the presence seat (FileFlows/FileContext un-landed in detectable form).
 //! No ground header artifact this row (ips_file_type.h does NOT exist).
 //! Twin target 16/16 (r01-r16).
+//!
+//! Row 45 (2026-12-07): ips_ip_proto.cc (306 L, md5 5de39213) -> ips_ip_proto.rs.
+//! The IP-PROTOCOL-NUMBER detection body: config seat = IpProtoData
+//! (protocol u8 + comparison_flag u8) — the SECOND landed body carrying a
+//! STRUCT config (row 42 ipopts cc:38-:42 carried the FIRST); FIRST four-way
+//! comparison switch of the fleet (cc:110-:135 — EQUAL / NOT_EQUAL /
+//! GREATER_THAN / LESS_THAN over p->get_ip_proto_next(), cc:108); FIRST
+//! non-zero PROTO_BIT__IP protos seat (cc:288 `0, PROTO_BIT__IP,` — the 19q-44
+//! rows rode PROTO_BIT__NONE / TCP / ICMP / UDP only); THE ONLY ground body
+//! calling getprotobyname (cc:188), SnortStrtoul (cc:176), or reading
+//! get_ip_proto_next in an option eval (cc:108). hash rides the NUMERIC mix
+//! face (NO mix_str — the ipopts cc:66-:76 seat shape). CAT_READ is NOT
+//! overridden (NO get_cursor_type override — the base default rides, the
+//! row-42 ipopts posture). No ground header artifact this row
+//! (ips_ip_proto.h does NOT exist). Twin target 16/16 (r01-r16).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
 pub mod ips_ber_skip;
 pub mod ips_file_type;
+pub mod ips_ip_proto;
 pub mod ips_replace;
 pub mod ips_ipopts;
 pub mod ips_luajit;
