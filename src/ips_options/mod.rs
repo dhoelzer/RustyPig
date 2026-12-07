@@ -182,6 +182,18 @@
 //!     19z js_data + row-27 seq). RANGE "0:65535" (cc:94, the u16
 //!     window-field ceiling bound). Ground cc:18 header artifact "ips_tag.cc
 //!     author" recorded, not corrected. Twin 15/15 (r01-r15).
+//!
+//! Row 30: ips_icode.cc -> ips_icode.rs (196 L — DETECTION record cc:177
+//!     + `-1, PROTO_BIT__ICMP,` cc:178, the ack/seq/window RangeCheck shape
+//!     reading the ICMP code field cc:85 `p->ptrs.icmph->code` — icmp4.h
+//!     :117 IcmpCode code; enum IcmpCode : std::uint8_t at :58; repo-wide
+//!     grep: icmph->code in EXACTLY ONE ground body, ips_icode.cc. NOT a
+//!     first ground ordinal for the ICMP-header read (the sibling
+//!     icmp_id/icmp_seq/itype bodies all read p->ptrs.icmph); NOT first:
+//!     ~range/PT_INTERVAL + RangeCheck-ctor seats (row 25 ack cc:99 /
+//!     cc:152-:155), -1 max_per_rule (20 ground bodies), PROTO_BIT__ICMP
+//!     (sibling icmp_id/icmp_seq/itype records). RANGE "0:255" (cc:95, the
+//!     u8 code-field bound). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -191,6 +203,7 @@ pub mod ips_file_data;
 pub mod ips_file_meta;
 pub mod ips_fragoffset;
 pub mod ips_gid;
+pub mod ips_icode;
 pub mod ips_js_data;
 pub mod ips_msg;
 pub mod ips_metadata;
