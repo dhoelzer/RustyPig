@@ -6368,3 +6368,62 @@ Structural deviations (behavior preserved):
   the ips_pcre (row-58) twin tripwire moved to FOURTH-to-last; the ips_byte_jump
   (row-60) twin tripwire moved to SECOND-to-last; history EXACTLY-1 pins stay.
   NEXT.md untouched (rows 26-48 posture).
+
+## ips_options/ips_byte_test (row 62, ips_byte_test.cc 1200 L @ fe29cbe — the integer-conversion-and-compare rule option over the extract substrate)
+- THE EXTRACT SUBSTRATE RIDES THE CRATE'S OWNED detection/extract.rs (ByteData +
+  extract_data / get_var_by_name / get_var_value_by_index / num_bytes_in_bitmask /
+  set_byte_order, extract.rs) instead of re-transcribing the ground extract.cc
+  bodies: the C free functions map onto the landed Rust faces one-for-one (the
+  row-61 substrate posture, extended).
+- The cc:119-:128 ByteTestOper enum rides a RAW u32 tuple seat (the ground unit
+  tests cc:666-:672 construct out-of-range ByteTestOper(7) deliberately, so a
+  closed enum cannot carry them): the seven named constants CHECK_EQ..CHECK_XOR
+  ride the landed arms, and the out-of-range posture rides byte_test_check's raw
+  match with a no-default fall-through arm (the C switch has no default arm, so
+  an unknown opcode leaves success=false before the cc:179-:182 not_flag flip).
+- The cc:316-:374 parse_operator rides a FAITHFUL byte-level pointer walk: the
+  '!' not_flag prefix (cc:320-:324), the cc:326-:329 '!' alone -> CHECK_EQ arm,
+  the '<' / '>' arms with the optional '=' suffix (cc:336-:354, the cptr-- on
+  mismatch + the cptr++ tail), the '=' / '&' / '^' arms (cc:345/:358/:362), and
+  the cc:365-:372 unknown-operator ParseError leg (the parse_error face rides
+  the landed LogEngine, threaded through set()).
+- The cc:143-:185 byte_test_check rides the seven-arm switch + the not_flag
+  inversion; the C `bool success = false;` dead store rides the literal seat
+  (every arm reassigns before any read).
+- The cc:269-:310 eval rides the landed extract_data face; the cc:274-:295
+  cmp_value / offset variable-seat gates reproduce the ground's literal
+  `var >= 0 && var < NUM_IPS_OPTIONS_VARS` postures (the ground unit tests
+  cc:866-:870 pin the var-index read over the empty table -> 0 -> NO_MATCH).
+- The cc:211-:239 hash rides THREE mix passes + finalize returning c, then the
+  += offset / not_flag(1<<24) / relative_flag(1<<16) / string_convert_flag(1<<8)
+  / endianness / base / cmp_value_var / offset_var / bitmask_val / IpsOption::
+  hash() accumulation chain; the cc:241-:267 operator== rides the base name gate
+  + the twelve-field equality (the two-arg option_eq, the ips_pcre row-58
+  posture).
+- The cc:448-:453 begin rides memset + the two var-name clears; the cc:456-:493
+  end resolves off_var / cmp_var via GetVarByName with the INVALID_VAR_ERR_STR
+  ("%%s uses an undefined rule option variable (%%s)", extract.h :37) ParseError
+  legs + the cc:485-:490 numBytesInBitmask > bytes_to_extract gate + the cc:482-
+  :483 default-ENDIAN_BIG seat.
+- The cc:495-:549 set() ladder rides the landed Value faces (~count
+  v.get_uint8, ~compare v.strtoul / v.get_string, ~offset v.strtol /
+  v.get_string, relative / big / little / dce / string / dec / hex / oct
+  implied arms, bitmask v.get_uint32); the set() face takes &mut LogEngine (the
+  parse_operator leg).
+- The cc:380-:422 s_params[] table rides the pub static S_PARAMS slice (13 named
+  params + the PT_MAX sentinel as slice length, the ips_pcre :831-:836 posture);
+  the range/help string slots ride the deferred-row posture (the landed
+  Parameter name/ptype/deflt only).
+- The cc:555-:609 module/option ctors + api record land as the mod_ctor /
+  byte_test_ctor / byte_test_api faces + the IpsApiRecord / IpsApiTable statics
+  (features 1 = PLUGIN_SO_RELOAD, the cc:583 posture; OPT_TYPE_DETECTION the
+  cc:591 arm); byte_test registers NO var name (unlike row-61 byte_extract), so
+  the ctor never returns nullptr.
+- twin tests/ips_byte_test_parity_test.rs (32/32, r01-r32); the row-62 KNOWN
+  DEVIATIONS section appended LAST; the 7 heads.last walkers (a-cmd/h-l-p/
+  nw-mod/o-tree/sn-conf/f-p-r-d/f-p-c-s) + the f-p-c-s OR-leg flipped to row 62
+  IN-COMMIT; the ips_byte_extract (row-61) twin tripwire moved to
+  SECOND-to-last; the ips_byte_jump (row-60) tripwire moved to THIRD-to-last;
+  the ips_content (row-59) tripwire moved to FOURTH-to-last; the ips_pcre
+  (row-58) tripwire moved to FIFTH-to-last; history EXACTLY-1 pins stay.
+  NEXT.md untouched (rows 26-48 posture).

@@ -494,3 +494,6 @@ pub mod ips_byte_jump;
 
 // row 61 — ips_byte_extract.cc (1167 L).
 pub mod ips_byte_extract;
+
+// row 62 — ips_byte_test.cc (1200 L).
+pub mod ips_byte_test;
