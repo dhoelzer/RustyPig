@@ -55,7 +55,7 @@ pub struct SigInfo {
     pub refs: Vec<()>, // ReferenceNode* (classification layer, deferred)
     pub services: Vec<SignatureServiceInfo>,
 
-    pub class_type: Option<()>, // ClassType*
+    pub class_type: Option<String>, // signature.h :107 `const ClassType* class_type = nullptr;` (ClassType signature.h :62) — the ground raw pointer is landed as the Option<String> NAME face: the two ground readers (signature.cc :308 `si.class_type->name`, event.cc :126 `sig_info.class_type->text`) ride the row-19y set_classtype static, which copies the ClassType record's name off the SnortConfig registry (the record itself lives in classifications, signature.cc :68); the repo has NO Event/logger consumer of class_type yet, so the Option seat is the minimal landed face (row 19y deviation)
 
     pub gid: u32,
     pub sid: u32,
