@@ -710,10 +710,13 @@ fn r29_ctors() {
 #[test]
 fn r30_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // The row-60 section rides LAST (the app-end law).
-    let last = kd.rsplit("## ").next().unwrap();
-    assert!(last.contains("row 60"), "last KNOWN DEVIATIONS section must be row 60");
-    assert!(last.contains("ips_byte_jump"), "row 60 section must cite the module name");
+    // Row-61 flip: the row-61 section rides LAST; the row-60 face rides the
+    // SECOND-to-last section (the app-end law).
+    let sections: Vec<&str> = kd.rsplit("## ").collect();
+    assert!(sections.len() >= 2, "KNOWN DEVIATIONS must carry >= 2 sections");
+    let second_to_last = sections[1];
+    assert!(second_to_last.contains("row 60"), "second-to-last KD section must be row 60");
+    assert!(second_to_last.contains("ips_byte_jump"), "row 60 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 60"), "PORTING_PLAN must carry the row-60 rider");

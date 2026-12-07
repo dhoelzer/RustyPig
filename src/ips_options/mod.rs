@@ -491,3 +491,6 @@ pub mod ips_pcre;
 pub mod ips_content;
 // row 60 — ips_byte_jump.cc (1158 L).
 pub mod ips_byte_jump;
+
+// row 61 — ips_byte_extract.cc (1167 L).
+pub mod ips_byte_extract;
