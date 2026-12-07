@@ -23,10 +23,16 @@
 //!   classtype_ctor -> IpsOption::set_classtype -> otn sigInfo class_type/
 //!   class_id/priority, the FIRST REGISTRY-READING and FIRST MULTI-WRITE
 //!   body: the classification-registry read over the PT_STRING param with
-//!   the dump_rule_info-gated auto-add).
+//!   the dump_rule_info-gated auto-add); row 19z lands ips_js_data.cc
+//!   (128 L — the FIRST DETECTION body (OPT_TYPE_DETECTION cc:109), the
+//!   FIRST REAL option-object ctor (js_data_ctor cc:89-:90) and FIRST
+//!   non-null dtor, the FIRST parameter-less module (cc:41) and FIRST
+//!   non-zero proto mask (PROTO_BIT__TCP cc:110); the eval rides a
+//!   row-scoped read face — the Packet OWNER never lands before row 20).
 
 pub mod ips_classtype;
 pub mod ips_gid;
+pub mod ips_js_data;
 pub mod ips_msg;
 pub mod ips_priority;
 pub mod ips_rem;
