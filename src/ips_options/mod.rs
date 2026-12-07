@@ -107,6 +107,20 @@
 //!   instantiator family). The file_meta_ctor returns nullptr (cc:152 — a META
 //!   option carries NO IpsOption; the file-id is written straight into
 //!   sigInfo.file_id). twin 0/0 until the twin lands).
+//!
+//!   row 23 lands ips_raw_data.cc (132 L — OPT_TYPE_DETECTION cc:112 while
+//!   get_usage() still returns DETECT cc:70-:71, so the record seat and the
+//!   usage agree here, unlike row 22's META/DETECT split). The SIMPLEST eval
+//!   of the fleet (cc:47-:53 — a single unconditional c.set(s_name, p->data,
+//!   p->dsize) cc:51 + return MATCH cc:52; 19z js_data / 21b file_data gate
+//!   on NO_MATCH, 20b pkt_data carries the two-leg reset). The only eval
+//!   whose c.set argument is the packet's OWN payload pointer directly
+//!   (cc:51 p->data, packet.h :165) with its own length (p->dsize,
+//!   packet.h :166 uint16_t) — NOT a reset-derived buffer, NOT a gadget
+//!   inspection buffer, NOT reassembled file data. The only CAT_SET_RAW body
+//!   that does NOT override get_pdu_section (20b pkt_data overrides it to
+//!   PS_BODY). GROUND ARTIFACT: the cc:18 author comment reads "ips_priority.cc
+//!   author Russ Combs" — a copy-paste carry-over; recorded, NOT corrected.
 
 pub mod ips_classtype;
 pub mod ips_detection_filter;
@@ -120,6 +134,7 @@ pub mod ips_metadata;
 pub mod ips_options_registry;
 pub mod ips_pkt_data;
 pub mod ips_priority;
+pub mod ips_raw_data;
 pub mod ips_reference;
 pub mod ips_rem;
 pub mod ips_rev;
