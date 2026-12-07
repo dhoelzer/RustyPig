@@ -193,6 +193,108 @@ impl IpsOption {
     pub fn set_soid(info: &crate::framework::ips_info::IpsInfo, s: &str) {
         info.otn.borrow_mut().soid = Some(s.to_string());
     }
+
+    /// detection/signature.cc :113-:121 `const ClassType* get_classification(
+    /// SnortConfig* sc, const char* type)` — the row-19y registry read.
+    /// The ground is a FIND-ONLY lookup: `std::string key = type; const
+    /// auto it = sc->classifications.find(key); if (it != end) return
+    /// it->second; return nullptr;` — a MISS returns nullptr WITHOUT
+    /// inserting (the C++ find(), NOT operator[]). The landed face is the
+    /// same find-only semantics over the BTreeMap: None on a miss. The
+    /// name rides the &str face (the ground const char*); the returned
+    /// record is the cloned ClassTypeFace (the ground returns a raw
+    /// ClassType* into sc->classifications).
+    pub fn get_classification(
+        sc: &crate::main::snort_configp::SnortConfig,
+        name: &str,
+    ) -> Option<crate::main::snort_configp::ClassTypeFace> {
+        sc.classifications.get(name).cloned() // signature.cc :117 (find, miss -> None)
+    }
+
+    /// detection/signature.cc :100-:111 `void add_classification(SnortConfig*
+    /// sc, const char* name, const char* text, unsigned priority)` — the
+    /// row-19y registry add. The ground is a DUPLICATE-GUARDED add:
+    /// `if ( get_classification(sc, name) ) { ParseWarning(WARN_CONF,
+    /// "Duplicate classification '%s' found, ignoring this line", name);
+    /// return; }` then `ClassType* ct = new ClassType(name, text, priority,
+    /// sc->classifications.size() + 1); sc->classifications[ct->name] = ct;`
+    /// — the id slot is ASSIGNED as size()+1 (the 1-based registry index,
+    /// signature.h :65 ctor arg), NOT zero. The landed face carries the
+    /// duplicate guard (the ParseWarning rides as a no-op per the
+    /// port_object.rs :42 cite-not-fire posture — the warning text is a
+    /// log face, the GUARD is the behavioral leg) and the size()+1 id
+    /// assignment. The name/text ride the &str faces (the ground const
+    /// char*); priority the u32. The dump_rule_info() guard
+    /// (ips_option.cc :86) rides at the set_classtype caller (the ONE
+    /// ground call site), NOT here.
+    pub fn add_classification(
+        sc: &mut crate::main::snort_configp::SnortConfig,
+        name: &str,
+        text: &str,
+        priority: u32,
+    ) {
+        if IpsOption::get_classification(sc, name).is_some() {
+            // :103-:107 ParseWarning(WARN_CONF, "Duplicate classification
+            // '%s' found, ignoring this line", name); return; — the
+            // port_object.rs :42 cite-not-fire posture (the warning text
+            // is a log face; the GUARD is the behavioral leg)
+            return;
+        }
+        let id = sc.classifications.len() as i32 + 1; // :109 size() + 1 (1-based registry index)
+        let ct = crate::main::snort_configp::ClassTypeFace {
+            id,                           // :109 (ClassType ctor 4th arg, signature.h :65)
+            name: name.to_string(),       // :109 (ctor 1st arg)
+            text: text.to_string(),       // :109 (ctor 2nd arg)
+            priority,                     // :109 (ctor 3rd arg)
+        };
+        sc.classifications.insert(name.to_string(), ct); // :110 (operator[]= assign)
+    }
+
+    /// framework/ips_option.cc :80-:97 `void IpsOption::set_classtype(IpsInfo&
+    /// info, const char* type)` — the row-19y instantiator static, the
+    /// campaign's FIRST REGISTRY-READING and FIRST MULTI-WRITE static. The
+    /// ground body reads the classification registry (get_classification
+    /// info.sc, type, :82), and on a MISS gated by info.sc->dump_rule_info()
+    /// (:84) auto-adds the record (add_classification(info.sc, type, type,
+    /// 1), :86 — name=text=type, priority 1) then re-reads (:87). It then
+    /// writes THREE SigInfo seats off the resolved record: class_type = ct
+    /// (:90), and under `if ( ct )` (:92) class_id = ct->id (:94) +
+    /// priority = ct->priority (:95). The landed face rides the two
+    /// registry statics above plus the three SigInfo writes; the info.sc
+    /// seat rides the Option (the ground SnortConfig* is never null at this
+    /// call site — the rule parser always carries a conf). The ground
+    /// `const ClassType* ct` raw pointer is landed as the Option
+    /// ClassTypeFace; the class_type seat carries the record NAME (the
+    /// Option<String> face, treenodes.rs :58) and class_id/priority carry
+    /// the record's numeric seats. The dump_rule_info() guard rides at
+    /// :84 (the ONE ground call site).
+    pub fn set_classtype(
+        info: &mut crate::framework::ips_info::IpsInfo,
+        typ: &str,
+    ) {
+        // :82 `const ClassType* ct = get_classification(info.sc, type);`
+        let mut ct = info.sc.as_ref().and_then(|sc| IpsOption::get_classification(sc, typ));
+        // :84-:88 `if ( !ct and info.sc->dump_rule_info() ) { add_classification(
+        //        info.sc, type, type, 1); ct = get_classification(info.sc, type); }`
+        // the ground compound `!ct and dump_rule_info()` rides as a single
+        // let-chain (edition 2024; clippy collapsible_if, rust-1.100): the
+        // as_mut binds sc, then the `!ct and dump_rule_info()` short-circuit
+        // (ct.is_none() first, matching the ground `!ct and ...` order) gates
+        // the auto-add.
+        if let Some(sc) = info.sc.as_mut() && ct.is_none() && sc.dump_rule_info() {
+            IpsOption::add_classification(sc, typ, typ, 1); // :86 (name=text=type, priority 1)
+            ct = IpsOption::get_classification(sc, typ); // :87 (re-read)
+        }
+        // :90 `info.otn->sigInfo.class_type = ct;` — the Option<String> NAME face
+        info.otn.borrow_mut().sigInfo.class_type =
+            ct.as_ref().map(|c| c.name.clone()); // :90 (the record name; None on a miss)
+        // :92-:96 `if ( ct ) { info.otn->sigInfo.class_id = ct->id;
+        //        info.otn->sigInfo.priority = ct->priority; }`
+        if let Some(c) = &ct {
+            info.otn.borrow_mut().sigInfo.class_id = c.id as u32; // :94 (the i32 id -> u32 seat)
+            info.otn.borrow_mut().sigInfo.priority = c.priority; // :95 (the u32 seat)
+        }
+    }
 }
 
 // ============================================================================

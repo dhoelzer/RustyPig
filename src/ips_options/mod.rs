@@ -19,8 +19,13 @@
 //! + the i32-read-into-u32-seat face); row 19x lands ips_soid.cc (123 L —
 //!   soid_ctor -> IpsOption::set_soid -> otn soid, the SECOND STRING-seat
 //!   body and the FIRST NON-SigInfo seat: the otn-level Option<String>
-//!   over the PT_STRING param).
+//!   over the PT_STRING param); row 19y lands ips_classtype.cc (125 L —
+//!   classtype_ctor -> IpsOption::set_classtype -> otn sigInfo class_type/
+//!   class_id/priority, the FIRST REGISTRY-READING and FIRST MULTI-WRITE
+//!   body: the classification-registry read over the PT_STRING param with
+//!   the dump_rule_info-gated auto-add).
 
+pub mod ips_classtype;
 pub mod ips_gid;
 pub mod ips_msg;
 pub mod ips_priority;
