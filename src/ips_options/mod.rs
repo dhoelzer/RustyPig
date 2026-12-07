@@ -89,14 +89,16 @@
 //!   landed IpsApiTables in the ground's order; the load_plugins /
 //!   register_plugin legs (plugin_manager.cc :602-:606 / :227-:282) ride as
 //!   cites. twin 0/0 until the twin lands).
-//!   row 22 lands ips_file_meta.cc (189 L — the FIRST META-class IpsApi
-//!   record of the landed set after the 20a enable run: OPT_TYPE_META cc:169;
+//!   row 22 lands ips_file_meta.cc (189 L — OPT_TYPE_META cc:169 while
 //!   get_usage() still returns DETECT cc:81-:84 — the META seat lives in the
-//!   record, NOT the usage). The FIRST five-param s_params table (cc:50-:68,
+//!   record, NOT the usage; the META class itself is NOT new here: 20d
+//!   detection_filter already carries OPT_TYPE_META at its cc:123). The FIRST
+//!   five-param s_params table (cc:50-:68,
 //!   [Parameter; 6] with the PT_MAX sentinel — the LARGEST param table of the
-//!   campaign, 20d detection_filter carries four); the FIRST PT_INT-with-range
-//!   param seat (cc:55 "1:1023", the range DEFERS — the port Parameter carries
-//!   no range slot); the FIRST end() of the fleet (cc:127-:131 — the
+//!   campaign, 20d detection_filter carries four); the final PT_INT seat cc:55
+//!   "1:1023" (the range DEFERS — the port Parameter carries no range slot;
+//!   20d detection_filter already carries PT_INT-with-range "1:max32" at its
+//!   cc:45/:48); the FIRST end() of the fleet (cc:127-:131 — the
 //!   set_rule_id_from_type call, a FRESH inherent (&mut self) face since
 //!   ModuleVirt carries no writable end); the FIRST multi-token CSV split in a
 //!   set() arm (cc:112-:117 istringstream + getline ',' → String::split(','),
