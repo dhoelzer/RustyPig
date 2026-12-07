@@ -476,3 +476,6 @@ pub mod ips_window;
 // row 53 — ips_sd_pattern.cc (533 L) + sd_credit_card.cc (136 L).
 pub mod ips_sd_pattern;
 pub mod sd_credit_card;
+
+// row 54 — ips_tag.cc (197 L).
+pub mod ips_tag;
