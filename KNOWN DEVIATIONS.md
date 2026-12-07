@@ -6043,3 +6043,31 @@ Structural deviations (behavior preserved):
   ISSUER_SIZE 4, cc:32 CC_COPY_BUF_LEN 20, cc:33 MIN_CC_BUF_LEN 15 consts land
   literally; the cc:76 `digits < 13 || digits > 16` range gate lands as
   !(13..=16).contains(&digits) (the row-47 RangeInclusive posture).
+
+## ips_options/ips_tag (row 54, ips_tag.cc 197 L @ fe29cbe — the META rule option that logs additional packets for a session or host)
+- The cc:159 `IpsOption::set_tag(info, m->get_data())` leg is NOT landed
+  on the IpsOption base: the landed OptTreeNode.tag seat is Option<()>
+  (treenodes.rs :299), a deliberate placeholder outside the write surface
+  (the detection/tag.rs :1283-:1288 posture). The set_tag leg rides a
+  cited no-op; the twin pins the tag_ctor Option::None return (cc:160)
+  through it. The ground set_tag body (framework/ips_option.cc :156-:157
+  `info.otn->tag = td;`) has no landed Rust owner.
+- The cc:88 `tag = (TagData*)snort_calloc(sizeof(*tag));` rides as
+  TagData::default() (the landed TagData is a Copy/Default struct; the
+  calloc-zero face is the Rust default face, the base64 row posture).
+- The cc:78-:83 get_data() drain (tmp = tag; tag = nullptr; return tmp)
+  rides Option::take() — the ground nullptr is Rust None.
+- The cc:93-:99 end() default leg (the tag_metric == 0 ->
+  TAG_METRIC_UNLIMITED write) rides an Option::map restructure: the
+  ground nested-if face fires the clippy collapsible_if law under the
+  ZERO-ALLOW posture; the map form lands the same write with no new
+  #[allow].
+- The s_params[] range+help slots ("session|host_src|host_dst" cc:41;
+  "1:max32" cc:44/:47/:50; the help strings) are ground 5-field rows
+  whose range/help slots the landed Parameter (row 16c) does not carry
+  (name/ptype/deflt only) — the deferred-row posture of 19q-19u; the
+  PT_ENUM/PT_INT types DO ride the landed Type enum (parameter.rs).
+- The dialect gates #ifdef HAVE_CONFIG_H (cc:21-:23) and #ifdef
+  BUILDING_SO (cc:188-:192) carry as deviations (the Rust tree has no
+  config.h and no SO build face; the export table rides the #else arm
+  shape, cc:191-:196, the target/flow row posture).
