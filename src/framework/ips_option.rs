@@ -5,6 +5,7 @@
 // PORTING_PLAN.md.
 use crate::framework::pdu_section::{section_to_flag, PduSection, SectionFlags};
 use crate::hash::{finalize, mix_str};
+use crate::main::policy::Enable;
 
 /// detection/rule_option_types.h
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -294,6 +295,51 @@ impl IpsOption {
             info.otn.borrow_mut().sigInfo.class_id = c.id as u32; // :94 (the i32 id -> u32 seat)
             info.otn.borrow_mut().sigInfo.priority = c.priority; // :95 (the u32 seat)
         }
+    }
+
+    /// framework/ips_option.cc :109-:122 `void IpsOption::set_enabled(
+    /// IpsInfo& info, Enable ie)` — the row-20a instantiator static: the
+    /// FIRST set_* that (a) ALLOCATES a config-side face and (b) writes the
+    /// otn node's OWN enable seat (NOT a SigInfo seat — 19q-19y all wrote
+    /// SigInfo). The ground legs in C order:
+    ///   :110-:111 `if ( !info.sc->rule_states ) info.sc->rule_states =
+    ///         new RuleStateMap;` — the FIRST-alloc leg; the ground
+    ///         RuleStateMap (detection/rules.h :87-:102) rides the landed
+    ///         RuleStateMapFace unit struct (snort_configp.rs :754 — a
+    ///         cited seam; the class body stays deferred with the
+    ///         rule-state-map row). The pub sc.rule_states seat
+    ///         (snort_configp.rs :493) is Option<RuleStateMapFace>; the
+    ///         alloc writes Some(RuleStateMapFace).
+    ///   :113-:120 `IpsPolicy::Enable e; switch (ie) { case NO: e =
+    ///         DISABLED; case INHERIT: e = INHERIT_ENABLE; default: e =
+    ///         ENABLED; }` — the IpsOption::Enable→IpsPolicy::Enable map;
+    ///         the arg rides the LANDED main::policy::Enable face
+    ///         (policy.rs :84-:89 Disabled/Enabled/InheritEnable — the
+    ///         enable_ctor pre-maps the ground IpsOption::Enable tri-state
+    ///         onto it via EnableOption::to_policy), so the switch map is
+    ///         already applied at the call site; the static takes the
+    ///         mapped Enable.
+    ///   :122 `info.otn->set_enabled(e);` — the otn write (detection/
+    ///         treenodes.h :225-:226 `enable = e; flags |= RULE_STATE;`),
+    ///         the landed OptTreeNode::set_enabled (treenodes.rs :372-:375)
+    ///         over the borrowed otn handle. (No derive(Debug): the
+    ///         ground SnortConfig/RuleStateMap do not carry Debug faces —
+    ///         the no-Debug-derive law.)
+    pub fn set_enabled(info: &mut crate::framework::ips_info::IpsInfo, e: Enable) {
+        // :110-:111 `if ( !info.sc->rule_states ) info.sc->rule_states =
+        //      new RuleStateMap;` — the FIRST-alloc leg. The ground
+        //      sc is a raw SnortConfig*; the landed sc seat is the
+        //      Option<SnortConfig> (ips_info.rs :50). The alloc rides the
+        //      as_mut borrow; a None sc seat skips the alloc (the
+        //      never-into-a-never-read posture — the ground sc is always
+        //      non-null in the ctor path, so the None leg is the Rust
+        //      carrier's honest face, deviation rider).
+        if let Some(sc) = info.sc.as_mut() && sc.rule_states.is_none() {
+            sc.rule_states = Some(crate::main::snort_configp::RuleStateMapFace);
+        }
+        // :122 `info.otn->set_enabled(e);` — the otn enable seat write
+        // (treenodes.rs :372-:375 `enable = e; flags |= RULE_STATE;`).
+        info.otn.borrow_mut().set_enabled(e);
     }
 }
 
