@@ -150,6 +150,7 @@
 //!   DETECTION. NOT first: the ~range/PT_INTERVAL param + the RangeCheck-ctor
 //!   seats (row 25 ack cc:100 / cc:150-:154), -1 max_per_rule (20 ground
 //!   bodies), PROTO_BIT__NONE (6 landed records), API_OPTIONS seat.
+//!
 //! Row 27: ips_seq.cc -> ips_seq.rs (195 L — DETECTION record cc:176 +
 //!   `-1, PROTO_BIT__TCP,` cc:177, the ack RangeCheck shape reading the TCP
 //!   seq field cc:84 `p->ptrs.tcph->seq()` — tcp.h :116-:117 seq() =
@@ -159,6 +160,7 @@
 //!   seats (row 25 ack cc:100 / cc:150-:154), -1 max_per_rule (20 ground
 //!   bodies), PROTO_BIT__TCP (row-25 ack cc:177 + 19z js_data). RANGE "0:"
 //!   (cc:94, the ack open-bound posture). Twin 15/15 (r01-r15).
+//!
 //! Row 28: ips_ttl.cc -> ips_ttl.rs (195 L — DETECTION record cc:176 +
 //!   `-1, 0,` cc:177, the fragoffset RangeCheck shape reading the IP TTL
 //!   field cc:84 `p->ptrs.ip_api.ttl()` — protocols/ip.h :115 uint8_t ttl(),
@@ -168,6 +170,18 @@
 //!   + RangeCheck-ctor seats (row 25 ack cc:100 / cc:150-:154), -1
 //!     max_per_rule (20 ground bodies), PROTO_BIT__NONE (61 landed lines).
 //!     RANGE "0:255" (cc:94, the ttl-specific bound). Twin 15/15 (r01-r15).
+//!
+//! Row 29: ips_window.cc -> ips_window.rs (195 L — DETECTION record cc:176
+//!     + `-1, PROTO_BIT__TCP,` cc:177, the ack/seq RangeCheck shape reading
+//!     the TCP window field cc:84 `p->ptrs.tcph->win()` — tcp.h :107-:108
+//!     win() = ntohs(th_win); repo-wide grep: tcph->win() in EXACTLY ONE
+//!     ground body, ips_window.cc. NOT a first ground ordinal for the
+//!     TCP-header read (the row-25 ack seat); NOT first: ~range/PT_INTERVAL
+//!     + RangeCheck-ctor seats (row 25 ack cc:100 / cc:150-:154), -1
+//!     max_per_rule (20 ground bodies), PROTO_BIT__TCP (row-25 ack cc:177 +
+//!     19z js_data + row-27 seq). RANGE "0:65535" (cc:94, the u16
+//!     window-field ceiling bound). Ground cc:18 header artifact "ips_tag.cc
+//!     author" recorded, not corrected. Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -194,3 +208,4 @@ pub mod ips_soid;
 pub mod ips_target;
 pub mod ips_ttl;
 pub mod ips_vba_data;
+pub mod ips_window;
