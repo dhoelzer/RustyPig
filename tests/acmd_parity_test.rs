@@ -760,7 +760,7 @@ fn p14_docs_rows_tripwires() {
     // the 24i face rode LAST at the 24i era; at this row the 24j DEV sec-
     // ti-on ri-d-es LAST, the 24i sec-ti-on stays EXACT-1 (the po-lg /
     // con-ta-i-ns-1 pre-ce-dent; the 62d6fac com-plete-fl-ip law, walked)]:
-    assert!(heads.last().unwrap().contains("row 52"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
+    assert!(heads.last().unwrap().contains("row 53"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]
     // [row-52 ri-der: rows 20-51 NEV-ER ap-pen-ded a dev se-cti-on, so the
     // 19b fa-ce went STA-L-E at the 19m HEAD; THIS ro-w (the FIR-ST ap-pen-d
     // sin-ce 19m) com-p-le-tes the FLIP to "row 52" per the 62d6fac law —

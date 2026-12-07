@@ -6001,3 +6001,45 @@ Structural deviations (behavior preserved):
   bridge uses String::from_utf8_lossy (the flags-49 precedent). The cc:105
   pattern_buf seat lands as the owned byte copy of the re (the C pattern_buf
   is a const char* view).
+
+## ips_options/ips_sd_pattern + sd_credit_card (row 53, ips_sd_pattern.cc 533 L + sd_credit_card.cc 136 L @ fe29cbe — the HAVE_HYPERSCAN sensitive-data rule option pair)
+- The hyperscan C library is absent from the build host (the row-52 posture
+  carries verbatim), so every `hs_*` FFI face rides a presence cite: the
+  cc:184-:185 scratch-allocate leg, the cc:320-:335 SdSearch scan leg (the
+  cc:322-:326 hsContext build legs land literally; only the C scan call is
+  absent), the cc:404-:408 hs_valid_platform gate in `begin()`, the
+  cc:459-:468 hs_compile leg in `end()` (the five pii alias arms land
+  literally), the cc:195-:197 hs_free_database dtor leg, and the cc:374
+  HyperScratchAllocator ctor leg. This matches the registry classification
+  (ips_options_registry.rs HYPERSCAN_STEMS names ips_regex + ips_sd_pattern
+  as the two HAVE_HYPERSCAN sub-band bodies; the registry twin r08/r16 pins
+  both stems; the registry is UNCHANGED).
+- The cc:297-:299 `IpsPolicy* p = get_ips_policy(); assert(p);` deref rides a
+  source-cited structural gate: the landed policy::get_ips_policy()
+  (policy.rs :1032) returns Option<usize> (an INDEX), and dereferencing that
+  index into an IpsPolicy needs a PolicyMap owner that no ips_options seat
+  can carry. The cc:301-:315 obfuscator legs (create-if-null + set_buffer +
+  push) land literally against the ObfSeat.
+- Packet is NOT ported (KNOWN DEVIATIONS :642 — its ctor drags DAQ + flow +
+  stream internals). The cc:303-:314 `packet->obfuscator` legs ride the cited
+  ObfSeat seat (an optional owned Obfuscator + the buffer-base leg). Obfuscator
+  IS landed (src/log/obfuscator.rs). The cc:313 `off = ctx->buf + from -
+  ctx->start` pointer difference rides the explicit HsContext::buf_base field
+  (a Rust &[u8] cannot encode a C pointer difference).
+- The cc:118-:125 ssn_with_dashes struct rides the SSN_WITH_DASHES_LEN length
+  constant + direct window slicing (the dash seats are layout-only and never
+  compared by validate_us_ssn; the struct face would fire a dead-field lint
+  under the ZERO-ALLOW posture).
+- The cc:386-:387 get_counts reinterpret_cast face rides the landed &mut self
+  receiver seat (the thread-local seat cannot be aliased through &mut self);
+  it returns None with a cited presence (the eval peg increments write the
+  seat directly via s_stats_with).
+- SdPatternConfig lands WITHOUT the cc:78 `hs_database_t* db` field (the
+  hyperscan db has no landed owner; the config db seat rides the un-compiled
+  presence cite). The cc:86-:87 operator== compares pii AND threshold (the
+  ground face lands literally as config_eq).
+- The companion sd_credit_card.cc lands as src/ips_options/sd_credit_card.rs
+  (CheckIssuers private file-local; SdLuhnAlgorithm pub). The cc:31
+  ISSUER_SIZE 4, cc:32 CC_COPY_BUF_LEN 20, cc:33 MIN_CC_BUF_LEN 15 consts land
+  literally; the cc:76 `digits < 13 || digits > 16` range gate lands as
+  !(13..=16).contains(&digits) (the row-47 RangeInclusive posture).
