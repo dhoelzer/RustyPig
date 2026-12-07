@@ -132,7 +132,16 @@
 //!   "ATTRIBUT", 8 bytes no_case — only 22 file_meta has an end(), owning no
 //!   searcher). NOT first: CAT_SET_FAST_PATTERN (19z js_data), PROTO_BIT__TCP
 //!   (19z js_data :279), API_RESERVED (20d detection_filter :280).
+//!   row 25 lands ips_ack.cc (194 L — DETECTION record cc:175 + PROTO_BIT__TCP
+//!   cc:176). THE FIRST `~range` / PT_INTERVAL PARAMETER landed in the port
+//!   (cc:100 — PT_INTERVAL in NO landed param table pre-row-25); THE FIRST
+//!   option ctor taking the module's RangeCheck (cc:150-:154 `new
+//!   TcpAckOption(m->data)`); THE FIRST landed body reading the TCP header at
+//!   packet runtime (cc:84-:88 `p->ptrs.tcph->ack()` — js_data/vba_data/pkt_data
+//!   all read the flow gadget buffer). NOT first: -1 max_per_rule (20 ground
+//!   bodies), PROTO_BIT__TCP (19z js_data :279), API_OPTIONS seat.
 
+pub mod ips_ack;
 pub mod ips_classtype;
 pub mod ips_detection_filter;
 pub mod ips_enable;
