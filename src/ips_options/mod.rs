@@ -140,6 +140,16 @@
 //!   packet runtime (cc:84-:88 `p->ptrs.tcph->ack()` — js_data/vba_data/pkt_data
 //!   all read the flow gadget buffer). NOT first: -1 max_per_rule (20 ground
 //!   bodies), PROTO_BIT__TCP (19z js_data :279), API_OPTIONS seat.
+//!   row 26 lands ips_fragoffset.cc (195 L — DETECTION record cc:176 +
+//!   `-1, 0,` protos NONE cc:177, mirroring the ack RangeCheck shape over the
+//!   IP header). THE FIRST LANDED/ported option body to read the IP header at
+//!   packet runtime (cc:80-:87 `!p->has_ip()` + `p->ptrs.ip_api.off()` —
+//!   ip_api.off() appears in EXACTLY ONE ground body, ips_fragoffset.cc; NO
+//!   prior landed body reads p->ptrs.ip_api). NOT a first ground ordinal:
+//!   ground ips_fragbits.cc / ips_id.cc also gate on has_ip(), both
+//!   DETECTION. NOT first: the ~range/PT_INTERVAL param + the RangeCheck-ctor
+//!   seats (row 25 ack cc:100 / cc:150-:154), -1 max_per_rule (20 ground
+//!   bodies), PROTO_BIT__NONE (6 landed records), API_OPTIONS seat.
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -147,6 +157,7 @@ pub mod ips_detection_filter;
 pub mod ips_enable;
 pub mod ips_file_data;
 pub mod ips_file_meta;
+pub mod ips_fragoffset;
 pub mod ips_gid;
 pub mod ips_js_data;
 pub mod ips_msg;
