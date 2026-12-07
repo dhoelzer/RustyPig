@@ -7,15 +7,17 @@
 //! get_usage() DETECT face (cc:81-:84), the mod_ctor / mod_dtor / file_meta_ctor
 //! faces and the export table.
 //!
-//! THE CAMPAIGN'S HEADLINE DIFFERENCES of row 22: (a) the FIRST META-class
-//! IpsApi record of the landed set after the 20a enable run — OPT_TYPE_META
-//! (cc:169), while get_usage() still returns DETECT (cc:81-:84): the META seat
+//! THE CAMPAIGN'S HEADLINE DIFFERENCES of row 22: (a) OPT_TYPE_META
+//! (cc:169) while get_usage() still returns DETECT (cc:81-:84): the META seat
 //! lives in the RECORD, NOT the usage (the two seats must not be conflated);
+//! the META class itself is NOT new here — 20d detection_filter already
+//! carries OPT_TYPE_META at its cc:123;
 //! (b) the FIRST five-param s_params table (cc:50-:68, [Parameter; 6] with the
 //! PT_MAX sentinel — the LARGEST param table of the campaign; 20d
-//! detection_filter carries four); (c) the FIRST PT_INT-with-range param seat
-//! (cc:55 "1:1023" — the range DEFERS, the port Parameter carries no range
-//! slot); (d) the FIRST end() of the fleet (cc:127-:131 — the
+//! detection_filter carries four); (c) the final PT_INT seat cc:55 "1:1023"
+//! (the range DEFERS, the port Parameter carries no range slot; 20d
+//! detection_filter already carries PT_INT-with-range "1:max32" at its
+//! cc:45/:48); (d) the FIRST end() of the fleet (cc:127-:131 — the
 //! set_rule_id_from_type call, a FRESH inherent (&mut self) face since
 //! ModuleVirt carries no writable end); (e) the FIRST multi-token CSV split in
 //! a set() arm (cc:112-:117 istringstream + getline ',' → String::split(','),
