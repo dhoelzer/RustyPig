@@ -6138,3 +6138,44 @@ Structural deviations (behavior preserved):
   posture — an un-landed assert is a comment, NEVER a debug_assert!(true));
   the cc:301 `assert(id < bit_keys.size());` rides a REAL debug_assert! (the
   ips_target.rs :121-:125 precedent, citing the ground line).
+## ips_options/ips_hash (row 57, ips_hash.cc 641 L @ fe29cbe — the md5/sha256/sha512 payload hash-match option + its THREE-name export table)
+- The cc:29-:34 `hash/hashes.cc` OpenSSL EVP wrappers (sha256/sha512/md5)
+  have NO landed OpenSSL owner (the crate has zero external deps — the host
+  has no dev packages), so they ride the ZERO-DEP hand-rolled helpers:
+  `src/helpers/md5.rs` (242 L, `Md5Ctx`, RFC 1321), `src/helpers/sha512.rs`
+  (275 L, `Sha512Ctx`, FIPS 180-4), beside the landed `src/helpers/sha256.rs`
+  (the :1371 EVP -> hand-rolled SHA-256 precedent). Each ctx's
+  `{new,init,update,finalize}` / drop maps the EVP
+  `MD_CTX_new/DigestInit_ex/DigestUpdate/DigestFinal/free` call table; the
+  digests are test-pinned against authoritative vectors (md5 5/5, sha512 4/4,
+  sha256 5/5).
+- The cc:64 `typedef void (* HashFunc)(const unsigned char*, size_t,
+  unsigned char*)` non-capturing C function pointer lands as the Rust `fn`
+  pointer `type HashFunc = fn(data: &[u8], digest: &mut [u8]);` — the ground
+  size seat rides the slice len, the digest seat the out-buffer (the `Arc<dyn
+  Fn>` shape of ips_so :175-:230 SoEvalFunc was REJECTED as non-literal).
+- The cc:43 `static THREAD_LOCAL std::array<ProfileStats, HPI_MAX> hash_ps;`
+  profiler seat has NO landed owner (the profiler layer is data-free, the 18a
+  posture; the cc:197 `RuleProfile profile(hash_ps[idx]);` profile-scope face
+  rides a presence-cite, the ips_ip_proto :205-:206 precedent); get_profile
+  (cc:289-:290) returns the NON-NULL pointer, so it rides the landed bool seat
+  (module.rs :218 TRUE==non-null) as TRUE (the ip_proto :458 / rpc :540 / cvs
+  row-55 posture).
+- The cc:71 `assert(n <= MAX_HASH_SIZE);` rides a presence-cite comment (the
+  C-assert posture — an un-landed assert is a comment, NEVER a
+  debug_assert!(true)): the landed digest-buffer widths (16/32/64) enforce the
+  bound by construction.
+- The cc:45-:55 `HashMatchData` struct + cc:57-:62 ctor land as an owned Rust
+  struct; the cc:69-:73 / cc:282-:283 config new/delete ownership pair rides
+  the owned-Type faces (Rust drop; the dtor rides a presence cite — the
+  owned-Option seat hands off + re-freshes via get_data cc:302-:307).
+- The cc:222-:226 parse_hash ParseError + cc:229-:249 parse_offset nullptr /
+  NO_VAR ParseError legs have NO throwing Rust owner (the messages.rs :203/
+  :214 log face is the log seat); the early-return legs are preserved
+  faithfully, the ParseError log faces ride presence-cites (the ips_flags
+  :258-:264 posture).
+- The cc:506-:641 `#ifdef UNIT_TEST` block (the operator== / match / eval
+  sections) rides the parity twin tests/ips_hash_parity_test.rs (17/17,
+  r01-r17); the cc:569-:583 negated/relative SECTION label swap is a GROUND
+  QUIRK the twin reproduces faithfully (the cc:569 section sets relative, the
+  cc:577 section sets negated — the labels are crossed in the ground).
