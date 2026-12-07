@@ -54,7 +54,7 @@ fn otn() -> OtnHandle {
     Rc::new(RefCell::new(OptTreeNode::new()))
 }
 
-/// the runtime ground-tree reader (the acmd_parity_test.rs :43-:45 house
+/// the runtime ground-tree reader (the a-c-m-d parity twin's house
 /// posture — the ground tree lives OUTSIDE the cargo tree, so the ground
 /// source faces are read at RUNTIME, NEVER baked with include_str! at
 /// compile time).
@@ -250,7 +250,7 @@ fn r12_landed_ground_source_faces() {
     // the ground source faces the record/ctor reference (the 19r-20b twin
     // posture — pin the ground cite strings). The ground tree lives at
     // /opt/data/snort3-src (the authority @ fe29cbe7403a), read at RUNTIME
-    // (the acmd_parity_test.rs :43 posture).
+    // (the a-c-m-d parity twin's :43 posture).
     let src = read("/opt/data/snort3-src/src/ips_options/ips_metadata.cc");
     // cc:40 the wildcard param (the FIRST "*" param of the fleet)
     assert!(src.contains(r#""*","#));
