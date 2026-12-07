@@ -13,10 +13,11 @@
 //!  * THE FIRST option ctor that takes the module's RangeCheck (cc:150-:154
 //!    `return new TcpAckOption(m->data);` — no landed option ctor carries a
 //!    module member).
-//!  * THE FIRST landed body that reads the TCP header at packet runtime
-//!    (cc:84-:88 `p->ptrs.tcph->ack()` — repo-wide grep of the ground bodies
-//!    for `p->ptrs.tcph` hits ONLY ips_ack.cc; js_data/vba_data/pkt_data all
-//!    read the flow gadget buffer).
+//!  * THE FIRST LANDED/ported option to read the TCP header at packet runtime
+//!    (cc:84-:88 `p->ptrs.tcph->ack()` — NO prior landed body reads
+//!    p->ptrs.tcph; js_data/vba_data/pkt_data read the flow gadget buffer.
+//!    NOT a first ground ordinal: ground ips_flags.cc / ips_seq.cc /
+//!    ips_window.cc also read p->ptrs.tcph, all DETECTION).
 //!  * the DETECTION record (cc:175 OPT_TYPE_DETECTION) over the 19p seam with
 //!    the divergent seat max_per_rule -1 (cc:176, UNLIMITED per-rule acks) +
 //!    protos PROTO_BIT__TCP (cc:176, the 19z js_data non-zero-mask posture).
@@ -308,11 +309,12 @@ fn r11_first_rangecheck_option_ctor() {
 
 #[test]
 fn r12_first_tcp_header_eval() {
-    // THE FIRST landed body that reads the TCP header at packet runtime:
-    // cc:84-:88 `if ( !p->ptrs.tcph ) return NO_MATCH; auto ack =
-    // p->ptrs.tcph->ack(); return config.eval(ack) ? MATCH : NO_MATCH;`. No
-    // already-landed body reads p->ptrs.tcph (repo-wide grep of the ground
-    // bodies for `p->ptrs.tcph` hits ONLY ips_ack.cc — the claim-audit law).
+    // THE FIRST LANDED/ported option that reads the TCP header at packet
+    // runtime: cc:84-:88 `if ( !p->ptrs.tcph ) return NO_MATCH; auto ack =
+    // p->ptrs.tcph->ack(); return config.eval(ack) ? MATCH : NO_MATCH;`. NO
+    // prior landed body reads p->ptrs.tcph. NOT a first ground ordinal: the
+    // ground bodies ips_flags.cc / ips_seq.cc / ips_window.cc also read
+    // p->ptrs.tcph, all DETECTION (claim-audit law, row 22).
     let ack = ground("ips_options/ips_ack.cc");
     assert!(ack.contains("if ( !p->ptrs.tcph )")); // cc:84
     assert!(ack.contains("auto ack = p->ptrs.tcph->ack();")); // cc:88
