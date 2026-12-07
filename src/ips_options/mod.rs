@@ -29,8 +29,15 @@
 //!   non-null dtor, the FIRST parameter-less module (cc:41) and FIRST
 //!   non-zero proto mask (PROTO_BIT__TCP cc:110); the eval rides a
 //!   row-scoped read face — the Packet OWNER never lands before row 20).
+//!   row 20a lands ips_enable.cc (129 L — the FIRST body that WRITES the
+//!   otn node's OWN enable seat (NOT SigInfo): enable_ctor -> IpsOption::
+//!   set_enabled -> otn set_enabled + the FIRST-alloc rule_states leg; the
+//!   FIRST begin() override forcing the member YES; the FIRST "~enable"
+//!   tilde-param; the FIRST IpsOption::Enable tri-state; the FIRST META
+//!   body after the 19q-19y run).
 
 pub mod ips_classtype;
+pub mod ips_enable;
 pub mod ips_gid;
 pub mod ips_js_data;
 pub mod ips_msg;
