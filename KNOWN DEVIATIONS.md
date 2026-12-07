@@ -6179,3 +6179,56 @@ Structural deviations (behavior preserved):
   r01-r17); the cc:569-:583 negated/relative SECTION label swap is a GROUND
   QUIRK the twin reproduces faithfully (the cc:569 section sets relative, the
   cc:577 section sets negated — the labels are crossed in the ground).
+## ips_options/ips_pcre (row 58, ips_pcre.cc 799 L @ fe29cbe — the PCRE2 payload regex-match option + its REAL linked engine)
+- THE FIRST ROW CARRYING A REAL LINKED NATIVE ENGINE: PCRE2 8-bit pinned to
+  upstream tag pcre2-10.46 (b2bd425), built JIT=OFF static (libpcre2-8.a
+  610372 B + pcre2.h 51313 B) at /opt/data/tools/pcre2-10.46 (OUTSIDE the
+  repo); the crate-root build.rs (the repo's FIRST build script) emits the
+  link-search/link-lib directives guarded on the artifact's existence, so a
+  missing archive degrades to cite-only and Cargo.toml stays byte-identical
+  (ZERO-dep posture). Every extern binding rides the _8 width suffix (the
+  archive exports ONLY PCRE2_SUFFIX-resolved symbols; nm-inventoried).
+- The cc:311-313 / cc:391-397 pcre2_match return seat rides i32 (the 10.46
+  header declares int, NOT ssize_t); the three error constants compared
+  against it share the i32 type.
+- The cc:22-24 HAVE_CONFIG_H seat rides a presence cite; the cc:48-49
+  #define USE_JIT 1 rides the landed USE_JIT const + cite (the installed
+  archive exports the jit symbols despite the JIT=OFF configure seat; the
+  functional-vs-stub posture is recorded, never special-cased).
+- The cc:75 static THREAD_LOCAL ProfileStats pcrePerfStats profiler seat has
+  NO landed owner (the profiler layer is data-free, the 18a posture; the
+  cc:567 RuleProfile scope face rides a presence-cite, the ips_hash row-57
+  precedent); get_profile (cc:648-649) rides the landed bool seat as TRUE
+  (the ip_proto :458 / rpc :540 / cvs row-55 / hash row-57 posture).
+- The cc:139-148 THREAD_LOCAL PcreStats pcre_stats rides a thread_local!
+  cell; the cc:103-113 PcreCounts + cc:115-126 show_pcre_counts log face
+  ride the landed stdout_defaults seat. The cc:113 pointer-identity
+  generation-reset seat is NOT landed; it rides a presence cite (the counts
+  reset through the module set() face).
+- The C assert seats (cc:90 / cc:93 / cc:98 / cc:384 / cc:387) ride
+  presence-cite comments (the C-assert posture — NEVER debug_assert!(true)).
+- The cc:106-:108 / cc:122-:124 / cc:642-:644 / cc:681-:694 begin /
+  cc:744-:752 #ifdef HAVE_HYPERSCAN legs are UN-LANDED (the hyperscan
+  bridge has no landed owner; the cc:753-:755 #else branch IS landed — the
+  native path).
+- The cc:565-596 eval Packet owner is not landed; the cc:570 no_pcre() seat
+  rides the SnortConfig face. The cc:371-:377 int& errorcode out-param rides
+  the (bool, i32) tuple face. The cc:467 operator== rides the two-arg
+  option_eq (the ips_hash row-57 posture).
+- The cc:631-:632 / cc:659-:660 mod_regex_ctor / get_mod_regex seats ride
+  presence cites (null; the hyperscan bridge un-landed). The cc:678-:679
+  get_counts PegCount* reinterpret seat rides None (the landed module face
+  at ips_pcre.rs :945-:953 carries the cite).
+- The cc:766-789 IpsApi record lands as the IpsApiRecord struct (the
+  row-55/56/57 posture); cc:791-799 BUILDING_SO export lands as the
+  IpsApiTable static.
+- The cc:275 NUL seat: the Vec<u8> pattern carries a trailing NUL appended
+  at the cc:275 point so PCRE2_ZERO_TERMINATED is sound. The cc:266 strrchr
+  seat rides rposition (the LAST delimiter byte), cc:262-270 the leading-
+  delimiter syntax-error face reproduces faithfully ("/ab" IS a syntax
+  error in the ground).
+- twin tests/ips_pcre_parity_test.rs (30/30, r01-r30); the row-58 KNOWN
+  DEVIATIONS section appended LAST; the 7 heads.last walkers (a-cmd/h-l-p/
+  nw-mod/o-tree/sn-conf/f-p-r-d/f-p-c-s) + the f-p-c-s OR-leg flipped to
+  row 58 IN-COMMIT; history EXACTLY-1 pins (24h/24i/24j/24k/19b/19c/19d)
+  stay. NEXT.md untouched (rows 26-48 posture).

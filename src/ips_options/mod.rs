@@ -485,3 +485,5 @@ pub mod ips_cvs;
 pub mod ips_flowbits;
 // row 57 — ips_hash.cc (641 L).
 pub mod ips_hash;
+// row 58 — ips_pcre.cc (799 L).
+pub mod ips_pcre;
