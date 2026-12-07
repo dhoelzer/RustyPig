@@ -342,9 +342,23 @@
 //!     IcmpSeqOption (cc:61), module class IcmpSeqModule (cc:137). No ground
 //!     header artifact this row (ips_icmp_seq.h does NOT exist). Twin
 //!     15/15 (r01-r15).
+//! Row 39: ips_ber_skip.cc -> ips_ber_skip.rs (228 L — DETECTION record
+//!     cc:209 + `0, 0,` cc:210). The SIBLING of the row-36 ber_data body:
+//!     reads the SAME BER TLV header via BerReader::read_uncapped (cc:93-:96)
+//!     and rides the SAME CAT_ADJUST override (cc:51-:52), but SKIPS WHOLE
+//!     elements — `add_pos(e.total_length)` cc:110 (the FULL header+payload
+//!     advance, NOT ber_data cc:101 `e.header_length`) — and gains an
+//!     `optional` flag (cc:56) that makes a MISSING type a MATCH (cc:99-:105).
+//!     THE FIRST landed option body with a PT_IMPLIED param (14 ground bodies
+//!     hold it, none landed before); ONLY landed body whose `optional` member
+//!     reads the param (ber_skip + regex hold it, regex unlanded); ONLY
+//!     `add_pos(e.total_length)` caller. Option class BerSkipOption (cc:37),
+//!     module class BerSkipModule (cc:133). No ground header artifact this
+//!     row (ips_ber_skip.h does NOT exist). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
+pub mod ips_ber_skip;
 pub mod ips_bufferlen;
 pub mod ips_classtype;
 pub mod ips_detection_filter;
