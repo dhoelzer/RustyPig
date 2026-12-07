@@ -194,6 +194,20 @@
 //!     cc:152-:155), -1 max_per_rule (20 ground bodies), PROTO_BIT__ICMP
 //!     (sibling icmp_id/icmp_seq/itype records). RANGE "0:255" (cc:95, the
 //!     u8 code-field bound). Twin 15/15 (r01-r15).
+//!
+//! Row 31: ips_itype.cc -> ips_itype.rs (196 L — DETECTION record cc:177
+//!     + `-1, PROTO_BIT__ICMP,` cc:178, the ack/seq/window/icode RangeCheck
+//!     shape reading the ICMP type field cc:85 `p->ptrs.icmph->type` —
+//!     icmp4.h :116 IcmpType type; enum IcmpType : std::uint8_t at :37;
+//!     repo-wide grep: config.eval(p->ptrs.icmph->type) in EXACTLY ONE
+//!     ground body, ips_itype.cc). NOT a first ground ordinal for the
+//!     ICMP-header read (the sibling icmp_id/icmp_seq bodies cc:107-:110 and
+//!     the sibling icode read all read p->ptrs.icmph); NOT first:
+//!     ~range/PT_INTERVAL + RangeCheck-ctor seats (row 25 ack cc:99 /
+//!     cc:152-:155), -1 max_per_rule (20 ground bodies), PROTO_BIT__ICMP
+//!     (sibling icode record cc:178). RANGE "0:255" (cc:95, the u8
+//!     type-field bound — shared with icode). No ground header artifact this
+//!     row. Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -204,6 +218,7 @@ pub mod ips_file_meta;
 pub mod ips_fragoffset;
 pub mod ips_gid;
 pub mod ips_icode;
+pub mod ips_itype;
 pub mod ips_js_data;
 pub mod ips_msg;
 pub mod ips_metadata;
