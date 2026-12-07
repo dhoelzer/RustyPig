@@ -22,6 +22,7 @@ pub struct Cursor {
     extensible: bool,
     buf_id: u64,
     file_pos: u32,
+    re_eval: bool,
 }
 
 impl Default for Cursor {
@@ -35,6 +36,7 @@ impl Default for Cursor {
             extensible: false,
             buf_id: 0,
             file_pos: 0,
+            re_eval: false,
         }
     }
 }
@@ -54,6 +56,7 @@ impl Cursor {
         self.delta = 0;
         self.extensible = ext && n > 0;
         self.buf_id = 0;
+        self.re_eval = false;
     }
 
     pub fn name(&self) -> &str {
@@ -112,9 +115,33 @@ impl Cursor {
 
     pub fn set_pos(&mut self, p: usize) {
         self.current_pos = p;
+        self.re_eval = false;
     }
 
     pub fn set_delta(&mut self, d: usize) {
         self.delta = d;
+    }
+
+    /// cursor.h :155-:158 `bool set_pos_file(unsigned n) { file_pos = n;
+    /// return true; }` — the return is ignored at every ground call site;
+    /// the Rust face keeps the `()` shape (deviation pinned in KNOWN
+    /// DEVIATIONS.md, row 59).
+    pub fn set_pos_file(&mut self, n: u32) {
+        self.file_pos = n;
+    }
+
+    /// cursor.h :167-:170 `unsigned get_file_pos() const { return file_pos; }`
+    pub fn get_file_pos(&self) -> u32 {
+        self.file_pos
+    }
+
+    /// cursor.h :197-:198 `bool is_re_eval() const { return re_eval; }`
+    pub fn is_re_eval(&self) -> bool {
+        self.re_eval
+    }
+
+    /// cursor.h :200-:201 `void set_re_eval(bool val) { re_eval = val; }`
+    pub fn set_re_eval(&mut self, val: bool) {
+        self.re_eval = val;
     }
 }
