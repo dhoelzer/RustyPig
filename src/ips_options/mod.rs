@@ -150,6 +150,15 @@
 //!   DETECTION. NOT first: the ~range/PT_INTERVAL param + the RangeCheck-ctor
 //!   seats (row 25 ack cc:100 / cc:150-:154), -1 max_per_rule (20 ground
 //!   bodies), PROTO_BIT__NONE (6 landed records), API_OPTIONS seat.
+//! Row 27: ips_seq.cc -> ips_seq.rs (195 L — DETECTION record cc:176 +
+//!   `-1, PROTO_BIT__TCP,` cc:177, the ack RangeCheck shape reading the TCP
+//!   seq field cc:84 `p->ptrs.tcph->seq()` — tcp.h :116-:117 seq() =
+//!   ntohl(th_seq); repo-wide grep: tcph->seq() in EXACTLY ONE ground body,
+//!   ips_seq.cc. NOT a first ground ordinal for the TCP-header read (the
+//!   row-25 ack seat); NOT first: ~range/PT_INTERVAL + RangeCheck-ctor
+//!   seats (row 25 ack cc:100 / cc:150-:154), -1 max_per_rule (20 ground
+//!   bodies), PROTO_BIT__TCP (row-25 ack cc:177 + 19z js_data). RANGE "0:"
+//!   (cc:94, the ack open-bound posture). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -169,6 +178,7 @@ pub mod ips_raw_data;
 pub mod ips_reference;
 pub mod ips_rem;
 pub mod ips_rev;
+pub mod ips_seq;
 pub mod ips_service;
 pub mod ips_sid;
 pub mod ips_soid;
