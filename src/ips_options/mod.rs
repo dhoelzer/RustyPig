@@ -208,6 +208,23 @@
 //!     (sibling icode record cc:178). RANGE "0:255" (cc:95, the u8
 //!     type-field bound — shared with icode). No ground header artifact this
 //!     row. Twin 15/15 (r01-r15).
+//!
+//! Row 32: ips_dsize.cc -> ips_dsize.rs (198 L — DETECTION record cc:179
+//!     + `-1, 0,` cc:180, the ack/seq/window/icode/itype RangeCheck shape
+//!     reading the packet PAYLOAD SIZE cc:87 `config.eval(p->dsize)` —
+//!     packet.h :166 `uint16_t dsize = 0;`; repo-wide grep:
+//!     config.eval(p->dsize) in EXACTLY ONE ground body, ips_dsize.cc). NOT
+//!     a first ground ordinal for the p->dsize read (raw_data cc:51 / cvs
+//!     cc:147 / rpc cc:166-:169 / replace cc:187 all read p->dsize for buffer
+//!     bounds / decode legs — NONE runs it through RangeCheck::eval); the
+//!     cc:84 REBUILT_STREAM/is_pdu_start fake-packet gate is dsize-unique
+//!     among the option bodies (ips_flow.cc:163 reads the flag ALONE). NOT
+//!     first: ~range/PT_INTERVAL + RangeCheck-ctor seats (row 25 ack cc:101 /
+//!     cc:154-:157), -1 max_per_rule (20 ground bodies). protos seat 0
+//!     (PROTO_BIT__NONE, 20b raw_data zero-mask posture). RANGE "0:65535"
+//!     (cc:97, the u16 payload-size bound — shared with window). No ground
+//!     header artifact this row (ips_dsize.h does NOT exist). Twin 15/15
+//!     (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -217,6 +234,7 @@ pub mod ips_file_data;
 pub mod ips_file_meta;
 pub mod ips_fragoffset;
 pub mod ips_gid;
+pub mod ips_dsize;
 pub mod ips_icode;
 pub mod ips_itype;
 pub mod ips_js_data;
