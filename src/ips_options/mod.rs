@@ -394,10 +394,23 @@
 //! rides). Option class IpOptOption (cc:44), module class IpOptModule (cc:193).
 //! No ground header artifact this row (ips_ipopts.h does NOT exist).
 //! Twin 16/16 (r01-r16).
+//!
+//! Row 43 (2026-12-07): ips_file_type.cc (283 L, md5 f813566a) -> ips_file_type.rs.
+//! The file-type detection body: config seat = FileTypeBitSet
+//! (file_api.h:119 std::bitset<FILE_ID_MAX=1024>, landed as FixedBitSet<1024>);
+//! FIRST + ONLY landed body overriding get_pdu_section (PS_BODY, cc:50-:51);
+//! hash mixes the STRING form of the bitset (mix_str(types.to_string()), cc:66);
+//! set() rides the landed Value token loop (value.rs :587/:590) into the
+//! parse_type_and_version TYPENAME,VER1,VER2 comma cascade (cc:183-:223) feeding
+//! get_magic_rule_ids_from_type; eval's file-flow ladder (cc:83-:101) rides as
+//! the presence seat (FileFlows/FileContext un-landed in detectable form).
+//! No ground header artifact this row (ips_file_type.h does NOT exist).
+//! Twin target 16/16 (r01-r16).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
 pub mod ips_ber_skip;
+pub mod ips_file_type;
 pub mod ips_ipopts;
 pub mod ips_luajit;
 pub mod ips_so;
