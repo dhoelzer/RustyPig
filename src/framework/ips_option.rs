@@ -182,6 +182,22 @@ impl IpsOption {
         info.otn.borrow_mut().sigInfo.priority = pri;
     }
 
+    /// framework/ips_option.cc :125-:126 `void IpsOption::set_file_id(const
+    /// IpsInfo& info, uint64_t fid) { info.otn->sigInfo.file_id = fid; }`
+    /// (decl framework/ips_option.h :143 `static void set_file_id(const
+    /// IpsInfo&, uint64_t);`) — the row-22 instantiator static: the file-id
+    /// write through the IpsInfo otn seat (the set_gid/rev/sid/target/
+    /// message/priority family). The ground seat is OptTreeNode::sigInfo.file_id
+    /// (signature.h :113 `uint64_t file_id = 0;`), and the landed seat is
+    /// detection/treenodes.rs :69 `pub file_id: u64` (default 0 at :87), so the
+    /// u64 ground width rides the u64 Rust seat with no narrowing. Unlike
+    /// set_priority (uint32_t), the ground file_id is uint64_t, so this
+    /// static takes u64 — the WIDEST numeric seat of the instantiator family
+    /// and the first of the ips_options campaign to write sigInfo.file_id.
+    pub fn set_file_id(info: &crate::framework::ips_info::IpsInfo, fid: u64) {
+        info.otn.borrow_mut().sigInfo.file_id = fid;
+    }
+
     /// cc:169-:170 `void IpsOption::set_soid(IpsInfo& info, const char* s)
     /// { info.otn->soid = snort_strdup(s); }` — the row-19x instantiator
     /// static: the soid write through the IpsInfo otn seat. The ground

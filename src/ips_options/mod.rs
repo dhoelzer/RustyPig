@@ -89,11 +89,28 @@
 //!   landed IpsApiTables in the ground's order; the load_plugins /
 //!   register_plugin legs (plugin_manager.cc :602-:606 / :227-:282) ride as
 //!   cites. twin 0/0 until the twin lands).
+//!   row 22 lands ips_file_meta.cc (189 L — the FIRST META-class IpsApi
+//!   record of the landed set after the 20a enable run: OPT_TYPE_META cc:169;
+//!   get_usage() still returns DETECT cc:81-:84 — the META seat lives in the
+//!   record, NOT the usage). The FIRST five-param s_params table (cc:50-:68,
+//!   [Parameter; 6] with the PT_MAX sentinel — the LARGEST param table of the
+//!   campaign, 20d detection_filter carries four); the FIRST PT_INT-with-range
+//!   param seat (cc:55 "1:1023", the range DEFERS — the port Parameter carries
+//!   no range slot); the FIRST end() of the fleet (cc:127-:131 — the
+//!   set_rule_id_from_type call, a FRESH inherent (&mut self) face since
+//!   ModuleVirt carries no writable end); the FIRST multi-token CSV split in a
+//!   set() arm (cc:112-:117 istringstream + getline ',' → String::split(','),
+//!   the 20e split_once is first-comma-only); the FIRST set_file_id static
+//!   (ips_option.cc :125-:126, uint64_t ⇒ u64, the WIDEST numeric seat of the
+//!   instantiator family). The file_meta_ctor returns nullptr (cc:152 — a META
+//!   option carries NO IpsOption; the file-id is written straight into
+//!   sigInfo.file_id). twin 0/0 until the twin lands).
 
 pub mod ips_classtype;
 pub mod ips_detection_filter;
 pub mod ips_enable;
 pub mod ips_file_data;
+pub mod ips_file_meta;
 pub mod ips_gid;
 pub mod ips_js_data;
 pub mod ips_msg;
