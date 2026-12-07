@@ -719,20 +719,22 @@ fn r29_ctors() {
 }
 
 // ---------------------------------------------------------------------------
-// r30 — the docs rows tripwire (the row-61 section rides SECOND-to-last;
-// the row-62 ips_byte_test section appended LAST per the app-end law)
+// r30 — the docs rows tripwire (the row-61 section rides THIRD-to-last;
+// the row-63 ips_byte_math section appended LAST, the row-62 ips_byte_test
+// section SECOND-to-last, per the app-end law)
 // ---------------------------------------------------------------------------
 
 #[test]
 fn r30_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // The row-61 section rides SECOND-to-last (the app-end law; the row-62
-    // ips_byte_test section appended LAST at the row-62 commit).
+    // The row-61 section rides THIRD-to-last (the app-end law; the row-63
+    // ips_byte_math section appended LAST at the row-63 commit, the row-62
+    // ips_byte_test section SECOND-to-last).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 2, "KD must carry at least two sections");
-    let second_to_last = sections[1];
-    assert!(second_to_last.contains("row 61"), "second-to-last KD section must be row 61");
-    assert!(second_to_last.contains("ips_byte_extract"), "row 61 section must cite the module name");
+    assert!(sections.len() >= 3, "KD must carry at least three sections");
+    let third_to_last = sections[2];
+    assert!(third_to_last.contains("row 61"), "third-to-last KD section must be row 61");
+    assert!(third_to_last.contains("ips_byte_extract"), "row 61 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 61"), "PORTING_PLAN must carry the row-61 rider");
