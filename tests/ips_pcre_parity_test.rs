@@ -763,11 +763,15 @@ fn r29_retry_face() {
 #[test]
 fn r30_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("/opt/data/snort3-rust/KNOWN DEVIATIONS.md").unwrap();
-    let last = kd.rsplit("## ").next().unwrap();
-    assert!(last.contains("row 58"), "last KNOWN DEVIATIONS section must be row 58");
-    assert!(last.contains("ips_pcre"), "row 58 section must cite the module name");
+    // Row-59 flip: the LAST section is now the ips_content section; the
+    // row-58 face rides the SECOND-to-last section (the APP-END law).
+    let sections: Vec<&str> = kd.rsplit("## ").collect();
+    assert!(sections.len() >= 2, "KNOWN DEVIATIONS must carry >= 2 sections");
+    let second_to_last = sections[1];
+    assert!(second_to_last.contains("row 58"), "second-to-last KD section must be row 58");
+    assert!(second_to_last.contains("ips_pcre"), "row 58 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.
-    assert!(!last.contains("ips-pcre"), "joined pcre token must not ride the docs");
+    assert!(!second_to_last.contains("ips-pcre"), "joined pcre token must not ride the docs");
 
     let pp = std::fs::read_to_string("/opt/data/snort3-rust/PORTING_PLAN.md").unwrap();
     assert!(pp.contains("row 58"), "PORTING_PLAN must carry the row-58 rider");

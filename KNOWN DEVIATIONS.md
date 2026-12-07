@@ -6232,3 +6232,50 @@ Structural deviations (behavior preserved):
   nw-mod/o-tree/sn-conf/f-p-r-d/f-p-c-s) + the f-p-c-s OR-leg flipped to
   row 58 IN-COMMIT; history EXACTLY-1 pins (24h/24i/24j/24k/19b/19c/19d)
   stay. NEXT.md untouched (rows 26-48 posture).
+
+## ips_options/ips_content (row 59, ips_content.cc 900 L @ fe29cbe — the payload content/literal pattern-match option + its owned searcher)
+- THE SEARCHER LEG RIDES THE CRATE'S OWNED LiteralSearchImpl ENUM via
+  instantiate (src/helpers/boyer_moore_search.rs) instead of re-transcribing
+  the ground LiteralSearch::setup()/cleanup() handle pair: the C explicit
+  ctor/dtor handle (cc:673 setup in the ctor, cc:674 cleanup in the dtor,
+  cc:757 setup_bm at end) maps onto the owned enum with a cited
+  RAII-vs-explicit-teardown posture (the C handle is a raw pointer the
+  owned enum drops with the ContentData seat).
+- The cc:44 static THREAD_LOCAL ProfileStats contentPerfStats profiler seat
+  has NO landed owner (the profiler layer is data-free, the 18a / row-57 /
+  row-58 posture); the cc:433 RuleProfile profile(contentPerfStats) scope
+  face rides a presence-cite (ENABLE_RULE_PROFILER off is the no-op alias —
+  never special-cased); get_profile (cc:687-688) rides the landed bool
+  seat (the ip_proto / rpc / cvs / hash / pcre posture).
+- The cc:159-161 eval Packet* owner is NOT landed (the ground ignores it);
+  the port's eval rides the two-arg (Cursor&) form (the ips_pcre row-58
+  :761-:800 inherent-eval posture). The cc:163-164 get_pattern seat rides
+  the owned get_pattern face (the C returns &config->pmd).
+- The cc:168 protected ContentData* config seat rides the owned ContentData
+  seat (the C pointer-into-module-cd; the port owns the seat so the eval
+  leg borrows it mutably — the detection-time &mut face).
+- The cc:716-722 / cc:723-730 ParseError(...) legs are UN-LANDED (the
+  parse_error/parse_warning faces are Messages methods, not free
+  functions; the row-59 posture rides presence-cite comments with the
+  return-false legs intact — the ips_base64 / ips_regex / ips_isdataat
+  precedent).
+- The cc:646-664 s_params[] table rides the pub static S_PARAMS slice (the
+  11 named params in ground order; the cc:664 PT_MAX sentinel rides the
+  Rust slice length per the ips_pcre :831-:836 posture); the C nullptr
+  default seats ride None.
+- The cc:668 ContentModule() : Module(s_name, s_help, s_params) ctor rides
+  the embedded Module base seat + Default + base() accessor (the ips_pcre
+  :851-:875 posture); the cc:699-703 get_data seat- TAKES face (tmp = cd;
+  cd = nullptr) reproduces faithfully.
+- The cc:866-891 content_api record lands as the IpsApiRecord struct (the
+  row-55/56/57/58 posture) with features 0 (the cc:873 PLUGIN_DEFAULT =
+  0x0 at base_api.h:43, unlike row-58 PLUGIN_SO_RELOAD); cc:894-899
+  BUILDING_SO export lands as the IpsApiTable static.
+- The cc:470-492 parse_content byte-code leg rides the landed parse_byte_code
+  (quoted "abc" / !"abc" / |41 42| hex); the cc:493 set_max_jump_size seat
+  rides the landed setup_bm / set_max_jump_size faces.
+- twin tests/ips_content_parity_test.rs (19/19, r01-r19); the row-59 KNOWN
+  DEVIATIONS section appended LAST; the 7 heads.last walkers (a-cmd/h-l-p/
+  nw-mod/o-tree/sn-conf/f-p-r-d/f-p-c-s) + the f-p-c-s OR-leg flipped to
+  row 59 IN-COMMIT; history EXACTLY-1 pins stay. NEXT.md untouched (rows
+  26-48 posture).
