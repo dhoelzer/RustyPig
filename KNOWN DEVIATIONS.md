@@ -6100,3 +6100,41 @@ Structural deviations (behavior preserved):
 - The CvsCommand/CvsGetEOL/CvsValidateEntry pointer faces ride offset seats
   (Option<usize> over the slice; the ground nullptr is Rust None, the
   pointer-law posture of the byte-carrying rows).
+## ips_options/ips_flowbits (row 56, ips_flowbits.cc 557 L @ fe29cbe — the ONLY fleet body with a FILE-SCOPE MUTABLE REGISTRY + a FLOW bitop lazy-alloc seat)
+- The cc:52-:53 `static std::vector<std::string> bit_keys;` +
+  `static std::unordered_map<std::string, FlowBit> bit_map;` file-scope
+  mutable pair has NO landed owner (the ground is a TU-static). It rides the
+  thread_local RefCell seats (the ips_replace :324-:350 REPLACE_WARNED +
+  ips_sd_pattern :221-:224 S_STATS precedents — NO bare unsafe, NO new
+  #[allow]); the id numbering law (id = bit_map.size()-1 = insertion-order
+  index) rides the bit_keys vector index, because the unordered_map iteration
+  order is NOT pinned by the ground and never needs to be.
+- The cc:236 `p->flow` + cc:239 `p->flow->bitop` + cc:277 lazy-alloc
+  `bitop = p->flow->bitop = new BitOp(config->max);` flow-bitop seat is NOT
+  landed (the Flow/Packet owners NEVER land before row 20 — the cited-face
+  law; KNOWN DEVIATIONS :642). The eval rides the row-scoped
+  FlowBitsEvalReadFace (the rpc :109 RpcReadFace + ips_flow :164-:192
+  FlowEvalReadFace precedents — has_flow + a &mut Option<Box<BitOp>> seat;
+  BitOp IS landed, helpers/bitop.rs).
+- The cc:54 `static THREAD_LOCAL ProfileStats flowbits_profile;` has NO landed
+  owner (the profiler layer is data-free, the 18a posture); get_profile
+  (cc:443-:444) returns the NON-NULL pointer to the thread-local, so it rides
+  the landed bool seat (module.rs :218 TRUE==non-null) as TRUE (the ip_proto
+  :458 / rpc :540 / cvs row-55 posture).
+- The cc:234 `RuleProfile profile(flowbits_profile);` profile-scope face has
+  NO landed owner (the RuleProfile type NEVER lands — the ips_ip_proto
+  :205-:206 / ips_ber_skip :282-:283 precedent); it rides a presence-cite.
+- The cc:96/:103/:110-:111/:118-:119/:126 validate ParseError legs + cc:330/
+  :336 flowbits_counts ParseWarning legs + cc:378 parse_flowbits ParseError
+  leg have NO throwing Rust owner (messages.rs :203/:214 is the log face, the
+  WARN_FLOWBITS = 8 seat at messages.rs :35 IS landed); the early-return legs
+  are preserved faithfully, the log faces ride presence-cites (the
+  ips_flags :258-:264 / ips_isdataat :52-:56 posture).
+- The cc:400-:402 / cc:480-:481 / cc:506-:507 / cc:522 `delete` faces (the
+  fbc + FlowBitCheck ownership) ride the owned-Type faces (FlowBitCheck is a
+  Clone-owned struct; the ground new/delete pair lands as Rust drop); the
+  record's ctor/dtor = true carries the cc:525 `delete p;` presence slot.
+- The cc:371 `assert(flowbits_names);` rides the presence-cite (the C-assert
+  posture — an un-landed assert is a comment, NEVER a debug_assert!(true));
+  the cc:301 `assert(id < bit_keys.size());` rides a REAL debug_assert! (the
+  ips_target.rs :121-:125 precedent, citing the ground line).
