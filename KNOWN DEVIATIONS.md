@@ -6279,3 +6279,58 @@ Structural deviations (behavior preserved):
   nw-mod/o-tree/sn-conf/f-p-r-d/f-p-c-s) + the f-p-c-s OR-leg flipped to
   row 59 IN-COMMIT; history EXACTLY-1 pins stay. NEXT.md untouched (rows
   26-48 posture).
+## ips_options/ips_byte_jump (row 60, ips_byte_jump.cc 1158 L @ fe29cbe — the rule option that MOVES the detection cursor via byte-extraction)
+- THE EXTRACT SUBSTRATE RIDES THE CRATE'S OWNED detection/extract.rs (ByteData +
+  byte_extract / string_extract / data_extraction / set_cursor_bounds / the
+  NUM_IPS_OPTIONS_VARS var storage, extract.rs :470-:543) instead of
+  re-transcribing the ground extract.cc bodies: the C free functions map onto
+  the landed Rust faces one-for-one (the row-59 searcher-leg posture, extended).
+- The cc:253-:271 eval pos computation reproduces cc:265 `pos += jump +
+  post_offset;` FAITHFULLY (the jump term restored after a first-draft drift —
+  the align comment points at the cc:265 seat so the two cannot drift again);
+  the C unsigned pos wrap rides the signed i64 arithmetic + a `signed_pos < 0
+  -> NO_MATCH` guard (the C wraps then relies on the downstream set_pos bounds
+  check; the guard is the Rust-safety restructure, source-cited).
+- The cc:401-:407 bitmask-vs-extract gate + cc:409-:416 MAX_BYTES_TO_GRAB gate
+  ride the landed num_bytes_in_bitmask face (extract.rs :569-:576); the cc:404-
+  :406 ParseError leg rides a presence-cite comment (the parse_error face is a
+  Messages method, not a free function; the return-false legs stay intact).
+- The cc:421-:489 set() ladder rides the landed Value faces: the ~count arm
+  reads v.get_uint8() (the u8 seat, cc:422-:425), the ~offset / post_offset
+  arms ride v.strtol() over the .str seat (value.rs :323, the C Value carries
+  BOTH .str and the numeric seat), the multiplier / align / bitmask arms read
+  v.get_uint32() / v.get_int16(), the string/hex/oct/dec arms set
+  string_convert_flag + base.
+- The cc:93 / cc:194 / cc:346 byteJumpPerfStats profiler seat has NO landed
+  owner (the profiler layer is data-free, the 18a / row-57 / row-58 / row-59
+  posture); the RuleProfile scope face rides a presence-cite (ENABLE_RULE_
+  PROFILER off is the no-op alias — never special-cased).
+- The cc:277-:333 s_params[] table rides the pub static S_PARAMS slice (the 16
+  named params + relative/from_beginning/from_end/big/little/dce/string/hex/
+  oct/dec implied knobs in ground order; the cc:333 PT_MAX sentinel rides the
+  Rust slice length per the ips_pcre :831-:836 / ips_content posture); the C
+  nullptr default seats ride None; the range/help string slots ride the
+  deferred-row posture (the landed Parameter name/ptype/deflt only).
+- The cc:108-:191 ByteJumpOption class rides the owned ByteJumpData config seat
+  + the cc:125 get_data read face (+ a get_data_mut mutable face for the
+  twin's signed post_offset leg); the cc:164-:184 operator== rides the base
+  name gate + the fourteen-field equality (two-arg option_eq, the ips_pcre
+  row-58 posture); the cc:110-:112 hash rides the numeric mix chain.
+- The cc:668-style module ctor rides the embedded Module base seat + a
+  hand-written Default (Module does NOT impl Default, module.rs :276; the
+  ContentModule :691-:701 precedent) + base() accessor; the C data = {}
+  zero-init rides ByteData::default() and the cc:373-:381 INITIALIZE
+  data.multiplier = 1 seat rides ByteJumpModule::new().
+- The cc:500 byte_jump_ctor rides the byte_jump_ctor(module, info) face; the
+  cc:525 OPT_TYPE_DETECTION arm rides the landed RuleOptType::OptTypeDetection
+  = 1 (the ground rule_option_types.h carries NO RULE_OPTION_TYPE_BYTE_JUMP,
+  the :26 RULE_OPTION_TYPE_CONTENT is the only nearby constant); the cc:818-
+  :1158 api record + export table land as the IpsApiRecord / IpsApiTable
+  statics (the row-55/56/57/58/59 posture) with features 0 (the cc:1037-:1158
+  PLUGIN_DEFAULT posture).
+- twin tests/ips_byte_jump_parity_test.rs (30/30, r01-r30); the row-60 KNOWN
+  DEVIATIONS section appended LAST; the 7 heads.last walkers (a-cmd/h-l-p/
+  nw-mod/o-tree/sn-conf/f-p-r-d/f-p-c-s) + the f-p-c-s OR-leg flipped to
+  row 60 IN-COMMIT; the ips_content (row-59) twin last-section tripwire moved
+  to the SECOND-to-last section (the row-58 pcre precedent); history EXACTLY-1
+  pins stay. NEXT.md untouched (rows 26-48 posture).
