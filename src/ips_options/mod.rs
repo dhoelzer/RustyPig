@@ -159,6 +159,15 @@
 //!   seats (row 25 ack cc:100 / cc:150-:154), -1 max_per_rule (20 ground
 //!   bodies), PROTO_BIT__TCP (row-25 ack cc:177 + 19z js_data). RANGE "0:"
 //!   (cc:94, the ack open-bound posture). Twin 15/15 (r01-r15).
+//! Row 28: ips_ttl.cc -> ips_ttl.rs (195 L — DETECTION record cc:176 +
+//!   `-1, 0,` cc:177, the fragoffset RangeCheck shape reading the IP TTL
+//!   field cc:84 `p->ptrs.ip_api.ttl()` — protocols/ip.h :115 uint8_t ttl(),
+//!   ipv4.h :71-:72 return ip_ttl; repo-wide grep: ip_api.ttl() in EXACTLY
+//!   ONE ground body, ips_ttl.cc. NOT a first ground ordinal for the
+//!   IP-header read (the row-26 fragoffset seat); NOT first: ~range/PT_INTERVAL
+//!   + RangeCheck-ctor seats (row 25 ack cc:100 / cc:150-:154), -1
+//!     max_per_rule (20 ground bodies), PROTO_BIT__NONE (61 landed lines).
+//!     RANGE "0:255" (cc:94, the ttl-specific bound). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -183,4 +192,5 @@ pub mod ips_service;
 pub mod ips_sid;
 pub mod ips_soid;
 pub mod ips_target;
+pub mod ips_ttl;
 pub mod ips_vba_data;
