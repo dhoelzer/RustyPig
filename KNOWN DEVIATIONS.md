@@ -6071,3 +6071,32 @@ Structural deviations (behavior preserved):
   BUILDING_SO (cc:188-:192) carry as deviations (the Rust tree has no
   config.h and no SO build face; the export table rides the #else arm
   shape, cc:191-:196, the target/flow row posture).
+## ips_options/ips_cvs (row 55, ips_cvs.cc 537 L @ fe29cbe — the FIRST raw-packet-byte-slice body without the rpc is_valid/is_match two-body split)
+- The cc:144 `p->has_tcp_data()` + cc:147 `p->data`/`p->dsize` packet runtime
+  faces are NOT landed (the Packet OWNER NEVER lands before row 20 — the cited
+  face law; KNOWN DEVIATIONS :642). The eval rides the row-scoped
+  CvsEvalReadFace (the rpc :109 RpcReadFace precedent — data/dsize/
+  has_tcp_data seats; the packet.h :245 has_tcp_data body is the proto_bits+
+  data+dsize gate).
+- The cc:50 `static THREAD_LOCAL ProfileStats cvsPerfStats;` has NO landed
+  owner (the profiler layer is data-free, the 18a posture); get_profile
+  (cc:387-:388) returns the NON-NULL pointer to the thread-local, so it rides
+  the landed bool seat (module.rs :218 TRUE==non-null) as TRUE (the ip_proto
+  :458 / rpc :540 posture).
+- The cc:408 `delete m;` / cc:419 `delete p;` delete faces ride the presence
+  slots (the record's mod_dtor/dtor = true, cc:434/:443); the landed faces are
+  no-ops over the owned types (the target/flow row posture).
+- The cc:458-:536 `#ifdef UNIT_TEST` block (the catch test cases: the
+  operator== / CvsGetCommand null / CvsValidateEntry null / CvsDecode
+  unknown-type faces) rides the row twin tests/ips_cvs_parity_test.rs, the
+  test-carrying convention (the ips_vba_data :22-:24 posture).
+- The cc:37-:39 `#ifdef HAVE_CONFIG_H` + cc:447 `#ifdef BUILDING_SO` dialect
+  gates carry as deviations (the Rust tree has no config.h and no SO build
+  face; the export table rides the #else arm shape cc:450-:455).
+- The cc:134 operator== compares ONLY config.type (the ground's
+  `if (left->type == right->type) return true;` face) — the landed option_eq
+  mirrors the TYPE-ONLY compare faithfully (a latent ground behavior,
+  recorded NOT corrected).
+- The CvsCommand/CvsGetEOL/CvsValidateEntry pointer faces ride offset seats
+  (Option<usize> over the slice; the ground nullptr is Rust None, the
+  pointer-law posture of the byte-carrying rows).
