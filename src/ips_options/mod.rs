@@ -472,3 +472,7 @@ pub mod ips_tos;
 pub mod ips_ttl;
 pub mod ips_vba_data;
 pub mod ips_window;
+
+// row 53 — ips_sd_pattern.cc (533 L) + sd_credit_card.cc (136 L).
+pub mod ips_sd_pattern;
+pub mod sd_credit_card;
