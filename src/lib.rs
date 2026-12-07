@@ -16,6 +16,7 @@ pub mod hash;
 pub mod helpers;
 pub mod log;
 pub mod lua;
+pub mod mime;
 pub mod parser;
 pub mod packet_io;
 pub mod ports;

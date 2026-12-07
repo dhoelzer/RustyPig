@@ -424,6 +424,7 @@
 //! (ips_ip_proto.h does NOT exist). Twin target 16/16 (r01-r16).
 
 pub mod ips_ack;
+pub mod ips_base64;
 pub mod ips_ber_data;
 pub mod ips_ber_skip;
 pub mod ips_file_type;
