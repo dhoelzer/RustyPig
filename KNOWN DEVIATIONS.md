@@ -5973,3 +5973,31 @@ Structural deviations (behavior preserved):
 - vec-t-ors DE-C 10 L md5 5a39a7bfd7793bed3d5de37773fd4b45 + FA-C-E-A 11 L md5 cfbaa82e2167d8e085fecaa2cf5ea05d FIR-S-T-R-U-N-SE-E-D (cmp-r-e-f-us-e tamper-pr-o-v-e-n, NEV-E-r re-se-e-d-e-d); the pl-a-in ob-je-ct md5 640b35bff2cd3c296b9eb25b1462ee07 pin-NED ON-L-Y (NEV-E-r the ut md5 — the 19g PLA-N law); the E9 du-p-li-nk wa-l-l is the TH-IN fa-ce (rc=1 / 2079 B / mul-ti-de-f 7 / un-de-f-ref 1)
 - THE mod cas-ca-de FI-R-ED GE-NU-INE-L-Y: de-tec-ti-on/mo-d.rs 20->21 (ONE ne-w wir-ing li-ne, pu-b mo-d dtn; EX-A-CT-L-Y-1 by WALK); the MA-IN mo-d-r-s UN-M-O-V-ED; the cas-c-a-de rode the swit-che-r / de-ng / de-tx / d-t-ag / i-ps / f-p-cs / f-pr-d / o-tr-e-e / dm / r-o / svc hol-d-ers IN-RO-W to [19m] (the du-al mrs/dm arms — ON-L-Y the dm de-tec-ti-on arm fl-ips; the o-tr-e-e p12 ho-ld-er c-e-n-s-us RE-WAL-KED, ho-ld-ers == 0 RET-ai-n-e-d; the nw-m-od :506/:507 pl-ain/ut SE-V-EN arms STAY 20 — the Cha-p-te-r-21 SE-V-E-N-T-H im-mu-ni-ty)
 - ON-E-H-O-M-E (the de-tec-t-tra-ce op-ti-on h-o-me car-ri-es the ci-ted se-ats): the ten-en-tr-y tra-ce-op-ti-on en-um + the se-ven de-bu-g-lo-g stubs + the pri-nt-pkt-in-f-o-me-s-s-age + the tra-ce-op-ti-on en-um + the pu-bli-c snap-shot ri-der la-n-d-ed GE-NU-INE-L-Y (436 L / md5 38d17bff979677e324e578ea3133cc92); ZE-R-O un-s-a-f-e — the #[ al-lo-w MENT-I-ON se-at is the //! pro-se he-a-d-er, ZE-R-O re-al at-tr-i-bu-t-es / ZE-R-O re-al un-s-a-f-e bl-o-ck-s); mi-sc-9 NEV-E-r touch-ed; N-EV-E-r amen-d N-EV-E-r for-ce
+
+## ips_options/ips_regex (row 52, ips_regex.cc 453 L @ fe29cbe — the HAVE_HYPERSCAN regex rule option)
+- The hyperscan C library is absent from the build host (no libhs, no
+  hs_compile.h/hs_runtime.h, no pkg-config entry; the source build is
+  blocked on the missing ragel/autoconf toolchain), so every `hs_*` FFI
+  face rides a presence cite: the cc:102-:103 scratch-allocate leg, the
+  cc:147-:164 ScanContext/hs_match scan leg (the Rust `hs_match` face
+  lands the index/found/return-1 seats literally — only the C scan call
+  itself is absent), the cc:376-:380 hs_valid_platform gate and the
+  cc:385-:395 hs_compile leg in `end()` (the cc:382-:383 NO_FP leg lands
+  literally), the cc:67 HyperScratchAllocator ctor leg, and the cc:112-:116
+  / cc:253-:259 hs_free_database dtor legs.
+- This matches the registry's own classification: `ips_options_registry.rs`
+  HYPERSCAN_STEMS (cc:91) names ips_regex + ips_sd_pattern as the two
+  HAVE_HYPERSCAN sub-band bodies that are "not landed"; the registry twin
+  (tests/ips_options_parity_test.rs r16) pins both stems. The landed
+  ips_regex.rs is the non-hyperscan body (the pcre-to-regex scrubbing
+  cascade, the pmd seat legs, the module/option/api faces); the stem stays
+  in HYPERSCAN_STEMS because the hyperscan backend remains unlanded.
+- The hyperscan flag constants (HS_FLAG_CASELESS 1, DOTALL 2, MULTILINE 4,
+  SINGLEMATCH 8) are measured from the external hyperscan header and land
+  as Rust consts; the hs_error_t numerics stay symbolic (the library is
+  absent, so no numeric face is required).
+- RegexConfig.re lands as String (the porting law reserves Vec<u8> for
+  byte-carrying payload; the re is a rule-syntax seat). The Value::get_string()
+  bridge uses String::from_utf8_lossy (the flags-49 precedent). The cc:105
+  pattern_buf seat lands as the owned byte copy of the re (the C pattern_buf
+  is a const char* view).
