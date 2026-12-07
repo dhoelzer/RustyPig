@@ -39,12 +39,18 @@
 //!   override + the FIRST c.reset(p) packet-runtime eval (row-scoped
 //!   PktDataEvalReadFace) + the FIRST zero proto mask on a DETECTION
 //!   record (0,0 cc:116) + the first non-null dtor after 20a).
+//!   row 20c lands ips_metadata.cc (136 L — the FIRST wildcard "*" param +
+//!   the FIRST config-READ inside a set() callback (sc->metadata_filter
+//!   substring test) + the FIRST conditional otn write (metadata_ctor ->
+//!   IpsOption::set_metadata_match ONLY when match) + the FIRST
+//!   set_metadata_match static (a FLAG write, not a SigInfo seat)).
 
 pub mod ips_classtype;
 pub mod ips_enable;
 pub mod ips_gid;
 pub mod ips_js_data;
 pub mod ips_msg;
+pub mod ips_metadata;
 pub mod ips_pkt_data;
 pub mod ips_priority;
 pub mod ips_rem;

@@ -341,6 +341,21 @@ impl IpsOption {
         // (treenodes.rs :372-:375 `enable = e; flags |= RULE_STATE;`).
         info.otn.borrow_mut().set_enabled(e);
     }
+
+    /// framework/ips_option.cc :152-:153 `void IpsOption::set_metadata_match(
+    /// IpsInfo& info) { info.otn->set_metadata_match(); }` — the row-20c
+    /// instantiator static: the FIRST set_* static that writes the otn node's
+    /// META_MATCH flag (NOT a SigInfo seat, NOT an alloc). The ground body is
+    /// a ONE-LINER over the otn handle; the landed face rides the landed
+    /// OptTreeNode::set_metadata_match (treenodes.rs :388-:390 `flags |=
+    /// META_MATCH;`, the detection/treenodes.h :240-:241 `flags |= META_MATCH;`
+    /// ground body over the :174 `static constexpr Flag META_MATCH = 0x08;`
+    /// seat). Unlike the 20a set_enabled, set_metadata_match allocates NOTHING
+    /// and touches NO config face — it is the purest otn write of the fleet.
+    pub fn set_metadata_match(info: &mut crate::framework::ips_info::IpsInfo) {
+        // :153 `info.otn->set_metadata_match();` — the otn META_MATCH flag write
+        info.otn.borrow_mut().set_metadata_match();
+    }
 }
 
 // ============================================================================
