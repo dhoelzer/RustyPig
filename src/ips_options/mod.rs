@@ -35,12 +35,17 @@
 //!   FIRST begin() override forcing the member YES; the FIRST "~enable"
 //!   tilde-param; the FIRST IpsOption::Enable tri-state; the FIRST META
 //!   body after the 19q-19y run).
+//!   row 20b lands ips_pkt_data.cc (135 L — the FIRST CAT_SET_RAW cursor
+//!   override + the FIRST c.reset(p) packet-runtime eval (row-scoped
+//!   PktDataEvalReadFace) + the FIRST zero proto mask on a DETECTION
+//!   record (0,0 cc:116) + the first non-null dtor after 20a).
 
 pub mod ips_classtype;
 pub mod ips_enable;
 pub mod ips_gid;
 pub mod ips_js_data;
 pub mod ips_msg;
+pub mod ips_pkt_data;
 pub mod ips_priority;
 pub mod ips_rem;
 pub mod ips_rev;
