@@ -5,6 +5,7 @@
 // PORTING_PLAN.md.
 use crate::framework::pdu_section::{section_to_flag, PduSection, SectionFlags};
 use crate::hash::{finalize, mix_str};
+use crate::main::modules::{THD_TRK_DST, THD_TRK_SRC, THD_TYPE_DETECT, ThdxFace};
 use crate::main::policy::Enable;
 
 /// detection/rule_option_types.h
@@ -355,6 +356,64 @@ impl IpsOption {
     pub fn set_metadata_match(info: &mut crate::framework::ips_info::IpsInfo) {
         // :153 `info.otn->set_metadata_match();` — the otn META_MATCH flag write
         info.otn.borrow_mut().set_metadata_match();
+    }
+
+    /// framework/ips_option.cc :99-:106 `void IpsOption::set_detection_filter(
+    /// IpsInfo& info, bool track_src, uint32_t count, uint32_t seconds)` —
+    /// the row-20d instantiator static: the FIRST set_* static that CONSUMES
+    /// a config face (the ground :105 reads `info.sc->detection_filter_config`)
+    /// AND the FIRST that calls a NOT-landed create family. The ground body:
+    /// (1) builds `THDX_STRUCT thdx = { }` (the C value-init zero face),
+    /// (2) sets `thdx.type = THD_TYPE_DETECT`, `thdx.tracking = (track_src ?
+    /// THD_TRK_SRC : THD_TRK_DST)`, `thdx.count = count`, `thdx.seconds =
+    /// seconds`, (3) calls `info.otn->detection_filter =
+    /// detection_filter_create(info.sc->detection_filter_config, &thdx)`.
+    /// The THDX face rides the landed ThdxFace (main/modules.rs :1276, the
+    /// C `THDX_STRUCT thdx = {}` zero face via the derived Default) + the
+    /// landed THD_TYPE_DETECT / THD_TRK_SRC / THD_TRK_DST ordinals
+    /// (modules.rs :1304 / :1308-:1309). The detection_filter_create call
+    /// rides the cite-only NOT-landed seam posture (modules.rs :1016-:1029
+    /// sfthreshold_create precedent — "a NOT-landed provider NEVER invents a
+    /// SUCCESS or a FAILURE — the 0 posture rides"; filters/* NOT landed,
+    /// detection_filter_create has NO landed Rust owner), so the otn
+    /// detection_filter seat (treenodes.rs :298 `Option<()>` = THD_NODE*)
+    /// rides the 0/None posture; the config config face rides the landed
+    /// IpsInfo.sc Option seat (ips_info.rs :50), read for the create arg but
+    /// NEVER owned here.
+    pub fn set_detection_filter(
+        info: &mut crate::framework::ips_info::IpsInfo,
+        track_src: bool,
+        count: u32,
+        seconds: u32,
+    ) {
+        // :100-:104 `THDX_STRUCT thdx = { }; thdx.type = THD_TYPE_DETECT;
+        // thdx.tracking = (track_src ? THD_TRK_SRC : THD_TRK_DST);
+        // thdx.count = count; thdx.seconds = seconds;` — the C value-init
+        // zero face with the four ground writes folded into the landed
+        // ThdxFace initializer (the clippy field_reassign_with_default
+        // posture; ThdxFace::default() zeroes every remaining slot,
+        // modules.rs :1276).
+        let thdx = ThdxFace {
+            r#type: THD_TYPE_DETECT, // :101
+            tracking: if track_src { THD_TRK_SRC } else { THD_TRK_DST }, // :102
+            count: count as i32,     // :103
+            seconds,                 // :104
+            ..Default::default()
+        };
+        // :105 `info.otn->detection_filter = detection_filter_create(
+        //        info.sc->detection_filter_config, &thdx);` — detection_filter_create
+        // is NOT landed (filters/detection_filter.cc :75; cite-only seam, the
+        // 0/None posture rides per the sfthreshold_create precedent). The otn
+        // detection_filter seat is written with the 0/None posture; the twin
+        // drives the create legs on the mock.
+        let _cfg = info.sc.as_ref().map(|sc| sc.detection_filter_config.is_some());
+        // the ground passes &thdx to the NOT-landed create family; the Rust
+        // face cites the built face (the cite-never-carry posture — the
+        // binding is consumed by the read, never dropped on the floor).
+        let _thdx_cite: (&str, i32, u32) =
+            (if thdx.tracking == THD_TRK_SRC { "by_src" } else { "by_dst" }, thdx.count, thdx.seconds);
+        let _created: Option<()> = None; // detection_filter_create NOT landed — 0 posture
+        info.otn.borrow_mut().detection_filter = _created;
     }
 }
 
