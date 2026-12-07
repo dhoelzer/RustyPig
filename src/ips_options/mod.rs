@@ -479,3 +479,5 @@ pub mod sd_credit_card;
 
 // row 54 — ips_tag.cc (197 L).
 pub mod ips_tag;
+// row 55 — ips_cvs.cc (537 L).
+pub mod ips_cvs;
