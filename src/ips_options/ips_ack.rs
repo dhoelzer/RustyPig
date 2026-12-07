@@ -10,9 +10,11 @@
 //! appears in NO landed param table pre-row-25), THE FIRST option ctor that
 //! takes the module's RangeCheck (`m->data`, cc:150-:154 `return new
 //! TcpAckOption(m->data);`), and THE FIRST landed body that reads the TCP
-//! header at packet runtime (cc:84-:88 `p->ptrs.tcph->ack()` — no already-
-//! landed body reads p->ptrs.tcph; js_data/vba_data/pkt_data all read the
-//! flow gadget buffer instead).
+//! header at packet runtime (cc:84-:88 `p->ptrs.tcph->ack()` — the FIRST
+//! LANDED/ported option to read the TCP header; NO prior landed body reads
+//! p->ptrs.tcph — js_data/vba_data/pkt_data read the flow gadget buffer.
+//! NOT a first ground ordinal: the ground bodies ips_flags.cc / ips_seq.cc /
+//! ips_window.cc also read p->ptrs.tcph, all DETECTION).
 //!
 //! The module owns the RangeCheck member (cc:121 `RangeCheck data;`), resets
 //! it in begin() (cc:124-:128 `data.init();`), validates the `~range` string
