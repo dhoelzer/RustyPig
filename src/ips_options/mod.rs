@@ -365,10 +365,23 @@
 //!     ONLY body whose eval is a function-pointer call. Option class SoOption
 //!     (cc:42), module class SoModule (cc:137). No ground header artifact this
 //!     row (ips_so.h does NOT exist). Twin 15/15 (r01-r15).
+//! Row 41: ips_luajit.cc -> ips_luajit.rs (254 L — DETECTION record cc:243 +
+//!     `-1, PROTO_BIT__TCP,` cc:244). The LUA-SCRIPT detection body: module
+//!     ctor TAKES a plugin key (cc:75), set() rides the QUOTED-STRING face
+//!     (cc:101 get_unquoted_string), option ctor builds a per-thread Lua state
+//!     vector (cc:135-:142). THE ONLY landed module ctor taking a NAME arg;
+//!     ONLY landed body with the bare "~" param (cc:63); ONLY landed body
+//!     mixing a single CONFIG string seat (cc:153 mix_str(config)); ONLY landed
+//!     record riding a literal "tbd" name (cc:238); ONLY landed export that is
+//!     a POINTER (cc:254), not the ips_x[] array. CAT_READ override cc:121.
+//!     Option class LuaJitOption (cc:109), module class LuaJitModule (cc:72).
+//!     No ground header artifact this row (ips_luajit.h does NOT exist).
+//!     Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
 pub mod ips_ber_skip;
+pub mod ips_luajit;
 pub mod ips_so;
 pub mod ips_bufferlen;
 pub mod ips_classtype;
