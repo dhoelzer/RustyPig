@@ -58,6 +58,13 @@
 //!   (references.insert, signature.cc :60/:88-:91) + the FIRST add_reference
 //!   static (ips_option.cc :162-:163 -> signature.cc :79-:94) + the FIRST
 //!   caller of the landed alert_refs accessor (snort_configp.rs :2836)).
+//!   row 21a lands ips_service.cc (142 L — the FIRST fleet vector<string>
+//!   member cleared in begin() (cc:67) + the FIRST fleet dedup-warn in set()
+//!   (cc:76-:78 any_of + ParseWarning, the warn rides cite-never-carry) +
+//!   the FIRST fleet .any() over a member + the FIRST add_service static
+//!   (ips_option.cc :165-:166 -> parse_conf.cc :284-:301) + the FIRST fleet
+//!   ctor looping a landed add_* static per member (cc:103-:104) + the FIRST
+//!   push into the SigInfo.services seat (parse_conf.cc :281)).
 
 pub mod ips_classtype;
 pub mod ips_detection_filter;
@@ -71,6 +78,7 @@ pub mod ips_priority;
 pub mod ips_reference;
 pub mod ips_rem;
 pub mod ips_rev;
+pub mod ips_service;
 pub mod ips_sid;
 pub mod ips_soid;
 pub mod ips_target;

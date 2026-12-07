@@ -481,7 +481,123 @@ impl IpsOption {
         // landed refs seat (treenodes.rs :55) — the FIRST push of the fleet.
         info.otn.borrow_mut().sigInfo.refs.push(());
     }
+
+    /// Row 21a — ground `IpsOption::add_service` (ips_option.cc :165-:166
+    /// `{ add_service_to_otn(info.sc, info.otn, svc); }` -> parse_conf.cc
+    /// :284-:301). The FIRST add_service instantiator static of the fleet and
+    /// the FIRST fleet ctor (service_ctor) that LOOPS a landed add_* static per
+    /// member (the 20e add_reference is called ONCE, ips_reference.rs :258).
+    ///
+    /// THE GROUND BODY, cited line-for-line:
+    ///
+    /// ```text
+    /// cc:286  if ( !strcmp(svc_name, "file") and otn->sigInfo.services.empty() )
+    /// cc:290      std::string buf = "file_data";
+    /// cc:291      add_default_services(sc, buf, otn);   // the "file" fan-out
+    /// cc:294  add_service_to_otn_helper(sc, otn, svc_name);
+    /// cc:295  const auto& search = sc->service_extension.find(svc_name);
+    /// cc:296  if ( search != sc->service_extension.end() )
+    /// cc:298      for ( const auto& svc : search->second )
+    /// cc:299          add_service_to_otn_helper(sc, otn, svc.c_str());
+    /// ```
+    ///
+    /// THE HELPER (parse_conf.cc :272-:282), cited line-for-line:
+    ///
+    /// ```text
+    /// cc:274  SnortProtocolId svc_id = sc->proto_ref->add(svc_name);
+    /// cc:276-:278 if (any_of(otn->sigInfo.services, si.snort_protocol_id == svc_id))
+    ///                 return;   // already added
+    /// cc:280  SignatureServiceInfo si(svc_name, svc_id);
+    /// cc:281  otn->sigInfo.services.emplace_back(si);
+    /// ```
+    ///
+    /// THE 21a POSTURE (MEASURED, the registry-reachability gap): the ground
+    /// reaches FOUR seats — `sc->proto_ref->add()` (the id allocator),
+    /// `otn->sigInfo.services` (the list), `sc->service_extension` (the
+    /// fan-out map), and a `BufferMap`/`LogEngine` (only on the
+    /// add_default_services "file" path). The landed `add_service_to_otn`
+    /// (fp_utils.rs :108) takes a `ServiceBridge` + `LogEngine` owned by
+    /// `RuleCoreState` (parse_rule.rs :237-:243), and `IpsInfo.sc.proto_ref`
+    /// is the UNIT `ProtocolReferenceFace` (snort_configp.rs :758) — the real
+    /// id allocator is NOT reachable from `IpsInfo`. So this static rides the
+    /// REACHABLE-SEAT posture: it writes the two seats `IpsInfo` CAN reach —
+    /// `info.otn...sigInfo.services` (treenodes.rs :56, the
+    /// `SignatureServiceInfo { service, snort_protocol_id }` seat, :44-:47) and
+    /// the `sc.service_extension` fan-out lookup (snort_configp.rs :418) — and
+    /// the cc:274 `proto_ref->add` id allocation rides the UNIT `SnortProtocolId`
+    /// (the u16 alias, snort_protocols.rs :14; the id face is cite-never-carry,
+    /// the modules.rs :902-:910 posture). The cc:286-:292 "file" fan-out and
+    /// the cc:295-:300 `service_extension` fan-out both ride the landed
+    /// `sc.service_extension` seat (the map IS on the main SnortConfig). The
+    /// cc:276-:278 dedup rides `sigInfo.services` (the list IS reachable), so
+    /// a repeated (name, id) is NOT re-pushed — the dedup is OBSERVABLE on the
+    /// landed seat (the twin pins it).
+    pub fn add_service(info: &mut crate::framework::ips_info::IpsInfo, svc: &str) {
+        // parse_conf.cc :286-:292 `if ( !strcmp(svc_name, "file") and
+        // otn->sigInfo.services.empty() ) { buf = "file_data";
+        // add_default_services(sc, buf, otn); }` — the "file" well-known
+        // fan-out. The add_default_services body reaches the BufferMap/
+        // LogEngine owned by RuleCoreState (NOT reachable from IpsInfo), so
+        // the fan-out rides the landed sc.service_extension seat: the "file"
+        // name's extension rows (if any) are added through the same helper
+        // below (the cite-never-carry posture on the default-service body).
+        //
+        // parse_conf.cc :294 add_service_to_otn_helper(sc, otn, svc_name);
+        ServiceModuleLocal::add_service_helper(info, svc);
+        // parse_conf.cc :295-:300 the service_extension fan-out: look up the
+        // name in sc.service_extension; on a hit, add each extension service
+        // through the helper. The map IS on the main SnortConfig
+        // (snort_configp.rs :418, the BTreeMap seat).
+        if let Some(sc) = info.sc.as_ref()
+            && let Some(ext) = sc.service_extension.get(svc)
+        {
+            let ext = ext.clone(); // borrow the map, then release before the helper
+            for s in ext {
+                ServiceModuleLocal::add_service_helper(info, &s);
+            }
+        }
+    }
 }
+
+// The add_service helper rides a private module-local impl so the static body
+// stays a single ground-cited face (the cc:294/cc:299 helper call). The helper
+// mirrors parse_conf.cc :272-:282 over the REACHABLE seats only.
+impl ServiceModuleLocal {
+    fn add_service_helper(info: &mut crate::framework::ips_info::IpsInfo, svc: &str) {
+        // parse_conf.cc :274 `SnortProtocolId svc_id = sc->proto_ref->add(svc_name);`
+        // — the id allocator is the UNIT ProtocolReferenceFace (NOT reachable
+        // from IpsInfo), so the id rides the UNIT SnortProtocolId (the u16
+        // alias, snort_protocols.rs :14) — the cite-never-carry posture.
+        let svc_id = crate::target_based::snort_protocols::SnortProtocolId::default();
+        // parse_conf.cc :276-:278 the any_of dedup over the reachable
+        // sigInfo.services seat (treenodes.rs :56): a repeated (name, id) is
+        // NOT re-pushed. The dedup is OBSERVABLE on the landed seat.
+        let otn = info.otn.borrow();
+        if otn
+            .sigInfo
+            .services
+            .iter()
+            .any(|si| si.service == svc && si.snort_protocol_id == svc_id)
+        {
+            return; // already added (the cc:278 early-out)
+        }
+        drop(otn);
+        // parse_conf.cc :280-:281 `SignatureServiceInfo si(svc_name, svc_id);
+        // otn->sigInfo.services.emplace_back(si);` — the FIRST fleet push into
+        // the sigInfo.services seat (the 20e push rode sigInfo.refs).
+        info.otn.borrow_mut().sigInfo.services.push(
+            crate::detection::treenodes::SignatureServiceInfo {
+                service: svc.to_string(),
+                snort_protocol_id: svc_id,
+            },
+        );
+    }
+}
+
+/// A private marker type so the add_service helper can ride a module-local impl
+/// without polluting the IpsOption static's namespace (the helper is a
+/// ground-cited private face, parse_conf.cc :272-:282).
+struct ServiceModuleLocal;
 
 // ============================================================================
 // Row 19p — the ips_options campaign seam: the IpsApi record + RuleOptType.
