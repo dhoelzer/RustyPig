@@ -90,8 +90,9 @@ pub static IPOPTS_S_PARAMS: [Parameter; 2] = [
 ];
 
 // ============================================================================
-// cc:38-:42 `struct IpOptionData` — the config seat. THE ONLY landed body
-// carrying a STRUCT config (the ip_option code + any_flag pair).
+// cc:38-:42 `struct IpOptionData` — the config seat. THE FIRST landed body
+// carrying a STRUCT config (the ip_option code + any_flag pair); row 45
+// ips_ip_proto landed the SECOND (IpProtoData cc:45-:49).
 // ============================================================================
 
 /// cc:38-:42 `struct IpOptionData { ip::IPOptionCodes ip_option; uint8_t
