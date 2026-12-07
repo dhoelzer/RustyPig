@@ -443,6 +443,7 @@ pub mod ips_file_data;
 pub mod ips_file_meta;
 pub mod ips_flags;
 pub mod ips_flow;
+pub mod ips_fragbits;
 pub mod ips_fragoffset;
 pub mod ips_gid;
 pub mod ips_id;
