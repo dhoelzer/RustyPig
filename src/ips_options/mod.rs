@@ -121,6 +121,17 @@
 //!   that does NOT override get_pdu_section (20b pkt_data overrides it to
 //!   PS_BODY). GROUND ARTIFACT: the cc:18 author comment reads "ips_priority.cc
 //!   author Russ Combs" — a copy-paste carry-over; recorded, NOT corrected.
+//!
+//!   row 24 lands ips_vba_data.cc (190 L — DETECTION record cc:132 + CAT_SET_FAST_PATTERN
+//!   cc:35-:36). THE FIRST MODULE DESTRUCTOR of the fleet (cc:65-:78
+//!   ~VbaDataModule override — no landed module owns ANY Drop/dtor face); THE
+//!   FIRST AND ONLY body to carry the TRACE-OPTION faces (cc:83-:84 set_trace,
+//!   cc:87-:91 get_trace_options — ips_vba_data.h is the ONLY ground header in
+//!   the whole fleet that declares them); THE FIRST to own a module-level
+//!   LiteralSearch lifecycle (cc:53-:63 end() instantiates a LiteralSearch over
+//!   "ATTRIBUT", 8 bytes no_case — only 22 file_meta has an end(), owning no
+//!   searcher). NOT first: CAT_SET_FAST_PATTERN (19z js_data), PROTO_BIT__TCP
+//!   (19z js_data :279), API_RESERVED (20d detection_filter :280).
 
 pub mod ips_classtype;
 pub mod ips_detection_filter;
@@ -142,3 +153,4 @@ pub mod ips_service;
 pub mod ips_sid;
 pub mod ips_soid;
 pub mod ips_target;
+pub mod ips_vba_data;
