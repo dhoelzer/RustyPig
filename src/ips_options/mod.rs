@@ -283,8 +283,33 @@
 //!     (cc:114) — BOTH differ from the file stem `bufferlen` (the ground
 //!     names them literally). No ground header artifact this row
 //!     (ips_bufferlen.h does NOT exist). Twin 15/15 (r01-r15).
+//! Row 36: ips_ber_data.cc -> ips_ber_data.rs (211 L — DETECTION record
+//!     cc:192 + `0, 0,` cc:193 — THE FIRST landed option body to ride a BER
+//!     TLV decode: eval cc:85-:105 builds the landed BerReader
+//!     (helpers/ber.rs) over the cursor, `read_uncapped(c.start(), e)` cc:92,
+//!     checks `e.type != type` cc:95, bounds-checks `e.header_length >
+//!     c.length()` cc:98, then advances the cursor `c.add_pos(e.header_length)`
+//!     cc:101 → MATCH. THE ONLY ground body whose hash seat reads the option's
+//!     own `type` member (cc:64 `a = type, b = IpsOption::hash(), c = 0;` —
+//!     repo-wide grep: EXACTLY ONE hit). THE ONLY ground option body calling
+//!     `c.add_pos(e.header_length)` (cc:101 — the other add_pos(e.header_length)
+//!     hits are service_inspectors mms code; the sibling ber_skip body cc:110
+//!     advances `e.total_length` instead). THE FIRST landed get_cursor_type
+//!     override to ride CAT_ADJUST (cc:51-:52 — all 8 ground CAT_ADJUST bodies
+//!     were unlanded before this row). NOT a first: is_relative override (15
+//!     ground bodies), literal-true is_relative (3: ber_data/ber_skip/replace),
+//!     BerReader + read_uncapped (the sibling ber_skip body cc:96 uses the same
+//!     face), PT_INT param with "0:255" default (cc:113; sibling ber_skip cc:122
+//!     rides the same default). RANGE absent — ber_data carries NO ~range param
+//!     (the single ~type param cc:113-:114). protos seat 0 (PROTO_BIT__NONE —
+//!     cc:193 `0, 0,`), max_per_rule 0 (cc:193 `0,` — the common seat). Option
+//!     class BerDataOption (cc:37), module class BerDataModule (cc:122) — the
+//!     ground names them literally. The add_pos face (cursor.h :141-:144) is
+//!     landed with this row (the Rust Cursor had no add_pos). No ground header
+//!     artifact this row (ips_ber_data.h does NOT exist). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
+pub mod ips_ber_data;
 pub mod ips_bufferlen;
 pub mod ips_classtype;
 pub mod ips_detection_filter;

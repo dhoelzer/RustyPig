@@ -96,6 +96,16 @@ impl Cursor {
         self.current_pos
     }
 
+    /// cc:141-:144 `bool add_pos(unsigned n) { current_pos += n;
+    /// return !(current_pos > buf_size); }` — the bounds-checked advance.
+    /// Landed with row 36 (ips_ber_data.cc :101 `c.add_pos(e.header_length)`);
+    /// the Rust `+=` cannot overflow here because header_length is bounded by
+    /// the buffer (read_uncapped only advances within end), and usize is 64-bit.
+    pub fn add_pos(&mut self, n: usize) -> bool {
+        self.current_pos += n;
+        !(self.current_pos > self.buf_size)
+    }
+
     pub fn get_delta(&self) -> usize {
         self.delta
     }
