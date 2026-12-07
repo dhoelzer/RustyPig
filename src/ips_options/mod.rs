@@ -307,6 +307,26 @@
 //!     ground names them literally. The add_pos face (cursor.h :141-:144) is
 //!     landed with this row (the Rust Cursor had no add_pos). No ground header
 //!     artifact this row (ips_ber_data.h does NOT exist). Twin 15/15 (r01-r15).
+//! Row 37: ips_icmp_id.cc -> ips_icmp_id.rs (224 L — DETECTION record
+//!     cc:205 + `-1, PROTO_BIT__ICMP,` cc:206). THE FIRST landed option body
+//!     to gate eval on the ICMP TYPE before reading the ID field: eval
+//!     cc:100-:117 checks `p->ptrs.icmph` cc:104, then the cc:107-:110
+//!     four-way TYPE gate — ICMP_ECHO (8) / ICMP_ECHOREPLY (0) OR the
+//!     icmp::Icmp6Types::ECHO_REQUEST (128) / ECHO_REPLY (129) casts — before
+//!     `ntohs(p->ptrs.icmph->s_icmp_id)` cc:112 (the idseq.id u16, icmp4.h
+//!     :155) rides config.eval cc:113. THE ONLY landed option body carrying
+//!     BOTH a u16 ID seat AND the four-way type gate (the sibling icmp_seq
+//!     body cc:112-:117 shares the shape but has not landed; icode/itype
+//!     gate nothing — they read the resolved code/type directly). NOT a
+//!     first: RangeCheck + ~range/PT_INTERVAL param (the 19r-35 seat; RANGE
+//!     "0:65535" cc:123 — the u16 ceiling, same as bufferlen cc:101);
+//!     `-1, PROTO_BIT__ICMP,` record seat (cc:206 — ack/dsize/icode/itype
+//!     already landed it); is_relative ABSENT (the base face rides — UNLIKE
+//!     ber_data); the hash c=0 seat (icode cc:84 / itype precedent; the a
+//!     seat rides config.hash cc:82 — ber_data cc:64 was the type-member
+//!     outlier). Option class IcmpIdOption (cc:61), module class IcmpIdModule
+//!     (cc:136). No ground header artifact this row (ips_icmp_id.h does NOT
+//!     exist). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
@@ -321,6 +341,7 @@ pub mod ips_gid;
 pub mod ips_id;
 pub mod ips_dsize;
 pub mod ips_icode;
+pub mod ips_icmp_id;
 pub mod ips_itype;
 pub mod ips_js_data;
 pub mod ips_msg;
