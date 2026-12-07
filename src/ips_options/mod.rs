@@ -441,6 +441,7 @@ pub mod ips_detection_filter;
 pub mod ips_enable;
 pub mod ips_file_data;
 pub mod ips_file_meta;
+pub mod ips_flags;
 pub mod ips_fragoffset;
 pub mod ips_gid;
 pub mod ips_id;
