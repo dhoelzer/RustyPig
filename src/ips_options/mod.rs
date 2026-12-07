@@ -73,6 +73,22 @@
 //!   cites) + the FIRST data-presence gate `!dp.data || !dp.len` (cc:64);
 //!   the cursor type RETURNS to CAT_SET_FAST_PATTERN (cc:43, the 19z
 //!   posture; 20b rode CAT_SET_RAW)).
+//!   row 21c lands ips_options.cc (162 L — the SIXTIETH body of the fleet,
+//!   the LAST body, and the FIRST body that is NOT an IpsApi record: the
+//!   plugin-loading REGISTRY, the BaseApi class, one of the "2 other"
+//!   bodies. The census that settles 61-files / 60-bodies: 61 .cc files,
+//!   EXACTLY 59 define an IpsApi record, EXACTLY TWO do not — ips_options.cc
+//!   (this registry, landed HERE) and sd_credit_card.cc (EXCLUDED, 136 L).
+//!   The ground has NO record/Module/Option class, only the extern band
+//!   (cc:31-:36 the six UNCONDITIONAL registrees, cc:39-:88 the 50 under
+//!   STATIC_IPS_OPTIONS, cc:91-:92 the two under HAVE_HYPERSCAN) + the
+//!   load_ips_options() body (cc:96-:162) calling PluginManager::load_plugins
+//!   per table across the three #ifdef bands. The port has NO PluginManager
+//!   sink (the 18c CodecTable posture, codec.rs :470), so the registry lands
+//!   as a PURE-DATA walk surface — load_ips_options() returns the ordered
+//!   landed IpsApiTables in the ground's order; the load_plugins /
+//!   register_plugin legs (plugin_manager.cc :602-:606 / :227-:282) ride as
+//!   cites. twin 0/0 until the twin lands).
 
 pub mod ips_classtype;
 pub mod ips_detection_filter;
@@ -82,6 +98,7 @@ pub mod ips_gid;
 pub mod ips_js_data;
 pub mod ips_msg;
 pub mod ips_metadata;
+pub mod ips_options_registry;
 pub mod ips_pkt_data;
 pub mod ips_priority;
 pub mod ips_reference;
