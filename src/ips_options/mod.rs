@@ -265,8 +265,27 @@
 //!     (the ground names it literally; the IpTos* prefix stays on the
 //!     OPTION class only, cc:37). No ground header artifact this row
 //!     (ips_tos.h does NOT exist). Twin 15/15 (r01-r15).
+//! Row 35: ips_bufferlen.cc -> ips_bufferlen.rs (210 L — DETECTION record
+//!     cc:191 + `-5, 0,` cc:192 — THE ONLY ground body carrying -5
+//!     max_per_rule — the FIRST option body whose eval reads the CURSOR
+//!     buffer size/length instead of a packet header field: cc:89 `unsigned
+//!     n = relative ? c.length() : c.size();` then cc:91 `range.eval(n)`.
+//!     THE ONLY ground body running `relative ? c.length() : c.size()`
+//!     (repo-wide grep: EXACTLY ONE hit, ips_bufferlen.cc:89). NOT a first
+//!     ground ordinal for the ~range/PT_INTERVAL param + RangeCheck-ctor
+//!     seat (row 25 ack cc:105 / cc:166-:170), the PT_IMPLIED param seat
+//!     (14 ground bodies), the is_relative override (15 ground bodies), the
+//!     get_cursor_type override (22 ground bodies), nor the
+//!     c.length()/c.size() read (10 ground bodies). RANGE "0:65535" (cc:101
+//!     — CONVERGES with the dsize u16 ceiling; the cursor size/length is an
+//!     `unsigned` face). protos seat 0 (PROTO_BIT__NONE — protocol-agnostic
+//!     buffer read). Option class LenOption (cc:40), module class LenModule
+//!     (cc:114) — BOTH differ from the file stem `bufferlen` (the ground
+//!     names them literally). No ground header artifact this row
+//!     (ips_bufferlen.h does NOT exist). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
+pub mod ips_bufferlen;
 pub mod ips_classtype;
 pub mod ips_detection_filter;
 pub mod ips_enable;
