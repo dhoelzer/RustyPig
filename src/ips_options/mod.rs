@@ -242,6 +242,29 @@
 //!     diverges from dsize "0:65535" / fragoffset "0:8192"). No ground
 //!     header artifact this row (ips_id.h does NOT exist). Twin 15/15
 //!     (r01-r15).
+//! Row 34: ips_tos.cc -> ips_tos.rs (198 L — DETECTION record cc:179
+//!     + `-1, 0,` cc:180, the ack/fragoffset/dsize/ttl RangeCheck shape
+//!     reading the IP TYPE-OF-SERVICE field cc:87
+//!     `config.eval(p->ptrs.ip_api.tos())` — ip.h :114 `uint16_t tos()
+//!     const`, ip.cc :92-:100 the resolver; repo-wide grep:
+//!     config.eval(p->ptrs.ip_api.tos()) AND ip_api.tos() each in EXACTLY
+//!     ONE ground body, ips_tos.cc). NOT a first ground ordinal for the
+//!     cc:84 `!p->ptrs.ip_api.is_ip()` gate (ttl cc:81 gates the same way)
+//!     nor for the IP-header READ seat (row 26 fragoffset = FIRST LANDED
+//!     body to read the IP header at packet runtime); NOT first:
+//!     ~range/PT_INTERVAL + RangeCheck-ctor seats (row 25 ack cc:101 /
+//!     cc:154-:158), -1 max_per_rule (20 ground bodies). protos seat 0
+//!     (PROTO_BIT__NONE, the 20b/fragoffset/dsize zero-mask posture).
+//!     RANGE "0:255" (cc:97 — CONVERGES with the itype ICMP-type ceiling;
+//!     DIVERGES from the open-ended "0:" ack/id posture because the u16 tos
+//!     field carries a real 0..255 ceiling). cc:73 ground PARATHIZES the
+//!     equality return (`return ( config == rhs.config );` — the SAME
+//!     parenthesised form as id cc:73, UNLIKE dsize cc:74; ground-verified
+//!     with cat -A). u16 -> i64 widening for RangeCheck::eval (range.rs
+//!     :290). The module class is `TosModule` (cc:110) — NOT `IpTosModule`
+//!     (the ground names it literally; the IpTos* prefix stays on the
+//!     OPTION class only, cc:37). No ground header artifact this row
+//!     (ips_tos.h does NOT exist). Twin 15/15 (r01-r15).
 
 pub mod ips_ack;
 pub mod ips_classtype;
@@ -270,6 +293,7 @@ pub mod ips_service;
 pub mod ips_sid;
 pub mod ips_soid;
 pub mod ips_target;
+pub mod ips_tos;
 pub mod ips_ttl;
 pub mod ips_vba_data;
 pub mod ips_window;
