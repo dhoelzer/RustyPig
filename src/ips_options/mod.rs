@@ -377,10 +377,28 @@
 //!     Option class LuaJitOption (cc:109), module class LuaJitModule (cc:72).
 //!     No ground header artifact this row (ips_luajit.h does NOT exist).
 //!     Twin 15/15 (r01-r15).
+//!
+//! Row 42 — ips_ipopts.cc (282 L, md5 9172f3d44863abe150e9d49b36dc301f; no
+//! ips_ipopts.h - the .cc is SELF-CONTAINED) -> ips_ipopts.rs. The IP-OPTIONS
+//! detection body: its param is the FIRST landed `PT_SELECT` row (cc:184
+//! `{"~opt", Parameter::PT_SELECT, s_opts, ...}` — the cc:179-:180 s_opts is
+//! the `rr|eol|nop|ts|sec|esec|lsrr|lsrre|ssrr|satid|any` select list), and
+//! its set() rides the `ipopts_parse` 11-way strcasecmp cascade (cc:126-:173)
+//! mapping a keyword to an `ip::IPOptionCodes` + the any_flag. THE ONLY landed
+//! body whose param is PT_SELECT (rows 19a-41 rode PT_STRING/PT_INT/PT_IMPLIED/
+//! PT_RANGE/PT_IP, never PT_SELECT). THE ONLY landed body carrying a STRUCT
+//! config seat (`IpOptionData` cc:38-:42 — the ip_option code + any_flag pair;
+//! rows 19a-41 rode scalar or string seats). THE ONLY landed body whose eval
+//! rides an IpOptionIterator range-for over the IPv4 option list (cc:111-:117).
+//! CAT_READ is NOT overridden (NO get_cursor_type override — the base default
+//! rides). Option class IpOptOption (cc:44), module class IpOptModule (cc:193).
+//! No ground header artifact this row (ips_ipopts.h does NOT exist).
+//! Twin 16/16 (r01-r16).
 
 pub mod ips_ack;
 pub mod ips_ber_data;
 pub mod ips_ber_skip;
+pub mod ips_ipopts;
 pub mod ips_luajit;
 pub mod ips_so;
 pub mod ips_bufferlen;
