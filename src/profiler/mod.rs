@@ -6,3 +6,4 @@ pub mod profiler_tree_builder;  // row 131 — profiler/profiler_tree_builder.h 
 pub mod rule_profiler_defs;     // row 132 — profiler/rule_profiler_defs.h (122 L), md5 0695c0f0fe21b962d5b2e8f4b572ffe6
 pub mod rule_profiler;           // row 133 — profiler/rule_profiler.h (116 L), md5 bc60819c3a471842533dc1ae9a72f837
 pub mod profiler_stats_table;   // row 134 — profiler/profiler_stats_table.h (98 L), md5 b444b95417f049464b1bcbf2d38f3958
+pub mod json_view;             // row 135 — profiler/json_view.h (33 L), md5 94eca3dbce66aa3fb810c55035b0a126
