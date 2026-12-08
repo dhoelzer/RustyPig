@@ -8461,3 +8461,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `snort::SnortConfig`/`snort::Module`/`snort::ProfileStats` slots ride raw-pointer presence slots (the Rust posture — the C types are unlanded, so the slots ride as raw-pointer presence slots). (b) The C `snort::ProfilerType` rides a Rust marker enum (the C enum is not landed). (c) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
 
 **Suite:** 2503/0/0 (246 ok). **clippy:** 0/0.
+
+## profiler/profiler_printer.h (row 138, the profiler printer seat)
+
+**Ground:** `profiler/profiler_printer.h` (186 L / 5259 B, md5 `05f333a4479e735fbd724cbb386f5c65` @ fe29cbe7403a). Author `// profiler_printer.h author Joel Cornett <jocornet@cisco.com>`. The C `ProfilerSorter<View>` struct (h:37-55) has a `SortFn` typedef (h:40) and a `sort` member (h:43), plus an `operator bool` (h:45-46) and two `operator()` overloads (h:48-54). The C `ProfilerPrinter<View>` class (h:59-184) has a `Sorter` typedef (h:63), a `PrintFn` typedef (h:64), a `PrintTableFn` typedef (h:65), and methods for printing tables, rows, and children: `print_table` (h:70-100), `print_recursive` (h:102-109), `print_children` (h:111-132), `print_row` (h:134-171), and `get_total` (h:173-175). The C class is not landed (the Rust face rides a no-op stub).
+
+**Landing:** `src/profiler/profiler_printer.rs` (170 lines) + `src/profiler/mod.rs` arm (`pub mod profiler_printer;`). The C `ProfilerSorter<View>` struct rides a Rust struct with a `name` field and a `sort` field (the C `SortFn` typedef rides as `Option<fn(&View, &View) -> bool>`); the C `operator bool` rides a Rust `is_set` method; the C `operator()` rides a Rust `compare` method. The C `ProfilerPrinter<View>` class rides a Rust struct with fields for the fields (`Option<*const super::profiler_stats_table::Field>`), print function (`Option<Box<dyn Fn(&View)>>`), sort (`ProfilerSorter<View>`), total (`f32`), and print table function (`Option<Box<dyn Fn(&str)>>`); the C methods ride Rust methods that are no-op stubs.
+
+**Deviations:** (a) The C `StatsTable::Field*` rides `Option<*const super::profiler_stats_table::Field>` (the Rust posture — the C `Field` type is landed, so the slot rides as an optional raw pointer). (b) The C `PrintFn` and `PrintTableFn` typedefs ride `Option<Box<dyn Fn(&View)>>` and `Option<Box<dyn Fn(&str)>>` (the Rust posture — the C `std::function` types are unlanded, so the slots ride as optional boxed closures). (c) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
+
+**Suite:** 2507/0/0 (247 ok). **clippy:** 0/0.
