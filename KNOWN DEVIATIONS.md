@@ -7987,3 +7987,39 @@ Ground: `network_inspectors/perf_monitor/text_formatter.h` (38 L / 1400 B / md5
 6. **C `time_t` param is unnamed (cc :42) -> `_when: i64`.** The C ground
    ignores the timestamp entirely in the text face (unlike json/csv which emit
    it); the Rust face preserves the unused-parameter shape.
+
+
+## network_inspectors/perf_monitor/perf_pegs.h (row 113, the header-only peg-table seat)
+
+Ground: `network_inspectors/perf_monitor/perf_pegs.h` (48 L / 1962 B / md5
+`500336f384966c2a2785f168f1f2a9e1`) @ fe29cbe7403a — HEADER-ONLY: the C
+face has NO .cc; it is a static data header included by perf_module.cc (:39,
+get_pegs() :393 hands the table out), perf_module.h (:28) and
+flow_ip_tracker.cc. Landing:
+`src/network_inspectors/perf_monitor/perf_pegs.rs` (67 L / 4381 B / md5
+`1149d8d5fe30699308a9233bd7af17c1`).
+
+1. **C `static const PegInfo perf_module_pegs[]` (h :28-:36) ->
+   `PERF_MODULE_PEGS`**: FIVE `CountType::SUM` rows + the
+   `{ CountType::END, nullptr, nullptr }` terminator (h :35) in the
+   load-bearing order. The names/help ride VERBATIM from the C source; the
+   ordinal order is load-bearing (the peg-table law — counts.h :24-:26
+   "the number of elements in stats must be the same as the number of
+   elements in the peg info (and in the same sequence)": the five
+   PerfPegStats fields mirror the five rows one-for-one).
+2. **The C `{ nullptr, nullptr }` terminator lands as `name:"" help:""`** —
+   the landed PegInfo face's terminator posture (the module.rs SIMPLE_PEGS
+   :84-:88 twin, the reload_survivor_subscriptions.rs :927 sentinel, the
+   sfdaq_module.rs :193 sentinel). C null pointers have no lawful `&'static
+   str` slot; the ""-terminator is the established honest face.
+3. **C `struct PerfPegStats` (h :38-:45) -> `PerfPegStats`**: the FIVE
+   PegCount fields in the C order, NO derived trait (the C struct has no
+   initializer; Default-zeroing is the C aggregate posture and the
+   thread-local seat owner decides the default; Copy would imply a clone
+   semantic the C seat never exercises).
+4. **The THREAD_LOCAL instance seat is DEFERRED.** The C
+   `THREAD_LOCAL PerfPegStats pmstats;` (perf_monitor.cc :55, extern-cited
+   perf_module.h :138) is the consumer of the struct — that seat is
+   un-landed and rides with the perf_monitor row. Only the struct
+   DEFINITION rides here; the C `#include "main/snort_types.h"` (h :26)
+   contributes nothing to this header's faces and rides no face.
