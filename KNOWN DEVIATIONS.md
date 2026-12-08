@@ -6948,3 +6948,52 @@ posture, the row-76 precedent).
 - Rust field use_ carries the C `use` name (Rust keyword); deviation cited here.
 - NO module-specific ground test (zero-ground-test row posture; find over policy_selectors/ for *test* returned EMPTY).
 - Twin tests/address_space_selection_parity_test.rs 5/5 (ground-pair md5 identity + struct shape + ctor/clear legs + clear idempotence).
+
+## time/tsc_clock (row 79, the TSC-clock calibration leg)
+
+Ground pair re-measured 2026-12-08 @ fe29cbe7403a:
+
+- `time/tsc_clock.cc` 46 L / 1525 B md5 `8dd002e9d1ac97c9ccbf49cc26dd4b98`
+- `time/tsc_clock.h` 70 L / 2558 B md5 `31a85f52f269e9809fc562bb96165186`
+
+Landed as `src/time/tsc_clock.rs` (row 79). C names VERBATIM
+(misc9 :461 law): `TscClock`, `counter`, `now`, `is_steady`, `clock_scale`,
+`duration`, `time_point`.
+
+The C `clock_scale()` is defined in TWO mutually-exclusive branches
+(`time/clock_defs.h:23-:48`): the NON-TSC inline `return 1`
+(`clock_defs.h:39`) ALREADY LANDED as `clock_defs::clock_scale` in row 17j
+(`src/time/clock_defs.rs:66`), and the TSC out-of-line definition this row
+ports (`tsc_clock.cc:28-:45`), compiled only under `USE_TSC_CLOCK`. The two
+are never linked together, so the Rust names do not collide: the non-TSC
+face stays `clock_defs::clock_scale`, the TSC calibration face lands as
+`tsc_clock_scale` (the C `#ifndef USE_TSC_CLOCK return 1;` arm
+`tsc_clock.cc:30-:31` is NOT re-declared here).
+
+- `TscClock::counter()` (`tsc_clock.h:45-:59`) rides the x86-64 `rdtsc`
+  asm branch VERBATIM (`rdtsc` -> `lo:eax`/`hi:edx`, the 64-bit `hi<<32 | lo`
+  fold). The aarch64 `CNTVCT_EL0` arm and the `#error` fallback are
+  compile-time architecture arms; only the x86-64 arm compiles on this host
+  (deviation: the non-x86-64 seat returns 0 rather than `#error`-ing, so the
+  module compiles everywhere; the C build never reaches that arm on
+  supported CPUs).
+- `TscClock::now()` (`tsc_clock.h:61-:64`) is a SEPARATE `counter()` read
+  widened to the `time_point` typedef (both `u64`, `tsc_clock.h:40-:41`);
+  the twin therefore brackets `now()` between two `counter()` reads instead
+  of pinning exact equality (two reads differ by a few ticks).
+- `is_steady` (`tsc_clock.h:43`) is `static const bool = true`; it rides
+  `pub const IS_STEADY: bool = true`.
+- The TSC `clock_scale()` calibrates ticks-per-usec once into the C
+  `static long tpus = 0;` lazy guard (`tsc_clock.cc:33`) by sleeping one
+  second (`nanosleep`, bound `unsafe extern "C"` per the row-71 house
+  precedent) between two `counter()` reads and folding `(end - start)/1e6`
+  to a `long` (`tsc_clock.cc:41`). The C lazy guard rides a `OnceLock<i64>`;
+  the C unsigned `end - start` rides `wrapping_sub` then integer division.
+- `nanosleep(&one_sec, nullptr)` (`tsc_clock.cc:39`): the null remainder is
+  passed as `std::ptr::null_mut()` (POSIX accepts it).
+
+Zero module-specific ground test (no tsc_clock test under
+`/opt/data/snort3-src/src/time/test/`); the twin
+`tests/tsc_clock_parity_test.rs` rides the ground-PAIR md5 identity + the
+struct shape + the counter/now relationship + the OnceLock calibration
+(4/4). Suite 2222+4, 188 ok, clippy 0/0.
