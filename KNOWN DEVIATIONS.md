@@ -8981,3 +8981,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `struct PORT_RULE_MAP` — the Rust landing uses a dedicated struct in the detection engine. (b) The C `prmNewMap` — the Rust landing integrates map creation into the detection engine lifecycle. (c) The C `prmFindRuleGroup*` functions — the Rust landing integrates rule group lookup into the detection engine.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/regex_offload.h (row 186, the regex offload header seat)
+
+**Ground:** `detection/regex_offload.h` (95 L / 2727 B, md5 `8f4253adfb7c7844ee3cd9f6f2a44b10` @ fe29cbe7403a). Copyright Cisco, Russ Combs. The C header declares regex offload interfaces: classes `RegexOffload` (get_offloader, stop, put, get, available, count, on_hold), `MpseRegexOffload`, `ThreadRegexOffload` (worker); struct `RegexRequest`; the C symbols are already landed.
+
+**Landing:** `src/detection/regex_offload.rs` (212 lines) — the C symbols are already landed. The regex offload is integrated into the detection engine.
+
+**Deviations:** (a) The C `class RegexOffload` — the Rust landing uses a dedicated struct in regex_offload.rs. (b) The C `MpseRegexOffload` and `ThreadRegexOffload` subclasses — the Rust landing integrates the offload logic into the detection engine. (c) The C `worker` static method — the Rust landing uses a dedicated function signature.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
