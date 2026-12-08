@@ -8621,3 +8621,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FileConnector` class inherits from `snort::Connector` but the Rust landing does not implement the `Connector` trait. (b) The C `FileConnectorConfig` is unlanded and folded as a raw pointer in the Rust struct. (c) The C methods `transmit_message` and `receive_message` ride as no-op stubs with raw pointer parameters.
 
 **Suite:** 2559/0/0 (260 ok). **clippy:** 0/0.
+
+## connectors/file_connector/file_connector_config.h (row 154, the file connector config seat)
+
+**Ground:** `connectors/file_connector/file_connector_config.h` (40 L / 1432 B, md5 `ad51961c48cdacfa091a25ed4664206b` @ fe29cbe7403a). Author: Ed Borgoyn <eborgoyn@cisco.com>. The C header declares the class `FileConnectorConfig` (h:28-35) inheriting from `snort::ConnectorConfig` with fields `text_format` (h:33) and `name` (h:34).
+
+**Landing:** `src/connectors/file_connector/file_connector_config.rs` (28 lines) — the C class rides as a Rust struct with inherent fields. The C base class `snort::ConnectorConfig` is unlanded and folded.
+
+**Deviations:** (a) The C `FileConnectorConfig` class inherits from `snort::ConnectorConfig` but the Rust landing does not implement the base trait. (b) The C constructor sets `direction = snort::Connector::CONN_UNDEFINED` but the Rust landing does not include this field.
+
+**Suite:** 2563/0/0 (261 ok). **clippy:** 0/0.
