@@ -6560,3 +6560,19 @@ Structural deviations (behavior preserved):
 - **Row 65 no harness** (zero-harness row, the row-64 posture). No `tools/detection_filter_harness/` directory.
 - **Row 65 NEXT.md untouched** (rows 26-64 posture).
 - **Row 65 KNOWN DEVIATIONS section appended LAST** at the app-end (the row-64 section is demoted to second-to-last).
+
+## filters/sfthreshold (row 66, sfthreshold.cc 165 L @ fe29cbe — the per-packet caching layer over the sfthd thresholding core; md5 bf15dbdb7bcdc926eb2fa89de2d3ce21)
+
+- **Ground pair**: `sfthreshold.h` 51 L (md5 `98a52d4aaf694ccc4f11b038f65099e0`), `sfthreshold.cc` 165 L (md5 `bf15dbdb7bcdc926eb2fa89de2d3ce21`).
+- **`SnortConfig* sc` is NOT landed**: rides as `()` (row-64 precedent). The `SnortConfig::get_conf()->threshold_config->thd_objs` global config seat (cc:150) is NOT landed; the landed face takes `thd_objs` as a parameter.
+- **`PolicyId` is `u32`** (row-64 precedent).
+- **`SfIp` is passed by reference** (landed face takes `&SfIp`).
+- **`curtime: long` → `i64`** (landed face takes `i64`).
+- **The per-packet cache statics** (`thd_checked`, `thd_answer`, cc:57-58) ride as `thread_local!` state (`THD_CHECKED`, `THD_ANSWER`).
+- **`thd_runtime` (cc:55)**: the ground's `static THREAD_LOCAL THD_STRUCT*` rides as `thread_local!` `RefCell<Option<ThdStruct>>`.
+- **`snort_calloc(sizeof(ThresholdConfig))` → Rust `Default::default()`** (zeroed by construction; no allocation failure path in Rust).
+- **`snort_free(tc)` → ownership drop** (Rust has no explicit free).
+- **`sfthd_free(thd_runtime)` (cc:92)**: the landed face takes `ThdStruct` by value (ownership transfer); the ground's `sfthd_free` is a no-op in the landed module (it just drops the struct).
+- **Row 66 no harness** (zero-harness row, the row-64/65 posture). No `tools/sfthreshold_harness/` directory.
+- **Row 66 NEXT.md untouched** (rows 26-65 posture).
+- **Row 66 KNOWN DEVIATIONS section appended LAST** at the app-end (the row-65 section is demoted to second-to-last).
