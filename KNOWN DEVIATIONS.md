@@ -7290,3 +7290,19 @@ Ground test: NONE dedicated (no ssh_patterns unit test;
 detector_plugins/test/ carries dns/pop3/sip/smtp/http_url tests, NOT
 ssh_patterns). The twin tests/ssh_patterns_parity_test.rs rides the
 ground-pair md5 identity + line counts + the matcher faces (3/3).
+
+## network_inspectors/extractor/extractor_flow_data (row 86, the extractor flow-data seats)
+
+Ground: `network_inspectors/extractor/extractor_flow_data.cc` (27 L / 1210 B, md5 `5251f75c61b97466da38d0eb83932150`) + `network_inspectors/extractor/extractor_flow_data.h` (58 L / 1873 B, md5 `4f0dd0552bbaa59bfdece30b2934a75d`); both files end WITH a trailing newline (`wc -l` authoritative). Row 86 opens the `network_inspectors/extractor/` sub-chapter.
+
+Landed VERBATIM: C names VERBATIM per the misc9 :461 naming-landmine law: `ExtractorFlowData`, `data_id`, `FLOW_DATA_SIZE_OF`, `get`, `ServiceType`, `flow`, `type`, every add/size_of/get_type face.
+
+Deviations (ALL structurally forced):
+
+- The h:28 C base `snort::FlowData` has NO Rust analog landed anywhere in the port -> the struct rides STANDALONE with the base omitted (the row-75/80/83 STANDALONE precedent).
+- The h:47 `const snort::Flow& flow;` reference member rides an opaque `*const std::ffi::c_void` seat (the C Flow has no Rust analog; the row-83 ssh_events `packet` seat precedent).
+- The h:50-:51 `ServiceType type` protected field + h:54 private `const ServiceType type;` ride a LOCAL `ServiceType` seat struct (the C class at `extractor_enums.h:25` has template ctors and NO Rust analog landed; the UNLANDED-HOME SEAT LAW).
+- The cc:26 `const unsigned ExtractorFlowData::data_id = snort::FlowData::create_flow_data_id();` static-init rides the OnceLock first-touch pattern (the row-68 `survivor_flow_data.rs:156` `SFD_FLOW_DATA_ID` precedent); the C `unsigned` rides `u32` (the house `create_flow_data_id` width).
+- The h:31 `FLOW_DATA_SIZE_OF(ExtractorFlowData)` macro (`size_t size_of() const override { return sizeof(C); }` at `flow_data.h:85-86`) rides a `pub fn size_of(&self) -> usize` face returning `std::mem::size_of::<ExtractorFlowData>()`.
+- The h:34-:45 template `static T* get(snort::Flow* f)` rides a NON-generic `pub unsafe fn get(f: *const std::ffi::c_void) -> *mut ExtractorFlowData` seat face (the C template's reinterpret_cast + type_id check + free_flow_data posture; the generic T lands with the extractor subclass rows).
+- The h:50-:51 protected ctor rides a `pub fn new(flow: *const std::ffi::c_void, type_: ServiceType) -> Self` face (the C FlowData(data_id) base-init has no Rust analog; the base is omitted).
