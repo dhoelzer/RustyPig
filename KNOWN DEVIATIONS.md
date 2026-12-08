@@ -8377,3 +8377,17 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 4. The `framework/mod.rs` arm added.
 
 **Suite:** 2471/0/0 (238 ok). **clippy:** 0/0.
+
+## profiler/profiler_nodes.h (row 130, the profiler node tree seat)
+
+**Ground.** `profiler/profiler_nodes.h` — 116 L / 3616 B / md5 `bb08b173198fe9790361993a47acedf5` @ `fe29cbe7403a`, ends with newline. Class `ProfilerNode` (h:37-74: `name` h:66, `children` h:71, `getter` h:72, `stats` h:73; ctor h:40, `is_set` h:46, `add_child` h:60, `get_children` h:63, `operator==`/`!=` h:76-79 name-compare) + class `ProfilerNodeMap` (h:82-114: `map_type nodes` h:113, `register_node` h:93, `get_root` h:108, `get_node` h:111). Author `// profiler_nodes.h author Joel Cornett <jocornet@cisco.com>`.
+
+**Landing.** `src/profiler/profiler_nodes.rs` (131 lines). `pub struct ProfilerNode { name: String, children: Vec<usize>, getter: Option<usize>, stats: ProfileStatsFace }` + `pub fn new`/`is_set`/`add_child`/`get_children` + `PartialEq`/`Eq` by name. `pub struct ProfilerNodeMap { nodes: Vec<(String, ProfilerNode)> }` + `register_node`/`get_root`/`get_node`. `ProfileStatsFace` = the data-free ProfileStats fold marker. `src/profiler/mod.rs` opens the module; `src/lib.rs` arm `pub mod profiler;` added after `pub mod catch;`.
+
+**Deviations.**
+1. The C polymorphic node-tree registry folds to plain Rust structs. The C `children: std::vector<ProfilerNode*>` rides `Vec<usize>` (indices into the registry — the C node pointers ride as registry indices, not boxed nodes). The C `getter: std::shared_ptr<GetProfileFunctor>` rides `Option<usize>` (pointer-as-integer, `None` = null). The C `stats: snort::ProfileStats` rides `ProfileStatsFace` — a data-free marker struct (the 18a data-free posture — the stats are profiled at runtime, not modelled; the fold rides the connector row's BaseApi precedent).
+2. The C `map_type nodes` (unordered_map) rides an insertion-ordered `Vec<(String, ProfilerNode)>` — the root determinism posture (`get_root` rides the first registered node, deterministic). `register_node` re-registering a key mutates in place (no duplicate entry).
+3. The C `register_node(const std::string&, const char*, snort::Module*)`'s `Module*` rides `Option<usize>` (pointer-as-integer, `None` = null). The C `get_root()` returns a reference (non-null); the Rust face rides `Option<&ProfilerNode>` (`None` = empty registry).
+4. The C inline `operator==`/`!=` (name-compare) rides the Rust `PartialEq`/`Eq` impls. The C `ProfilerNode` has a virtual dtor (`= default`) — the Rust struct rides no Drop face (the fold posture).
+
+**Suite:** 2475/0/0 (239 ok). **clippy:** 0/0.
