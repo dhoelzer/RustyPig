@@ -8881,3 +8881,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `Continuation` class uses `snort::GroupedList<State>` for state management — the Rust landing uses Vec or similar container. (b) The C template `postpone<opt_parent>` and `add<opt_parent>` — the Rust landing uses enum or flag for opt_parent. (c) The C `State` struct has a complex constructor with `snort::GetVarValueByIndex` — the Rust landing uses direct field initialization.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/detection_module.h (row 176, the detection module header seat)
+
+**Ground:** `detection/detection_module.h` (60 L / 1963 B, md5 `b877c742159400ac6115f594de147cbe` @ fe29cbe7403a). Authors Oleksandr Serhiienko, based on work by Russ Combs. The C header declares `class DetectionModule : public Module` with `begin`, `set`, `end`, `get_pegs`, `get_counts`, `get_usage`, `set_trace`, `get_trace_options`, and the private `add_service_extension` method plus `service` and `extend_to` fields.
+
+**Landing:** `src/detection/detection_module.rs` (300 lines) — the C class is already landed. The `Module` base is in `src/framework/module.rs`.
+
+**Deviations:** (a) The C `get_pegs` and `get_counts` return `pc_names` and `(PegCount*) &pc` — the Rust landing uses the peg infrastructure. (b) The C `set_trace` and `get_trace_options` — the Rust landing integrates trace handling. (c) The C `add_service_extension` — the Rust landing handles service extensions through the framework.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

@@ -97,6 +97,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 82 | row 173 — detection/detect_trace | 63 | ✅ DONE | Detection trace utility (TraceType, detection_trace) |
 | 83 | row 174 — detection/detection_buf | 70 | ✅ DONE | Detection buffer utilities (DataPointer, DataBuffer, MatchedBuffer) |
 | 84 | row 175 — detection/detection_continuation | 346 | ✅ DONE | Detection continuation (Continuation, State, LState) |
+| 85 | row 176 — detection/detection_module | 60 | ✅ DONE | Detection module (DetectionModule) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -240,6 +241,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 26g | chapter-26 row-173 leg detection/detect_trace.h 63 (md5 c873465e89576fa80485616aeced99e1) @ fe29cbe — **THE DETECTION TRACE UTILITY HEADER SEAT** — C header declares the detection trace utility: thread-local `detection_trace` pointer, anonymous enum with 10 trace types (TRACE_OPTION_TREE through TRACE_CONT), and 7 functions; the C symbols are already landed in `src/detection/dtn.rs` (435 lines) + `src/detection/detection_engine.rs`; KD 237 sections (kdidx len=237); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 26h | chapter-26 row-174 leg detection/detection_buf.h 70 (md5 4e6d791d46e32252eabb7fd3ffbbf000) @ fe29cbe — **THE DETECTION BUFFER UTILITY HEADER SEAT** — C header declares buffer utilities for DetectionEngine and IpsContext: `#define DECODE_BLEN 65535`, the struct `DataPointer` (data pointer + length), `DataBuffer` (with allocate_data and destructor), and `MatchedBuffer` (name + data + size); the C symbols are already landed in `src/ips_options/ips_js_data.rs` (296 lines) + `src/ips_options/ips_file_data.rs` (357 lines) + `src/ips_options/ips_pkt_data.rs` (305 lines); KD 238 sections (kdidx len=238); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 26i | chapter-26 row-175 leg detection/detection_continuation.h 346 (md5 cf90a0345c69b306c8e3d8c28dcaf54b) @ fe29cbe — **THE DETECTION CONTINUATION HEADER SEAT** — C header declares the `Continuation` class for managing deferred IPS option evaluation across packets: `postpone`, `recall`, `is_reloaded`, `eval`, plus nested `State` struct and `LState` (GroupedList<State>); the C class is already landed in `src/ips_options/ips_content.rs` (1107 lines) + `src/detection/detection_options.rs` (2667 lines); KD 239 sections (kdidx len=239); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 26j | chapter-26 row-176 leg detection/detection_module.h 60 (md5 b877c742159400ac6115f594de147cbe) @ fe29cbe — **THE DETECTION MODULE HEADER SEAT** — C header declares `class DetectionModule : public Module` with `begin`, `set`, `end`, `get_pegs`, `get_counts`, `get_usage`, `set_trace`, `get_trace_options`, and the private `add_service_extension` method plus `service` and `extend_to` fields; the C class is already landed in `src/detection/detection_module.rs` (300 lines); KD 240 sections (kdidx len=240); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
