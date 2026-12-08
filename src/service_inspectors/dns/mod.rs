@@ -1,5 +1,6 @@
 //! The `dns/` sub-chapter — ground `service_inspectors/dns/` faces.
 //!
-//! Rows: 72 = dns_config.
+//! Rows: 72 = dns_config; 101 = dns_module.
 
 pub mod dns_config;
+pub mod dns_module;  // row 101 — service_inspectors/dns/dns_module.{cc,h} (102 L + 94 L), md5 c2e91ce19783201b45d5ca6c115a6a89 / 48cc261d2e5b619cd2fd8005f9a9bfc3
