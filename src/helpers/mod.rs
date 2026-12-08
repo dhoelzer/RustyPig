@@ -8,6 +8,7 @@ pub mod event_gen;
 pub mod grouped_list;
 pub mod lockless_ring;
 pub mod memcap_allocator;
+pub mod scratch_allocator;  // row 74 — helpers/scratch_allocator.cc (37 L) + .h (91 L), md5 fb110dd931d85654601151ad91af646c / a95d0e834fc273dc598dd1ea3ee46940
 pub mod json_stream;
 pub mod ring2;
 pub mod directory;   // row 23d (the Directory traversal home incl the glibc fnmatch flags-0 subset)
