@@ -199,10 +199,10 @@ fn p01_ground_pair_identity() {
 #[test]
 fn p02_landing_identity() {
     let p = "/opt/data/snort3-rust/src/main/analyzer_command.rs";
-    assert_eq!(lines_of(p), 2258, "the landing wc face (the FINAL face, disk wins)");
+    assert_eq!(lines_of(p), 2270, "the landing wc face (the FINAL face, disk wins; row 105 trait ext 2258->2270)");
     assert_eq!(
         md5_hex(read(p).as_bytes()),
-        "7a34012686ce8015d2c9d4fe03c9c365",
+        "1314ff2600f793b98a09246ca53ccf74",
         "the landing md5 (the re-wal-ked face; the inet_ntop collapse fix rode the same commit)"
     );
 }
@@ -546,6 +546,7 @@ fn p10_one_home_walk() {
         vec![
             "src/file_api/file_module.rs",     // the CI-TE-ON-L-Y fa-ce (a DIO-C-T-L he-ad ci-te al-re-a-dy at 23i)
             "src/helpers/scratch_allocator.rs", // the ROW-74 land-i-ng-pair ci-te hom-e (the Scratch-Up-d--ate-Fa-ce im-p-or-t :502; the ONE-HOME law, NO se-cond for-k)
+            "src/main/ac_shell_cmd.rs",         // the ROW-105 land-i-ng (the AC-Shell-Cmd con-trol-cha-nnel wrap-Per; the Analyzer-Command sub-class, RE-U-SE-S the 24i own-er home — the ONE-HOME law, NO se-cond for-k)
             "src/main/analyzer.rs",            // the UN-com-pl-e-t-e-WR-AP-P-E bor-r-ow-er (the 24d hom-e, the ONE home re-u-s-e fa-ce)
             "src/main/analyzer_command.rs",    // the OW-ner land-i-ng
             "src/main/mod.rs",                 // the ON-E wir-ing lin-e seat
@@ -641,7 +642,7 @@ fn p11_census_walk_unmoved() {
 #[test]
 fn p12_mod_rs_cascade_fired_walk() {
     let mrs = read("/opt/data/snort3-rust/src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 15, "the mod.rs face ([24k rider 14->15: this row's ONE new wiring line, walked face]; [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s, the walked face])");
+    assert_eq!(mrs.lines().count(), 16, "the mod.rs face ([24k rider 14->15: this row's ONE new wiring line, walked face]; [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s, the walked face])");
     let seat = ["pub mod anal", "yzer_command;"].concat();
     assert_eq!(mrs.matches(&seat).count(), 1, "the ONE new wiring line EXACTLY-1");
     assert_eq!(mrs.matches("pub mod analyzer;").count(), 1, "the OLD e-xa-ct-se-at fa-ce still EXAC-TLY-1");
@@ -662,14 +663,14 @@ fn p12_mod_rs_cascade_fired_walk() {
         let hn = h.concat();
         let b = read(&format!("/opt/data/snort3-rust/tools/{hn}/build.sh"));
         assert!(
-            b.contains("src/main/mod.rs)\" -eq 15"),  // [24k rider 14->15: the walker face re-pinned by walk]
+            b.contains("src/main/mod.rs)\" -eq 16"),  // [row 105 rider 15->16: the walker face re-pinned by walk]
             "the {hn} wc-arm reads 14 IN-COMMIT (the 62d6fac complete-flip law; [24j rider 13->14], the walked receipt)"
         );
     }
     for t in [["an", "zl"], ["hproce", "ss"], ["shel", "l"], ["snc", "onf"], ["snm", "od"], ["mo", "ds"], ["po", "lg"]] {
         let name = t.concat();
         let b = read(&format!("/opt/data/snort3-rust/tests/{name}_parity_test.rs"));
-        assert!(b.contains("lines().count(), 15"), "the {name} twin count/wc-arm reads 15 ([24k rider]), the 24j cite chain below (the mo-ds+po-lg twins rode mo-d-r-s wc faces SINCE 24f/24h — the walk cites them as pre-existing holders flipped by THIS row; the name spli-ts ride the self-h-it law)");
+        assert!(b.contains("lines().count(), 16"), "the {name} twin count/wc-arm reads 15 ([24k rider]), the 24j cite chain below (the mo-ds+po-lg twins rode mo-d-r-s wc faces SINCE 24f/24h — the walk cites them as pre-existing holders flipped by THIS row; the name spli-ts ride the self-h-it law)");
     }
     // the an-zl bui-ld.hol-d-er pre-fix ar-m re-pin (the 1->2 wal-k):
     let ab = read(&["/opt/data/snort3-rust/tools/anz", "l_harness/build.sh"].concat());
@@ -761,7 +762,7 @@ fn p14_docs_rows_tripwires() {
     // the 24i face rode LAST at the 24i era; at this row the 24j DEV sec-
     // ti-on ri-d-es LAST, the 24i sec-ti-on stays EXACT-1 (the po-lg /
     // con-ta-i-ns-1 pre-ce-dent; the 62d6fac com-plete-fl-ip law, walked)]:
-    assert!(heads.last().unwrap().contains("row 104"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT]
+    assert!(heads.last().unwrap().contains("row 105"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT]
     // [row-52 ri-der: rows 20-51 NEV-ER ap-pen-ded a dev se-cti-on, so the
     // 19b fa-ce went STA-L-E at the 19m HEAD; THIS ro-w (the FIR-ST ap-pen-d
     // sin-ce 19m) com-p-le-tes the FLIP to "row 52" per the 62d6fac law —
