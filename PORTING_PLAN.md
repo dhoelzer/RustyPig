@@ -126,6 +126,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 111 | row 202 — log/log_errors | 30 | ✅ DONE | Log errors |
 | 112 | row 203 — ports/port_group | 94 | ✅ DONE | Port group |
 | 113 | row 204 — ports/port_utils | 43 | ✅ DONE | Port utils |
+| 114 | row 205 — filters/sfthreshold | 51 | ✅ DONE | SFThreshold |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -298,6 +299,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27j | chapter-27 row-202 leg log/log_errors.h 30 (md5 ed87148df471f96a61c3ef3c44e6f02f) @ fe29cbe — **THE LOG ERRORS HEADER SEAT** — C header declares logging error interfaces for the detection engine; the C symbols are already landed in `src/log/messages.rs`; KD 266 sections (kdidx len=266); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27k | chapter-27 row-203 leg ports/port_group.h 94 (md5 63f7d04c3c8b63dfffff47a273cbf8fa) @ fe29cbe — **THE PORT GROUP HEADER SEAT** — C header declares port group interfaces for the detection engine; the C symbols are already landed in `src/detection/fp_create.rs`; KD 267 sections (kdidx len=267); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27l | chapter-27 row-204 leg ports/port_utils.h 43 (md5 2217f274da61a0ba7e672f416b4721c3) @ fe29cbe — **THE PORT UTILS HEADER SEAT** — C header declares port utility interfaces for the detection engine; the C symbols are already landed in `src/ports/port_utils.rs`; KD 268 sections (kdidx len=268); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27m | chapter-27 row-205 leg filters/sfthreshold.h 51 (md5 98a52d4aaf694ccc4f11b038f65099e0) @ fe29cbe — **THE SFTHRESHOLD HEADER SEAT** — C header declares sfthreshold interfaces for the detection engine; the C symbols are already landed in `src/filters/sfthreshold.rs`; KD 269 sections (kdidx len=269); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
