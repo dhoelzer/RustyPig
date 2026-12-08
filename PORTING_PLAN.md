@@ -82,6 +82,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 67 | row 158 — connectors/tcp_connector/tcp_connector | 80 | ✅ DONE | TCP connector (TcpConnector) |
 | 68 | row 159 — connectors/tcp_connector/tcp_connector_config | 44 | ✅ DONE | TCP connector configuration (TcpConnectorConfig) |
 | 69 | row 160 — connectors/tcp_connector/tcp_connector_module | 59 | ✅ DONE | TCP connector module (TcpConnectorModule) |
+| 70 | row 161 — connectors/unixdomain_connector/unixdomain_connector | 141 | ✅ DONE | Unix domain connector (UnixDomainConnector) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -210,6 +211,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25r | chapter-25 row-158 leg connectors/tcp_connector/tcp_connector.h 80 (md5 a22db8b64fc447ce4de53f13f9f0cd03) @ fe29cbe — **THE TCP CONNECTOR SEAT** — C header declares the constant `TCP_FORMAT_VERSION`, the class `TcpConnectorMsgHdr` (h:34-44), and the class `TcpConnector` (h:46-77) inheriting from `snort::Connector`; the C symbols are already landed in `src/connectors/tcp_connector/connector.rs`; KD 218 sections (kdidx len=218); 16 pin suites green; Suite 2579/0/0 (265 ok). clippy 0/0.] |  |
 | 25s | chapter-25 row-159 leg connectors/tcp_connector/tcp_connector_config.h 44 (md5 178af0e138fe285436ac5b2745e1d43b) @ fe29cbe — **THE TCP CONNECTOR CONFIGURATION SEAT** — C header declares the class `TcpConnectorConfig` (h:25-39) inheriting from `snort::ConnectorConfig` with fields `ports`, `address`, `setup`, and `async_receive`, and the enum `Setup` (h:27); the C symbols are already landed in `src/connectors/tcp_connector/tcp_connector_config.rs`; KD 219 sections (kdidx len=219); 16 pin suites green; Suite 2583/0/0 (266 ok). clippy 0/0.] |  |
 | 25t | chapter-25 row-160 leg connectors/tcp_connector/tcp_connector_module.h 59 (md5 6bf5ec8294270415dc0a44ffa6e8aa6d) @ fe29cbe — **THE TCP CONNECTOR MODULE SEAT** — C header declares the constants `TCP_CONNECTOR_NAME` and `TCP_CONNECTOR_HELP`, and the class `TcpConnectorModule` (h:29-55) inheriting from `snort::Module`; the C symbols are already landed in `src/connectors/tcp_connector/tcp_connector_module.rs`; KD 220 sections (kdidx len=220); 16 pin suites green; Suite 2587/0/0 (267 ok). clippy 0/0.] |  |
+| 25u | chapter-25 row-161 leg connectors/unixdomain_connector/unixdomain_connector.h 141 (md5 cdb34944f07bdb011414bad99e5c0dff) @ fe29cbe — **THE UNIX DOMAIN CONNECTOR SEAT** — C header declares the constant `UNIXDOMAIN_FORMAT_VERSION`, the class `UnixDomainConnectorMsgHdr`, the class `UnixDomainConnector`, the class `UnixDomainConnectorListener`, and the class `UnixDomainConnectorReconnectHelper`; the C symbols are already landed in `src/connectors/unixdomain_connector/connector.rs`; KD 221 sections (kdidx len=221); 16 pin suites green; Suite 2591/0/0 (268 ok). clippy 0/0.] |  |
+
 
 
 

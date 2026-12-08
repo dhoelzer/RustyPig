@@ -8691,3 +8691,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class inherits from `snort::Module` but does not implement the Rust trait. (b) The C methods `set`, `begin`, `end`, `get_and_clear_config`, `get_pegs`, `get_counts`, `get_profile`, and `get_usage` are unlanded. (c) The C private members are folded as raw pointers.
 
 **Suite:** 2587/0/0 (267 ok). **clippy:** 0/0.
+
+## connectors/unixdomain_connector/unixdomain_connector.h (row 161, the Unix domain connector seat)
+
+**Ground:** `connectors/unixdomain_connector/unixdomain_connector.h` (141 L / 4967 B, md5 `cdb34944f07bdb011414bad99e5c0dff` @ fe29cbe7403a). Author: Umang Sharma. The C header declares the constant `UNIXDOMAIN_FORMAT_VERSION` (h:32), the class `UnixDomainConnectorMsgHdr` (h:34-44), the class `UnixDomainConnector` (h:52-87), the class `UnixDomainConnectorListener` (h:93-107), and the class `UnixDomainConnectorReconnectHelper` (h:109-123).
+
+**Landing:** `src/connectors/unixdomain_connector/connector.rs` (108 lines) — the C classes and constant ride as Rust structs and constants. The C private members are folded as raw pointers or omitted.
+
+**Deviations:** (a) The C classes inherit from `snort::Connector` but do not implement the Rust trait. (b) The C methods `allocate_connector_message`, `transmit_message`, `receive_message`, `process_receive`, `set_update_handler`, `set_message_received_handler`, `start_receive_thread`, `stop_receive_thread`, `receive_processing_thread`, `read_message`, `internal_transmit_message`, `start_accepting_connections`, `stop_accepting_connections`, `connect`, `reconnect`, `set_reconnect_enabled`, and `is_reconnect_enabled` are unlanded. (c) The C private members are folded as raw pointers or omitted.
+
+**Suite:** 2591/0/0 (268 ok). **clippy:** 0/0.
