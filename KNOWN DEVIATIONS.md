@@ -8150,3 +8150,27 @@ Landing: src/latency/latency_stats.rs (33 L / 1306 B / md5
    LEFT-OPEN** — the per-thread stats SEAT has no confirmed Rust home
    until the latency_module row lands (the memory_module.rs :192-:197
    thread-local-token precedent). This seat lands the struct shape only.
+
+## latency/latency_util.h (row 118, the latency/ chapter wrapper-interface seat)
+
+Ground (@ fe29cbe7403a): latency_util.h 36 L / 1310 B / md5
+8e63354a3dcbd09a954c17ffae8305b3.
+
+Landing: src/latency/latency_util.rs (32 L / 1383 B / md5
+5771de85bfd98c831b0178bf30997af2).
+
+1. **The two pure-virtual template faces land as Rust traits** (the house
+   pure-virtual trait law — perf_formatter.rs :71-:73 PerfFormatterVirt /
+   tracer.rs :108 TraceLogPlugVirt precedent): `ReferenceWrapper<T>`
+   (h :23-:26, `virtual const T* operator->() const = 0`) ->
+   `trait ReferenceWrapperVirt<T> { fn get(&self) -> &T; }`;
+   `EventingWrapper<Event>` (h :28-:31, `virtual void handle(const
+   Event&) = 0`) -> `trait EventingWrapperVirt<Event> { fn handle(&self,
+   event: &Event); }`. The C `operator->` sugar has no Rust analogue —
+   the accessor rides a `get()` method (the tracer.rs :108-:112 shape).
+
+2. **The users are LEFT-OPEN**: packet_latency.cc :82-:83 +
+   rule_latency.cc :94-:95 (`using ConfigWrapper =
+   ReferenceWrapper<...Config>; using EventHandler =
+   EventingWrapper<Event>;`) ride the packet/rule_latency rows with the
+   config seats they wrap.
