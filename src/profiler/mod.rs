@@ -12,3 +12,4 @@ pub mod profiler_impl;         // row 137 — profiler/profiler_impl.h (62 L), m
 pub mod profiler_printer;      // row 138 — profiler/profiler_printer.h (186 L), md5 05f333a4479e735fbd724cbb386f5c65
 pub mod table_view;            // row 139 — profiler/table_view.h (33 L), md5 0da71925c0a9936bc21f93a5f8fa0e37
 pub mod memory_context;        // row 140 — profiler/memory_context.h (33 L), md5 c2a63cec0262ff36382d92dc73bc8096
+pub mod memory_profiler_active_context; // row 141 — profiler/memory_profiler_active_context.h (39 L), md5 2f02b3c5d2b5df5007f0fd458bcb8987

@@ -8491,3 +8491,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
 
 **Suite:** 2515/0/0 (249 ok). **clippy:** 0/0.
+
+## profiler/memory_profiler_active_context.h (row 141, the memory profiler active context seat)
+
+**Ground:** `profiler/memory_profiler_active_context.h` (39 L / 1514 B, md5 `2f02b3c5d2b5df5007f0fd458bcb8987` @ fe29cbe7403a). Author `// memory_profiler_active_context.h author Joel Cornett <jocornet@cisco.com>`. The C `MemoryActiveContext` class (h:25-34) inherits from `ActiveContext<MemoryTracker>` and has two methods: `update_allocs` (h:27) and `update_deallocs` (h:30). The C `THREAD_LOCAL MemoryActiveContext mp_active_context` (h:36) is declared but not landed.
+
+**Landing:** `src/profiler/memory_profiler_active_context.rs` (41 lines) + `src/profiler/mod.rs` arm (`pub mod memory_profiler_active_context;`). The C `MemoryActiveContext` class rides a Rust struct with a `new` ctor and no-op `update_allocs` / `update_deallocs` methods. The C `mp_active_context` THREAD_LOCAL rides as a raw pointer field `tracker`.
+
+**Deviations:** (a) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed). (b) The C `ActiveContext<MemoryTracker>` base is not landed (the Rust face folds the base as a raw pointer field).
+
+**Suite:** 2519/0/0 (250 ok). **clippy:** 0/0.
