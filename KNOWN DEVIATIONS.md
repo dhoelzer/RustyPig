@@ -8851,3 +8851,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file has 3 CppUTest TEST_CASEs and 19 CHECK macros — these are unlanded.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/detect_trace.h (row 173, the detection trace utility header seat)
+
+**Ground:** `detection/detect_trace.h` (63 L / 2024 B, md5 `c873465e89576fa80485616aeced99e1` @ fe29cbe7403a). Author Maya Dagon. The C header declares the detection trace utility: the thread-local `detection_trace` pointer, the anonymous enum with 10 trace types (TRACE_OPTION_TREE through TRACE_CONT), and 7 functions: `clear_trace_cursor_info`, `print_pkt_info`, `print_pattern`, `dump_buffer`, `node_eval_trace`, `ips_variables_trace`, `print_option_tree`.
+
+**Landing:** `src/detection/dtn.rs` (435 lines) + `src/detection/detection_engine.rs` — the C symbols are already landed. The enum `TraceType` (OptionTree=0 through Cont=9) is in `dtn.rs`; `detection_trace` is a field in `detection_engine.rs`.
+
+**Deviations:** (a) The C header declares `extern THREAD_LOCAL const snort::Trace* detection_trace` — the Rust landing uses a function field `pub detection_trace: fn(&'static str)` in the engine struct. (b) The C functions take C++ types like `detection_option_tree_node_t*`, `PatternMatchData*`, `Cursor` — the Rust landing uses raw pointers or equivalent Rust types.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
