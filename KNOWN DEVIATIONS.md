@@ -7820,3 +7820,48 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 5. catch/mod.rs + lib.rs 29th arm: the new-chapter wiring (the dump_config row-104 precedent); MEASURED zero pins on src/lib.rs arm count.
 
 TRIPWIRE BASIS: 108-R (six tripwires bumped 107-R -> 108-R: byte_math sections63[44]/>=44 + sections[45]/>=45, test [45], extract [46], jump [47], content [48], pcre [49] -> bumped to 45/46/47/48/49/50).
+
+## network_inspectors/perf_monitor/perf_formatter (row 109, the PerfFormatter base face)
+
+Ground: `network_inspectors/perf_monitor/perf_formatter.h` (124 L / 3756 B / md5
+`8eed91bd88fedf988b99c74c943aff0f`) + `perf_formatter.cc` (72 L / 2233 B / md5
+`5578a38643d1fea4b03ea3a68f8bd3ce`) @ fe29cbe7403a. Landing:
+`src/network_inspectors/perf_monitor/perf_formatter.rs` (206 L / 8947 B / md5
+`b68677fedf97ae1d62a04bf2ef46cbea`). Opens the `perf_monitor/` sub-chapter under
+`network_inspectors/` (new `src/network_inspectors/perf_monitor/mod.rs`;
+`network_inspectors/mod.rs` gains the 4th arm `pub mod perf_monitor;`).
+
+1. **C `union FormatterValue` (h :52-:57) -> Rust tagged enum `FormatterValue`**
+   (`Pc(&'static PegCount)` / `S(&'static str)` / `Ipc(&'static [PegCount])`).
+   The C union is type-punned by the writer (the `FormatterType` tag selects the
+   live arm); Rust enums are ALWAYS tagged, so the tag AND the value ride in ONE
+   place. Structurally forced — the union's type-punning has no Rust equivalent.
+   The pointer arms ride borrowed `&'static` faces (h :31-:33 "stable locations
+   in memory" — the non-owning contract).
+
+2. **C `enum FormatterType : uint8_t` (h :59-:64) -> `#[repr(u8)]` enum**,
+   declaration order preserved (`FtPegCount=0`, `FtString=1`, `FtIdxPegCount=2`).
+
+3. **C PURE virtual `write(FILE*, time_t) = 0` (h :88) -> `PerfFormatterVirt`
+   trait.** The house abstract-base posture (framework/module.rs:138 ModuleVirt
+   law; framework/tracer.rs:108 TraceLogPlugVirt law). The C base is NOT
+   instantiable; the trait makes that structural. The `FILE*`/`time_t` faces ride
+   `Option<&std::fs::File>` / `i64` read-face shapes (the C stdio/POSIX faces are
+   platform faces; the Rust side carries the same shapes without the C runtime).
+
+4. **C `unsigned last_section = -1` (h :98) -> `u32::MAX`.** The C `-1` in an
+   unsigned is `UINT_MAX` verbatim; the post-increment faces (cc :36
+   `last_section++`) ride `wrapping_add(1)` so the wrap matches.
+
+5. **C register_field OVERLOADS (cc :40-:70) -> three named Rust methods**
+   (`register_field_peg` / `register_field_str` / `register_field_idx_peg`). Rust
+   has no overloading; the three C arms map 1:1 to the three named methods.
+
+6. **C `#ifdef UNIT_TEST` MockFormatter (h :104-:121) -> NOT landed.** The ground
+   guard is a build-time test flag; the MockFormatter is a test-only seat. It rides
+   the twin's `#[cfg(test)]` posture, never the shipped module.
+
+7. **C protected members (h :92-:96) -> pub fields.** Rust has no protected
+   access; the subclass seat (the twin's MockFormatter) needs the protected
+   vectors, so they ride as `pub`. The `tracker_name` (h :101, C private) also
+   rides pub for the same reason.
