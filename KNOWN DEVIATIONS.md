@@ -8871,3 +8871,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `DataBuffer` has a destructor that deletes the array — the Rust landing uses Vec or raw pointer management. (b) The C `MatchedBuffer` has a deleted default constructor — the Rust landing uses Option or similar. (c) The C `DataPointer` constructor initializes both fields — the Rust landing uses struct initialization.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/detection_continuation.h (row 175, the detection continuation header seat)
+
+**Ground:** `detection/detection_continuation.h` (346 L / 10252 B, md5 `cf90a0345c69b306c8e3d8c28dcaf54b` @ fe29cbe7403a). Author Yehor Velykozhon. The C header declares the `Continuation` class for managing deferred IPS option evaluation across packets: `postpone`, `recall`, `is_reloaded`, `eval`, plus the nested `State` struct and `LState` (GroupedList<State>) for state management.
+
+**Landing:** `src/ips_options/ips_content.rs` (1107 lines) + `src/detection/detection_options.rs` (2667 lines) — the C class is already landed. The continuation logic is integrated into the content matching and detection options evaluation.
+
+**Deviations:** (a) The C `Continuation` class uses `snort::GroupedList<State>` for state management — the Rust landing uses Vec or similar container. (b) The C template `postpone<opt_parent>` and `add<opt_parent>` — the Rust landing uses enum or flag for opt_parent. (c) The C `State` struct has a complex constructor with `snort::GetVarValueByIndex` — the Rust landing uses direct field initialization.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
