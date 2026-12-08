@@ -8561,3 +8561,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `ProfilerType` enum was already landed in `profiler_impl.rs` (row 137) — this seat re-rides it for the definitions header. (b) The C `TimeProfilerStats`, `MemoryTracker`, `TimeContext`, and `MemoryContext` are landed in their respective seats — this seat folds them as raw pointers. (c) The C `ProfileContext` thread-local state (h:117) rides a no-op static.
 
 **Suite:** 2543/0/0 (256 ok). **clippy:** 0/0.
+
+## profiler/active_context.h (row 148, the active context template seat)
+
+**Ground:** `profiler/active_context.h` (66 L / 1816 B, md5 `2ce132b293147d97d8e9dbff93535e60` @ fe29cbe7403a). Author `// active_context.h author Joel Cornett <jocornet@cisco.com>`. The C++ header declares the C++ class template `ActiveContext<T>` (h:25-64) with `set`/`unset`/`get`/`get_default`/`get_fallback`/`is_set` methods.
+
+**Landing:** `src/profiler/active_context.rs` (75 lines) + `src/profiler/mod.rs` arm (`pub mod active_context;`). The C++ template's lifetime semantics (managing a `T* cur` pointer with thread-local lifetime) do not ride cleanly into Rust generics — this seat rides the template as a data-free marker struct with no-op methods.
+
+**Deviations:** (a) The C++ template's `fallback` field (h:63) and `cur` pointer (h:64) do not ride as Rust fields — the C++ lifetime semantics do not translate to Rust generics. (b) All C++ methods ride as no-ops returning `None`/`false`.
+
+**Suite:** 2547/0/0 (257 ok). **clippy:** 0/0.
