@@ -8641,3 +8641,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FileConnectorModule` class inherits from `snort::Module` but the Rust landing does not implement the base trait. (b) The C methods `get_pegs`, `get_counts`, and `get_profile` are unlanded. (c) The C `ConfigSet` type is unlanded and folded as a raw pointer.
 
 **Suite:** 2567/0/0 (262 ok). **clippy:** 0/0.
+
+## connectors/std_connector/std_connector.h (row 156, the standard connector seat)
+
+**Ground:** `connectors/std_connector/std_connector.h` (112 L / 3490 B, md5 `ec7cb5eab441d57e7410dedf0ec21d9f` @ fe29cbe7403a). Author: Vitalii Horbatov <vhorbato@cisco.com>. The C header declares four classes: `StdConnectorConfig` (h:46-51) inheriting from `snort::ConnectorConfig` with fields `buffer_size`, `buffer`, and `output`; `StdConnectorModule` (h:57-83) inheriting from `snort::Module`; `StdConnectorCommon` (h:89-95) inheriting from `snort::ConnectorCommon`; and `StdConnector` (h:97-112) inheriting from `snort::Connector`.
+
+**Landing:** `src/connectors/std_connector/std_connector.rs` (77 lines) — the C classes ride as Rust structs. The C `StdConnectorBuffer` type is unlanded and folded as a raw pointer. The `Ring2::Writer` type is unlanded and folded as a raw pointer.
+
+**Deviations:** (a) The C classes inherit from base classes but the Rust landings do not implement the base traits. (b) The C `StdConnectorBuffer` and `Ring2::Writer` types are unlanded. (c) The C methods on `StdConnector` (`transmit_message`, `receive_message`, `flush`) are unlanded.
+
+**Suite:** 2571/0/0 (263 ok). **clippy:** 0/0.
