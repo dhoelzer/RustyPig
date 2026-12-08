@@ -8362,3 +8362,18 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 4. The `helpers/mod.rs` arm added.
 
 **Suite:** 2467/0/0 (237 ok). **clippy:** 0/0.
+
+
+## framework/lua_api.h (row 129, the Lua-plugin API seat)
+
+**Ground:** `src/framework/lua_api.h` 47 L / 1461 B / md5 `84f1801ebd6f2436138b540c8d44b0bd` @ `fe29cbe7403a`.
+
+**Landing:** `src/framework/lua_api.rs` — the Lua-plugin API face: `LuaApi` with the `name`/`chunk` members (h:40-41), the `base_api` slot (the C `get_base()` virtual — the BaseApi type is not landed in Rust, so the slot rides as `Option<usize>` — the API-record fold posture), and the `new` ctor (the C protected ctor, h:43-44).
+
+**Deviations:**
+1. The C class is polymorphic (`virtual ~LuaApi() = default;` + `virtual const snort::BaseApi* get_base() const = 0;`); the Rust face rides a plain struct with a `base_api: Option<usize>` slot (the pointer-as-integer posture — `None` = null — the same API-record fold as the connector row).
+2. The C `std::string name`/`chunk` members ride the Rust `String` fields (the owned-string posture).
+3. The C protected ctor rides the Rust `pub fn new` (the fields are the C members).
+4. The `framework/mod.rs` arm added.
+
+**Suite:** 2471/0/0 (238 ok). **clippy:** 0/0.
