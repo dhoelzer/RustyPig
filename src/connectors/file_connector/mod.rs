@@ -4,3 +4,4 @@
 
 pub mod connector;
 pub mod file_connector_config;
+pub mod file_connector_module;

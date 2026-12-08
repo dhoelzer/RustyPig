@@ -8631,3 +8631,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FileConnectorConfig` class inherits from `snort::ConnectorConfig` but the Rust landing does not implement the base trait. (b) The C constructor sets `direction = snort::Connector::CONN_UNDEFINED` but the Rust landing does not include this field.
 
 **Suite:** 2563/0/0 (261 ok). **clippy:** 0/0.
+
+## connectors/file_connector/file_connector_module.h (row 155, the file connector module seat)
+
+**Ground:** `connectors/file_connector/file_connector_module.h` (59 L / 2041 B, md5 `befef24d53a4cc909bde9eeb2474a0fe` @ fe29cbe7403a). Author: Ed Borgoyn <eborgoyn@cisco.com>. The C header declares the class `FileConnectorModule` (h:31-55) inheriting from `snort::Module` with methods `set`, `begin`, `end`, `get_and_clear_config`, `get_pegs`, `get_counts`, `get_profile`, and `get_usage`.
+
+**Landing:** `src/connectors/file_connector/file_connector_module.rs` (65 lines) — the C class rides as a Rust struct with inherent methods. The C `PegInfo` and `PegCount` types are unlanded and folded as raw pointers.
+
+**Deviations:** (a) The C `FileConnectorModule` class inherits from `snort::Module` but the Rust landing does not implement the base trait. (b) The C methods `get_pegs`, `get_counts`, and `get_profile` are unlanded. (c) The C `ConfigSet` type is unlanded and folded as a raw pointer.
+
+**Suite:** 2567/0/0 (262 ok). **clippy:** 0/0.
