@@ -1460,18 +1460,18 @@ fn r32_byte_math_verify() {
 #[test]
 fn r33_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // The row-63 section rides THIRD-to-last (demoted at row 83).
+    // The row-63 section rides FOURTH-to-last (demoted at row 84).
     let sections63: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections63.len() >= 21, "KD must carry at least twenty-one sections");
-    let twenty_first_to_last = sections63[20];
-    assert!(twenty_first_to_last.contains("row 63"), "twenty-first-to-last KNOWN DEVIATIONS section must be row 63");
-    assert!(twenty_first_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
-    // The row-62 section rides FOURTH-to-last (demoted at row 83).
+    assert!(sections63.len() >= 22, "KD must carry at least twenty-two sections");
+    let twenty_second_to_last = sections63[21];
+    assert!(twenty_second_to_last.contains("row 63"), "twenty-second-to-last KNOWN DEVIATIONS section must be row 63");
+    assert!(twenty_second_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
+    // The row-62 section rides FIFTH-to-last (demoted at row 84).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 22, "KD must carry at least twenty-two sections");
-    let twenty_second_to_last = sections[21];
-    assert!(twenty_second_to_last.contains("row 62"), "twenty-second-to-last KD section must be row 62");
-    assert!(twenty_second_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
+    assert!(sections.len() >= 23, "KD must carry at least twenty-three sections");
+    let twenty_third_to_last = sections[22];
+    assert!(twenty_third_to_last.contains("row 62"), "twenty-third-to-last KD section must be row 62");
+    assert!(twenty_third_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 63"), "PORTING_PLAN must carry the row-63 rider");

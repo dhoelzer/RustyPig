@@ -7200,3 +7200,50 @@ replay — the row-80 cip_paf_test.cc precedent). The twin
 tests/ssh_events_parity_test.rs rides the ground-pair md5 identity +
 line counts + the ctor/getter faces + the union type-punning leg
 (4/4). Suite 2235+4, clippy 0/0.
+
+## mime/file_mime_form_data (row 84, the MIME form-data collector seats)
+
+Ground pair re-measured 2026-12-08 @ fe29cbe7403a:
+
+- `mime/file_mime_form_data.cc` 48 L / 1827 B md5 `8665c9f3d4e49cb7284677bbb9111a18`
+- `mime/file_mime_form_data.h` 90 L / 2756 B md5 `048b4e48a6156f47e334472202a2122a`
+
+(wc -l authoritative: both files end WITH a trailing newline.)
+
+Landed as `src/mime/file_mime_form_data.rs` (row 84, the SECOND
+`mime/` landing; row 48 opened the chapter with decode_b64). C names
+VERBATIM (misc9 :461 law): `MimeFormDataCollector`, `MAX_FORM_DATA_SIZE`
+(-> `MAX_FORM_DATA_SIZE: usize = 4096`), `FieldPair` (->
+`type FieldPair = (String, String);`), `FieldVector`, every
+`set_*`/`get_*`/`take_fields`/`finalize_field`/`reset_part` face. No C
+base class, so the struct rides STANDALONE.
+
+Deviations (ALL structurally forced):
+
+- The h:43-:44 C deleted copy-ctor + copy-assignment (the non-copyable
+  posture) ride the Rust DEFAULT (no `Copy`/`Clone` derive) — the
+  non-copyable face is the Rust default, nothing to transcribe.
+- The h:47 `FieldVector&& take_fields()` MOVE-return rides
+  `pub fn take_fields(&mut self) -> Vec<FieldPair>` via
+  `std::mem::take` (Rust moves on return by default, so the C++
+  `std::move` is implicit).
+- The cc:33-:34 `const std::string& value_to_use = (is_file_upload and
+  !filename.empty()) ? filename : current_field_value;` reference rides
+  an OWNED seat (`let value_to_use: String = ...`) because Rust cannot
+  borrow a conditional `&str` across the two source lifetimes without a
+  temporary.
+- The h:38-:39 C typedefs ride `pub type FieldPair` + `pub type
+  FieldVector` (the house type-alias convention).
+- The cc:5-:22 `finalize_field` body is a verbatim transcription; the
+  h:83 `size_t accumulated_size` byte budget + the h:86
+  `bool is_size_exceeded` latch ride plain owned seats.
+- The h:40 `MimeFormDataCollector() = default;` rides `pub fn new()`
+  + `impl Default` (the clippy new_without_default honest face, the
+  memory_module.rs:378-382 precedent).
+
+Ground test: NONE dedicated (no MimeFormDataCollector unit test;
+pub_sub/test/pub_sub_http_form_data_event_test.cc consumes the HTTP
+form-data event, NOT this collector). The twin
+tests/file_mime_form_data_parity_test.rs rides the ground-pair md5
+identity + line counts + the setter/getter + finalize_field budget +
+take_faces legs (4/4). Suite 2239+4, clippy 0/0.
