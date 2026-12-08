@@ -7865,3 +7865,42 @@ Ground: `network_inspectors/perf_monitor/perf_formatter.h` (124 L / 3756 B / md5
    access; the subclass seat (the twin's MockFormatter) needs the protected
    vectors, so they ride as `pub`. The `tracker_name` (h :101, C private) also
    rides pub for the same reason.
+
+## network_inspectors/perf_monitor/csv_formatter (row 110, the CSVFormatter subclass seat)
+
+Ground: `network_inspectors/perf_monitor/csv_formatter.h` (45 L / 1522 B / md5
+`6498bce0d58082bd76415ce6517387ec`) + `csv_formatter.cc` (156 L / 4247 B / md5
+`c7a8f39d5d984067406de8b144ed3bb2`) @ fe29cbe7403a. Landing:
+`src/network_inspectors/perf_monitor/csv_formatter.rs` (153 L / 7517 B / md5
+`adce7961beef3d2708a066308f458744`).
+
+1. **C `class CSVFormatter : public PerfFormatter` (h :28) -> composition.**
+   The house no-inheritance law (the packet-tracer-module seat's `pub base:
+   Module` precedent at its :368 face; stdout_trace_logger.rs:118 `pub base:
+   TraceLoggerPlug`): the C base folds onto the landed row-109 `PerfFormatter`
+   carrier via `pub base: PerfFormatter`.
+
+2. **C `fprintf`/`fputs`/`fwrite`/`fflush` (cc :52-:95) -> `std::io::Write`.**
+   `impl Write for &File` is std; `fflush` rides `flush()` (a File is unbuffered
+   at the OS level; the flush is a verbatim face). The C `fprintf` format faces
+   (`"%PRIu64"`, `",%PRIu64"`, `",%s"`, `",%PRIu64 %s"`) ride `write_all` of
+   formatted bytes. The C ignores the fwrite/fprintf return; the Rust face also
+   ignores it (the `let _ =` binding). Structurally forced (the C stdio faces are
+   platform).
+
+3. **C `std::ostringstream` (cc :77-:87) -> `String` accumulator.** The stream is
+   a formatting face only; the `size` count (cc :78, :85) rides the same `u64`.
+
+4. **C `values[i][j].s ? values[i][j].s : ""` (cc :71-:72) -> direct write.**
+   The row-109 `FormatterValue::S(&'static str)` face is non-null by construction
+   (Rust `&str` cannot be null), so the C null-guard's "otherwise" branch is
+   structurally impossible. The C ternary rides as a direct `write_all` — the
+   guard has no Rust counterpart. Cited here (the C null-check is dead in Rust).
+
+5. **C `#ifdef CATCH_TEST_BUILD` block (cc :98-:155) -> NOT landed.** The ground
+   guard is a build-time test flag; the CATCH_TEST_BUILD test rides the twin's
+   `#[cfg(test)]` posture (twin tests 3-6 pin the cooked vector verbatim).
+
+6. **C `FILE*` / `time_t` faces -> `Option<&mut File>` / `i64`.** The C stdio
+   FILE* and POSIX time_t are platform faces; the Rust side carries the same
+   shapes without the C runtime (row-109 law, perf_formatter.rs:32-:34).
