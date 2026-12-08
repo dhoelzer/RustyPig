@@ -7677,3 +7677,50 @@ FOLDS:
 TWIN: tests/udp_module_parity_test.rs 8/8 — ground_pair_identity (2856/2633 + both
 md5s), mod_name_help_identity, udp_stats_nine_fields, udp_pegs_rows, udp_params_row,
 trace_options_row, module_faces, config_lifecycle. No dedicated ground test (zero-harness).
+
+## service_inspectors/dns/dns_module (row 101, the DNS inspector module home)
+
+GROUND: snort3 service_inspectors/dns/dns_module.cc 102 L / 2914 B (md5
+c2e91ce19783201b45d5ca6c115a6a89) + dns_module.h 94 L / 2751 B (md5
+48cc261d2e5b619cd2fd8005f9a9bfc3); re-measured 2026-12-08 @
+fe29cbe7403a (wc -l -c; both trailing-NL True). Second face in the
+dns/ sub-chapter after row 72's dns_config.
+
+MODULE: src/service_inspectors/dns/dns_module.rs — DnsModule composition
+seat over Module (row-98/100 posture); C names VERBATIM (misc9 :461):
+DnsModule, DnsStats, dns_peg_names, dnsstats, dnsPerfStats, GID_DNS,
+DNS_NAME, DNS_HELP, DNS_EVENT_* ordinals/strings.
+
+FOLDS:
+- h:44-:60 struct DnsStats — FOURTEEN explicit PegCount fields ride
+  VERBATIM (no SESSION_STATS macro here; the C struct is already
+  explicit).
+- dns.cc:51-:68 dns_peg_names (FOURTEEN rows + END terminator) expands
+  into DNS_PEGS: [PegInfo; 14] (the terminator stays OUTSIDE the Rust
+  slice — the row-98/100 peg-table law); the dns.cc definition home is
+  cited, the TU LEFT-OPEN.
+- cc:39-:44 s_params ONE real param (publish_response, PT_BOOL, deflt
+  "false", cc:41; the C help string rides the doc comment — the landed
+  Parameter face omits help) + PT_MAX terminator -> DNS_PARAMS:
+  [Parameter; 2].
+- cc:46-:53 dns_rules THREE entries + { 0, nullptr } -> DNS_RULES:
+  [RuleMap; 4].
+- cc:93-:94 reinterpret_cast<PegCount*>(&dnsstats) -> DnsStats::
+  flatten() owned [PegCount; 14] (the row-98/100 reinterpret fold).
+- h:63/dns.cc:49 THREAD_LOCAL dnsstats -> DNSSTATS thread_local
+  RefCell seat (const-init rides the explicit-zeroes literal).
+- h:64/dns.cc:48 THREAD_LOCAL ProfileStats dnsPerfStats -> the
+  data-free ProfileStatsToken (the row-94 dtt.rs:33 / row-98
+  rpc_module.rs:239 precedent).
+- cc:96-:101 get_config move-out (temp = config; config = nullptr) ->
+  Cell<Option<DnsConfig>>::take(); cc:72-:78 begin lazily news; cc:80-:88
+  set assigns publish_response behind the val.is(...) gate; h:62-:64
+  ~DnsModule delete config -> the Cell goes out of scope on drop.
+- h:84-:85 get_usage INSPECT -> C_USAGE_INSPECT (codecs/codec_module.rs:276
+  ONE-HOME).
+
+TWIN: tests/dns_module_parity_test.rs 8/8 — ground_pair_identity
+(2914/2751 + both md5s), name_help_gid_identity, dns_stats_fourteen_fields,
+dns_pegs_fourteen_rows, dns_params_and_rules, module_faces,
+config_lifecycle, thread_local_stats_seat. No dedicated ground test
+(zero-harness).
