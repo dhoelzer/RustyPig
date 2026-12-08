@@ -123,6 +123,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 108 | row 199 — framework/ips_option | 196 | ✅ DONE | IPS option |
 | 109 | row 200 — hash/zhash | 49 | ✅ DONE | ZHash (zero-overhead hash table) |
 | 110 | row 201 — log/log_stats | 45 | ✅ DONE | Log stats |
+| 111 | row 202 — log/log_errors | 30 | ✅ DONE | Log errors |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -292,6 +293,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27g | chapter-27 row-199 leg framework/ips_option.h 196 (md5 12a331735e70c1d50c6f300c47422704) @ fe29cbe — **THE IPS OPTION HEADER SEAT** — C header declares IPS (Intrusion Prevention System) option interfaces for the detection engine; the C symbols are already landed in `src/framework/ips_option.rs`; KD 263 sections (kdidx len=263); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27h | chapter-27 row-200 leg hash/zhash.h 49 (md5 190147be95d8f65e52e8de668539f13f) @ fe29cbe — **THE ZHASH HEADER SEAT** — C header declares ZHash (zero-overhead hash table) interfaces for the detection engine; the C symbols are already landed in `src/hash/zhash.rs`; KD 264 sections (kdidx len=264); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27i | chapter-27 row-201 leg log/log_stats.h 45 (md5 6f781f75e721bec072529e266f8edb1b) @ fe29cbe — **THE LOG STATS HEADER SEAT** — C header declares logging statistics interfaces for the detection engine; the C symbols are already landed in `src/log/log_stats.rs`; KD 265 sections (kdidx len=265); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27j | chapter-27 row-202 leg log/log_errors.h 30 (md5 ed87148df471f96a61c3ef3c44e6f02f) @ fe29cbe — **THE LOG ERRORS HEADER SEAT** — C header declares logging error interfaces for the detection engine; the C symbols are already landed in `src/log/messages.rs`; KD 266 sections (kdidx len=266); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
