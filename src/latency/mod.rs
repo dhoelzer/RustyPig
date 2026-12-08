@@ -2,3 +2,4 @@
 
 pub mod latency_config;
 pub mod latency_rules;  // row 116 — latency_rules.h (32 L / 1293 B / md5 7216939b2acd7bb4a40c722146b244b9), GID/SID data seat
+pub mod latency_stats;  // row 117 — latency_stats.h (39 L / 1430 B / md5 034d7fec6a964bd9d779c00435a76773), stats struct seat
