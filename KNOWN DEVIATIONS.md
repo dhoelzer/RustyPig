@@ -7628,3 +7628,52 @@ md5s + byte counts; head-ruler indexing, marker postures, emphasis wrap,
 escape quoting, overload collapse, toggle idempotence, hn const).
 
 Suite 2313/0/0 (pre-commit measure), clippy 0/0.
+
+## stream/udp/udp_module (row 100, the stream-UDP inspector module home)
+
+GROUND: snort3 stream/udp/udp_module.cc 99 L / 2856 B (md5 e6b313a43e5168a99b45650ccd1f5584) +
+stream/udp/udp_module.h 88 L / 2633 B (md5 65849f691b0fe2043085939aac24472d); re-measured
+2026-12-08 @ fe29cbe7403a (wc -l -c; both trailing-NL True). Opens the stream/udp/ sub-chapter.
+
+MODULE: src/stream/udp/udp_module.rs — StreamUdpModule composition seat over Module
+(row-98 rpc_module posture); C names VERBATIM (misc9 :461): StreamUdpModule, UdpStats,
+udp_pegs, udpStats, udp_perf_stats, stream_udp_trace, stream_udp_trace_options,
+StreamUdpConfig, MOD_NAME/MOD_HELP, TRACE_UDP_STATE, UDP_PARAMS, UDP_PEGS.
+
+FOLDS:
+- h:35-:40 UdpStats { SESSION_STATS; total_bytes; ignored } — the SESSION_STATS macro
+  (flow/session.h:107-:114, seven PegCount fields) expands into NINE explicit fields
+  (macro-expansion fold; the C face is a macro, the Rust face the literal struct).
+- session.h:97-:104 SESSION_PEGS("udp") (udp_session.cc:48) expands into the FIVE shared
+  peg rows carried inline in UDP_PEGS (sessions/max/created/released/timeouts); the
+  SESSION_PEGS_UDP const documents the expansion face.
+- cc:46-:52 s_params ONE real param (session_timeout, PT_INT, deflt "30", cc:48-:49) +
+  the { nullptr, PT_MAX, nullptr } terminator -> UDP_PARAMS: [Parameter; 2] (the ONE-HOME
+  empty-terminator law; the landed Parameter face omits the help field — the cc:49 help
+  string rides the doc comment, row-98 precedent).
+- cc:36-:40 stream_udp_trace_options ONE real option (state, TRACE_UDP_STATE=0 per
+  h:54-:57) + the nullptr terminator -> STREAM_UDP_TRACE_OPTIONS: [TraceOptionFace; 2]
+  (TraceOptionFace = codecs/codec_module.rs:431).
+- cc:92-:93 reinterpret_cast<PegCount*>(&udpStats) -> UdpStats::flatten() owned
+  [PegCount; 9] array in field order (the row-98 reinterpret fold).
+- h:43/session:54 THREAD_LOCAL udpStats -> UDP_STATS thread_local RefCell seat
+  (const-init rides the explicit-zeroes literal, the E0015 law).
+- h:44/session:55 THREAD_LOCAL ProfileStats udp_perf_stats -> the data-free
+  ProfileStatsToken (the row-98 rpc_module.rs:239 / row-18a file_api/file_module.rs:132
+  precedent — the profile layer stays unported); cc:34 session:56 THREAD_LOCAL const
+  Trace* stream_udp_trace -> STREAM_UDP_TRACE Cell<Option<TraceSeat>> seat (the Trace
+  face NOT landed).
+- h:84/config lifecycle: cc:62-:67 get_data moves the private ptr out (temp = config;
+  config = nullptr) -> Cell<Option<StreamUdpConfig>> take(); cc:69-:74 set assigns
+  session_timeout behind the cc:71 assert(v.is(...)) -> debug_assert + get/set; cc:76-:82
+  begin lazily news the config -> Cell set-if-none; cc:84-:87 end empty true;
+  h:63-:64 ~StreamUdpModule delete config -> the Cell goes out of scope on drop.
+- h:29-:34 StreamUdpConfig ctor default -> #[derive(Default)] (the ctor face folded).
+- h:74-:75 get_usage INSPECT -> C_USAGE_INSPECT (codecs/codec_module.rs:276 ONE-HOME).
+- the udp_session.cc TU owners (udp_pegs definition :46, udpStats :54, SESSION_PEGS :48)
+  are cited here as the fold home; the session TU itself stays LEFT-OPEN (a later
+  stream/udp row lands it).
+
+TWIN: tests/udp_module_parity_test.rs 8/8 — ground_pair_identity (2856/2633 + both
+md5s), mod_name_help_identity, udp_stats_nine_fields, udp_pegs_rows, udp_params_row,
+trace_options_row, module_faces, config_lifecycle. No dedicated ground test (zero-harness).
