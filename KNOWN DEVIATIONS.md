@@ -6624,3 +6624,15 @@ Structural deviations (behavior preserved):
 - **Row 69 no harness** (zero-harness row, the row-64/65/66/67/68 posture). No `tools/util_net_harness/` directory. The ground `utils/` dir carries NO `util_net_test.cc` / `util_net_test` entry (measured: `NO_TEST_FILES` for `util_net*test*`).
 - **Row 69 NEXT.md untouched** (rows 26-68 posture).
 - **Row 69 KNOWN DEVIATIONS section appended LAST** at the app-end (the row-68 section is demoted to second-to-last).
+
+## memory/memory_allocator (row 70, memory_allocator.cc 40 L @ fe29cbe — the FIRST memory/ chapter row; the malloc/free allocator face; md5 59670516425f3ce6fbb3fa91154a3f3d)
+
+- **Ground pair** (re-measured 2026-12-08): `memory/memory_allocator.cc` 40 L (1406 bytes, md5 `59670516425f3ce6fbb3fa91154a3f3d`) + `memory/memory_allocator.h` 43 L (1426 bytes, md5 `ae4ce436e412e1aeba58ba6e866d3936`).
+- **ONE-module port** of the `.cc`+`.h` pair: `src/memory/memory_allocator.rs` (49 L). The C names `MemoryAllocator` / `allocate` / `deallocate` ride VERBATIM (the misc9 :461 naming-landmine law). The C `struct MemoryAllocator` (h:29-:33) has no fields and only static methods; it lands as the unit struct `MemoryAllocator` with inherent associated fns (the C static-method posture).
+- **`void*` opaque pointer** (h:31-:32) lands as `*mut std::ffi::c_void` (the C void-pointer posture); the `size_t` seat (h:31) lands as `usize`.
+- **The libc binding rides the house `unsafe extern "C"` convention** (the `main/thread.rs:13` `umask` precedent + the `ips_options/ips_pcre.rs:1052` pcre2_*_8 precedent): `unsafe extern "C" { fn malloc(size: usize) -> *mut c_void; fn free(p: *mut c_void); }`. This is a LITERAL transcription — `allocate(n)` -> `malloc(n)` (cc:33-:34), `deallocate(p)` -> `free(p)` (cc:36-:37). NO std-alloc substitution, NO structural deviation.
+- **Edition-2024 unsafe-op law**: an `unsafe fn` body is safe by default, so the `free` call inside `deallocate` rides an explicit `unsafe { free(p) }` block + a `# Safety` doc section (the ZERO-ALLOW posture: fixed at the face, no `#[allow]`).
+- **The ground defines BOTH faces twice** — inline in the `.h` (h:35-:39) AND in the `.cc` (cc:33-:37) — the port lands them ONCE (the Rust module is the single home).
+- **Row 70 no harness** (zero-harness row, the row-64..69 posture). No `tools/memory_allocator_harness/` directory. The ground `memory/test/` dir carries ONLY `memory_cap_test.cc` (measured: `NO_ALLOCATOR_TESTS` for `memory_allocator*test*`); `memory_cap` is NOT landed, so no twin can ride it.
+- **Row 70 NEXT.md untouched** (rows 26-69 posture).
+- **Row 70 KNOWN DEVIATIONS section appended LAST** at the app-end (the row-69 section is demoted to second-to-last).

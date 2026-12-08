@@ -29,3 +29,4 @@ pub mod time;
 pub mod ips_options;
 pub mod filters;
 pub mod tracer;
+pub mod memory;

@@ -423,12 +423,12 @@ fn r19_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("/opt/data/snort3-rust/KNOWN DEVIATIONS.md").unwrap();
     // Row-69 demotion: the row-59 face rides the TENTH-to-last section.
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 11, "KNOWN DEVIATIONS must carry >= 11 sections");
-    let eleventh_to_last = sections[10];
-    assert!(eleventh_to_last.contains("row 59"), "eleventh-to-last KD section must be row 59");
-    assert!(eleventh_to_last.contains("ips_content"), "row 59 section must cite the module name");
+    assert!(sections.len() >= 12, "KNOWN DEVIATIONS must carry >= 12 sections");
+    let twelfth_to_last = sections[11];
+    assert!(twelfth_to_last.contains("row 59"), "twelfth-to-last KD section must be row 59");
+    assert!(twelfth_to_last.contains("ips_content"), "row 59 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.
-    assert!(!eleventh_to_last.contains("ips-content"), "joined content token must not ride the docs");
+    assert!(!twelfth_to_last.contains("ips-content"), "joined content token must not ride the docs");
 
     let pp = std::fs::read_to_string("/opt/data/snort3-rust/PORTING_PLAN.md").unwrap();
     assert!(pp.contains("row 59"), "PORTING_PLAN must carry the row-59 rider");
