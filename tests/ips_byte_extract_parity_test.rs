@@ -734,9 +734,9 @@ fn r30_docs_rows_tripwires() {
     // SECOND-to-last).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 5, "KD must carry at least five sections");
-    let fifth_to_last = sections[4];
-    assert!(fifth_to_last.contains("row 61"), "fifth-to-last KD section must be row 61");
-    assert!(fifth_to_last.contains("ips_byte_extract"), "row 61 section must cite the module name");
+    let sixth_to_last = sections[5];
+    assert!(sixth_to_last.contains("row 61"), "fifth-to-last KD section must be row 61");
+    assert!(sixth_to_last.contains("ips_byte_extract"), "row 61 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 61"), "PORTING_PLAN must carry the row-61 rider");

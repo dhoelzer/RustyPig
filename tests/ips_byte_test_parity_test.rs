@@ -961,9 +961,9 @@ fn r32_docs_rows_tripwires() {
     // The row-62 face rides the FOURTH-to-last section (demoted at row 65).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 4, "KD must carry at least four sections");
-    let fourth_to_last = sections[3];
-    assert!(fourth_to_last.contains("row 62"), "fourth-to-last KD section must be row 62");
-    assert!(fourth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
+    let fifth_to_last = sections[4];
+    assert!(fifth_to_last.contains("row 62"), "fourth-to-last KD section must be row 62");
+    assert!(fifth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 62"), "PORTING_PLAN must carry the row-62 rider");

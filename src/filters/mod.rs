@@ -6,4 +6,5 @@
 //! (`detection_filter.cc`, `sfthreshold.cc`, …) will join this module.
 
 pub mod detection_filter;
+pub mod sfthreshold;
 pub mod sfthd;
