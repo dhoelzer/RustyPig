@@ -9041,3 +9041,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct `SigInfo` — the Rust landing uses a dedicated struct in signature.rs. (b) The C struct `OtnKey` — the Rust landing integrates the gid/sid key into the detection engine. (c) The C `OtnLookupNew` and `OtnLookup` — the Rust landing uses dedicated OTN lookup functions. (d) The C dump functions — the Rust landing integrates message map, rule deps, rule meta, and rule state dumping into the detection engine.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/tag.h (row 192, the tag header seat)
+
+**Ground:** `detection/tag.h` (73 L / 2482 B, md5 `28d33ad968d9c31697943c709ee83218` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Martin Roesch. The C header declares the tag module: struct `TagData` (tag_type, tag_metric, tag_direction, tag_seconds, tag_packets, tag_bytes); functions `InitTag`, `CleanupTag`, `CheckTagList`, `SetTags`; defines `GID_TAG`, `TAG_LOG_PKT`, `TAG_SESSION`, `TAG_HOST`, `TAG_HOST_SRC`, `TAG_HOST_DST`, `TAG_METRIC_SECONDS`, `TAG_METRIC_PACKETS`, `TAG_METRIC_BYTES`, `TAG_METRIC_UNLIMITED`, `TAG_METRIC_SESSION`.
+
+**Landing:** `src/detection/tag.rs` (1329 lines) — the C symbols are already landed. The tag module is integrated into the detection engine.
+
+**Deviations:** (a) The C struct `TagData` — the Rust landing uses a dedicated struct in tag.rs. (b) The C defines — the Rust landing uses dedicated constants for tag types and metrics. (c) The C `CheckTagList` — the Rust landing integrates tag list checking into the detection engine. (d) The C `SetTags` — the Rust landing integrates tag setting into the detection engine.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
