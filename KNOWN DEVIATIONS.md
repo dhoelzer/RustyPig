@@ -6900,3 +6900,41 @@ Structural deviations (behavior preserved):
   664 L covers the NEVER-landed MemoryCap wall, not MemoryModule), so the
   twin rides the triple identity + face mirrors (the zero-ground-test row
   posture). Suite base 2204/0/0, clippy 0/0.
+
+## policy_selectors/tenant_selector/tenant_selection (row 77, tenant_selection.cc 40 L @ fe29cbe — the tenant-selection evaluation seat; row 77 OPENS the policy_selectors/ chapter, the 23rd; md5 5c98acdfb85a1deeabdf686103336fbd)
+
+**Ground pair (re-measured 2026-12-08 @ fe29cbe):**
+- `policy_selectors/tenant_selector/tenant_selection.cc` — 40 L / 1379 B, md5 `5c98acdfb85a1deeabdf686103336fbd`
+- `policy_selectors/tenant_selector/tenant_selection.h` — 40 L / 1390 B, md5 `5b9fcaab764fcc7b9505ba064e06dc38`
+
+**Structurally-forced deviations (each cited):**
+
+1. **`snort::PolicySelectUse` → local `PolicySelectUseSeat`.** The C `use`
+   field (h:32) is `snort::PolicySelectUse`
+   (`framework/policy_selector.h:53-:62`: `std::string name; unsigned
+   network_index; unsigned inspection_index; unsigned ips_index;`). The
+   `framework/policy_selector` home NEVER landed — the policy.rs:681
+   "the framework/policy_selector home NEVER landed ... cited Option<()> seam"
+   precedent is the sanctioned remedy. The four fields ride a local seat;
+   `name` collapses to the house owned `String` (the payload-string posture)
+   and the three `unsigned` indices ride `u32`.
+
+2. **`PolicySelectUse::stringify()` LEFT-OPEN.** The C `stringify()`
+   (policy_selector.h:55-:56: `"file = " + name`) is a pure display leg with
+   NO Rust caller, so it stays un-landed (the honest not-invent face).
+
+3. **The C ctor rides the Rust `new()` face.** `TenantSelection::
+   TenantSelection() { clear(); }` (cc:28-:29) rides `TenantSelection::new()`,
+   which routes through `clear()` so the init leg is the same one the C runs.
+
+4. **`clear()` mirrors the C reset leg exactly.** `void clear()` (cc:31-:39:
+   `tenants.clear();` then the four `use.*` resets) rides `clear()`; the C
+   sets the three `unsigned` indices to 0 explicitly, and the Rust face
+   mirrors that with explicit `= 0` resets (NOT a struct re-default) so the
+   leg-for-leg correspondence is exact.
+
+**Zero-ground-test row posture:** row 77 has NO module-specific ground test
+(no `tenant_selection` test under the ground tree), so the twin
+(`tests/tenant_selection_parity_test.rs`, 5/5) rides the ground-PAIR md5
+identity + the struct shape + the ctor/clear legs (the zero-ground-test row
+posture, the row-76 precedent).
