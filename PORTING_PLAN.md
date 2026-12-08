@@ -109,6 +109,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 94 | row 185 — detection/pcrm | 59 | ✅ DONE | Packet classification rule manager (pcrm) |
 | 95 | row 186 — detection/regex_offload | 95 | ✅ DONE | Regex offload (regex_offload) |
 | 96 | row 187 — detection/rtn_checks | 47 | ✅ DONE | Rule tree node checks (rtn_checks) |
+| 97 | row 188 — detection/rule_option_types | 32 | ✅ DONE | Rule option types (rule_option_types) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -264,6 +265,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 26s | chapter-26 row-185 leg detection/pcrm.h 59 (md5 626225871c3bffa40226cc51daafa8d0) @ fe29cbe — **THE PACKET CLASSIFICATION RULE MANAGER HEADER SEAT** — C header declares the Packet Classification-Rule Manager: structs `PORT_RULE_MAP` (prmNumDstRules, prmNumSrcRules, prmNumGenericRules, prmNumDstGroups, prmNumSrcGroups, prmSrcPort, prmDstPort, prmGeneric), functions `prmNewMap`, `prmFindRuleGroupTcp`, `prmFindRuleGroupUdp`, `prmFindRuleGroupIp`, `prmFindRuleGroupIcmp`; constant `ANYPORT = -1`; the C symbols are already landed in `src/main/snort_configp.rs`, `src/detection/fp_create.rs`; KD 249 sections (kdidx len=249); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 26t | chapter-26 row-186 leg detection/regex_offload.h 95 (md5 8f4253adfb7c7844ee3cd9f6f2a44b10) @ fe29cbe — **THE REGEX OFFLOAD HEADER SEAT** — C header declares regex offload interfaces: classes `RegexOffload` (get_offloader, stop, put, get, available, count, on_hold), `MpseRegexOffload`, `ThreadRegexOffload` (worker); struct `RegexRequest`; the C symbols are already landed in `src/detection/regex_offload.rs` (212 lines); KD 250 sections (kdidx len=250); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 26u | chapter-26 row-187 leg detection/rtn_checks.h 47 (md5 a6a0fe7658458ccd6950abd1fee45c42) @ fe29cbe — **THE RULE TREE NODE CHECKS HEADER SEAT** — C header declares rule tree node checks: functions `RuleListEnd`, `CheckBidirectional`, `CheckProto`, `CheckSrcIP`, `CheckDstIP`, `CheckSrcPortEqual`, `CheckDstPortEqual`, `CheckSrcPortNotEq`, `CheckDstPortNotEq`; the C symbols are already landed in `src/detection/rtn_checks.rs` (13062 B); KD 251 sections (kdidx len=251); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 26v | chapter-26 row-188 leg detection/rule_option_types.h 32 (md5 db6362429da2f560a64ce3ad52ec7148) @ fe29cbe — **THE RULE OPTION TYPES HEADER SEAT** — C header declares the rule option type enum: `option_type_t` with values `RULE_OPTION_TYPE_LEAF_NODE`, `RULE_OPTION_TYPE_CONTENT`, `RULE_OPTION_TYPE_FLOWBIT`, `RULE_OPTION_TYPE_OTHER`; the C symbols are already landed in `src/framework/ips_option.rs`, `src/ips_options/ips_ip_proto.rs`, `src/ips_options/ips_content.rs`, `src/ips_options/ips_ber_skip.rs`, `src/ips_options/ips_luajit.rs`; KD 252 sections (kdidx len=252); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

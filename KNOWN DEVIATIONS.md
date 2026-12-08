@@ -9001,3 +9001,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C functions `CheckSrcPortEqual`, `CheckDstPortEqual`, `CheckSrcPortNotEq`, `CheckDstPortNotEq` — the Rust landing integrates port checking into the detection engine logic. (b) The C `RuleListEnd` — the Rust landing integrates rule list parsing into the detection engine. (c) The C `CheckBidirectional` — the Rust landing integrates bidirectional checking into the detection engine.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/rule_option_types.h (row 188, the rule option types header seat)
+
+**Ground:** `detection/rule_option_types.h` (32 L / 1419 B, md5 `db6362429da2f560a64ce3ad52ec7148` @ fe29cbe7403a). Copyright Cisco, Sourcefire. The C header declares the rule option type enum: `option_type_t` with values `RULE_OPTION_TYPE_LEAF_NODE`, `RULE_OPTION_TYPE_CONTENT`, `RULE_OPTION_TYPE_FLOWBIT`, `RULE_OPTION_TYPE_OTHER`.
+
+**Landing:** `src/framework/ips_option.rs`, `src/ips_options/ips_ip_proto.rs`, `src/ips_options/ips_content.rs`, `src/ips_options/ips_ber_skip.rs`, `src/ips_options/ips_luajit.rs` — the C symbols are already landed. The rule option types are integrated into the detection engine.
+
+**Deviations:** (a) The C enum `option_type_t` — the Rust landing integrates the enum values into the detection engine. (b) The C comments "ideally would be eliminated" — the Rust landing uses dedicated enum variants. (c) The C `RULE_OPTION_TYPE_LEAF_NODE` — the Rust landing integrates leaf node handling into the rule compiler.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
