@@ -9081,3 +9081,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C config output structures — the Rust landing uses dedicated structs in config_output.rs. (b) The C config output functions — the Rust landing integrates config output operations into the dump_config module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/hashes.h (row 196, the hashes header seat)
+
+**Ground:** `hash/hashes.h` (38 L / 1560 B, md5 `453363a560401fe62c12f7ee1991d951` @ fe29cbe7403a). The C header declares hash function interfaces.
+
+**Landing:** `src/ips_options/ips_hash.rs` — the C symbols are already landed. The hash functions are integrated into the hash module.
+
+**Deviations:** (a) The C hash functions — the Rust landing integrates hash functions into the hash module. (b) The C hash table interfaces — the Rust landing integrates hash table operations into the hash module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
