@@ -118,6 +118,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 103 | row 194 — dump_config/config_data | 122 | ✅ DONE | Config data |
 | 104 | row 195 — dump_config/config_output | 38 | ✅ DONE | Config output |
 | 105 | row 196 — hash/hashes | 38 | ✅ DONE | Hash functions |
+| 106 | row 197 — hash/primetable | 26 | ✅ DONE | Prime table |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -282,6 +283,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27b | chapter-27 row-194 leg dump_config/config_data.h 122 (md5 605243b40fbf3309d9b17c8136a2a3dc) @ fe29cbe — **THE CONFIG DATA HEADER SEAT** — C header declares config data interfaces for configuration dumping; the C symbols are already landed in `src/dump_config/config_output.rs`; KD 258 sections (kdidx len=258); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27c | chapter-27 row-195 leg dump_config/config_output.h 38 (md5 b33e8da2c3bb3e5dde011400b8fbf9d4) @ fe29cbe — **THE CONFIG OUTPUT HEADER SEAT** — C header declares config output interfaces for configuration dumping; the C symbols are already landed in `src/dump_config/config_output.rs` (4640 B); KD 259 sections (kdidx len=259); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27d | chapter-27 row-196 leg hash/hashes.h 38 (md5 453363a560401fe62c12f7ee1991d951) @ fe29cbe — **THE HASHES HEADER SEAT** — C header declares hash function interfaces; the C symbols are already landed in `src/ips_options/ips_hash.rs`; KD 260 sections (kdidx len=260); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27e | chapter-27 row-197 leg hash/primetable.h 26 (md5 3fcf6443dce9845daf6059c4c35137ca) @ fe29cbe — **THE PRIME TABLE HEADER SEAT** — C header declares prime table interfaces for hash table sizing; the C symbols are already landed in `src/hash/mod.rs`; KD 261 sections (kdidx len=261); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
