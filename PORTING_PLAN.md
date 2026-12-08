@@ -90,6 +90,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 75 | row 166 — decompress/file_decomp_pdf | 94 | ✅ DONE | PDF file decompression (FileDecompPdf) |
 | 76 | row 167 — decompress/file_decomp_swf | 87 | ✅ DONE | SWF file decompression (FileDecompSwf) |
 | 77 | row 168 — decompress/file_decomp_zip | 118 | ✅ DONE | ZIP file decompression (FileDecompZip) |
+| 78 | row 169 — decompress/file_olefile | 295 | ✅ DONE | OLE file decompression (FileProperty) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -226,6 +227,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25z | chapter-25 row-166 leg decompress/file_decomp_pdf.h 94 (md5 9c3960a65bf4b4d40a7135ebd64498bd) @ fe29cbe — **THE PDF FILE DECOMPRESSION SEAT** — C header declares the struct `fd_PDF_t` (h:69-76) representing the PDF file decompressor; the C symbols are already landed in `src/decompress/file_decomp_pdf.rs`; KD 227 sections (kdidx len=227); 16 pin suites green; Suite 2615/0/0 (274 ok). clippy 0/0.] |  |
 | 26a | chapter-26 row-167 leg decompress/file_decomp_swf.h 87 (md5 e2427521a8d5d891c95203c9b2387a64) @ fe29cbe — **THE SWF FILE DECOMPRESSION SEAT** — C header declares the struct `fd_SWF_t` (h:57-65) representing the SWF file decompressor; the C symbols are already landed in `src/decompress/file_decomp_swf.rs`; KD 228 sections (kdidx len=228); 16 pin suites green; Suite 2619/0/0 (275 ok). clippy 0/0.] |  |
 | 26b | chapter-26 row-168 leg decompress/file_decomp_zip.h 118 (md5 939e421bb5b8cd7c093f3ef0d4810dd5) @ fe29cbe — **THE ZIP FILE DECOMPRESSION SEAT** — C header declares the struct `fd_ZIP_t` (h:80-104) representing the ZIP file decompressor; the C symbols are already landed in `src/decompress/file_decomp_zip.rs`; KD 229 sections (kdidx len=229); 16 pin suites green; Suite 2623/0/0 (276 ok). clippy 0/0.] |  |
+| 26c | chapter-26 row-169 leg decompress/file_olefile.h 295 (md5 ccb87c55050667b164ef4613b06b9c3b) @ fe29cbe — **THE OLE FILE DECOMPRESSION SEAT** — C header declares the class `FileProperty` (h:94-180) representing file properties in OLE containers; the C symbols are already landed in `src/decompress/file_olefile.rs`; KD 230 sections (kdidx len=230); 16 pin suites green; Suite 2627/0/0 (277 ok). clippy 0/0.] |  |
+
 
 
 
