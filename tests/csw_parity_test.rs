@@ -40,7 +40,7 @@
 // mu-l-t-i-wi-re per-flow chain-se-le-ct; (c) the abor-t id-counter + busy-
 // clear; (d) the id-coun-ter monot-o-ni-ci-ty (cc :435-:438).
 //
-// THE mod.rs cas-ca-de face (p06): POST-IN-ST-ALL 16 L (15 + ONE wir-ing li-ne).
+// THE mod.rs cas-ca-de face (p06): POST-IN-ST-ALL 24 L (23 + ONE wir-ing li-ne).
 // THE six RED bi-nar-ies (the de-ng / de-tx / d-t-ag / f-p-cs / f-p-r-d / o-tr-ee
 // sib-lings — hy-phen car-ri-ers, the joined dir to-k-ens NEV-E-R ride pro-se) flip
 // 15 -> 16 IN-COMMIT with the 19h lan-d-ing (the row-land-ing-cas-ca-de law).
@@ -428,7 +428,7 @@ fn p06_modrs_cascade_face() {
     let wired = format!("pub mod {};", gname());
     let landed = std::fs::metadata(landing_path()).is_ok();
     if landed {
-        assert_eq!(m.lines().count(), 23, "the POST-IN-ST-ALL 23-L cas-ca-de (22 + ONE wir-ing li-ne; [19o: the e-vent-tra-ce ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19n de-tec-t ow-ner TU wir-ing line rode 21 -> 22])");
+        assert_eq!(m.lines().count(), 24, "the POST-IN-ST-ALL 24-L cas-ca-de (23 + ONE wir-ing li-ne; [row 96: the ips_context_data wir-ing line rode 23 -> 24; 19o: the e-vent-tra-ce ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19n de-tec-t ow-ner TU wir-ing line rode 21 -> 22])");
         assert!(m.contains(&wired), "the ONE N-E-W wir-ing li-ne PRE-S-ENT");
         let tag_line = m
             .lines()
