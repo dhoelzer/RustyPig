@@ -8671,3 +8671,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class inherits from `snort::Connector` but does not implement the Rust `Connector` trait. (b) The C methods `transmit_message`, `receive_message`, `process_receive` are unlanded. (c) The C private members `std::atomic<bool>`, `std::thread*`, `ReceiveRing*` are unlanded.
 
 **Suite:** 2579/0/0 (265 ok). **clippy:** 0/0.
+
+## connectors/tcp_connector/tcp_connector_config.h (row 159, the TCP connector configuration seat)
+
+**Ground:** `connectors/tcp_connector/tcp_connector_config.h` (44 L / 1522 B, md5 `178af0e138fe285436ac5b2745e1d43b` @ fe29cbe7403a). Author: Ed Borgoyn. The C header declares the class `TcpConnectorConfig` (h:25-39) inheriting from `snort::ConnectorConfig` with fields `ports`, `address`, `setup`, and `async_receive`, and the enum `Setup` (h:27).
+
+**Landing:** `src/connectors/tcp_connector/tcp_connector_config.rs` (47 lines) — the C class rides as a Rust struct with inherent methods. The C enum `Setup` rides as a Rust enum `TcpConnectorSetup`.
+
+**Deviations:** (a) The C class inherits from `snort::ConnectorConfig` but does not implement the Rust trait. (b) The C constructor sets `direction = snort::Connector::CONN_DUPLEX` which is unlanded.
+
+**Suite:** 2583/0/0 (266 ok). **clippy:** 0/0.

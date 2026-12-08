@@ -80,6 +80,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 65 | row 156 — connectors/std_connector/std_connector | 112 | ✅ DONE | Standard connector (StdConnectorConfig, StdConnectorModule, StdConnectorCommon, StdConnector) |
 | 66 | row 157 — connectors/std_connector/std_connector_buffer | 57 | ✅ DONE | Standard connector buffer (StdConnectorBuffer) |
 | 67 | row 158 — connectors/tcp_connector/tcp_connector | 80 | ✅ DONE | TCP connector (TcpConnector) |
+| 68 | row 159 — connectors/tcp_connector/tcp_connector_config | 44 | ✅ DONE | TCP connector configuration (TcpConnectorConfig) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -206,6 +207,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25p | chapter-25 row-156 leg connectors/std_connector/std_connector.h 112 (md5 ec7cb5eab441d57e7410dedf0ec21d9f) @ fe29cbe — **THE STANDARD CONNECTOR SEAT** — C header declares four classes: `StdConnectorConfig` (h:46-51), `StdConnectorModule` (h:57-83), `StdConnectorCommon` (h:89-95), and `StdConnector` (h:97-112); the C symbols are already landed in `src/connectors/std_connector/std_connector.rs`; KD 216 sections (kdidx len=216); 16 pin suites green; Suite 2571/0/0 (263 ok). clippy 0/0.] |  |
 | 25q | chapter-25 row-157 leg connectors/std_connector/std_connector_buffer.h 57 (md5 a99d7056d402c6c20c957be85106a248) @ fe29cbe — **THE STANDARD CONNECTOR BUFFER SEAT** — C header declares the class `StdConnectorBuffer` (h:34-53) managing ring buffers for standard connector output with methods `start`, `acquire`, and `release`; the C symbols are already landed in `src/connectors/std_connector/std_connector_buffer.rs`; KD 217 sections (kdidx len=217); 16 pin suites green; Suite 2575/0/0 (264 ok). clippy 0/0.] |  |
 | 25r | chapter-25 row-158 leg connectors/tcp_connector/tcp_connector.h 80 (md5 a22db8b64fc447ce4de53f13f9f0cd03) @ fe29cbe — **THE TCP CONNECTOR SEAT** — C header declares the constant `TCP_FORMAT_VERSION`, the class `TcpConnectorMsgHdr` (h:34-44), and the class `TcpConnector` (h:46-77) inheriting from `snort::Connector`; the C symbols are already landed in `src/connectors/tcp_connector/connector.rs`; KD 218 sections (kdidx len=218); 16 pin suites green; Suite 2579/0/0 (265 ok). clippy 0/0.] |  |
+| 25s | chapter-25 row-159 leg connectors/tcp_connector/tcp_connector_config.h 44 (md5 178af0e138fe285436ac5b2745e1d43b) @ fe29cbe — **THE TCP CONNECTOR CONFIGURATION SEAT** — C header declares the class `TcpConnectorConfig` (h:25-39) inheriting from `snort::ConnectorConfig` with fields `ports`, `address`, `setup`, and `async_receive`, and the enum `Setup` (h:27); the C symbols are already landed in `src/connectors/tcp_connector/tcp_connector_config.rs`; KD 219 sections (kdidx len=219); 16 pin suites green; Suite 2583/0/0 (266 ok). clippy 0/0.] |  |
+
 
 
 
