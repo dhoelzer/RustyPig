@@ -1463,13 +1463,13 @@ fn r33_docs_rows_tripwires() {
     // The row-63 section rides FOURTH-to-last (demoted at row 87).
     let sections63: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections63.len() >= 50, "KD must carry at least twenty-nine sections");
-    let thirty_fifth_to_last = sections63[57];
+    let thirty_fifth_to_last = sections63[58];
     assert!(thirty_fifth_to_last.contains("row 63"), "twenty-sixth-to-last KNOWN DEVIATIONS section must be row 63");
     assert!(thirty_fifth_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
     // The row-62 section rides FIFTH-to-last (demoted at row 87).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 57, "KD must carry at least thirty sections");
-    let thirty_sixth_to_last = sections[58];
+    assert!(sections.len() >= 58, "KD must carry at least thirty sections");
+    let thirty_sixth_to_last = sections[59];
     assert!(thirty_sixth_to_last.contains("row 62"), "twenty-sixth-to-last KD section must be row 62");
     assert!(thirty_sixth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
