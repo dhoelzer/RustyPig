@@ -958,12 +958,12 @@ fn r31_ctors() {
 #[test]
 fn r32_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // The row-62 face rides the FIFTEENTH-to-last section (demoted at row 76).
+    // The row-62 face rides the SIXTEENTH-to-last section (demoted at row 76).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 15, "KD must carry at least fifteen sections");
-    let fifteenth_to_last = sections[14];
-    assert!(fifteenth_to_last.contains("row 62"), "fifteenth-to-last KD section must be row 62");
-    assert!(fifteenth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
+    assert!(sections.len() >= 16, "KD must carry at least sixteen sections");
+    let sixteenth_to_last = sections[15];
+    assert!(sixteenth_to_last.contains("row 62"), "sixteenth-to-last KD section must be row 62");
+    assert!(sixteenth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 62"), "PORTING_PLAN must carry the row-62 rider");
