@@ -766,8 +766,8 @@ fn r30_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("/opt/data/snort3-rust/KNOWN DEVIATIONS.md").unwrap();
     // Row-76 demotion: the row-58 face rides the TWENTY-EIGHTH-to-last section.
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 79, "KNOWN DEVIATIONS must carry >= thirty-four sections");
-    let twenty_eighth_to_last = sections[80];
+    assert!(sections.len() >= 80, "KNOWN DEVIATIONS must carry >= thirty-four sections");
+    let twenty_eighth_to_last = sections[81];
     assert!(twenty_eighth_to_last.contains("row 58"), "twenty-tenth-to-last KD section must be row 58");
     assert!(twenty_eighth_to_last.contains("ips_pcre"), "row 58 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.
