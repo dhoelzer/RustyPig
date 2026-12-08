@@ -8611,3 +8611,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `load_connectors()` (cc:30-35) calls `PluginManager::load_plugins` four times with the four connector plugin arrays. The Rust landing is a no-op stub that documents the C behavior. (b) The C `PluginManager` is unlanded and folded as a parameter in the Rust signature.
 
 **Suite:** 2555/0/0 (259 ok). **clippy:** 0/0.
+
+## connectors/file_connector/file_connector.h (row 153, the file connector seat)
+
+**Ground:** `connectors/file_connector/file_connector.h` (68 L / 2269 B, md5 `2c293a19f510e6faa1c6da1317a931d0` @ fe29cbe7403a). Author: Ed Borgoyn <eborgoyn@cisco.com>. The C header declares the packed struct `FileConnectorMsgHdr` (h:33-40) with version and length fields, and the class `FileConnector` (h:42-65) inheriting from `snort::Connector` with methods `transmit_message`, `receive_message`, and `flush`.
+
+**Landing:** `src/connectors/file_connector/file_connector.rs` (60 lines) — the C struct rides as a Rust `#[repr(C, packed)]` struct, the C class rides as a Rust struct with inherent methods. The C `FileConnectorConfig` is unlanded and folded as a raw pointer.
+
+**Deviations:** (a) The C `FileConnector` class inherits from `snort::Connector` but the Rust landing does not implement the `Connector` trait. (b) The C `FileConnectorConfig` is unlanded and folded as a raw pointer in the Rust struct. (c) The C methods `transmit_message` and `receive_message` ride as no-op stubs with raw pointer parameters.
+
+**Suite:** 2559/0/0 (260 ok). **clippy:** 0/0.
