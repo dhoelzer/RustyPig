@@ -2,3 +2,4 @@
 
 pub mod connector;
 pub mod tcp_connector_config;
+pub mod tcp_connector_module;

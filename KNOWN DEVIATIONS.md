@@ -8681,3 +8681,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class inherits from `snort::ConnectorConfig` but does not implement the Rust trait. (b) The C constructor sets `direction = snort::Connector::CONN_DUPLEX` which is unlanded.
 
 **Suite:** 2583/0/0 (266 ok). **clippy:** 0/0.
+
+## connectors/tcp_connector/tcp_connector_module.h (row 160, the TCP connector module seat)
+
+**Ground:** `connectors/tcp_connector/tcp_connector_module.h` (59 L / 2031 B, md5 `6bf5ec8294270415dc0a44ffa6e8aa6d` @ fe29cbe7403a). Author: Ed Borgoyn. The C header declares the constants `TCP_CONNECTOR_NAME` (h:26) and `TCP_CONNECTOR_HELP` (h:27), and the class `TcpConnectorModule` (h:29-55) inheriting from `snort::Module` with methods `set`, `begin`, `end`, `get_and_clear_config`, `get_pegs`, `get_counts`, `get_profile`, and `get_usage`.
+
+**Landing:** `src/connectors/tcp_connector/tcp_connector_module.rs` (48 lines) — the C constants and class ride as Rust constants and struct. The C private members `snort::ConnectorConfig::ConfigSet` and `std::unique_ptr<TcpConnectorConfig>` are folded as raw pointers.
+
+**Deviations:** (a) The C class inherits from `snort::Module` but does not implement the Rust trait. (b) The C methods `set`, `begin`, `end`, `get_and_clear_config`, `get_pegs`, `get_counts`, `get_profile`, and `get_usage` are unlanded. (c) The C private members are folded as raw pointers.
+
+**Suite:** 2587/0/0 (267 ok). **clippy:** 0/0.
