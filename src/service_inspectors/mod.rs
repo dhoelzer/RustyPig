@@ -7,3 +7,4 @@
 pub mod dce_rpc;
 pub mod dns;
 pub mod http_inspect;
+pub mod ssl;
