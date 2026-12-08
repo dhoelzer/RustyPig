@@ -8441,3 +8441,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `ControlConn*` rides `*mut std::ffi::c_void` (the Rust posture — the C type is unlanded, so the slot rides as a raw-pointer presence slot). (b) The C `std::vector<rule_stats::View>&` rides `Option<&[crate::profiler::rule_profiler::rule_stats::View]>` (the Rust posture — the vector-of-view face is unlanded, so the slot rides as an optional slice). (c) The C `ProfilerSorter<rule_stats::View>&` rides `*mut std::ffi::c_void` (the Rust posture — the C template is unlanded, so the slot rides as a raw-pointer presence slot). (d) The C `unsigned` rides `u32` (the Rust posture — the C unsigned rides as u32). (e) The C function is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
 
 **Suite:** 2495/0/0 (244 ok). **clippy:** 0/0.
+
+## profiler/profiler_module.h (row 136, the profiler module seat)
+
+**Ground:** `profiler/profiler_module.h` (43 L / 1602 B, md5 `ef5ba49f09472b09e30061aeef1e4fa7` @ fe29cbe7403a). Author `// profiler_module.h author Russ Combs <rucombs@cisco.com>`. The C `ProfilerModule` class (h:25-38) inherits from `snort::Module` (h:25) and overrides the module interface methods: `set` (h:29), `end` (h:30), `get_profile` (h:32), `get_commands` (h:33), and `get_usage` (h:35-36). The C `get_usage` returns `GLOBAL` (h:36).
+
+**Landing:** `src/profiler/profiler_module.rs` (104 lines) + `src/profiler/mod.rs` arm (`pub mod profiler_module;`). The C `ProfilerModule` class rides a Rust struct with a `new` ctor (h:27); the C `set`/`end` methods (h:29-30) ride Rust no-op stubs with `_value: *mut std::ffi::c_void`/`_config: *mut std::ffi::c_void` (the C `snort::Value`/`snort::SnortConfig` types are unlanded, so the slots ride as raw-pointer presence slots); the C `get_profile`/`get_commands` methods (h:32-33) ride Rust no-op stubs; the C `get_usage` method (h:35-36) rides a Rust method that returns `Usage::GLOBAL`; the C `Usage` enum rides a Rust marker enum.
+
+**Deviations:** (a) The C `snort::Value&` rides `*mut std::ffi::c_void` (the Rust posture — the C type is unlanded, so the slot rides as a raw-pointer presence slot). (b) The C `snort::SnortConfig*` rides `*mut std::ffi::c_void` (the Rust posture — the C type is unlanded, so the slot rides as a raw-pointer presence slot). (c) The C `snort::ProfileStats*` and `const snort::Command*` ride `Option<*mut std::ffi::c_void>` (the Rust posture — the C types are unlanded, so the slots ride as optional raw-pointer presence slots). (d) The C `Usage` enum rides a Rust marker enum (the C enum is not landed). (e) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
+
+**Suite:** 2499/0/0 (245 ok). **clippy:** 0/0.
