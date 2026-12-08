@@ -7354,3 +7354,20 @@ Ground: `stream/tcp/tcp_stream_config.cc` 76 L (md5 `8039a1c16a430eff3c15c9e4ff6
 - No dedicated ground test (zero-harness row).
 - Suite 2263/0/0, 199 ok, clippy 0/0. Commit row 90.
 
+## mime/decode_base (row 91, the DataDecode abstract base)
+
+Ground: `mime/decode_base.cc` 76 L (md5 `2ec49e6df5a4b494d643a0c29e32e3ef`) +
+`mime/decode_base.h` 61 L (md5 `028a58875fbab8b5b32febe765702c69`).
+
+- h:27-:32 `enum DecodeResult` -> `pub enum DecodeResult` repr(u32), PascalCase variants + C-name
+  comments (house C-enum precedent dtn.rs:139; non_upper_case_globals would fire on SCREAMING forms).
+- h:34-:58 `class DataDecode` (pure-virtual base) -> `pub struct DataDecode`; the pure virtual
+  `decode_data` (h:41) NOT landed (no-inheritance composition law — subclass rows compose later).
+- h:56 `const uint8_t* decodePtr` -> `pub decode_ptr` (house zero-allow posture: non_snake_case
+  would fire on the C camelCase field; C name cited in the field doc).
+- cc:27-:31 reset_decoded_bytes, cc:33-:37 reset_decode_state, cc:39-:53 get_detection_depth
+  (four-arm int64 ladder verbatim), cc:55-:68 get_decoded_data (C int return -> Option<u32>,
+  out-pointers ride raw faces), cc:70-:75 ctor (max_depth ignored per C).
+- No dedicated ground test (zero-harness row).
+- Suite 2268/0/0, 200 ok, clippy 0/0. Commit row 91.
+
