@@ -1,4 +1,4 @@
-//! PDF file decompression parity — ground `decompress/file_decomp_pdf.h` (row 169).
+//! PDF file decompression parity — ground `decompress/file_decomp_pdf.h` (row 170).
 //!
 //! The C header declares the struct `fd_PDF_t` (h:69-76) representing the PDF file decompressor.
 
