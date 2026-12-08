@@ -8571,3 +8571,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C++ template's `fallback` field (h:63) and `cur` pointer (h:64) do not ride as Rust fields — the C++ lifetime semantics do not translate to Rust generics. (b) All C++ methods ride as no-ops returning `None`/`false`.
 
 **Suite:** 2547/0/0 (257 ok). **clippy:** 0/0.
+
+## actions/actions_module.h (row 149, the actions module seat)
+
+**Ground:** `actions/actions_module.h` (67 L / 2196 B, md5 `1526f97067d8b7561b60d8a21f437eed` @ fe29cbe7403a). Author `// actions_module.h author Steve Chew <stechew@cisco.com>`. The C header declares the C `ActionsModule` class (h:36-64) that inherits from `snort::Module` and aggregates action counters, with `add_action`/`get_counts`/`get_pegs`/`prep_counts`/`counts_need_prep`/`is_aggregator`/`reset_stats` methods.
+
+**Landing:** `src/actions/actions_module.rs` (95 lines) + `src/actions/mod.rs` + `src/lib.rs` arm (`pub mod actions;`). The C class rides a Rust struct with inherent methods; the C private fields ride as raw pointers (the C `PegInfo` and `PegCount` types are unlanded).
+
+**Deviations:** (a) The C `module_peg_info_map` (h:61) and `peg_info_array` (h:62) fields ride as raw pointers — the C `PegInfo` type is unlanded. (b) The C `add_action`/`get_counts`/`get_pegs`/`prep_counts`/`reset_stats` methods ride as no-ops. (c) The C `counts_need_prep`/`is_aggregator` methods ride live (return `true`).
+
+**Suite:** 2551/0/0 (258 ok). **clippy:** 0/0.
