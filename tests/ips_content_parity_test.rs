@@ -424,7 +424,7 @@ fn r19_docs_rows_tripwires() {
     // Row-76 demotion: the row-59 face rides the TWENTY-EIGHTH-to-last section.
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 84, "KNOWN DEVIATIONS must carry >= thirty-three sections");
-    let twenty_seventh_to_last = sections[151];
+    let twenty_seventh_to_last = sections[152];
     assert!(twenty_seventh_to_last.contains("row 59"), "twenty-ninth-to-last KD section must be row 59");
     assert!(twenty_seventh_to_last.contains("ips_content"), "row 59 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.

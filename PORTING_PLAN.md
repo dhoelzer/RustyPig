@@ -128,6 +128,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 113 | row 204 — ports/port_utils | 43 | ✅ DONE | Port utils |
 | 114 | row 205 — filters/sfthreshold | 51 | ✅ DONE | SFThreshold |
 | 115 | row 206 — filters/detection_filter | 60 | ✅ DONE | DetectionFilter |
+| 116 | row 207 — dump_config/json_config_output | 56 | ✅ DONE | JSON config output |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -302,6 +303,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27l | chapter-27 row-204 leg ports/port_utils.h 43 (md5 2217f274da61a0ba7e672f416b4721c3) @ fe29cbe — **THE PORT UTILS HEADER SEAT** — C header declares port utility interfaces for the detection engine; the C symbols are already landed in `src/ports/port_utils.rs`; KD 268 sections (kdidx len=268); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27m | chapter-27 row-205 leg filters/sfthreshold.h 51 (md5 98a52d4aaf694ccc4f11b038f65099e0) @ fe29cbe — **THE SFTHRESHOLD HEADER SEAT** — C header declares sfthreshold interfaces for the detection engine; the C symbols are already landed in `src/filters/sfthreshold.rs`; KD 269 sections (kdidx len=269); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27n | chapter-27 row-206 leg filters/detection_filter.h 60 (md5 6f35213bbb765460152341c84b98f5f8) @ fe29cbe — **THE DETECTION FILTER HEADER SEAT** — C header declares detection filter interfaces for the detection engine; the C symbols are already landed in `src/filters/detection_filter.rs`; KD 270 sections (kdidx len=270); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27o | chapter-27 row-207 leg dump_config/json_config_output.h 56 (md5 a9537f7839ceac0471b1969517c0ffa1) @ fe29cbe — **THE JSON CONFIG OUTPUT HEADER SEAT** — C header declares JSON config output interfaces for the detection engine; the C symbols are already landed in `src/dump_config/config_output.rs`; KD 271 sections (kdidx len=271); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
