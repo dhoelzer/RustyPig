@@ -8891,3 +8891,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `get_pegs` and `get_counts` return `pc_names` and `(PegCount*) &pc` — the Rust landing uses the peg infrastructure. (b) The C `set_trace` and `get_trace_options` — the Rust landing integrates trace handling. (c) The C `add_service_extension` — the Rust landing handles service extensions through the framework.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/detection_options.h (row 177, the detection options support header seat)
+
+**Ground:** `detection/detection_options.h` (230 L / 7170 B, md5 `b4d1c76bc24c95480614527d666e054c` @ fe29cbe7403a). Authors Steve Sturges, Yehor Velykozhon. The C header declares support functions for the rule option tree: `dot_node_state_t` (per-packet-thread state with profiling fields), `detection_option_tree_bud_t` (base with relative_children/num_children/children/otn), `detection_option_tree_node_t` (with evaluate/option_data/state/is_relative/option_type), `detection_option_tree_root_t` (with latency_state), `detection_option_eval_data_t` (with pmd/p/buf_selector/otn/leaf_reached/flowbit_failed/flowbit_noalert), plus functions `add_detection_option`, `add_detection_option_tree`, `detection_option_node_evaluate`, `print_option_tree`, `detection_option_tree_update_otn_stats`, `detection_option_tree_reset_otn_stats`, `free_detection_option_root`.
+
+**Landing:** `src/detection/detection_options.rs` (2667 lines) — the C structs and functions are already landed. The rule option tree logic is integrated into the detection engine.
+
+**Deviations:** (a) The C `dot_node_state_t` uses `hr_duration` and `timeval` — the Rust landing uses standard timing types. (b) The C `detection_option_tree_node_t` has a virtual destructor pattern — the Rust landing uses trait-based cleanup. (c) The C `detection_option_eval_data_t` has three constructors — the Rust landing uses struct initialization.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

@@ -1,4 +1,4 @@
-//! Unix domain connector config parity — ground `connectors/unixdomain_connector/unixdomain_connector_config.h` (row 176).
+//! Unix domain connector config parity — ground `connectors/unixdomain_connector/unixdomain_connector_config.h` (row 177).
 //!
 //! The C header declares the class `UnixDomainConnectorConfig` (h:25-50) managing Unix domain socket connection parameters.
 
