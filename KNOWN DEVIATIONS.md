@@ -8591,3 +8591,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `void load_codecs()` signature (h:23) rides the Rust `pub fn load_codecs(sink: LoadSink)` — the C function takes no arguments, the Rust landing takes a `LoadSink` parameter (the C `LoadSink` type is unlanded and folded as a parameter).
 
 **Suite:** 2551/0/0 (258 ok). **clippy:** 0/0.
+
+## codecs/codec_module.h (row 151, the codec module seat)
+
+**Ground:** `codecs/codec_module.h` (269 L / 8370 B, md5 `3f3bd92752ba46b8732f831724d3b279` @ fe29cbe7403a). The C header declares the C enum `CodecSid` (h:26-210) with ~200 decoder SIDs, the C `GID_DECODE` constant (h:22), the C `decode_trace` extern (h:19), the C `BaseCodecModule` class (h:216-233), and the C `CodecModule` class (h:235-243).
+
+**Landing:** The C symbols are already landed in `src/codecs/codec_module.rs` — `pub enum CodecSid` (rust:68), `pub struct BaseCodecModule` (rust:292), `pub struct CodecModule` (rust:365). This KD section cites the ground header identity.
+
+**Deviations:** (a) The C `CodecSid` enum rides the Rust enum with ~200 variants. (b) The C `BaseCodecModule` class rides the Rust struct with `get_gid`/`get_usage` methods. (c) The C `CodecModule` class rides the Rust struct with `get_rules`/`set_trace`/`get_trace_options` methods.
+
+**Suite:** 2551/0/0 (258 ok). **clippy:** 0/0.
