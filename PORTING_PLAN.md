@@ -117,6 +117,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 102 | row 193 — detection/treenodes | 291 | ✅ DONE | Tree nodes (rule tree) |
 | 103 | row 194 — dump_config/config_data | 122 | ✅ DONE | Config data |
 | 104 | row 195 — dump_config/config_output | 38 | ✅ DONE | Config output |
+| 105 | row 196 — hash/hashes | 38 | ✅ DONE | Hash functions |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -280,6 +281,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27a | chapter-27 row-193 leg detection/treenodes.h 291 (md5 4ebcff748dddc51337d8c75e7a9c2620) @ fe29cbe — **THE TREE NODES HEADER SEAT** — C header declares the rule tree node structures and interfaces for the detection engine's rule tree; the C symbols are already landed in `src/detection/treenodes.rs` (14131 B); KD 257 sections (kdidx len=257); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27b | chapter-27 row-194 leg dump_config/config_data.h 122 (md5 605243b40fbf3309d9b17c8136a2a3dc) @ fe29cbe — **THE CONFIG DATA HEADER SEAT** — C header declares config data interfaces for configuration dumping; the C symbols are already landed in `src/dump_config/config_output.rs`; KD 258 sections (kdidx len=258); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27c | chapter-27 row-195 leg dump_config/config_output.h 38 (md5 b33e8da2c3bb3e5dde011400b8fbf9d4) @ fe29cbe — **THE CONFIG OUTPUT HEADER SEAT** — C header declares config output interfaces for configuration dumping; the C symbols are already landed in `src/dump_config/config_output.rs` (4640 B); KD 259 sections (kdidx len=259); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27d | chapter-27 row-196 leg hash/hashes.h 38 (md5 453363a560401fe62c12f7ee1991d951) @ fe29cbe — **THE HASHES HEADER SEAT** — C header declares hash function interfaces; the C symbols are already landed in `src/ips_options/ips_hash.rs`; KD 260 sections (kdidx len=260); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
