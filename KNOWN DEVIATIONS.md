@@ -9071,3 +9071,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C config data structures — the Rust landing integrates config data into the dump_config module. (b) The C config data functions — the Rust landing integrates config data operations into the dump_config module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## dump_config/config_output.h (row 195, the config output header seat)
+
+**Ground:** `dump_config/config_output.h` (38 L / 1376 B, md5 `b33e8da2c3bb3e5dde011400b8fbf9d4` @ fe29cbe7403a). The C header declares config output interfaces for configuration dumping.
+
+**Landing:** `src/dump_config/config_output.rs` (4640 B) — the C symbols are already landed. The config output is integrated into the dump_config module.
+
+**Deviations:** (a) The C config output structures — the Rust landing uses dedicated structs in config_output.rs. (b) The C config output functions — the Rust landing integrates config output operations into the dump_config module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
