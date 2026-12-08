@@ -9011,3 +9011,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C enum `option_type_t` — the Rust landing integrates the enum values into the detection engine. (b) The C comments "ideally would be eliminated" — the Rust landing uses dedicated enum variants. (c) The C `RULE_OPTION_TYPE_LEAF_NODE` — the Rust landing integrates leaf node handling into the rule compiler.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/service_map.h (row 189, the service map header seat)
+
+**Ground:** `detection/service_map.h` (72 L / 2099 B, md5 `a72dfda47f44cfab24462c87e31c0162` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Dan Roelker, Marc Norton. The C header declares service rule map interfaces: structs `srmm_table_t` (to_srv, to_cli), `sopg_table_t` (to_srv, to_cli), typedef `RuleGroupVector`; functions `ServiceMapNew`, `ServiceMapFree`, `ServiceRuleGroupMapNew`, `ServiceRuleGroupMapFree`, `fpPrintServiceRuleGroupSummary`, `fpCreateServiceMaps`.
+
+**Landing:** `src/detection/service_map.rs` (295 lines) — the C symbols are already landed. The service rule map is integrated into the detection engine.
+
+**Deviations:** (a) The C struct `srmm_table_t` — the Rust landing uses a dedicated struct in service_map.rs. (b) The C struct `sopg_table_t` — the Rust landing integrates the service/protocol ordinal to rule group table into the detection engine. (c) The C `ServiceMapNew` and `ServiceRuleGroupMapNew` — the Rust landing uses dedicated map creation functions. (d) The C `RuleGroupVector` typedef — the Rust landing integrates the rule group vector into the detection engine.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
