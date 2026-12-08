@@ -1,4 +1,4 @@
-//! File connector parity — ground `connectors/file_connector/file_connector.h` (row 187).
+//! File connector parity — ground `connectors/file_connector/file_connector.h` (row 188).
 //!
 //! The C header declares the packed struct `FileConnectorMsgHdr` (h:33-40)
 //! and the class `FileConnector` (h:42-65) inheriting from `snort::Connector`.
