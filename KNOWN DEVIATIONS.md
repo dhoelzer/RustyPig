@@ -7777,3 +7777,17 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 - ControlConn* conn (block/unblock/set_user_network_policy, control.h:49/:50/:67): rides the landed ControlConnFace (analyzer_command.rs:418) — the trait was EXTENDED with three default no-op legs (block/unblock/set_user_network_policy) in THIS commit; the provider ControlConn impl home owns the real seats (the honest no-op boundary; NO impl ControlConnFace exists yet).
 - ControlConn::increment/decrement_pending_cmds_count (control.h:75-:76, static unsigned): ride a thread-local AtomicU32 pending-counter seat modelled INSIDE ac_shell_cmd.rs (the C statics are not yet a landed face).
 - get_main_conf()->update_reload_id() (cc:48-:49): rides SnortConfig::get_main_conf() + update_reload_id (the landed reload-id seat).
+
+## time/packet_time (row 106, the THREAD_LOCAL packet clock)
+
+GROUND: time/packet_time.cc 84 L / 2682 B md5 64fd24a783757b4b52739a8ba624b90c + .h 38 L / 1436 B md5 52b9273657d8fc7d96292f2476ded5c4 (both trailing newline True; re-measured 2026-12-08 @ fe29cbe7403a). Dependency face: time/timersub.h 36 L / 1674 B md5 364d32e6bcc3e70ad688436e5648d83d (the TIMERSUB macro, cc:63-:65 inlined; NOT its own module).
+
+MODULE: src/time/packet_time.rs (112 L / 4682 B) — the two C `static THREAD_LOCAL` seats (cc:40 s_recent_packet = {0,0}, cc:41 s_first_packet = 0) ride `std::thread_local!` Cell seats (the periodic.rs :47 / memory_module.rs :195 precedent). The five C names ride VERBATIM (misc9 :461): packet_gettimeofday (cc:45-:48), packet_time (cc:50-:53), timersub_ms (cc:55-:66), packet_time_update (cc:69-:79), packet_first_time (cc:81-:84).
+
+FOLDS/DEVIATIONS (ALL structurally forced):
+1. `struct timeval` rides the LANDED `TimeVal` face (file_api/file_lib.rs:181, the row-17o clock_defs.h seat, i64/i64, SZ_TIMEVAL=16) — this module adds NO new time representation. The file_cache.rs :648-:651 seam comment ("packet_time_update semantics stay driver-side until the packet-time row") is DISCHARGED by this landing.
+2. The C out-param `packet_gettimeofday(struct timeval* tv)` rides `&mut TimeVal` (the RAW-POINTER-OUT-PARAM seat in honest reference form).
+3. `timersub_ms`'s nullable params (cc:57 `if (!end)` substitutes the recent clock; cc:60 `!start` returns 0) ride `Option<&TimeVal>`; the None-end leg copies the recent clock into a stack slot then borrows it (the C `&s_recent_packet` pointer seat).
+4. `timercmp(&s_recent_packet, cur_tv, <)` (cc:72) rides the sec-then-usec less-than inline (the glibc timercmp semantics).
+5. `s_first_packet = cur_tv->tv_sec` (cc:75) is the C uint32_t = time_t narrowing, rides `as u32` literally.
+6. time/mod.rs 4 -> 5 arms (the pub mod packet_time; wiring line; the 62d6fac cascade law walked — MEASURED zero pins on src/time/mod.rs, the walk is a no-op census).
