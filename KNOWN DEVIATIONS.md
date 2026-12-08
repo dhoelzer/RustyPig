@@ -8197,3 +8197,24 @@ Landing: src/latency/rule_latency_state.rs (60 L / 2115 B / md5
    :53/:170/:177 (`RuleLatencyState* latency_state`) ride the
    rule_latency + detection_options rows; this seat lands the struct
    shape + the two method bodies verbatim.
+
+## latency/latency_timer.h (row 120, the latency/ chapter latency-timer seat)
+
+Ground (@ fe29cbe7403a): latency_timer.h 47 L / 1533 B / md5
+8397b223645046473ec80596215d014b.
+
+Landing: src/latency/latency_timer.rs (62 L / 2282 B / md5
+2dfa741c77d967d61c00291130111c64).
+
+1. **The C `typename Clock::duration` nested type rides the house flat
+   mapping `HrDuration`** (time/clock_defs.rs :21) — the landed Clock
+   trait is a bare `fn now() -> HrTime` with no duration/type members,
+   so the timer's duration type is the flat alias (the
+   time/stopwatch.rs :18 seat takes the same posture). The ctor
+   start-on-construct (:31-:34), `elapsed()` -> `sw.get()` (:36-:37)
+   and the `(max_time > CLOCK_ZERO) && (elapsed() > max_time)` cap
+   check (:39-:40) ride verbatim method bodies.
+
+2. **The users are LEFT-OPEN**: packet_latency.cc :37 include +
+   the rule_latency users ride the packet/rule_latency rows; this
+   seat lands the timer template only.
