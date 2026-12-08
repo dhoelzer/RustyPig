@@ -8131,3 +8131,22 @@ Landing: src/latency/latency_rules.rs (28 L / 1316 B / md5
    subclass file, exactly as DNS_RULES rides the dns_module row
    (dns_module.rs :109-:114). This seat lands the GID + SID constants the
    table references.
+
+## latency/latency_stats.h (row 117, the latency/ chapter stats-struct seat)
+
+Ground (@ fe29cbe7403a): latency_stats.h 39 L / 1430 B / md5
+034d7fec6a964bd9d779c00435a76773.
+
+Landing: src/latency/latency_stats.rs (33 L / 1306 B / md5
+5b84bd747ce5b6951670a7ae39279437).
+
+1. **`struct LatencyStats` (latency_stats.h :26-:34) lands VERBATIM** —
+   seven PegCount fields (total_packets/total_usecs/max_usecs/
+   packet_timeouts/total_rule_evals/rule_eval_timeouts/rule_tree_enables),
+   C `PegCount` dependency LANDED at framework/counts.rs :20. Default is
+   all-zero (the C aggregate has no NSDMI; Rust `Default` matches).
+
+2. **`extern THREAD_LOCAL LatencyStats latency_stats` (:36) is
+   LEFT-OPEN** — the per-thread stats SEAT has no confirmed Rust home
+   until the latency_module row lands (the memory_module.rs :192-:197
+   thread-local-token precedent). This seat lands the struct shape only.
