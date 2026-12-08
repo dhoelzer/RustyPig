@@ -8023,3 +8023,51 @@ flow_ip_tracker.cc. Landing:
    un-landed and rides with the perf_monitor row. Only the struct
    DEFINITION rides here; the C `#include "main/snort_types.h"` (h :26)
    contributes nothing to this header's faces and rides no face.
+
+## network_inspectors/perf_monitor/perf_module.{cc,h} (row 114, the campaign's foundation configuration data seat)
+
+Ground pair: `perf_module.h` 142 L / 4090 B / md5
+`c2381d2167da02db8d824f95cc59f637` and `perf_module.cc` 488 L / 13869 B /
+md5 `79597b63b86c52f76653a82547ff0ba1` (both @ fe29cbe7403a). This is the
+foundation header of the perf_monitor campaign — every tracker
+(base/cpu/flow/flow_ip) and the `perf_monitor` inspector itself build on
+the `PerfConstraints` / `PerfConfig` / `PerfFormat` / `PerfOutput` faces.
+Landing: `src/network_inspectors/perf_monitor/perf_module.rs` (198 L /
+10689 B / md5 `5dc1f24fdb1bd16317646737f9eb4de8`).
+
+1. **The wall-free data faces of the pair land VERBATIM**: `PERF_NAME` /
+   `PERF_HELP` (h :31-:32); the five `PERF_*` perf flags (h :35-:39) as
+   u32 bitmask consts; `ROLLOVER_THRESH` / `MAX_PERF_FILE_SIZE` /
+   `MIN_PERF_FILE_SIZE` (h :41-:43); `enum class PerfFormat` (h :45-:51)
+   -> `PerfFormat` and `enum class PerfOutput` (h :53-:57) ->
+   `PerfOutput` (the C ordinal order load-bearing — the cc :326
+   `(PerfFormat)v.get_uint8()` cast); `struct PerfConstraints` (h :77-:87)
+   -> `PerfConstraints` (four NSDMI fields in the C order + the default
+   ctor + the four-arg ctor face); `static const Parameter module_params[]`
+   (cc :48-:56) -> `MODULE_PARAMS`; `static const Parameter s_params[]`
+   (cc :59-:103) -> `S_PARAMS` (fourteen named rows + the PT_MAX
+   terminator, names/types/defaults VERBATIM).
+2. **The landed `Parameter` face omits the RANGE and HELP seats globally**
+   (framework/parameter.rs :36-:42 — "range omitted here ... until the
+   option-validating layer needs it"); every range/help string rides a
+   CITED comment per the memory_module.rs :126-:127 precedent. The
+   `modules` row's PT_LIST range seat (the `module_params*` sub-table
+   link) stays LEFT-OPEN with the unported range seat — `MODULE_PARAMS`
+   lands as the standalone sub-table data seat.
+3. **`struct ModuleConfig` (h :59-:75) is LEFT-OPEN**: the
+   `snort::Module* ptr` raw pointer wall + `resolve()` rides the
+   NEVER-landed PluginManager (`PluginManager::get_module`), so the struct
+   defers with the perf_monitor row.
+4. **`struct PerfConfig` (h :89-:108) is LEFT-OPEN**: the
+   `modules`/`mods_to_prep` `snort::Module*` walls + `resolve()`
+   (PluginManager) + the owned `PerfConstraints* constraints` lifetime
+   wall (the C ctor/dtor `new`/`delete` pair) defer.
+5. **`class PerfMonModule` (h :111-:136) is LEFT-OPEN**: the module class
+   rides the `PerfConfig` seat + the NEVER-landed PluginManager /
+   PerfMonitor / packet_latency / rule_latency / PigPen / ControlConn /
+   lua / ProfileStats walls; `get_pegs()` (cc :392-:393) hands the
+   row-113 table out and `get_counts()` (cc :395-:396) reinterprets the
+   THREAD_LOCAL `pmstats` seat — both ride with the perf_monitor row.
+6. **`class PerfMonFlowIPDebug` (cc :105-:121) + the three lua callbacks
+   (cc :166-:238) + `perf_module_cmds[]` (cc :240-:252) are LEFT-OPEN**:
+   the AnalyzerCommand / lua_State / ControlConn walls defer.

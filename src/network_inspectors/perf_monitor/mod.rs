@@ -4,9 +4,15 @@
 //! csv_formatter.{cc,h} subclass face. Row 111 lands the
 //! json_formatter.{cc,h} subclass face. Row 112 lands the
 //! text_formatter.{cc,h} subclass face. Row 113 lands the
-//! perf_pegs.h header-only peg-table seat.
+//! perf_pegs.h header-only peg-table seat. Row 114 lands the
+//! perf_module.{cc,h} configuration data seat (the campaign's foundation
+//! header: PERF_NAME/PERF_HELP, the PERF_* flags, the file-size consts,
+//! PerfFormat/PerfOutput, PerfConstraints, and the module_params/s_params
+//! param tables; ModuleConfig/PerfConfig/PerfMonModule LEFT-OPEN behind
+//! the PluginManager/PerfMonitor walls).
 
 pub mod csv_formatter;
+pub mod perf_module;
 pub mod perf_pegs;
 pub mod json_formatter;
 pub mod perf_formatter;
