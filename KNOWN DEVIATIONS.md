@@ -9111,3 +9111,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C MPSE structures — the Rust landing integrates MPSE structures into the regex module. (b) The C MPSE functions — the Rust landing integrates MPSE operations into the regex module. (c) The C MPSE configuration — the Rust landing integrates MPSE configuration into the regex module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/ips_option.h (row 199, the ips option header seat)
+
+**Ground:** `framework/ips_option.h` (196 L / 5789 B, md5 `12a331735e70c1d50c6f300c47422704` @ fe29cbe7403a). The C header declares IPS (Intrusion Prevention System) option interfaces for the detection engine.
+
+**Landing:** `src/framework/ips_option.rs` — the C symbols are already landed. The IPS option is integrated into the framework module.
+
+**Deviations:** (a) The C IPS option structures — the Rust landing integrates IPS option structures into the framework module. (b) The C IPS option functions — the Rust landing integrates IPS option operations into the framework module. (c) The C IPS option configuration — the Rust landing integrates IPS option configuration into the framework module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
