@@ -8232,3 +8232,14 @@ DEVIATIONS (all structurally forced):
 - NSDMI defaults: ANY (h :83), CSV (h :121), UNIX (h :165) ride `Default` impls delegating to `new()`.
 - c_str() fallthrough arms (h :75-:76 ANY/MAX, h :114-:115 MAX, h :158-:159 MAX) ride the explicit match arms returning "(not set)" — the C fallthrough is semantically identical.
 - LEFT-OPEN: the extractor subclass rows (extractor_flow_data `get<T>` generic) may re-cite ServiceValue when they land.
+## pub_sub/external_event_ids.h (row 122, the external event-id seat)
+
+Ground: `pub_sub/external_event_ids.h` (39 L / 1381 B / md5 `c86471ce20d0b93acee372da8aafb154`).
+Landing: `src/pub_sub/external_event_ids.rs` (63 L / 3512 B / md5 `8d7045114dfa30702825fedbc4627739`).
+Row 122 is the FOURTH `pub_sub/` row (row 75 opened the chapter; row 80 cip_events; row 83 ssh_events). The seat carries the EXTERNAL publish-subscribe event-id block + the `external_pub_key` global.
+
+DEVIATIONS (all structurally forced):
+- The h:23 `#include "framework/data_bus.h"` leg pulls ONLY the C `snort::PubKey` struct (framework/data_bus.h :44-:48), which has NO Rust analog in the ported code (the file_log.rs:101 / row-80 cip_events.rs:32 / row-83 ssh_events.rs:32 precedents record the same absence). The h:36 namespace-scope `const snort::PubKey external_pub_key { "external", ExternalEventIds::num_ids };` rides `pub const EXTERNAL_PUB_KEY: (&str, u32) = ("external", EXTERNAL_EVENT_IDS_NUM_IDS);` — the tuple seat carries the two C fields verbatim.
+- The C anonymous `enum : unsigned` (h:26-:34) rides `pub const` faces (the house enum-constant convention, the row-80 cip_events.rs:38 / row-83 ssh_events.rs:50 precedents): `CPE_OS_INFO`=0, `DATA_DECRYPT`=1, `EVE_PROCESS`=2, `MCP_DETECTED`=3. The C `num_ids` sentinel (h:33) rides `pub const EXTERNAL_EVENT_IDS_NUM_IDS: u32 = 4;` (suffixed to avoid a bare-`num_ids` collision inside the module).
+- The C `struct ExternalEventIds` (h:25) declares nothing but the anonymous enum, so it rides a marker `pub struct ExternalEventIds;` seat whose `impl` block carries the const faces.
+- Ground test: NONE dedicated — the enumerators are CONSUMED by network_inspectors/rna/rna_inspector.cc, network_inspectors/appid/appid_inspector.cc and the sibling pub_sub event TUs (eve_process_event.h, data_decrypt_event.h, mcp_detection_event.h), none of which is a unit test of this id block (the row-80 cip_paf_test.cc / row-83 ssh_kexinit_test.cc precedent). The twin tests/external_event_ids_parity_test.rs rides the ground-header md5 identity + line counts + the enum-constant faces + the pub-key tuple face.
