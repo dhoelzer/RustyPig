@@ -9251,3 +9251,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C circular buffer structures — the Rust landing integrates buffer structures into the dedicated circular buffer module. (b) The C circular buffer functions — the Rust landing integrates buffer operations into the dedicated circular buffer module. (c) The C circular buffer configuration — the Rust landing integrates buffer configuration into the dedicated circular buffer module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_api.h (row 213, the file API header seat)
+
+**Ground:** `file_api/file_api.h` (227 L / 6183 B, md5 `a52b61ab5bc5bdf1acf9a703c77df83b` @ fe29cbe7403a). The C header declares the file API interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_api.rs` — the C symbols are already landed. The file API interfaces are integrated into the dedicated file API module (25940 B, Nov 21).
+
+**Deviations:** (a) The C file API structures — the Rust landing integrates file API structures into the dedicated file API module. (b) The C file API functions — the Rust landing integrates file API operations into the dedicated file API module. (c) The C file API configuration — the Rust landing integrates file API configuration into the dedicated file API module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
