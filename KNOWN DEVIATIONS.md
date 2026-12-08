@@ -7791,3 +7791,18 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 4. `timercmp(&s_recent_packet, cur_tv, <)` (cc:72) rides the sec-then-usec less-than inline (the glibc timercmp semantics).
 5. `s_first_packet = cur_tv->tv_sec` (cc:75) is the C uint32_t = time_t narrowing, rides `as u32` literally.
 6. time/mod.rs 4 -> 5 arms (the pub mod packet_time; wiring line; the 62d6fac cascade law walked — MEASURED zero pins on src/time/mod.rs, the walk is a no-op census).
+## mitigator/mitigator_context_processor (row 107, the OnceLock mitigator registry)
+
+GROUND: mitigator/mitigator_context_processor.cc 90 L / 2846 B / md5 8de0b805df1ae1bd82e97e3343b35603 + .h 51 L / 1773 B / md5 543dcf99b44b912c60566466d8554728; dependency face mitigator/mitigator_types.h 87 L / 2560 B / md5 301c95256002521be059719f5be0eaf1 (re-measured 2026-12-08 @ fe29cbe7403a; all trailing newline True). Row 107 OPENS the mitigator/ chapter (src/lib.rs 27 -> 28 arms; src/mitigator/mod.rs NEW, 1 pub mod arm).
+
+MODULE: src/mitigator/mitigator_context_processor.rs (151 L / 5933 B / md5 1960a3dbb20034e8c170f840aa115935). The three C static function-local seats ride ONCE-LOCK seats (the reload_survivor_subscriptions.rs :662 REG precedent): GLOBAL_CTX (cc:29-:33, plain OnceLock — C:47-:50 takes NO lock on global_context()) and MODULE_CTXS (cc:35-:45, OnceLock<Mutex<HashMap>> — the C mutex guards ONLY the map). Five C faces ride VERBATIM (misc9 :461): global_context (cc:47-:50), get_module_context (cc:52-:58), take_module_context (cc:60-:66), emplace_context (cc:68-:75, the C emplace no-overwrite semantics ride entry().or_insert()), get_supported_modules (cc:77-:88).
+
+FOLDS/DEVIATIONS (ALL structurally forced):
+1. get_module_context / take_module_context — C returns a raw pointer into the static map while holding the lock_guard; the pointer outlives the guard because the map is static. Rust: a borrowed reference into a Mutex-guarded heap map CANNOT escape the guard in safe Rust (the borrow would outlive the MutexGuard), so the faces ride an OWNED CLONE (MitigationModuleContext gets a manual Clone impl — AtomicU32 does not implement Clone). No landed caller mutates through the C pointers (cc:55-:57 / cc:63-:65 return .get(), never a transfer; take_module_context is BYTE-IDENTICAL to get_module_context in C except the const qualifier), so the clone is semantically equivalent for every observable use.
+2. get_supported_modules — C returns vector<string_view> (views borrowing the map keys); the views would borrow the Mutex-guarded map, so the face rides cloned owned Strings. The key SET is identical.
+3. MitigationModuleContext.policy rides Option<Box<MitigationPolicy>> (the C const MitigationPolicy* nullable pointer); the clone deep-copies the policy (Copy face).
+4. MitigationGlobalContext signals_handled/enabled ride AtomicU32/AtomicBool (the C std::atomic faces, mitigator_types.h:65-:69).
+5. The MitigationAction bit values (mitigator_types.h:36-:40: Undefined=1<<0 .. Abort=1<<4) ride #[repr(u32)] `as u32` literally.
+6. mitigator/mod.rs + lib.rs 28th arm: the new-chapter wiring (the dump_config row-104 precedent); MEASURED zero pins on src/lib.rs arm count.
+
+TRIPWIRE BASIS: 107-R (six tripwires bumped 106-R -> 107-R: math sections63[43]/>=43 + sections[44]/>=44, test [44], extract [45], jump [46], content [47], pcre [48] -> bumped to 44/45/46/47/48/49).
