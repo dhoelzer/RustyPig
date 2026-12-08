@@ -8471,3 +8471,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `StatsTable::Field*` rides `Option<*const super::profiler_stats_table::Field>` (the Rust posture — the C `Field` type is landed, so the slot rides as an optional raw pointer). (b) The C `PrintFn` and `PrintTableFn` typedefs ride `Option<Box<dyn Fn(&View)>>` and `Option<Box<dyn Fn(&str)>>` (the Rust posture — the C `std::function` types are unlanded, so the slots ride as optional boxed closures). (c) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
 
 **Suite:** 2507/0/0 (247 ok). **clippy:** 0/0.
+
+## profiler/table_view.h (row 139, the table view seat)
+
+**Ground:** `profiler/table_view.h` (33 L / 1332 B, md5 `0da71925c0a9936bc21f93a5f8fa0e37` @ fe29cbe7403a). Author `// table_view.h author Joel Cornett <jocornet@cisco.com>`. The C `print_entries` free function (h:29) takes a `ControlConn*`, a `std::vector<rule_stats::View>&`, a `ProfilerSorter<rule_stats::View>&`, and an `unsigned`; it prints table-formatted profiler entries.
+
+**Landing:** `src/profiler/table_view.rs` (35 lines) + `src/profiler/mod.rs` arm (`pub mod table_view;`). The C `print_entries` free function rides a Rust no-op stub with parameters: `conn` as `*mut std::ffi::c_void` (the C `ControlConn*` is unlanded, so the slot rides as a raw-pointer presence slot); `views` as `Option<&[crate::profiler::rule_profiler::rule_stats::View]>` (the C `std::vector<rule_stats::View>&` rides as an optional slice); `sorter` as `*mut std::ffi::c_void` (the C `ProfilerSorter<rule_stats::View>&` is landed but the Rust face folds it as a raw pointer for simplicity); `flags` as `u32` (the C `unsigned`).
+
+**Deviations:** (a) The C `ControlConn*` rides `*mut std::ffi::c_void` (the C type is unlanded, so the slot rides as a raw-pointer presence slot — the API-record/fold law). (b) The C `std::vector<rule_stats::View>&` rides `Option<&[crate::profiler::rule_profiler::rule_stats::View]>` (the vector-of-view face is landed as an optional slice). (c) The C `ProfilerSorter<rule_stats::View>&` rides `*mut std::ffi::c_void` (the C template is landed at row 138, but the Rust face folds it as a raw pointer for simplicity). (d) The C function is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
+
+**Suite:** 2511/0/0 (248 ok). **clippy:** 0/0.

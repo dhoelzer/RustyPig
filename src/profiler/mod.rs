@@ -10,3 +10,4 @@ pub mod json_view;             // row 135 — profiler/json_view.h (33 L), md5 9
 pub mod profiler_module;       // row 136 — profiler/profiler_module.h (43 L), md5 ef5ba49f09472b09e30061aeef1e4fa7
 pub mod profiler_impl;         // row 137 — profiler/profiler_impl.h (62 L), md5 eda260688a404cc2c9d242c2fffb2964
 pub mod profiler_printer;      // row 138 — profiler/profiler_printer.h (186 L), md5 05f333a4479e735fbd724cbb386f5c65
+pub mod table_view;            // row 139 — profiler/table_view.h (33 L), md5 0da71925c0a9936bc21f93a5f8fa0e37
