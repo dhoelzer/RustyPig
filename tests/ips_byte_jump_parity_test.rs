@@ -710,12 +710,12 @@ fn r29_ctors() {
 #[test]
 fn r30_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // Row-73 demotion: the row-60 face rides the TENTH-to-last section.
+    // Row-74 demotion: the row-60 face rides the FIFTEENTH-to-last section.
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 14, "KNOWN DEVIATIONS must carry >= 14 sections");
-    let fourteenth_to_last = sections[13];
-    assert!(fourteenth_to_last.contains("row 60"), "fourteenth-to-last KD section must be row 60");
-    assert!(fourteenth_to_last.contains("ips_byte_jump"), "row 60 section must cite the module name");
+    assert!(sections.len() >= 15, "KNOWN DEVIATIONS must carry >= 15 sections");
+    let fifteenth_to_last = sections[14];
+    assert!(fifteenth_to_last.contains("row 60"), "fifteenth-to-last KD section must be row 60");
+    assert!(fifteenth_to_last.contains("ips_byte_jump"), "row 60 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 60"), "PORTING_PLAN must carry the row-60 rider");

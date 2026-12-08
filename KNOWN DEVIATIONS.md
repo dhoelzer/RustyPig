@@ -6753,3 +6753,49 @@ Structural deviations (behavior preserved):
   (test/http_msg_head_shared_util_test.cc:51-:64) and pins the direct
   four-function semantics.
 - Suite 2192/0/0 base, clippy 0/0.
+
+## helpers/scratch_allocator (row 74, scratch_allocator.cc 37 L @ fe29cbe — the scratch-memory registration seat; md5 fb110dd931d85654601151ad91af646c)
+- Ground pair: `helpers/scratch_allocator.cc` 37 L / 1359 B, md5
+  `fb110dd931d85654601151ad91af646c`; `helpers/scratch_allocator.h` 91 L /
+  2999 B, md5 `a95d0e834fc273dc598dd1ea3ee46940`. ONE module for the
+  `.cc`+`.h` pair; C names VERBATIM (misc9 :461 law): `ScratchAllocator`,
+  `SimpleScratchAllocator`, `ScratchSetup`, `ScratchCleanup`, `ScratchUpdate`.
+- The ground base class is ABSTRACT (the three pure virtuals h:49-:51);
+  their legs ride the TWO already-landed faces: `setup_scratch` /
+  `cleanup_scratch` via `ScratchAllocatorFace` (main/snort_configp.rs:362,
+  driven by the post_setup copy_if :1526-:1536 and the dtor loop
+  :1818-:1828) and the update leg via `ScratchUpdateFace`
+  (main/analyzer_command.rs:502, the cc:335-:384 ladder). Row 74 is the
+  FIRST concrete impl of BOTH faces (neither had any impl at landing time).
+- STRUCTURALLY FORCED two-stage registration: the C member-init order
+  (h:68-:69) runs the `ScratchAllocator` base ctor FIRST, and the base
+  ctor body (cc:30-:31) is `id = SnortConfig::request_scratch(this)`;
+  Rust cannot mint a self-`Arc` inside a ctor, so the CONCRETE handle
+  (the C `this` — post_setup virtual-dispatches INTO the subclass
+  overrides, snort_configp.rs:1526-:1536) registers in
+  `SimpleScratchAllocator::new` right after `Arc::new`, then seeds
+  `base.id`. The `id` seed never escapes the face (registration completes
+  before the handle is returned).
+- C++ inheritance (h:65 `SimpleScratchAllocator : public
+  ScratchAllocator`) rides COMPOSITION (`base: ScratchAllocator`, the
+  house law); the inherited `int get_id()` (h:53) rides a delegating
+  face on the concrete seat. The C VIRTUAL dtor chain
+  (~Simple -> ~Base, cc:33-:34 `release_scratch(id)`) rides the base
+  seat's `Drop` (composition field drops with the owner, mirroring the
+  C++ member destruction order).
+- The h:68 default argument `ScratchUpdate fu = nullptr` rides
+  `Option<ScratchUpdate>`; the h:79 null guard (`if (fupdate)`) rides
+  `if let Some(fu)`.
+- The h:61-:63 fn-pointer typedefs ride the house hook-type convention
+  (`extern "C" fn`, the periodic.rs:35 precedent).
+- The `SO_PUBLIC` visibility macro (h:44, h:65) never crosses the wall.
+- Zero-harness row: no ground test file exists for this pair (the
+  `find` for scratch test files came up empty); the twin
+  `tests/scratch_allocator_parity_test.rs` (3/3) pins the ground-pair
+  identity by md5 + the registration lifecycle (order-independent id
+  pins: `SCRATCH_HANDLERS` is a process-wide static and cargo runs tests
+  in parallel threads, so the pins ride strict `>` monotonicity — the
+  request_scratch push-only face snort_configp.rs:2479-:2483 guarantees
+  a fresh-tail id regardless of interleaving) + the three override legs
+  incl the h:79 null guard.
+- Suite 2198/0/0 base, clippy 0/0.
