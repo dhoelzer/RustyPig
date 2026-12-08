@@ -8911,3 +8911,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `EventTrace_IsEnabled` is an inline function checking `sc->event_trace_max > 0` — the Rust landing uses a trait method or configuration field. (b) The C `EventTrace_Log` takes `snort::IpsAction::Type action` — the Rust landing uses the action enum. (c) The C `EventTrace_Init` and `EventTrace_Term` — the Rust landing uses initialization and cleanup patterns.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/extract.h (row 179, the extraction header seat)
+
+**Ground:** `detection/extract.h` (85 L / 2979 B, md5 `e65b910efc4bf40d4d1de2244b86e799` @ fe29cbe7403a). The C header declares the byte/string extraction facility: `struct ByteData` (base, bitmask_val, bytes_to_extract, offset, endianness, relative_flag, string_convert_flag), functions `string_extract`, `byte_extract`, `set_cursor_bounds`, `data_extraction`, `extract_data`, `set_byte_order`, `getNumberTailingZerosInBitmask`, `numBytesInBitmask`, `GetVarByName`, `AddVarNameToList`, `ClearIpsOptionsVars`, `GetVarValueByIndex`, `SetVarValueByIndex`, plus the constants `ENDIAN_BIG`, `ENDIAN_LITTLE`, `ENDIAN_FUNC`, `PARSELEN`, `MAX_BYTES_TO_GRAB`, `NUM_IPS_OPTIONS_VARS`, `IPS_OPTIONS_NO_VAR`, `INVALID_VAR_ERR_STR`.
+
+**Landing:** `src/detection/extract.rs` (578 lines) — the C symbols are already landed. The extraction facility is integrated into the detection engine.
+
+**Deviations:** (a) The C `ByteData` struct — the Rust landing uses a dedicated struct in extract.rs. (b) The C `string_extract` and `byte_extract` functions — the Rust landing integrates extraction into the detection engine. (c) The C `GetVarByName` and `AddVarNameToList` — the Rust landing uses snake_case naming. (d) The C `GetVarValueByIndex` and `SetVarValueByIndex` — the Rust landing uses snake_case naming.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
