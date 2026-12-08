@@ -8961,3 +8961,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `get_pmd` with `SnortProtocolId` and `RuleDirection` parameters — the Rust landing uses a dedicated function signature. (b) The C `is_fast_pattern_only` with `Mpse::MpseType` parameter — the Rust landing integrates MPSE type checking into the evaluation logic. (c) The C `compile_mpses` with `parallel` parameter — the Rust landing uses a dedicated function signature.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/pattern_match_data.h (row 184, the pattern match data header seat)
+
+**Ground:** `detection/pattern_match_data.h` (166 L / 4864 B, md5 `455e984c04d3d2121ab7b5904f9f1f6f` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Martin Roesch. The C header declares pattern match data structures: structs `PmdLastCheck` (timeval, context_num, rebuild_flag, run_num), `PatternMatchData` (last_check, sticky_buf, pattern_buf, pattern_size, offset, depth, flags, mpse_flags, fp_offset, fp_length), inline methods `is_unbounded`, `set_fast_pattern`, `set_negated`, `set_no_case`, `set_relative`, `set_literal`, `set_sub_section`, `is_fast_pattern`, `is_negated`, `is_no_case`, `is_relative`, `is_literal`, `is_sub_section`, `can_be_fp`, `has_alpha`; typedef `PatternMatchVector`.
+
+**Landing:** The C symbols are already landed in `src/ips_options/ips_content.rs`, `src/ips_options/ips_sd_pattern.rs`, `src/ips_options/ips_regex.rs`, `src/detection/fp_create.rs`, `src/detection/fp_detect.rs` — the pattern match data is integrated into the detection engine.
+
+**Deviations:** (a) The C `struct PatternMatchData` — the Rust landing uses a dedicated struct in the detection engine. (b) The C inline methods `can_be_fp` and `has_alpha` — the Rust landing integrates the logic into the detection engine. (c) The C `typedef PatternMatchVector` — the Rust landing uses a dedicated vector type.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
