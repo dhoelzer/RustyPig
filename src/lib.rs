@@ -30,3 +30,4 @@ pub mod ips_options;
 pub mod filters;
 pub mod tracer;
 pub mod memory;
+pub mod service_inspectors;  // row 72 — service_inspectors/dns/dns_config.cc (34 L) + .h (35 L)

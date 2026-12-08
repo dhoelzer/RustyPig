@@ -6675,3 +6675,33 @@ Structural deviations (behavior preserved):
   (`NO_TEST_FILES`); the twin `tests/buffer_data_parity_test.rs` (6/6)
   is the sole verification.
 - Suite 2180/0/0 base, clippy 0/0.
+
+## service_inspectors/dns/dns_config (row 72, dns_config.cc 34 L @ fe29cbe — the FIRST service_inspectors/ chapter row; the DNS inspector config seat; md5 4ec5809455fbf4e24538ca35e3da51e1)
+
+- Ground pair: `service_inspectors/dns/dns_config.cc` 34 L / 1289 B md5
+  `4ec5809455fbf4e24538ca35e3da51e1`; `service_inspectors/dns/dns_config.h`
+  35 L / 1258 B md5 `015f02bae24f37b2cca29caac74c2c2a`. ONE-module port
+  of the `.cc`+`.h` pair into
+  `src/service_inspectors/dns/dns_config.rs`.
+- C name `DnsConfig` lands VERBATIM (misc9 :461 naming-landmine law).
+- `DnsConfig() = default` (h:27) lands as `impl Default`; `~DnsConfig() =
+  default` (h:28) needs no Drop face (no owned resources).
+- `void show() const` (h:30, cc:31-:34) lands as
+  `show(&self, e: &mut LogEngine)` — the ground's implicit
+  `ConfigLogger::log_value` statics ride the landed all-static
+  `ConfigLogger` face (log/messages.rs:439), seat-first.
+- The ground's `ConfigLogger::log_value("publish_response",
+  publish_response)` (cc:33) resolves to the `bool`-as-int overload
+  (`log/messages.h:88`, default `subopt = false`); the landed int face
+  takes `i64`, so the bool casts via `as i64` (false -> 0, true -> 1).
+  STRUCTURALLY FORCED: Rust has no C++ overload resolution; the twin
+  pins the digit equivalence (0/1) the ground renders.
+- `bool publish_response = false` (h:32) lands as field `publish_response:
+  bool` defaulting to `false`.
+- NEW `service_inspectors/` chapter opens at row 72 (the 21st chapter):
+  `src/service_inspectors/mod.rs` + `src/service_inspectors/dns/mod.rs`
+  + `pub mod service_inspectors;` in `src/lib.rs` (chapter-locality law).
+- Zero-harness row: the ground carries NO `dns_config` test
+  (`NO_TEST_FILES`); the twin `tests/dns_config_parity_test.rs` (6/6) is
+  the sole verification.
+- Suite 2186/0/0 base, clippy 0/0.
