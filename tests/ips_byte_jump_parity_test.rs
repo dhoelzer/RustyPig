@@ -714,9 +714,9 @@ fn r30_docs_rows_tripwires() {
     // FOURTH-to-last section (the app-end law).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 4, "KNOWN DEVIATIONS must carry >= 4 sections");
-    let fourth_to_last = sections[3];
-    assert!(fourth_to_last.contains("row 60"), "fourth-to-last KD section must be row 60");
-    assert!(fourth_to_last.contains("ips_byte_jump"), "row 60 section must cite the module name");
+    let fifth_to_last = sections[4];
+    assert!(fifth_to_last.contains("row 60"), "fifth-to-last KD section must be row 60");
+    assert!(fifth_to_last.contains("ips_byte_jump"), "row 60 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 60"), "PORTING_PLAN must carry the row-60 rider");
