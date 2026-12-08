@@ -8581,3 +8581,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `module_peg_info_map` (h:61) and `peg_info_array` (h:62) fields ride as raw pointers — the C `PegInfo` type is unlanded. (b) The C `add_action`/`get_counts`/`get_pegs`/`prep_counts`/`reset_stats` methods ride as no-ops. (c) The C `counts_need_prep`/`is_aggregator` methods ride live (return `true`).
 
 **Suite:** 2551/0/0 (258 ok). **clippy:** 0/0.
+
+## codecs/codec_api.h (row 150, the codec API include wrapper seat)
+
+**Ground:** `codecs/codec_api.h` (26 L / 1131 B, md5 `df2bc9d1f74314408a3ced3be3e4d2ad` @ fe29cbe7403a). Author `// codec_api.h author Josh Rosenbaum <jrosenba@cisco.com>`. The C header is a minimal include wrapper declaring a single free function `void load_codecs();` (h:23).
+
+**Landing:** The C function is already landed in `src/codecs/codec_api.rs` as `pub fn load_codecs(sink: LoadSink)` (the C `LoadSink` type is folded). This KD section cites the ground header identity.
+
+**Deviations:** (a) The C `void load_codecs()` signature (h:23) rides the Rust `pub fn load_codecs(sink: LoadSink)` — the C function takes no arguments, the Rust landing takes a `LoadSink` parameter (the C `LoadSink` type is unlanded and folded as a parameter).
+
+**Suite:** 2551/0/0 (258 ok). **clippy:** 0/0.
