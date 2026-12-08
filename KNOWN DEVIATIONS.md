@@ -9131,3 +9131,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C ZHash structures — the Rust landing integrates ZHash structures into the hash module. (b) The C ZHash functions — the Rust landing integrates ZHash operations into the hash module. (c) The C ZHash configuration — the Rust landing integrates ZHash configuration into the hash module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## log/log_stats.h (row 201, the log stats header seat)
+
+**Ground:** `log/log_stats.h` (45 L / 1601 B, md5 `6f781f75e721bec072529e266f8edb1b` @ fe29cbe7403a). The C header declares logging statistics interfaces for the detection engine.
+
+**Landing:** `src/log/log_stats.rs` — the C symbols are already landed. The log stats are integrated into the log module.
+
+**Deviations:** (a) The C logging statistics structures — the Rust landing integrates log statistics structures into the log module. (b) The C logging statistics functions — the Rust landing integrates log statistics operations into the log module. (c) The C logging statistics configuration — the Rust landing integrates log statistics configuration into the log module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
