@@ -7315,3 +7315,12 @@ Deviations (ALL structurally forced):
 - **Atomic inspector_id**: the cc:26 `unsigned SslBaseFlowData::inspector_id = 0;` static-init rides an `AtomicU32` initial-value-0 face (the C static-init = 0 rides the atomic initial value); the h:68-:72 `if (!inspector_id) inspector_id = u;` first-touch posture rides an AtomicU32 compare-exchange from 0 (a second assign is a no-op, the C posture).
 - **GID_SSL + SSL_* consts**: the h:27 `#define GID_SSL 137` rides `pub const GID_SSL: u32 = 137;` (the row-81 dce_common.h:44 `GID_DCE2` house precedent); the h:29-:36 `SSL_*` defines ride `pub const` faces (the house enum-constant convention).
 - **No dedicated ground test**: `service_inspectors/ssl/test/` does not exist; the twin rides the ground-pair md5 identity + line counts + the inspector_id static + the SSLData face.
+
+## service_inspectors/http_inspect/http_buffer_info (row 88, the HTTP buffer-info seats)
+
+- **Ground**: `service_inspectors/http_inspect/http_buffer_info.cc` (55 L / 1777 B, md5 `ec024b0255d3a7d96c7babe853bdecbe`) + `.h` (43 L / 1527 B, md5 `44f8668b228dd6d93b9f2e3ae0a74be3`) -> `src/service_inspectors/http_inspect/http_buffer_info.rs`. C names VERBATIM (misc9 :461): `HttpBufferInfo`, `hash`, `operator==`, `is_request`, `type`, `sub_id`, `form`, `FORM_REQUEST`. Row 88 is the SECOND `http_inspect/` row (row 73 = http_str_to_code).
+- **`const unsigned type` -> `pub r#type: u32`**: the h:37 `const unsigned type;` rides `pub r#type: u32` (the C `unsigned` is platform 32-bit on the ground target; the `type` keyword rides the Rust raw-identifier `r#type`; the house u32-width precedent is the codec.rs:449 `ptype: u32` seat).
+- **hash() ladder**: the cc:32-:43 `hash()` rides the landed `mix`/`finalize` faces (the hash/hash_key_operations.rs :24 mix / :53 finalize home; the detection_options.rs:1368-:1372 hash-ladder precedent). The C `uint32_t a = type;` truncation rides `as u32` (the C uint32_t narrowing; the house u32-width precedent).
+- **operator== -> eq()**: the h:33 `operator==` has no Rust analog; the house eq-face precedent rides `pub fn eq(&self, rhs: &HttpBufferInfo) -> bool`. The C `const` members ride `pub` fields (the house const-member precedent).
+- **FORM_REQUEST**: the ground `FORM_REQUEST = 0x1` (http_enum.h:46) rides `pub const FORM_REQUEST: u64 = 0x1;` (the house enum-constant convention).
+- **No dedicated ground test**: the ground http_inspect/test/ carries no http_buffer_info test; the twin rides the ground-pair md5 identity + line counts + the hash/operator==/is_request faces.
