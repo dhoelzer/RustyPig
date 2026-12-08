@@ -8661,3 +8661,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class uses `std::mutex`, `std::list`, `std::thread`, and `std::atomic_flag` which are not modelled in the Rust landing. (b) The C `Ring2::Writer` return type is folded as a raw pointer. (c) The C methods have simplified no-op implementations.
 
 **Suite:** 2575/0/0 (264 ok). **clippy:** 0/0.
+
+## connectors/tcp_connector/tcp_connector.h (row 158, the TCP connector seat)
+
+**Ground:** `connectors/tcp_connector/tcp_connector.h` (80 L / 2542 B, md5 `a22db8b64fc447ce4de53f13f9f0cd03` @ fe29cbe7403a). Author: Ed Borgoyn. The C header declares the constant `TCP_FORMAT_VERSION` (h:26), the class `TcpConnectorMsgHdr` (h:34-44), and the class `TcpConnector` (h:46-77) inheriting from `snort::Connector` with methods `transmit_message`, `receive_message`, `process_receive`, and private thread management.
+
+**Landing:** `src/connectors/tcp_connector/connector.rs` (51 lines) — the C symbols ride as Rust structs. The C `Ring<T>` type is landed in `src/helpers/ring.rs` but folded as a raw pointer in this landing.
+
+**Deviations:** (a) The C class inherits from `snort::Connector` but does not implement the Rust `Connector` trait. (b) The C methods `transmit_message`, `receive_message`, `process_receive` are unlanded. (c) The C private members `std::atomic<bool>`, `std::thread*`, `ReceiveRing*` are unlanded.
+
+**Suite:** 2579/0/0 (265 ok). **clippy:** 0/0.
