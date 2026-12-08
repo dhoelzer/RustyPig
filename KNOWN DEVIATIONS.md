@@ -6544,3 +6544,19 @@ Structural deviations (behavior preserved):
 - **Row 64 no harness** (zero-harness row, the row-63 posture). No `tools/sfthd_harness/` directory.
 - **Row 64 NEXT.md untouched** (rows 26-63 posture).
 - **Row 64 KNOWN DEVIATIONS section appended LAST** (the app-end law); the 7 heads.last walkers (a-cmd/h-l-p/nw-mod/o-tree/sn-conf/f-p-r-d/f-p-c-s) + the f-p-c-s OR-leg flipped to row 64 IN-COMMIT; the ips_byte_math (row-63) tripwire moved to SECOND-to-last; the ips_byte_test (row-62) tripwire moved to THIRD-to-last; the ips_byte_extract (row-61) tripwire moved to FOURTH-to-last; the ips_byte_jump (row-60) tripwire moved to FIFTH-to-last; the ips_content (row-59) tripwire moved to SIXTH-to-last; the ips_pcre (row-58) tripwire moved to SEVENTH-to-last; history EXACTLY-1 pins stay.
+
+## filters/detection_filter (row 65, detection_filter.cc 106 L @ fe29cbe — the thin config + hash-owner layer over the sfthd thresholding core; md5 649baa3b57552a412e45f15202be098c)
+
+- **Ground pair**: `detection_filter.h` 60 L (md5 `6f35213bbb765460152341c84b98f5f8`), `detection_filter.cc` 106 L (md5 `649baa3b57552a412e45f15202be098c`).
+- **`detection_filter_test` (cc:58-72) is Packet-dependent**: the ground reads `p->ptrs.ip_api.get_src()/get_dst()` and `p->pkth->ts.tv_sec` from a `const Packet* const p`. The landed tree has NO `Packet` struct. The landed face takes the decomposed seats (sip, dip, curtime) as parameters — the caller resolves them. The cc:60 `assert(p)` is structural in Rust (no null reference).
+- **`RuleProfile profile(detectionFilterPerfStats)` (cc:61) is NOT landed**: no `RuleProfile` Rust type; the profiler seat is a no-op cite (ips_ip_proto.rs:205-206 precedent).
+- **`get_ips_policy()->policy_id` (cc:71) is NOT landed**: no PolicyManager in the landed tree; the landed face takes `policy_id` as a parameter (row-64 twin pins policy_id to 0).
+- **`snort_calloc(sizeof(DetectionFilterConfig))` → Rust default init** (zeroed by construction; no allocation failure path in Rust).
+- **`snort_free(config)` → ownership drop** (Rust has no explicit free).
+- **`detection_filter_hash` (cc:37 global `XHash*`)**: the ground writes a global static. The landed face returns `Option<XHash>` (Some = new hash, None = already initialised or disabled). The caller owns the seat.
+- **`detection_filter_create` (cc:75-87)**: the ground mutates `df_config->count` in place. The landed face takes `&mut DetectionFilterConfig` and returns `(i32, Option<ThdNode>)` — the incremented count alongside the node.
+- **`detection_filter_init` (cc:90-97)**: the ground's null-check on `detection_filter_hash` is structural in Rust (the caller owns the `Option`; None = nullptr).
+- **`detection_filter_term` (cc:99-106)**: `delete detection_filter_hash` → ownership drop (Rust has no explicit delete).
+- **Row 65 no harness** (zero-harness row, the row-64 posture). No `tools/detection_filter_harness/` directory.
+- **Row 65 NEXT.md untouched** (rows 26-64 posture).
+- **Row 65 KNOWN DEVIATIONS section appended LAST** at the app-end (the row-64 section is demoted to second-to-last).
