@@ -1,5 +1,7 @@
+//! framework/ rows: 126 = endianness (the abstract endianness-query trait).
 pub mod codec;
 pub mod counts;
+pub mod endianness;
 pub mod ips_action;
 pub mod cursor;
 pub mod ips_info;

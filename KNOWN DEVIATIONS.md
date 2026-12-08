@@ -8276,3 +8276,56 @@ DEVIATIONS (all structurally forced):
 - The C anonymous `enum : unsigned` (h:33-:45) rides `pub const` faces (the house enum-constant convention, the row-80 cip_events.rs:38 / row-83 ssh_events.rs:50 / row-122 / row-123 / row-124 precedents): `REQUEST_HEADER`=0, `RESPONSE_HEADER`=1, `REQUEST_BODY`=2, `BODY`=3, `DOH_BODY`=4, `END_OF_TRANSACTION`=5, `HTTP_PUBLISH_LENGTH`=6, `MIME_FORM_DATA`=7. The C `num_ids` sentinel (h:44) rides `pub const HTTP_EVENT_IDS_NUM_IDS: u32 = 8;` (suffixed to avoid a bare-`num_ids` collision inside the module).
 - The C `struct HttpEventIds` (h:32) declares nothing but the anonymous enum, so it rides a marker `pub struct HttpEventIds;` seat whose `impl` block carries the const faces.
 - Ground test: NONE dedicated — the enumerators are the common values between the Http inspector and its subscribers (per the h:21-:22 comment); none is a unit test of this id block (the row-80 cip_paf_test.cc / row-83 ssh_kexinit_test.cc / row-122 / row-123 / row-124 precedent). The twin tests/http_event_ids_parity_test.rs rides the ground-header md5 identity + line counts + the enum-constant faces + the pub-key tuple face.
+
+
+## framework/endianness.h (row 126, the endianness trait seat)
+
+**Ground:** `framework/endianness.h` (37 L / 1373 B / md5
+`6de2379b22f00bf10359d32bb65c5ea9`) @ `fe29cbe7403a`.
+
+**Landing:** `src/framework/endianness.rs` (71 L / 3158 B / md5
+`c58aeb4c03b93bd910fab597ec44b3fe`).
+
+**Shape:** the C `namespace snort { class Endianness { ... }; }`
+abstract interface (h:28-:34) — one pure-virtual method
+`get_offset_endianness(int32_t offset, uint8_t& endian)` resolving
+the byte-order at a packet offset into the caller's out-param. The
+class has no data members; the defaulted ctor/dtor carry no logic.
+
+**Rust landing:** the C class rides `pub trait Endianness` with the
+single method `get_offset_endianness(&self, offset: i32) ->
+Option<u8>`. The C `uint8_t& endian` out-param rides the Rust
+`Option<u8>` return: `Some(endian)` == the C method returning `true`
+and writing the out-param; `None` == the C method returning `false`.
+The C `int32_t offset` rides `i32`.
+
+**Deviations:**
+
+* **C `class Endianness` rides a Rust `pub trait Endianness`.** The
+  C virtual-interface shape (pure-virtual method, defaulted
+  ctor/dtor, no data members) rides the Rust trait shape directly.
+  The `extract.rs` `EndiannessFace` fn-sink (`fn(offset: i32) ->
+  Option<u8>`) is the value-seam analogue of this trait; the trait
+  is the formal object-oriented seat.
+* **The C `uint8_t& endian` out-param rides `Option<u8>`.** The C
+  method returns `bool` and writes the resolved byte-order into the
+  caller's out-param on success. The Rust method returns
+  `Option<u8>`: `Some(endian)` == the C `true` + out-param write;
+  `None` == the C `false` (no write). The out-param is an
+  implementation detail of the C calling convention; the Rust
+  return-value encoding carries the same information.
+* **The h:24 `#include "main/snort_types.h"` dependency** (which
+  pulls `<cinttypes>` / `<cstddef>` / `<cstdint>`) is the C-side
+  fixed-width-integer preamble; the Rust trait uses the native `i32`
+  and `u8` directly — no extra module needed.
+
+**Twin:** `tests/endianness_parity_test.rs` 4/4 (ground md5 + line
+counts, trait face, landing-doc re-pin, out-param encoding).
+
+**Tripwires 126-R:** 14 LAST-section walker faces flipped row 125 ->
+row 126. The 7 KD positional-index tripwire sites bumped +1 for the
+append (extract 64->65, jump 65->66, math sections63 62->63 +
+sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
+`>=` guards.
+
+**Suite:** 2459/0/0 (235 ok). **clippy:** 0/0.
