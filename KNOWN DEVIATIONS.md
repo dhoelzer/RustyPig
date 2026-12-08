@@ -8761,3 +8761,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct has a union with `fd_PDF_Deflate_t` containing a `z_stream` from zlib that is unlanded. (b) The C struct has a field `Parse` of type `fd_PDF_Parse_t` with 14 fields including arrays `Elem_Buf[12]`, `Filter_Spec_Buf[41]`, and `Parse_Stack[12]` that is unlanded. (c) The C header declares API functions `File_Decomp_Init_PDF`, `File_Decomp_PDF`, and `File_Decomp_End_PDF` that are unlanded.
 
 **Suite:** 2615/0/0 (274 ok). **clippy:** 0/0.
+
+## decompress/file_decomp_swf.h (row 167, the SWF file decompression seat)
+
+**Ground:** `decompress/file_decomp_swf.h` (87 L / 2864 B, md5 `e2427521a8d5d891c95203c9b2387a64` @ fe29cbe7403a). Author: Ed Borgoyn. The C header declares the struct `fd_SWF_t` (h:57-65) representing the SWF file decompressor, with fields `StreamZLIB` (z_stream), optional `StreamLZMA` (lzma_stream), `Header_Bytes[14]`, `State`, `Header_Len`, and `Header_Cnt`.
+
+**Landing:** `src/decompress/file_decomp_swf.rs` (44 lines) — the C struct rides as a Rust struct with inherent methods. The C fields are folded as raw pointers or omitted.
+
+**Deviations:** (a) The C struct has a field `StreamZLIB` of type `z_stream` from zlib that is unlanded. (b) The C struct has an optional field `StreamLZMA` of type `lzma_stream` that is unlanded. (c) The C header declares API functions `File_Decomp_Init_SWF`, `File_Decomp_SWF`, and `File_Decomp_End_SWF` that are unlanded.
+
+**Suite:** 2619/0/0 (275 ok). **clippy:** 0/0.
