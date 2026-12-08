@@ -7247,3 +7247,46 @@ form-data event, NOT this collector). The twin
 tests/file_mime_form_data_parity_test.rs rides the ground-pair md5
 identity + line counts + the setter/getter + finalize_field budget +
 take_faces legs (4/4). Suite 2239+4, clippy 0/0.
+
+
+## network_inspectors/appid/detector_plugins/ssh_patterns (row 85, the SSH client-pattern matcher seats)
+
+Row 85 opens the `network_inspectors/` chapter AND the `appid/`
+sub-chapter AND the `detector_plugins/` sub-sub-chapter (three `pub
+mod` lines ride `src/lib.rs` + the two new `mod.rs` files).
+
+Ground pair (re-measured 2026-12-08 @ `fe29cbe7403a`, wc -l
+authoritative, both trailing newline):
+
+- `network_inspectors/appid/detector_plugins/ssh_patterns.cc` — 50 L
+  / 1670 B, md5 `e36d40b94b295a5fd2c0b935877c5614`.
+- `network_inspectors/appid/detector_plugins/ssh_patterns.h` — 51 L
+  / 1843 B, md5 `bf5b0e2f1f54a45bceca3489bea24741`.
+
+C names landed VERBATIM (the misc9 :461 naming-landmine law):
+`SshPatternMatchers`, `SshPatternTable`, `AppId`, every
+`add_ssh_pattern`/`has_pattern`/`empty`/`get_appid`/
+`get_pattern_count` face.
+
+Deviations (ALL structurally forced):
+
+- **The h:37 C typedef `AppId`** (`typedef int32_t AppId;` at
+  `application_ids.h:37`) has NO Rust analog landed anywhere in the
+  port (the row-71 buffer_data.rs:59 house raw-seat precedent); it
+  rides `pub type AppId = i32;` as a LOCAL seat with the wall cited.
+- **The h:37 C typedef `std::unordered_map<std::string, AppId>
+  SshPatternTable`** rides `pub type SshPatternTable =
+  std::collections::HashMap<String, AppId>;` (Rust's HashMap is the
+  unordered_map analog; iteration order is unspecified in BOTH).
+- **The cc:21-:24 `.at()` throw-on-missing face** rides
+  `self.ssh_patterns[pattern]` (the Rust index panics on missing, the
+  same observable posture as the C `std::out_of_range` throw).
+- **The h:24-:30 class comment** ("SshPatternMatchers is a wrapper
+  around an unordered_map which maps strings to AppIds. SSH Client
+  Patterns are registered through a lua API...") rides verbatim in the
+  module doc.
+
+Ground test: NONE dedicated (no ssh_patterns unit test;
+detector_plugins/test/ carries dns/pop3/sip/smtp/http_url tests, NOT
+ssh_patterns). The twin tests/ssh_patterns_parity_test.rs rides the
+ground-pair md5 identity + line counts + the matcher faces (3/3).
