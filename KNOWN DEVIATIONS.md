@@ -8651,3 +8651,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C classes inherit from base classes but the Rust landings do not implement the base traits. (b) The C `StdConnectorBuffer` and `Ring2::Writer` types are unlanded. (c) The C methods on `StdConnector` (`transmit_message`, `receive_message`, `flush`) are unlanded.
 
 **Suite:** 2571/0/0 (263 ok). **clippy:** 0/0.
+
+## connectors/std_connector/std_connector_buffer.h (row 157, the standard connector buffer seat)
+
+**Ground:** `connectors/std_connector/std_connector_buffer.h` (57 L / 1755 B, md5 `a99d7056d402c6c20c957be85106a248` @ fe29cbe7403a). Author: Cisco. The C header declares the class `StdConnectorBuffer` (h:34-53) managing ring buffers for standard connector output with methods `start`, `acquire`, and `release`.
+
+**Landing:** `src/connectors/std_connector/std_connector_buffer.rs` (52 lines) — the C class rides as a Rust struct with inherent methods. The C `Ring2` type is landed in `src/helpers/ring2.rs` but folded as a raw pointer in this landing. The C `TextLog` type is unlanded.
+
+**Deviations:** (a) The C class uses `std::mutex`, `std::list`, `std::thread`, and `std::atomic_flag` which are not modelled in the Rust landing. (b) The C `Ring2::Writer` return type is folded as a raw pointer. (c) The C methods have simplified no-op implementations.
+
+**Suite:** 2575/0/0 (264 ok). **clippy:** 0/0.
