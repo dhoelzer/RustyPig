@@ -8071,3 +8071,44 @@ Landing: `src/network_inspectors/perf_monitor/perf_module.rs` (198 L /
 6. **`class PerfMonFlowIPDebug` (cc :105-:121) + the three lua callbacks
    (cc :166-:238) + `perf_module_cmds[]` (cc :240-:252) are LEFT-OPEN**:
    the AnalyzerCommand / lua_State / ControlConn walls defer.
+
+## latency/latency_config.h + packet_latency_config.h + rule_latency_config.h (row 115, the NEW latency/ chapter config-data seat)
+
+Ground pair (both @ fe29cbe7403a; header-only triple — ONE aggregate,
+no .cc):
+- latency_config.h        40 L / 1385 B / md5 7ea04cecad07d319e70c05f6bbdd2aaa
+- packet_latency_config.h 45 L / 1511 B / md5 507ad4cbffcdb5dd4498dbebd8f759be
+- rule_latency_config.h   48 L / 1616 B / md5 00c9aaebc8fa7ca46625f23801fcdcae
+
+Landing: src/latency/latency_config.rs (148 L / 5546 B / md5 9bb2879bbd1c58eb91a1c4132a537751).
+
+1. **All three config faces land VERBATIM**: `struct PacketLatencyConfig`
+   (packet_latency_config.h :26-:43) with NSDMI `max_time = CLOCK_ZERO`,
+   `fastpath = false`, `plugin_forced = false` (:28-:30) and `enabled()`
+   (:35-:42) = `max_time > CLOCK_ZERO`; `struct RuleLatencyConfig`
+   (rule_latency_config.h :26-:46) with NSDMI `max_time = 0_ticks`,
+   `suspend = false`, `suspend_threshold = 0`, `max_suspend_time = 0_ticks`
+   (:28-:31), `enabled()` (:36-:43) and `allow_reenable()` (:45) both
+   VERBATIM; `struct LatencyConfig` (latency_config.h :34-:38) aggregates
+   the two members (:36-:37). The ONLY type dependency is `hr_duration`
+   (time/clock_defs.h) — LANDED at time/clock_defs.rs:21
+   (`pub type HrDuration = i64`) with CLOCK_ZERO at time/clock_defs.rs:56.
+   `CLOCK_ZERO` / `0_ticks` / `> 0_ticks` all compare as integer ticks.
+
+2. **C NSDMI -> `impl Default`** (the row-114 PerfConstraints precedent):
+   the named defaults ride `Default::default()`; the structs are
+   `#[derive(Clone, Copy, Debug)]` (LatencyConfig adds `Default`).
+
+3. **`#ifdef REG_TEST` arms are CITED-NEVER-LANDED**:
+   packet_latency_config.h :31-:33 (the `test_timeout` field) + :37-:40
+   (the early-true branch) and rule_latency_config.h :32-:34 + :38-:41.
+   The reg-test define NEVER rides (the sfdaq.rs:642-:644 posture); only
+   the production `enabled()` arm lands (`max_time > CLOCK_ZERO` /
+   `max_time > 0_ticks`).
+
+4. **`extern THREAD_LOCAL const snort::Trace* latency_trace`
+   (latency_config.h :32, forward-decl :27-:30) rides the bool-presence
+   seat**: the `snort::Trace` type is NEVER landed (the
+   memory_module.rs:192-:197 TraceToken posture), so the store rides a
+   `std::thread_local!` `Cell<bool>` (the memory-module precedent),
+   exposed as `latency_trace_set()` / `latency_trace_present()`.
