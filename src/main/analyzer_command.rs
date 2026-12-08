@@ -427,6 +427,18 @@ pub trait ControlConnFace {
     fn respond(&mut self, _text: &str) -> bool {
         false
     }
+    /// control :49 the block face (row 105: the ACShellCmd ctor leg
+    /// cc:35-:36 `if (ctrlcon) ctrlcon->block();`; the default is the
+    /// honest no-op boundary — the provider ControlConn impl home owns
+    /// the real block seat)
+    fn block(&mut self) {}
+    /// control :50 the unblock face (row 105: the ACShellCmd dtor leg
+    /// cc:54-:57 `if (ctrlcon) ctrlcon->unblock();`; default no-op)
+    fn unblock(&mut self) {}
+    /// control :67 the set-user-network-policy face (row 105: the
+    /// ACShellCmd execute leg cc:42 `ctrlcon->set_user_network_policy();`;
+    /// default no-op — the provider home owns the policy seat)
+    fn set_user_network_policy(&mut self) {}
 }
 
 // ====================================================================

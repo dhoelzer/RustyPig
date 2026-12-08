@@ -7764,3 +7764,16 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 - cc:28 `bool to_clear = true` default arg: rides Option<bool> with None = the C default (true) — Rust has no default args.
 - cc:29-:33 config_data.sort()/clear(): the ConfigData face is the wall-token seat (ConfigDataFace, snort_configp.rs:1056); the sort/clear legs are seam hooks (the real ConfigData body is the config_data.{cc,h} fold, LEFT-OPEN — 359 L + 122 L).
 - h:34 `virtual void dump(const ConfigData&) = 0;` pure-virtual: rides a DumpFn closure slot; the subclass bodies (json_config_output / text_config_output) are LEFT-OPEN.
+
+## main/ac_shell_cmd (row 105, the ACShellCmd control-channel wrapper)
+
+GROUND: main/ac_shell_cmd.cc 58 L / 1811 B md5 b0f996fb69d35cd87b3f7f2d4ebf064e + .h 49 L / 1784 B md5 f14bd5e69e90732e3ef329c448bdf3a4 (both trailing newline True; re-measured 2026-12-08 @ fe29cbe7403a).
+
+MODULE: src/main/ac_shell_cmd.rs — ACShellCmd : AnalyzerCommand subclass (h:29); ctor (cc:31-:38): base(ctrlcon) + ac(ac) + assert(ac) + if(ctrlcon) ctrlcon->block() + ControlConn::increment_pending_cmds_count(); execute (cc:40-:44): ctrlcon->set_user_network_policy() + return ac->execute(analyzer); dtor (cc:46-:58): if(ac->need_update_reload_id()) get_main_conf()->update_reload_id(); delete ac; decrement_pending_cmds_count(); if(ctrlcon) ctrlcon->unblock(). C names VERBATIM (misc9 :461): ACShellCmd, execute. main/mod.rs 15 -> 16 arms (the pub mod ac_shell_cmd; wiring line; the 62d6fac cascade law walked).
+
+FOLDS/DEVIATIONS (ALL structurally forced):
+- h:32 ctor `ACShellCmd(ControlConn* conn, AnalyzerCommand* ac)`: the wrapped AnalyzerCommand rides an OWNED/moved AnalyzerCommand value (the C-SUBCLASS-DELEGATION law, row 105) — ACShellCmd OWNS a wrapped AnalyzerCommand and DELEGATES (ac->execute(analyzer)), it does NOT replace the base.
+- h:37 private `AnalyzerCommand* ac;`: rides Option<Box<AnalyzerCommand>> (the ownership seat; the C delete ac; in the dtor is the Rust Box drop).
+- ControlConn* conn (block/unblock/set_user_network_policy, control.h:49/:50/:67): rides the landed ControlConnFace (analyzer_command.rs:418) — the trait was EXTENDED with three default no-op legs (block/unblock/set_user_network_policy) in THIS commit; the provider ControlConn impl home owns the real seats (the honest no-op boundary; NO impl ControlConnFace exists yet).
+- ControlConn::increment/decrement_pending_cmds_count (control.h:75-:76, static unsigned): ride a thread-local AtomicU32 pending-counter seat modelled INSIDE ac_shell_cmd.rs (the C statics are not yet a landed face).
+- get_main_conf()->update_reload_id() (cc:48-:49): rides SnortConfig::get_main_conf() + update_reload_id (the landed reload-id seat).
