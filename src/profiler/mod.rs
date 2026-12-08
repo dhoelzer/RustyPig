@@ -15,3 +15,4 @@ pub mod memory_context;        // row 140 — profiler/memory_context.h (33 L), 
 pub mod memory_profiler_active_context; // row 141 — profiler/memory_profiler_active_context.h (39 L), md5 2f02b3c5d2b5df5007f0fd458bcb8987
 pub mod time_profiler;            // row 142 — profiler/time_profiler.h (31 L), md5 3a652c8a3619efd6142301cf4e41aa0f
 pub mod memory_defs;              // row 143 — profiler/memory_defs.h (111 L), md5 4ee6bf7baedad60a686048bb94efd983
+pub mod memory_profiler_defs;     // row 144 — profiler/memory_profiler_defs.h (72 L), md5 0b66567d2118f7e39bf03fbd27c57fa3
