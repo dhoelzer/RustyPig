@@ -8521,3 +8521,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `operator bool()` rides `is_set()` (the C `return allocs || allocated` at h:42-43). (b) The C `constexpr` ctors ride Rust `const fn` where possible (the C `constexpr MemoryStats(uint64_t, uint64_t, uint64_t, uint64_t)` at h:48-49 rides `pub const fn new`). (c) The C `MemoryStats::operator!=` (h:41) rides the negation of `PartialEq`.
 
 **Suite:** 2527/0/0 (252 ok). **clippy:** 0/0.
+
+## profiler/memory_profiler_defs.h (row 144, the memory profiler definitions seat)
+
+**Ground:** `profiler/memory_profiler_defs.h` (72 L / 2005 B, md5 `0b66567d2118f7e39bf03fbd27c57fa3` @ fe29cbe7403a). Author `// memory_profiler_defs.h author Joel Cornett <jocornet@cisco.com>`. The C header (h:26-37) declares the `MemoryProfilerConfig` struct with an `enum Sort` (SORT_NONE, SORT_ALLOCATIONS, SORT_TOTAL_USED, SORT_AVG_ALLOCATION) and fields `sort`, `show`, `count`, `max_depth`, `dump_file_size`. The C `snort::MemoryContext` class (h:42-52) saves a `MemoryTracker*` and restores it on destruction. The C `snort::MemoryExclude` class (h:54-64) does the same for exclusion.
+
+**Landing:** `src/profiler/memory_profiler_defs.rs` (121 lines) + `src/profiler/mod.rs` arm (`pub mod memory_profiler_defs;`). The C `MemoryProfilerConfig` rides a Rust struct with a `Sort` enum and `Default` impl. The C `snort::MemoryContext` and `snort::MemoryExclude` classes ride Rust structs with `new` ctors and no-op `Drop` impls (the C implementations are not landed).
+
+**Deviations:** (a) The C `MemoryTracker` is forward-declared (h:24) and not landed (the Rust face folds it as a raw pointer). (b) The C copy ctor and assignment are deleted (h:47-48, h:59-60) — the Rust face rides a Drop-only face. (c) The C `enum Sort` (h:28-33) rides `#[allow(non_camel_case_types)]` to preserve the C SCREAMING_CASE variants.
+
+**Suite:** 2531/0/0 (253 ok). **clippy:** 0/0.
