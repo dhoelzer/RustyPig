@@ -8701,3 +8701,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C classes inherit from `snort::Connector` but do not implement the Rust trait. (b) The C methods `allocate_connector_message`, `transmit_message`, `receive_message`, `process_receive`, `set_update_handler`, `set_message_received_handler`, `start_receive_thread`, `stop_receive_thread`, `receive_processing_thread`, `read_message`, `internal_transmit_message`, `start_accepting_connections`, `stop_accepting_connections`, `connect`, `reconnect`, `set_reconnect_enabled`, and `is_reconnect_enabled` are unlanded. (c) The C private members are folded as raw pointers or omitted.
 
 **Suite:** 2591/0/0 (268 ok). **clippy:** 0/0.
+
+## connectors/unixdomain_connector/unixdomain_connector_config.h (row 162, the Unix domain connector configuration seat)
+
+**Ground:** `connectors/unixdomain_connector/unixdomain_connector_config.h` (51 L / 1653 B, md5 `b45ed416f4103bd80ac9b5f868c8a7f2` @ fe29cbe7403a). Author: Umang Sharma. The C header declares the class `UnixDomainConnectorConfig` (h:25-50) inheriting from `snort::ConnectorConfig` with fields `paths`, `setup`, `conn_retries`, `retry_interval`, `max_retries`, `connect_timeout_seconds`, and `async_receive`, and the enum `Setup` (h:27).
+
+**Landing:** `src/connectors/unixdomain_connector/unixdomain_connector_config.rs` (62 lines) — the C class and enum ride as Rust struct and enum with inherent methods.
+
+**Deviations:** (a) The C class inherits from `snort::ConnectorConfig` but does not implement the Rust trait. (b) The C constructor sets `direction = snort::Connector::CONN_DUPLEX` which is unlanded. (c) The C copy constructor is unlanded.
+
+**Suite:** 2595/0/0 (269 ok). **clippy:** 0/0.
