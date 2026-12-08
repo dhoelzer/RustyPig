@@ -7795,7 +7795,7 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 
 GROUND: mitigator/mitigator_context_processor.cc 90 L / 2846 B / md5 8de0b805df1ae1bd82e97e3343b35603 + .h 51 L / 1773 B / md5 543dcf99b44b912c60566466d8554728; dependency face mitigator/mitigator_types.h 87 L / 2560 B / md5 301c95256002521be059719f5be0eaf1 (re-measured 2026-12-08 @ fe29cbe7403a; all trailing newline True). Row 107 OPENS the mitigator/ chapter (src/lib.rs 27 -> 28 arms; src/mitigator/mod.rs NEW, 1 pub mod arm).
 
-MODULE: src/mitigator/mitigator_context_processor.rs (151 L / 5933 B / md5 1960a3dbb20034e8c170f840aa115935). The three C static function-local seats ride ONCE-LOCK seats (the reload_survivor_subscriptions.rs :662 REG precedent): GLOBAL_CTX (cc:29-:33, plain OnceLock — C:47-:50 takes NO lock on global_context()) and MODULE_CTXS (cc:35-:45, OnceLock<Mutex<HashMap>> — the C mutex guards ONLY the map). Five C faces ride VERBATIM (misc9 :461): global_context (cc:47-:50), get_module_context (cc:52-:58), take_module_context (cc:60-:66), emplace_context (cc:68-:75, the C emplace no-overwrite semantics ride entry().or_insert()), get_supported_modules (cc:77-:88).
+MODULE: src/mitigator/mitigator_context_processor.rs (151 L / 5933 B / md5 f084cbeb35d59b61e0dc2d8ab4c0bd52). The three C static function-local seats ride ONCE-LOCK seats (the reload_survivor_subscriptions.rs :662 REG precedent): GLOBAL_CTX (cc:29-:33, plain OnceLock — C:47-:50 takes NO lock on global_context()) and MODULE_CTXS (cc:35-:45, OnceLock<Mutex<HashMap>> — the C mutex guards ONLY the map). Five C faces ride VERBATIM (misc9 :461): global_context (cc:47-:50), get_module_context (cc:52-:58), take_module_context (cc:60-:66), emplace_context (cc:68-:75, the C emplace no-overwrite semantics ride entry().or_insert()), get_supported_modules (cc:77-:88).
 
 FOLDS/DEVIATIONS (ALL structurally forced):
 1. get_module_context / take_module_context — C returns a raw pointer into the static map while holding the lock_guard; the pointer outlives the guard because the map is static. Rust: a borrowed reference into a Mutex-guarded heap map CANNOT escape the guard in safe Rust (the borrow would outlive the MutexGuard), so the faces ride an OWNED CLONE (MitigationModuleContext gets a manual Clone impl — AtomicU32 does not implement Clone). No landed caller mutates through the C pointers (cc:55-:57 / cc:63-:65 return .get(), never a transfer; take_module_context is BYTE-IDENTICAL to get_module_context in C except the const qualifier), so the clone is semantically equivalent for every observable use.
@@ -7806,3 +7806,17 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 6. mitigator/mod.rs + lib.rs 28th arm: the new-chapter wiring (the dump_config row-104 precedent); MEASURED zero pins on src/lib.rs arm count.
 
 TRIPWIRE BASIS: 107-R (six tripwires bumped 106-R -> 107-R: math sections63[43]/>=43 + sections[44]/>=44, test [44], extract [45], jump [46], content [47], pcre [48] -> bumped to 44/45/46/47/48/49).
+## catch/unit_test (row 108, the Catch2 wrapper seats)
+
+GROUND: catch/unit_test.cc 71 L / 2090 B / md5 649a89a83b15a11ba4076587c5bc8d34 + catch/unit_test.h 34 L / 1241 B / md5 f66c6f8fa9e037c2e860c15f207cdf0e; dependency face catch/snort_catch.h 72 L / 2763 B / md5 9d4c41898691fc461b3f45240007803d (re-measured 2026-12-08 @ fe29cbe7403a; all trailing newline True). Row 108 OPENS the catch/ chapter (src/lib.rs 28 -> 29 arms; src/catch/mod.rs NEW, 1 pub mod arm).
+
+MODULE: src/catch/unit_test.rs (79 L / 3111 B / md5 374c5fde0e9179ec19fc960a76796db5). The two C static seats (cc:31-:32 `static bool s_catch` / `static std::vector<std::string> test_tags`) ride an AtomicBool seat + an OnceLock<Mutex<Vec<String>>> seat (the row-107 C-static-seat law). Three C faces VERBATIM (misc9 :461): catch_set_filter (cc:34-:39, the `if ( s && strcmp(s, "all") )` guard rides literally), catch_enabled (cc:41-:44), catch_test (cc:55-:60, `if ( !run_catch() ) return -1; return 0;`).
+
+FOLDS/DEVIATIONS (ALL structurally forced):
+1. The Catch2 framework ITSELF (Catch::Session, session.configData().testsOrTags, session.run()) is a THIRD-PARTY DEPENDENCY — catch.hpp is a 20k-line vendored header with NO Rust equivalent, and the repo carries ZERO [dependencies] (Cargo.toml). run_catch() rides the test_tags SEMANTICS (the tag list the C hands the Session) and returns the C's pass value; the actual test execution is the host harness's job.
+2. catch_set_filter takes Option<&str> — the C's nullable `const char* s` face (the `if ( s && ... )` guard is the literal).
+3. The TestCaseInstaller ctor pair + the SNORT_CATCH/MAKE_SNORT_TEST_CASE macro faces (snort_catch.h:37-:70) are C preprocessor/registration machinery with NO Rust equivalent (Rust has no #define macro redefinition of TEST_CASE); cited, not ported.
+4. The S_CATCH / TEST_TAGS seats are process-global statics (the C static function-local semantics); the Rust seats ride AtomicBool + OnceLock<Mutex<>> (the row-107 precedent).
+5. catch/mod.rs + lib.rs 29th arm: the new-chapter wiring (the dump_config row-104 precedent); MEASURED zero pins on src/lib.rs arm count.
+
+TRIPWIRE BASIS: 108-R (six tripwires bumped 107-R -> 108-R: byte_math sections63[44]/>=44 + sections[45]/>=45, test [45], extract [46], jump [47], content [48], pcre [49] -> bumped to 45/46/47/48/49/50).

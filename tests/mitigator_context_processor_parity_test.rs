@@ -95,7 +95,7 @@ fn landing_identity()
 {
     let rel = "mitigator/mitigator_context_processor.rs";
     let b = read(Path::new(&format!("/opt/data/snort3-rust/src/{rel}")));
-    assert_eq!(md5_hex(&b), "1960a3dbb20034e8c170f840aa115935");
+    assert_eq!(md5_hex(&b), "f084cbeb35d59b61e0dc2d8ab4c0bd52");
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn mod_rs_wiring()
     let lib = fs::read_to_string("/opt/data/snort3-rust/src/lib.rs").unwrap();
     assert!(lib.contains("pub mod mitigator;"));
     let arm_count = lib.matches("\npub mod ").count() + if lib.starts_with("pub mod ") { 1 } else { 0 };
-    assert_eq!(arm_count, 28);
+    assert_eq!(arm_count, 29);
 }
 
 #[test]

@@ -9,7 +9,7 @@
 //! C, cc:47-:50), and the module registry is a SECOND OnceLock<Mutex<...>>
 //! (cc:35-:45 — the C mutex guards ONLY the map, never the global context).
 //! The framework survivor-subscriptions REG seat is the precedent (the citation
-//! never NAMES the landmine face — the otree p13 trio gate).
+//! never NAMES the landmine face — the o-tree p13 trio gate).
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, atomic::{AtomicBool, AtomicU32, Ordering}};
