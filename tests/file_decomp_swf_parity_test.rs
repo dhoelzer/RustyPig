@@ -1,4 +1,4 @@
-//! SWF file decompression parity — ground `decompress/file_decomp_swf.h` (row 170).
+//! SWF file decompression parity — ground `decompress/file_decomp_swf.h` (row 171).
 //!
 //! The C header declares the struct `fd_SWF_t` (h:57-65) representing the SWF file decompressor.
 
