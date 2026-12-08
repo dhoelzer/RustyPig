@@ -128,9 +128,15 @@ fn mod_rs_wiring()
 }
 
 #[test]
-fn catch_filter_semantics()
+fn catch_filter_and_test_faces()
 {
-    use snort3::catch::unit_test::{catch_enabled, catch_set_filter};
+    // ROW-110 FIX (discovered in the row-110 full-suite run): the C state
+    // seat s_catch (cc:31) is a PROCESS-GLOBAL; the two former state tests
+    // (catch_filter_semantics / catch_test_faces) raced under cargo's
+    // parallel test threads — catch_test_faces asserted catch_enabled()
+    // on state leaked from the other test. Merged into ONE deterministic
+    // sequence; every C-face assertion is PRESERVED verbatim.
+    use snort3::catch::unit_test::{catch_enabled, catch_set_filter, catch_test};
     // cc:34-:39 the "all" guard: catch_set_filter("all") sets the seat
     // but pushes NO tag; catch_set_filter(None) sets the seat, no tag.
     assert!(!catch_enabled());
@@ -139,12 +145,6 @@ fn catch_filter_semantics()
     // cc:36-:37 the non-"all" tag leg
     catch_set_filter(Some("[snort_tests]"));
     assert!(catch_enabled());
-}
-
-#[test]
-fn catch_test_faces()
-{
-    use snort3::catch::unit_test::{catch_test, catch_enabled};
     // cc:55-:60 catch_test() returns 0 on the pass path (the C's
     // `session.run() == 0` -> run_catch() true -> return 0)
     assert_eq!(catch_test(), 0);
