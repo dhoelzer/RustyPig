@@ -7371,3 +7371,21 @@ Ground: `mime/decode_base.cc` 76 L (md5 `2ec49e6df5a4b494d643a0c29e32e3ef`) +
 - No dedicated ground test (zero-harness row).
 - Suite 2268/0/0, 200 ok, clippy 0/0. Commit row 91.
 
+## mime/decode_bit (row 92, the BitDecode subclass seat)
+
+Ground: `mime/decode_bit.cc` 70 L (md5 `88c5963b59ac105b7624645659370c98`) +
+`mime/decode_bit.h` 42 L (md5 `a256b6028d65324ac9fd780d67be6d5e`).
+
+- h:27-:39 `class BitDecode : public DataDecode` -> `pub struct BitDecode` COMPOSING the row-91
+  `DataDecode` seat as a named `base` field (no-inheritance composition law).
+- h:38 `int decode_depth` -> `pub decode_depth: i32`.
+- cc:32-:61 `decode_data(start, end, uint8_t*)` -> the C's THIRD param is UNUSED in the body
+  (cc:32) -> the Rust face omits it. `end - start` rides `offset_from`.
+- cc:27-:30 `reset_decode_state` override rides the base `reset_decoded_bytes` (decode_bytes_read
+  SURVIVES — the C override is not virtual through the base seat; pinned by the twin).
+- cc:34 `uint32_t bytes_avail = 0` initialiser is dead (every path assigns before use or returns)
+  -> rustc dead_assign; landed as a `let` binding without the dead initialiser.
+- cc:63-:68 ctor -> `pub fn new(max_depth, detect_depth)` composing `DataDecode::new`.
+- No dedicated ground test (zero-harness row).
+- Suite 2272/0/0, 201 ok, clippy 0/0. Commit row 92.
+
