@@ -7494,3 +7494,42 @@ Ground: `service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer.cc`
   (the cc :44 assert face).
 - Twin 6/6; no dedicated ground test. Suite 2292/0/0, 205 ok, clippy 0/0.
 
+## stream/file/file_module (row 97, the stream_file Module seat)
+
+- Ground: stream/file/file_module.cc (73 L / 2328 B / md5
+  ee29b8ad90898ea7353c79c0a42dc625) + .h (70 L / 2227 B / md5
+  7c4051c2e67f1ceabe83b52a6b8e8acb); both trailing-newline, re-measured
+  2026-12-08 @ fe29cbe7403a immediately before authoring. Row 97 opens the
+  stream/file/ sub-chapter (the row-90 stream/ + stream/tcp/ precedent).
+- h :40-:41 MOD_NAME/MOD_HELP -> S_NAME/S_HELP consts ("stream_file" /
+  "stream inspector for file flow tracking and processing").
+- h :43-:46 `enum { TRACE_FILE_STATE = 0 }` -> TRACE_FILE_STATE: u32 = 0.
+- h :56-:57 `get_usage() -> INSPECT` -> C_USAGE_INSPECT (the landed
+  codec_module.rs :276 home; module.h :216 order GLOBAL=0/CONTEXT=1/
+  INSPECT=2/DETECT=3). ONE-HOME reuse — NOT re-declared.
+- h :59-:60 is_bindable() -> true face.
+- h :31-:34 externs file_pegs / file_stats / file_perf_stats -> LEFT-OPEN
+  (driver-owned stats seats; file_api owns the file-stats face, ONE-HOME
+  ledger — this TU's externs are declared, never defined here).
+- cc :31 `THREAD_LOCAL const Trace* stream_file_trace` -> LOCAL thread-local
+  seat (the codec_module.rs :36-:40 TraceToken + Cell precedent; the Trace
+  type stays unported — 18a TraceToken posture). A `///` doc block before
+  thread_local! trips the unused-doc-comment law, so the citation rides
+  line comments.
+- cc :33-:37 stream_file_trace_options[] -> STREAM_FILE_TRACE_OPTIONS
+  (the codec_module.rs :431-:436 TraceOptionFace {name,id,help} shape;
+  ONE-HOME reuse — the row shape is NOT re-declared as a new type family,
+  the local StreamFileTraceOptionFace carries the same 3-field face).
+- cc :43-:49 s_params[] -> S_PARAMS (the landed Parameter struct keeps
+  name/ptype/deflt, parameter.rs :36-:41; the range+help slots carried
+  deviation, both nullptr on the terminator; the PT_BOOL row lands
+  name=Some("upload"), deflt=Some("false")).
+- cc :51-:52 ctor -> Module::new_params(MOD_NAME, MOD_HELP, Some(&S_PARAMS),
+  false) (the module.cc :65-:70 params ctor; is_list=false EXPLICIT).
+- cc :55-:59 begin() -> begin(); upload = false reset.
+- cc :61-:66 set() -> set(); debug_assert!(v.is("upload")) maps the C assert
+  (the 21b NDEBUG arm +0 observable precedent); upload = v.get_bool().
+- cc :68-:72 set_trace/get_trace_options -> the trace pair faces.
+- The unbound C params (fqn, idx) + the unlanded SnortConfig seat ride
+  `_fqn`/`_idx`/`_sc: ()` (the packet_tracer_module.rs :406 unused-C-parameter
+  precedent). No #[allow]; clippy 0/0.
