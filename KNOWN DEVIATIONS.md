@@ -9121,3 +9121,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C IPS option structures — the Rust landing integrates IPS option structures into the framework module. (b) The C IPS option functions — the Rust landing integrates IPS option operations into the framework module. (c) The C IPS option configuration — the Rust landing integrates IPS option configuration into the framework module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/zhash.h (row 200, the zhash header seat)
+
+**Ground:** `hash/zhash.h` (49 L / 1670 B, md5 `190147be95d8f65e52e8de668539f13f` @ fe29cbe7403a). The C header declares ZHash (zero-overhead hash table) interfaces for the detection engine.
+
+**Landing:** `src/hash/zhash.rs` — the C symbols are already landed. The ZHash is integrated into the hash module.
+
+**Deviations:** (a) The C ZHash structures — the Rust landing integrates ZHash structures into the hash module. (b) The C ZHash functions — the Rust landing integrates ZHash operations into the hash module. (c) The C ZHash configuration — the Rust landing integrates ZHash configuration into the hash module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

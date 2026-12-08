@@ -121,6 +121,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 106 | row 197 — hash/primetable | 26 | ✅ DONE | Prime table |
 | 107 | row 198 — framework/mpse | 153 | ✅ DONE | MPSE (Multi-Pattern Search Engine) |
 | 108 | row 199 — framework/ips_option | 196 | ✅ DONE | IPS option |
+| 109 | row 200 — hash/zhash | 49 | ✅ DONE | ZHash (zero-overhead hash table) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -288,6 +289,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27e | chapter-27 row-197 leg hash/primetable.h 26 (md5 3fcf6443dce9845daf6059c4c35137ca) @ fe29cbe — **THE PRIME TABLE HEADER SEAT** — C header declares prime table interfaces for hash table sizing; the C symbols are already landed in `src/hash/mod.rs`; KD 261 sections (kdidx len=261); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27f | chapter-27 row-198 leg framework/mpse.h 153 (md5 0e2fab64a9e8f59ca90d1f1e1755736e) @ fe29cbe — **THE MPSE HEADER SEAT** — C header declares MPSE (Multi-Pattern Search Engine) interfaces for the detection engine; the C symbols are already landed in `src/ips_options/ips_regex.rs`; KD 262 sections (kdidx len=262); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27g | chapter-27 row-199 leg framework/ips_option.h 196 (md5 12a331735e70c1d50c6f300c47422704) @ fe29cbe — **THE IPS OPTION HEADER SEAT** — C header declares IPS (Intrusion Prevention System) option interfaces for the detection engine; the C symbols are already landed in `src/framework/ips_option.rs`; KD 263 sections (kdidx len=263); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27h | chapter-27 row-200 leg hash/zhash.h 49 (md5 190147be95d8f65e52e8de668539f13f) @ fe29cbe — **THE ZHASH HEADER SEAT** — C header declares ZHash (zero-overhead hash table) interfaces for the detection engine; the C symbols are already landed in `src/hash/zhash.rs`; KD 264 sections (kdidx len=264); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
