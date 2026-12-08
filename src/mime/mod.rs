@@ -4,5 +4,6 @@
 // the encode side (encode_b64.cc) and the B64Decode pipeline wrapper
 // ride later rows.
 
+pub mod decode_base;
 pub mod decode_b64;
 pub mod file_mime_form_data;
