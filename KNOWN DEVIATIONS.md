@@ -6636,3 +6636,42 @@ Structural deviations (behavior preserved):
 - **Row 70 no harness** (zero-harness row, the row-64..69 posture). No `tools/memory_allocator_harness/` directory. The ground `memory/test/` dir carries ONLY `memory_cap_test.cc` (measured: `NO_ALLOCATOR_TESTS` for `memory_allocator*test*`); `memory_cap` is NOT landed, so no twin can ride it.
 - **Row 70 NEXT.md untouched** (rows 26-69 posture).
 - **Row 70 KNOWN DEVIATIONS section appended LAST** at the app-end (the row-69 section is demoted to second-to-last).
+
+## helpers/buffer_data (row 71, buffer_data.cc 62 L @ fe29cbe — the SECOND helpers/ chapter row; the (length, data-ptr, own) buffer view; md5 1917968368a10ddca3feec67134490d2)
+
+- Ground pair: `helpers/buffer_data.cc` 62 L / 1832 B md5
+  `1917968368a10ddca3feec67134490d2`; `helpers/buffer_data.h` 52 L md5
+  `51a1a80233a395482ac902d4a70a5294`. ONE-module port of the `.cc`+`.h`
+  pair into `src/helpers/buffer_data.rs`.
+- C names `BufferData` / `length` / `data_ptr` / `set` / `reset` /
+  `buffer_null` land VERBATIM (misc9 :461 naming-landmine law).
+- `const uint8_t*` is landed as `*const u8` (raw pointer, no lifetime) to
+  match the ground's raw-pointer semantics; the ground does NOT model
+  lifetimes, neither does this port.
+- `new[]`/`delete[] data` (cc:32-:33, cc:55-:56) are landed as the house
+  `unsafe extern "C"` `malloc`/`free` bindings (the same direct-native-
+  binding convention as `main/thread.rs:13` `umask` and the row-70
+  `memory_allocator` face; SAME canonical signature `*mut c_void`).
+  STRUCTURALLY FORCED: the crate links WITHOUT a C++ runtime, so the
+  Itanium-ABI operator symbols `_Znam`/`_ZdaPv` are undefined at link
+  time. For trivially destructible `uint8_t` arrays the Itanium ABI
+  defaults `operator new[]`/`operator delete[]` to `malloc`/`free`, so
+  the pairing is allocation-identical. `Box::from_raw` would be UB (it
+  pairs with `Box` allocation, not `new[]`).
+- `SO_PUBLIC` (h:29) is a dllimport/export macro with no semantic content
+  in a single-crate Rust port; omitted.
+- `static const BufferData buffer_null` (h:44, def
+  `mime/file_mime_decode.cc:38`) is landed as the associated const
+  `BufferData::BUFFER_NULL` with default field values (len=0, data=null,
+  own_the_buffer=false).
+- C++ default ctor `BufferData() = default` (h:33) lands as
+  `impl Default for BufferData`; the user destructor (h:35, cc:30-:34)
+  lands as `impl Drop for BufferData` (NOT `Copy` — a bitwise copy would
+  double-free the owned buffer).
+- `BufferData::new_owned(length)` is the house landing of the ground's
+  `new[]` allocation face for the owned seat; the returned pointer MUST
+  be handed to a `BufferData` with `own_the_buffer = true`.
+- Zero-harness row: the ground carries NO `buffer_data` test
+  (`NO_TEST_FILES`); the twin `tests/buffer_data_parity_test.rs` (6/6)
+  is the sole verification.
+- Suite 2180/0/0 base, clippy 0/0.

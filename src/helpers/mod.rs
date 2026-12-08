@@ -1,5 +1,6 @@
 pub mod base64_encoder;
 pub mod ber;
+pub mod buffer_data;  // row 71 — helpers/buffer_data.cc (62 L) + .h (52 L), md5 1917968368a10ddca3feec67134490d2 / 51a1a80233a395482ac902d4a70a5294
 pub mod bitop;
 pub mod boyer_moore;
 pub mod boyer_moore_search;
