@@ -8971,3 +8971,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `struct PatternMatchData` — the Rust landing uses a dedicated struct in the detection engine. (b) The C inline methods `can_be_fp` and `has_alpha` — the Rust landing integrates the logic into the detection engine. (c) The C `typedef PatternMatchVector` — the Rust landing uses a dedicated vector type.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/pcrm.h (row 185, the packet classification rule manager header seat)
+
+**Ground:** `detection/pcrm.h` (59 L / 2055 B, md5 `626225871c3bffa40226cc51daafa8d0` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Marc Norton, Dan Roelker. The C header declares the Packet Classification-Rule Manager: structs `PORT_RULE_MAP` (prmNumDstRules, prmNumSrcRules, prmNumGenericRules, prmNumDstGroups, prmNumSrcGroups, prmSrcPort, prmDstPort, prmGeneric), functions `prmNewMap`, `prmFindRuleGroupTcp`, `prmFindRuleGroupUdp`, `prmFindRuleGroupIp`, `prmFindRuleGroupIcmp`; constant `ANYPORT = -1`.
+
+**Landing:** The C symbols are already landed in `src/main/snort_configp.rs`, `src/detection/fp_create.rs` — the packet classification rule manager is integrated into the detection engine.
+
+**Deviations:** (a) The C `struct PORT_RULE_MAP` — the Rust landing uses a dedicated struct in the detection engine. (b) The C `prmNewMap` — the Rust landing integrates map creation into the detection engine lifecycle. (c) The C `prmFindRuleGroup*` functions — the Rust landing integrates rule group lookup into the detection engine.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
