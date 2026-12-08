@@ -8511,3 +8511,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C implementations are not landed (the Rust face rides no-op stubs — the C implementation is not landed). (b) The C `TimeProfilerConfig` is not landed (the Rust face folds it as a raw pointer).
 
 **Suite:** 2523/0/0 (251 ok). **clippy:** 0/0.
+
+## profiler/memory_defs.h (row 143, the memory definitions seat)
+
+**Ground:** `profiler/memory_defs.h` (111 L / 3051 B, md5 `4ee6bf7baedad60a686048bb94efd983` @ fe29cbe7403a). Author `// memory_defs.h author Joel Cornett <jocornet@cisco.com>`. The C header (h:25-54) declares the `MemoryStats` struct with four `uint64_t` counters (allocs, deallocs, allocated, deallocated) and update/reset/equality/inequality/add/add-assign operators; the C `MemoryTracker` struct (h:88-100) wraps a `MemoryStats stats` member with reset/update_allocs/update_deallocs methods.
+
+**Landing:** `src/profiler/memory_defs.rs` (146 lines) + `src/profiler/mod.rs` arm (`pub mod memory_defs;`). The C `MemoryStats` rides a Rust struct with four `u64` fields, `update_allocs`/`update_deallocs`/`reset`/`is_set` methods, `Add`/`AddAssign`/`PartialEq` impls, and `Default`. The C `MemoryTracker` rides a Rust struct with a `stats` member, `new`/`with_stats`/`reset`/`update_allocs`/`update_deallocs` methods, and `Default`.
+
+**Deviations:** (a) The C `operator bool()` rides `is_set()` (the C `return allocs || allocated` at h:42-43). (b) The C `constexpr` ctors ride Rust `const fn` where possible (the C `constexpr MemoryStats(uint64_t, uint64_t, uint64_t, uint64_t)` at h:48-49 rides `pub const fn new`). (c) The C `MemoryStats::operator!=` (h:41) rides the negation of `PartialEq`.
+
+**Suite:** 2527/0/0 (252 ok). **clippy:** 0/0.
