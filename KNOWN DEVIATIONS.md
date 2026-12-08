@@ -9141,3 +9141,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C logging statistics structures — the Rust landing integrates log statistics structures into the log module. (b) The C logging statistics functions — the Rust landing integrates log statistics operations into the log module. (c) The C logging statistics configuration — the Rust landing integrates log statistics configuration into the log module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## log/log_errors.h (row 202, the log errors header seat)
+
+**Ground:** `log/log_errors.h` (30 L / 1246 B, md5 `ed87148df471f96a61c3ef3c44e6f02f` @ fe29cbe7403a). The C header declares logging error interfaces for the detection engine.
+
+**Landing:** `src/log/messages.rs` — the C symbols are already landed. The log errors are integrated into the messages module.
+
+**Deviations:** (a) The C logging error structures — the Rust landing integrates log error structures into the messages module. (b) The C logging error functions — the Rust landing integrates log error operations into the messages module. (c) The C logging error configuration — the Rust landing integrates log error configuration into the messages module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
