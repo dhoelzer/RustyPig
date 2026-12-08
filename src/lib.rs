@@ -43,3 +43,4 @@ pub mod catch;
 pub mod profiler;
 pub mod actions;
 pub mod connectors;  // row 130 — profiler/profiler_nodes.h (116 L), md5 bb08b173198fe9790361993a47acedf5, opens profiler/
+pub mod decompress;
