@@ -9021,3 +9021,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct `srmm_table_t` — the Rust landing uses a dedicated struct in service_map.rs. (b) The C struct `sopg_table_t` — the Rust landing integrates the service/protocol ordinal to rule group table into the detection engine. (c) The C `ServiceMapNew` and `ServiceRuleGroupMapNew` — the Rust landing uses dedicated map creation functions. (d) The C `RuleGroupVector` typedef — the Rust landing integrates the rule group vector into the detection engine.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/sfrim.h (row 190, the source file rule index map header seat)
+
+**Ground:** `detection/sfrim.h` (37 L / 1508 B, md5 `8181ac4b3caf9f92ffb78970663bc00a` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Marc Norton. The C header declares the rule index map: struct `rule_index_map_t`; functions `RuleIndexMapCreate`, `RuleIndexMapFree`, `RuleIndexMapAdd`, `RuleIndexMapGet`.
+
+**Landing:** `src/detection/sfrim.rs` (1895 B) — the C symbols are already landed. The rule index map is integrated into the detection engine.
+
+**Deviations:** (a) The C struct `rule_index_map_t` — the Rust landing uses a dedicated struct in sfrim.rs. (b) The C `RuleIndexMapGet` with output parameters `gid` and `sid` — the Rust landing uses a dedicated return type. (c) The C comment "used during parse time when rules are compiled" — the Rust landing integrates rule index mapping into the detection engine.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
