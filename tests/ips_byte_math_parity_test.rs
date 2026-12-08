@@ -1454,24 +1454,24 @@ fn r32_byte_math_verify() {
 }
 
 // ---------------------------------------------------------------------------
-// r33 — the docs rows tripwire (the row-63 section rides THIRD-to-last; the row-62
-// ips_byte_test section rides SECOND-to-last, the app-end law)
+// r33 — the docs rows tripwire (the row-63 section rides FOURTH-to-last; the row-62
+// ips_byte_test section rides THIRD-to-last, the app-end law)
 // ---------------------------------------------------------------------------
 #[test]
 fn r33_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // The row-63 section rides SECOND-to-last (demoted at row 64).
+    // The row-63 section rides THIRD-to-last (demoted at row 65).
     let sections63: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections63.len() >= 2, "KD must carry at least two sections");
-    let second_to_last = sections63[1];
-    assert!(second_to_last.contains("row 63"), "second-to-last KNOWN DEVIATIONS section must be row 63");
-    assert!(second_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
-    // The row-62 section rides THIRD-to-last (demoted at row 64).
+    assert!(sections63.len() >= 3, "KD must carry at least three sections");
+    let third_to_last = sections63[2];
+    assert!(third_to_last.contains("row 63"), "third-to-last KNOWN DEVIATIONS section must be row 63");
+    assert!(third_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
+    // The row-62 section rides FOURTH-to-last (demoted at row 65).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 3, "KD must carry at least three sections");
-    let third_to_last = sections[2];
-    assert!(third_to_last.contains("row 62"), "third-to-last KD section must be row 62");
-    assert!(third_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
+    assert!(sections.len() >= 4, "KD must carry at least four sections");
+    let fourth_to_last = sections[3];
+    assert!(fourth_to_last.contains("row 62"), "fourth-to-last KD section must be row 62");
+    assert!(fourth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 63"), "PORTING_PLAN must carry the row-63 rider");

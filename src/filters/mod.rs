@@ -5,4 +5,5 @@
 //! CORE every other filters file rides.  Later filter rows
 //! (`detection_filter.cc`, `sfthreshold.cc`, …) will join this module.
 
+pub mod detection_filter;
 pub mod sfthd;
