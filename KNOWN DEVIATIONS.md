@@ -8951,3 +8951,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `extern THREAD_LOCAL snort::ProfileStats mpsePerfStats` and `rulePerfStats` — the Rust landing uses dedicated seat functions `fp_mpse_perf_stats_seat()` and `fp_rule_perf_stats_seat()`. (b) The C `fpLogEvent` with `rate_action` parameter — the Rust landing uses a dedicated function signature. (c) The C `fp_eval_rtn` with `check_ports` parameter — the Rust landing integrates port checking into the evaluation logic.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/fp_utils.h (row 183, the fast pattern utilities header seat)
+
+**Ground:** `detection/fp_utils.h` (64 L / 2486 B, md5 `8ee90e3b480494ccc614ba270a4d7435` @ fe29cbe7403a). Copyright Martin Roesch. The C header declares fast pattern utilities: functions `get_pmd`, `make_fast_pattern_only`, `is_fast_pattern_only`, `is_flowbit_setter`, `get_pm_type`, `set_fp_content`, `get_fp_content`, `queue_mpse`, `compile_mpses`, `has_service_rule_opt`, `validate_services`, `fp_serialize`, `fp_deserialize`, `clear_buffer_map`, `update_buffer_map`, `add_default_services`; extern `section_to_str[]`.
+
+**Landing:** `src/detection/fp_utils.rs` (8272 B) — the C symbols are already landed. The fast pattern utilities are integrated into the detection engine.
+
+**Deviations:** (a) The C `get_pmd` with `SnortProtocolId` and `RuleDirection` parameters — the Rust landing uses a dedicated function signature. (b) The C `is_fast_pattern_only` with `Mpse::MpseType` parameter — the Rust landing integrates MPSE type checking into the evaluation logic. (c) The C `compile_mpses` with `parallel` parameter — the Rust landing uses a dedicated function signature.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
