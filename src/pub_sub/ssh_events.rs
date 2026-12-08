@@ -1,0 +1,300 @@
+//! Row 83 — port of snort3 `pub_sub/ssh_events.cc` (73 L / 2713 B,
+//! md5 `7765f7eaf973dd9abf17f2e6b70a1def`) + `pub_sub/ssh_events.h`
+//! (113 L / 4045 B, md5 `3346dbaafd42ab47bf222159c6778ccd`) — ONE module
+//! for the `.cc`+`.h` pair; C names VERBATIM (the misc9 :461
+//! naming-landmine law): `SshEvent`, `SshAlgoEvent`, `SshEventIds`,
+//! `ssh_pub_key`, `SshEventType`, `SshValidationResult`, `Algorithms`,
+//! every `get_*` accessor. Row 83 is the THIRD `pub_sub/` row (row 75
+//! opened the chapter; row 80 landed cip_events).
+//!
+//! Ground test: NONE dedicated (no ssh_events unit test; the SSH
+//! inspector test service_inspectors/ssh/test/ssh_kexinit_test.cc
+//! CONSUMES SshAlgoEvent at :116 via `static_cast`, but it is a full
+//! inspector KEXINIT replay, not a unit test of this event — the
+//! row-80 cip_paf_test.cc precedent). The twin
+//! tests/ssh_events_parity_test.rs rides the ground-PAIR md5 identity
+//! + line counts + the struct shape + the ctor/getter faces.
+//!
+//! Deviations (ALL structurally forced; cited in KNOWN DEVIATIONS.md
+//! row 83):
+//! - The C base `snort::DataEvent` (framework/data_bus.h) has NO Rust
+//!   analog in the ported code (the row-75 http_body_event.rs:15 and
+//!   row-80 cip_events.rs:18 precedents record the same absence), so
+//!   BOTH structs ride STANDALONE with the base omitted. The h:47 /
+//!   h:76 `: public snort::DataEvent` never crosses the wall.
+//! - The C `const snort::Packet* packet` member (h:71) rides `*const
+//!   u8` for the same reason `snort::Packet` is not landed as a Rust
+//!   struct (the row-80 cip_events.rs:29 precedent); the event only
+//!   stores + returns the pointer.
+//! - The C `const char* login_direction` member (h:72) and the eight
+//!   `const char*` algorithm members ride `*const u8` opaque seats (the
+//!   row-80 buffer_data.rs:59 house raw-pointer precedent).
+//! - The h:31 namespace-scope `const snort::PubKey ssh_pub_key { "ssh",
+//!   SshEventIds::num_ids };` rides `pub const SSH_PUB_KEY: (&str, u32)
+//!   = ("ssh", SSH_EVENT_IDS_NUM_IDS);` — the C `PubKey` struct has no
+//!   Rust analog (the file_log.rs:101 / row-80 cip_events.rs:32
+//!   precedent).
+//! - The h:109 `const Algorithms& algos;` REFERENCE member rides an
+//!   OWNED `Algorithms` seat (a Rust struct cannot hold a borrowed C
+//!   reference without a lifetime the C ctor does not model); the
+//!   ssh.cc:446-:490 caller keeps `algos` alive across the publish, so
+//!   the owned seat is the honest transcription.
+//! - The C union `Algorithms` (h:79-:93) rides `#[repr(C)] pub union
+//!   Algorithms` with the named arm as a sibling struct and the
+//!   `unnamed[NUM_KEXINIT_LISTS]` arm verbatim; union-field access is
+//!   `unsafe` in Rust (the C type-punning leg), so each getter wraps
+//!   the read in `unsafe`.
+
+/// C `struct SshEventIds { enum : unsigned { STATE_CHANGE, ALGORITHM,
+/// num_ids }; };` (h:29). The `STATE_CHANGE`/`ALGORITHM` enumerators
+/// ride `pub const` faces (the house enum-constant convention, the
+/// row-80 cip_events.rs:38 precedent); `num_ids` rides
+/// `pub const SSH_EVENT_IDS_NUM_IDS: u32 = 2;` (the C `num_ids` is the
+/// count-of-enumerators sentinel; suffixed to avoid a bare-`num_ids`
+/// collision inside the module).
+pub struct SshEventIds;
+
+impl SshEventIds {
+    /// h:29 `enum : unsigned { STATE_CHANGE, ALGORITHM, num_ids };`
+    pub const STATE_CHANGE: u32 = 0;
+    pub const ALGORITHM: u32 = 1;
+    pub const SSH_EVENT_IDS_NUM_IDS: u32 = 2;
+}
+
+/// C h:31 `const snort::PubKey ssh_pub_key { "ssh",
+/// SshEventIds::num_ids };` — the C `PubKey` struct (framework/
+/// data_bus.h) has NO Rust analog (file_log.rs:101 precedent); the
+/// tuple seat carries the two C fields verbatim.
+pub const SSH_PUB_KEY: (&str, u32) = ("ssh", SshEventIds::SSH_EVENT_IDS_NUM_IDS);
+
+/// C `enum SshEventType { SSH_VERSION_STRING, SSH_VALIDATION };`
+/// (h:33-:37). The C enum TYPE rides `pub enum` with the C identifiers
+/// translated to PascalCase variants (the dtn.rs:139 `TraceOption`
+/// house precedent), each variant citing its C name.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SshEventType {
+    /// h:35 `SSH_VERSION_STRING`
+    SshVersionString = 0,
+    /// h:36 `SSH_VALIDATION`
+    SshValidation = 1,
+}
+
+/// C `enum SshValidationResult { SSH_NOT_FINISHED, SSH_VALID_KEXINIT,
+/// SSH_INVALID_VERSION, SSH_INVALID_KEXINIT };` (h:39-:45).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SshValidationResult {
+    /// h:41 `SSH_NOT_FINISHED`
+    SshNotFinished = 0,
+    /// h:42 `SSH_VALID_KEXINIT`
+    SshValidKexinit = 1,
+    /// h:43 `SSH_INVALID_VERSION`
+    SshInvalidVersion = 2,
+    /// h:44 `SSH_INVALID_KEXINIT`
+    SshInvalidKexinit = 3,
+}
+
+/// C `constexpr int NUM_KEXINIT_LISTS = 10;`
+/// (service_inspectors/ssh/ssh_types.h:24) — the bound of the
+/// `Algorithms::unnamed` arm (h:92).
+pub const NUM_KEXINIT_LISTS: usize = 10;
+
+/// C `SshAlgoEvent::Algorithms::named` anonymous struct (h:81-:91):
+/// the eight `const char*` algorithm lists. Rides a sibling struct
+/// (Rust unions cannot nest an anonymous struct with named fields
+/// verbatim) of `*const u8` opaque seats (the house raw-pointer
+/// precedent). `#[derive(Clone, Copy)]`: all-eight raw pointers are
+/// Copy, and the derive satisfies the rustc E0740 union-field Copy
+/// requirement (probed 2026-12-08, rustc --edition 2024).
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct AlgorithmsNamed {
+    pub kex_algorithms: *const u8,
+    pub server_host_key_algorithms: *const u8,
+    pub encryption_algorithms_client_to_server: *const u8,
+    pub encryption_algorithms_server_to_client: *const u8,
+    pub mac_algorithms_client_to_server: *const u8,
+    pub mac_algorithms_server_to_client: *const u8,
+    pub compression_algorithms_client_to_server: *const u8,
+    pub compression_algorithms_server_to_client: *const u8,
+}
+
+/// C `union Algorithms { struct { ... } named; const char*
+/// unnamed[NUM_KEXINIT_LISTS]; };` (h:79-:93). The two arms type-pun
+/// the same memory; Rust rides `#[repr(C)] pub union` and every
+/// field read is `unsafe` (the C type-punning leg).
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub union Algorithms {
+    /// h:81-:91 the `named` arm.
+    pub named: AlgorithmsNamed,
+    /// h:92 the `unnamed[NUM_KEXINIT_LISTS]` arm.
+    pub unnamed: [*const u8; NUM_KEXINIT_LISTS],
+}
+
+/// C `class SO_PUBLIC SshEvent : public snort::DataEvent` (h:47-:74).
+/// The h:23-:24 comment kept verbatim: this event allows the SSH
+/// service inspector to publish extracted metadata for use by data bus
+/// subscribers. The base `snort::DataEvent` is unlanded (the module-doc
+/// deviation); the struct rides STANDALONE.
+pub struct SshEvent {
+    event_type: SshEventType,                  // h:67 `const SshEventType event_type;`
+    result: SshValidationResult,               // h:68 `const SshValidationResult result;`
+    version_str: String,                       // h:69 `const std::string version_str;`
+    direction: u8,                             // h:70 `const uint8_t direction;`
+    packet: *const u8,                         // h:71 `const snort::Packet* packet;`
+    login_direction: *const u8,                // h:72 `const char* login_direction;`
+    ssh_version: u8,                           // h:73 `const uint8_t ssh_version;`
+}
+
+impl SshEvent {
+    /// h:50-:56 ctor `SshEvent(const SshEventType, const
+    /// SshValidationResult, const std::string&, const uint8_t, const
+    /// snort::Packet*, const char*, uint8_t)` with the member-init
+    /// list. STRUCTURALLY FORCED: the C raw pointers cannot be
+    /// retained as typed Rust faces (`snort::Packet` is unlanded), so
+    /// `packet` + `login_direction` ride opaque `*const u8` seats.
+    /// The 7-arg seat stays under the clippy too_many_arguments bar.
+    pub fn new(
+        event_type: SshEventType,
+        result: SshValidationResult,
+        version_str: String,
+        direction: u8,
+        packet: *const u8,
+        login_direction: *const u8,
+        ssh_version: u8,
+    ) -> Self {
+        Self {
+            event_type,
+            result,
+            version_str,
+            direction,
+            packet,
+            login_direction,
+            ssh_version,
+        }
+    }
+
+    /// cc:26-:27 `SshEventType SshEvent::get_event_type() const {
+    /// return event_type; }`
+    pub fn get_event_type(&self) -> SshEventType {
+        self.event_type
+    }
+
+    /// cc:29-:30 `SshValidationResult SshEvent::get_validation_result()
+    /// const { return result; }`
+    pub fn get_validation_result(&self) -> SshValidationResult {
+        self.result
+    }
+
+    /// cc:32-:33 `const std::string& SshEvent::get_version_str() const
+    /// { return version_str; }`
+    pub fn get_version_str(&self) -> &String {
+        &self.version_str
+    }
+
+    /// cc:35-:36 `uint8_t SshEvent::get_direction() const { return
+    /// direction; }`
+    pub fn get_direction(&self) -> u8 {
+        self.direction
+    }
+
+    /// cc:38-:39 `const snort::Packet* SshEvent::get_packet() const
+    /// override { return packet; }`. The `override` never crosses the
+    /// wall (the C base `snort::DataEvent` is unlanded); the face
+    /// returns the opaque seat unchanged.
+    pub fn get_packet(&self) -> *const u8 {
+        self.packet
+    }
+
+    /// cc:41-:42 `const char* SshEvent::get_login_direction() const {
+    /// return login_direction; }` — returns the opaque seat unchanged.
+    pub fn get_login_direction(&self) -> *const u8 {
+        self.login_direction
+    }
+
+    /// cc:44-:45 `uint8_t SshEvent::get_ssh_version() const { return
+    /// ssh_version; }`
+    pub fn get_ssh_version(&self) -> u8 {
+        self.ssh_version
+    }
+}
+
+/// C `class SO_PUBLIC SshAlgoEvent : public snort::DataEvent`
+/// (h:76-:111). The base `snort::DataEvent` is unlanded (the module-doc
+/// deviation); the struct rides STANDALONE. The nested C `Algorithms`
+/// union rides the module-level `Algorithms` above (Rust cannot nest a
+/// type inside a struct verbatim).
+pub struct SshAlgoEvent {
+    algos: Algorithms,   // h:109 `const Algorithms& algos;` (owned seat; deviation cited)
+    direction: u8,       // h:110 `uint8_t direction;`
+}
+
+impl SshAlgoEvent {
+    /// h:95-:96 ctor `SshAlgoEvent(const Algorithms& algos, uint8_t
+    /// dir) : algos(algos), direction(dir)`. STRUCTURALLY FORCED: the
+    /// C reference member rides an owned seat (the module-doc
+    /// deviation).
+    pub fn new(algos: Algorithms, dir: u8) -> Self {
+        Self { algos, direction: dir }
+    }
+
+    /// cc:47-:48 `const char* SshAlgoEvent::get_kex_algorithms() const
+    /// { return algos.named.kex_algorithms; }` — the union-field read
+    /// is `unsafe` (the C type-punning leg).
+    pub fn get_kex_algorithms(&self) -> *const u8 {
+        unsafe { self.algos.named.kex_algorithms }
+    }
+
+    /// cc:50-:51 `const char*
+    /// SshAlgoEvent::get_server_host_key_algorithms() const { return
+    /// algos.named.server_host_key_algorithms; }`
+    pub fn get_server_host_key_algorithms(&self) -> *const u8 {
+        unsafe { self.algos.named.server_host_key_algorithms }
+    }
+
+    /// cc:53-:54 `const char*
+    /// SshAlgoEvent::get_encryption_algorithms_client_to_server() const
+    /// { return algos.named.encryption_algorithms_client_to_server; }`
+    pub fn get_encryption_algorithms_client_to_server(&self) -> *const u8 {
+        unsafe { self.algos.named.encryption_algorithms_client_to_server }
+    }
+
+    /// cc:56-:57 `const char*
+    /// SshAlgoEvent::get_encryption_algorithms_server_to_client() const
+    /// { return algos.named.encryption_algorithms_server_to_client; }`
+    pub fn get_encryption_algorithms_server_to_client(&self) -> *const u8 {
+        unsafe { self.algos.named.encryption_algorithms_server_to_client }
+    }
+
+    /// cc:59-:60 `const char* SshAlgoEvent::get_mac_algorithms_client_to_server()
+    /// const { return algos.named.mac_algorithms_client_to_server; }`
+    pub fn get_mac_algorithms_client_to_server(&self) -> *const u8 {
+        unsafe { self.algos.named.mac_algorithms_client_to_server }
+    }
+
+    /// cc:62-:63 `const char* SshAlgoEvent::get_mac_algorithms_server_to_client()
+    /// const { return algos.named.mac_algorithms_server_to_client; }`
+    pub fn get_mac_algorithms_server_to_client(&self) -> *const u8 {
+        unsafe { self.algos.named.mac_algorithms_server_to_client }
+    }
+
+    /// cc:65-:66 `const char*
+    /// SshAlgoEvent::get_compression_algorithms_client_to_server() const
+    /// { return algos.named.compression_algorithms_client_to_server; }`
+    pub fn get_compression_algorithms_client_to_server(&self) -> *const u8 {
+        unsafe { self.algos.named.compression_algorithms_client_to_server }
+    }
+
+    /// cc:68-:69 `const char*
+    /// SshAlgoEvent::get_compression_algorithms_server_to_client() const
+    /// { return algos.named.compression_algorithms_server_to_client; }`
+    pub fn get_compression_algorithms_server_to_client(&self) -> *const u8 {
+        unsafe { self.algos.named.compression_algorithms_server_to_client }
+    }
+
+    /// cc:71-:72 `uint8_t SshAlgoEvent::get_direction() const { return
+    /// direction; }`
+    pub fn get_direction(&self) -> u8 {
+        self.direction
+    }
+}

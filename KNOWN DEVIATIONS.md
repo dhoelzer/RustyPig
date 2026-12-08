@@ -7131,3 +7131,72 @@ DceHttpProxyModule); the twin
 `tests/dce_http_proxy_module_parity_test.rs` rides the ground-PAIR md5
 identity + line counts + the ctor/GID/usage/is_bindable faces + the pegs
 + the counts flatten face (3/3). Suite 2232+3, 191 ok, clippy 0/0.
+
+## pub_sub/ssh_events (row 83, the SSH data-bus event seats)
+
+Ground pair re-measured 2026-12-08 @ fe29cbe7403a:
+
+- `pub_sub/ssh_events.cc` 73 L / 2713 B md5 `7765f7eaf973dd9abf17f2e6b70a1def`
+- `pub_sub/ssh_events.h` 113 L / 4045 B md5 `3346dbaafd42ab47bf222159c6778ccd`
+
+(wc -l authoritative: both files end WITH a trailing newline.)
+
+Landed as `src/pub_sub/ssh_events.rs` (row 83, the THIRD `pub_sub/`
+row; row 75 opened the chapter with http_body_event, row 80 landed
+cip_events). C names VERBATIM (misc9 :461 law): `SshEvent`,
+`SshAlgoEvent`, `SshEventIds`, `ssh_pub_key` (-> SSH_PUB_KEY),
+`SshEventType`, `SshValidationResult`, `Algorithms`, every `get_*`
+accessor.
+
+Deviations (ALL structurally forced, each citing the row-75/80
+precedent):
+
+- The C base `snort::DataEvent` (framework/data_bus.h) has NO Rust
+  analog in the ported code (the row-75 http_body_event.rs:15 and
+  row-80 cip_events.rs:18 precedents record the same absence), so BOTH
+  `SshEvent` and `SshAlgoEvent` ride STANDALONE with the base omitted.
+  The h:47 / h:76 `: public snort::DataEvent` never crosses the wall.
+- The h:71 `const snort::Packet* packet` member rides `*const u8`
+  opaque seat for the same reason (snort::Packet is not landed as a
+  Rust struct; the row-80 cip_events.rs:29 precedent); the event only
+  stores + returns the pointer.
+- The h:72 `const char* login_direction` member and the eight
+  `const char*` algorithm members ride `*const u8` opaque seats (the
+  row-71 buffer_data.rs:59 house raw-pointer precedent).
+- The h:31 namespace-scope `const snort::PubKey ssh_pub_key { "ssh",
+  SshEventIds::num_ids };` rides `pub const SSH_PUB_KEY: (&str, u32) =
+  ("ssh", 2);` — the C `PubKey` struct has no Rust analog (the
+  file_log.rs:101 / row-80 cip_events.rs:32 precedent).
+- The h:109 `const Algorithms& algos;` REFERENCE member rides an OWNED
+  `Algorithms` seat (a Rust struct cannot hold a borrowed C reference
+  without a lifetime the C ctor does not model); the ssh.cc:446-:490
+  caller keeps `algos` alive across the publish, so the owned seat is
+  the honest transcription.
+- The h:79-:93 C union `Algorithms` rides `#[repr(C)] pub union
+  Algorithms` with the `named` arm as a sibling struct (Rust unions
+  cannot nest an anonymous struct verbatim) and the
+  `unnamed[NUM_KEXINIT_LISTS]` arm verbatim; union-field access is
+  `unsafe` in Rust (the C type-punning leg), so each getter wraps the
+  read in `unsafe`. `NUM_KEXINIT_LISTS = 10` from
+  service_inspectors/ssh/ssh_types.h:24 rides
+  `pub const NUM_KEXINIT_LISTS: usize = 10;`.
+- The h:29 anonymous enum `SshEventIds { STATE_CHANGE, ALGORITHM,
+  num_ids }` rides `pub struct SshEventIds;` with three `pub const`
+  faces (the house enum-constant convention, the row-80
+  cip_events.rs:38 precedent); `num_ids` rides
+  `SSH_EVENT_IDS_NUM_IDS: u32 = 2` (suffixed to avoid a bare-`num_ids`
+  collision).
+- The h:33-:37 / h:39-:45 C enums `SshEventType` + `SshValidationResult`
+  ride `pub enum` with PascalCase variants + `#[derive(Clone, Copy,
+  PartialEq, Eq, Debug)]` (the dtn.rs:139 TraceOption house precedent).
+- The cc:26-:72 getter bodies are verbatim; the cc:38-:39
+  `get_packet() override` keeps the face but the `override` never
+  crosses the wall (the unlanded base).
+
+Ground test: NONE dedicated (no ssh_events unit test; the SSH inspector
+test service_inspectors/ssh/test/ssh_kexinit_test.cc CONSUMES
+SshAlgoEvent at :116 via static_cast but is a full inspector KEXINIT
+replay — the row-80 cip_paf_test.cc precedent). The twin
+tests/ssh_events_parity_test.rs rides the ground-pair md5 identity +
+line counts + the ctor/getter faces + the union type-punning leg
+(4/4). Suite 2235+4, clippy 0/0.
