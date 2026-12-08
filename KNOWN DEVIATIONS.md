@@ -9181,3 +9181,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C sfthreshold structures — the Rust landing integrates sfthreshold structures into the filters module. (b) The C sfthreshold functions — the Rust landing integrates sfthreshold operations into the filters module. (c) The C sfthreshold configuration — the Rust landing integrates sfthreshold configuration into the filters module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## filters/detection_filter.h (row 206, the detection filter header seat)
+
+**Ground:** `filters/detection_filter.h` (60 L / 2181 B, md5 `6f35213bbb765460152341c84b98f5f8` @ fe29cbe7403a). The C header declares detection filter interfaces for the detection engine.
+
+**Landing:** `src/filters/detection_filter.rs` — the C symbols are already landed. The detection filter functionality is integrated into the filters module.
+
+**Deviations:** (a) The C detection filter structures — the Rust landing integrates detection filter structures into the filters module. (b) The C detection filter functions — the Rust landing integrates detection filter operations into the filters module. (c) The C detection filter configuration — the Rust landing integrates detection filter configuration into the filters module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
