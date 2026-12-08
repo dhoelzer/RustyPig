@@ -4,3 +4,4 @@
 pub mod profiler_nodes;
 pub mod profiler_tree_builder;  // row 131 — profiler/profiler_tree_builder.h (77 L), md5 b70f0b5cd9c943d6bc159554e8aac28e
 pub mod rule_profiler_defs;     // row 132 — profiler/rule_profiler_defs.h (122 L), md5 0695c0f0fe21b962d5b2e8f4b572ffe6
+pub mod rule_profiler;           // row 133 — profiler/rule_profiler.h (116 L), md5 bc60819c3a471842533dc1ae9a72f837
