@@ -9061,3 +9061,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C rule tree node structures — the Rust landing uses dedicated structs in treenodes.rs. (b) The C rule tree traversal functions — the Rust landing integrates rule tree traversal into the detection engine. (c) The C rule tree management functions — the Rust landing integrates rule tree creation, modification, and cleanup into the detection engine.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## dump_config/config_data.h (row 194, the config data header seat)
+
+**Ground:** `dump_config/config_data.h` (122 L / 3461 B, md5 `605243b40fbf3309d9b17c8136a2a3dc` @ fe29cbe7403a). The C header declares config data interfaces for configuration dumping.
+
+**Landing:** `src/dump_config/config_output.rs` — the C symbols are already landed. The config data is integrated into the dump_config module.
+
+**Deviations:** (a) The C config data structures — the Rust landing integrates config data into the dump_config module. (b) The C config data functions — the Rust landing integrates config data operations into the dump_config module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

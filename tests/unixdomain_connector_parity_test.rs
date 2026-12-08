@@ -1,4 +1,4 @@
-//! Unix domain connector parity — ground `connectors/unixdomain_connector/unixdomain_connector.h` (row 193).
+//! Unix domain connector parity — ground `connectors/unixdomain_connector/unixdomain_connector.h` (row 194).
 //!
 //! The C header declares the classes `UnixDomainConnector`, `UnixDomainConnectorListener`, and `UnixDomainConnectorReconnectHelper`.
 
