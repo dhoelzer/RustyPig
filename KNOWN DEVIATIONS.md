@@ -9031,3 +9031,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct `rule_index_map_t` — the Rust landing uses a dedicated struct in sfrim.rs. (b) The C `RuleIndexMapGet` with output parameters `gid` and `sid` — the Rust landing uses a dedicated return type. (c) The C comment "used during parse time when rules are compiled" — the Rust landing integrates rule index mapping into the detection engine.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/signature.h (row 191, the signature header seat)
+
+**Ground:** `detection/signature.h` (128 L / 3667 B, md5 `ff6cf0e5ea2f4aa0131e1e3d2dcabee5` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Andrew R. Baker. The C header declares the signature interface: structs `SigInfo` (message, body, refs, services, class_type, gid, sid, rev, class_id, priority, builtin, target, file_id), `OtnKey` (gid, sid), `ClassType` (name, text, priority, id), `ReferenceSystem` (name, url), `ReferenceNode` (system, id), `SignatureServiceInfo` (service, snort_protocol_id); functions `reference_system_add`, `reference_system_lookup`, `add_reference`, `add_classification`, `get_classification`, `OtnLookupNew`, `OtnLookupAdd`, `OtnLookup`, `OtnLookupFree`, `OtnRemove`, `dump_msg_map`, `dump_rule_deps`, `dump_rule_meta`, `dump_rule_state`.
+
+**Landing:** `src/detection/signature.rs` (3342 B) — the C symbols are already landed. The signature is integrated into the detection engine.
+
+**Deviations:** (a) The C struct `SigInfo` — the Rust landing uses a dedicated struct in signature.rs. (b) The C struct `OtnKey` — the Rust landing integrates the gid/sid key into the detection engine. (c) The C `OtnLookupNew` and `OtnLookup` — the Rust landing uses dedicated OTN lookup functions. (d) The C dump functions — the Rust landing integrates message map, rule deps, rule meta, and rule state dumping into the detection engine.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
