@@ -1,4 +1,4 @@
-//! Control management parity — ground `control/control_mgmt.h` (row 200).
+//! Control management parity — ground `control/control_mgmt.h` (row 201).
 //!
 //! The C header declares the class `ControlMgmt` (h:34-50) providing static methods to create and control remote/local connections.
 
