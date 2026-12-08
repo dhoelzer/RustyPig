@@ -9091,3 +9091,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C hash functions — the Rust landing integrates hash functions into the hash module. (b) The C hash table interfaces — the Rust landing integrates hash table operations into the hash module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/primetable.h (row 197, the prime table header seat)
+
+**Ground:** `hash/primetable.h` (26 L / 1125 B, md5 `3fcf6443dce9845daf6059c4c35137ca` @ fe29cbe7403a). The C header declares prime table interfaces for hash table sizing.
+
+**Landing:** `src/hash/mod.rs` — the C symbols are already landed. The prime table is integrated into the hash module.
+
+**Deviations:** (a) The C prime table — the Rust landing integrates prime table operations into the hash module. (b) The C hash table sizing functions — the Rust landing integrates hash table sizing into the hash module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
