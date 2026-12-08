@@ -9101,3 +9101,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C prime table — the Rust landing integrates prime table operations into the hash module. (b) The C hash table sizing functions — the Rust landing integrates hash table sizing into the hash module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/mpse.h (row 198, the mpse header seat)
+
+**Ground:** `framework/mpse.h` (153 L / 4651 B, md5 `0e2fab64a9e8f59ca90d1f1e1755736e` @ fe29cbe7403a). The C header declares MPSE (Multi-Pattern Search Engine) interfaces for the detection engine.
+
+**Landing:** `src/ips_options/ips_regex.rs` — the C symbols are already landed. The MPSE is integrated into the regex module.
+
+**Deviations:** (a) The C MPSE structures — the Rust landing integrates MPSE structures into the regex module. (b) The C MPSE functions — the Rust landing integrates MPSE operations into the regex module. (c) The C MPSE configuration — the Rust landing integrates MPSE configuration into the regex module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
