@@ -7324,3 +7324,18 @@ Deviations (ALL structurally forced):
 - **operator== -> eq()**: the h:33 `operator==` has no Rust analog; the house eq-face precedent rides `pub fn eq(&self, rhs: &HttpBufferInfo) -> bool`. The C `const` members ride `pub` fields (the house const-member precedent).
 - **FORM_REQUEST**: the ground `FORM_REQUEST = 0x1` (http_enum.h:46) rides `pub const FORM_REQUEST: u64 = 0x1;` (the house enum-constant convention).
 - **No dedicated ground test**: the ground http_inspect/test/ carries no http_buffer_info test; the twin rides the ground-pair md5 identity + line counts + the hash/operator==/is_request faces.
+
+## network_inspectors/normalize/norm_stats (row 89, the normalize peg-stats seats)
+
+Ground: `network_inspectors/normalize/norm_stats.cc` 65 L (md5 `c8ace675da55c58c41c60ae5935ca3f1`) +
+`network_inspectors/normalize/norm_stats.h` 70 L (md5 `efbbd361740be387d08ce3b50bfe11fa`).
+
+- h:28-:63 `enum PegCounts` (29 entries + PC_MAX sentinel) -> `pub enum PegCounts` with `#[repr(u32)]`.
+- h:65 `#define TCP_PEGS_START PC_TCP_TRIM_SYN` -> `pub const TCP_PEGS_START: u32 = 21`.
+- h:67 `extern THREAD_LOCAL PegCount norm_stats[PC_MAX][NORM_MODE_MAX]` -> `thread_local! { pub static NORM_STATS: RefCell<[[PegCount; 2]; 29]> }`.
+- cc:27-:63 `const PegInfo norm_names[]` (29 SUM + END sentinel) -> `pub static NORM_NAMES: [PegInfo; 30]`.
+- C `NORM_MODE_MAX` (enum NormMode sentinel = 2) -> `pub const NORM_MODE_MAX: u32 = 2`.
+- C `PC_MAX` (enum PegCounts sentinel = 29) -> `pub const PC_MAX: u32 = 29`.
+- No dedicated ground test (zero-harness row).
+- Suite 2259/0/0, 198 ok, clippy 0/0. Commit row 89.
+
