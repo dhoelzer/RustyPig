@@ -8501,3 +8501,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed). (b) The C `ActiveContext<MemoryTracker>` base is not landed (the Rust face folds the base as a raw pointer field).
 
 **Suite:** 2519/0/0 (250 ok). **clippy:** 0/0.
+
+## profiler/time_profiler.h (row 142, the time profiler seat)
+
+**Ground:** `profiler/time_profiler.h` (31 L / 1358 B, md5 `3a652c8a3619efd6142301cf4e41aa0f` @ fe29cbe7403a). Author `// time_profiler.h author Joel Cornett <jocornet@cisco.com>`. The C header (h:25-27) declares two free functions: `show_time_profiler_stats` (h:27) and `print_time_profiler_stats` (h:28). The C implementations are not landed.
+
+**Landing:** `src/profiler/time_profiler.rs` (44 lines) + `src/profiler/mod.rs` arm (`pub mod time_profiler;`). The C `show_time_profiler_stats` and `print_time_profiler_stats` free functions ride as Rust no-op stubs with the node map, config, and control connection as raw pointers.
+
+**Deviations:** (a) The C implementations are not landed (the Rust face rides no-op stubs — the C implementation is not landed). (b) The C `TimeProfilerConfig` is not landed (the Rust face folds it as a raw pointer).
+
+**Suite:** 2523/0/0 (251 ok). **clippy:** 0/0.
