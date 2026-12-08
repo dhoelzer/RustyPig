@@ -2,7 +2,8 @@
 //! data-event seat; ground framework/data_bus.h:22-:27 comment kept).
 //! Row 75 OPENS the chapter (the 22nd).
 //!
-//! Rows: 75 = http_body_event, 80 = cip_events.
+//! Rows: 75 = http_body_event, 80 = cip_events, 83 = ssh_events.
 
 pub mod cip_events;
 pub mod http_body_event;
+pub mod ssh_events;
