@@ -8551,3 +8551,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `TimeProfilerStats::enter` (h:69-70) and `exit` (h:71) return `bool` — the Rust face mirrors the C return semantics. (b) The C `TimeContext` and `TimeExclude` destructors call unlanded methods (`is_enabled`, `sw.get`, `ctx.stop`) — the Rust face rides no-ops. (c) The C `hr_duration` and `Stopwatch<SnortClock>` are unlanded (the Rust face folds them as raw pointers).
 
 **Suite:** 2539/0/0 (255 ok). **clippy:** 0/0.
+
+## profiler/profiler_defs.h (row 147, the profiler definitions seat)
+
+**Ground:** `profiler/profiler_defs.h` (176 L / 4214 B, md5 `40df2bc88451b0fd905414c95b8d831c` @ fe29cbe7403a). Author `// profiler_defs.h author Joel Cornett <jocornet@cisco.com>`. The C header declares the C `ProfilerType` enum (h:38-42), the C `snort::ProfilerConfig` struct (h:44-48), the C `snort::ProfileStats` struct (h:50-80) with inline operators, the C `snort::ProfileContext` class (h:94-136) with thread-local state, the C `snort::NoMemContext` class (h:140-147), the C `snort::ProfileDisabled` class (h:149-153), and the C `snort::get_profile_stats_fn` function pointer type (h:138).
+
+**Landing:** `src/profiler/profiler_defs.rs` (215 lines) + `src/profiler/mod.rs` arm (`pub mod profiler_defs;`). The C structs ride Rust structs; the C inline methods ride Rust inherent methods; the C classes ride Drop-only faces.
+
+**Deviations:** (a) The C `ProfilerType` enum was already landed in `profiler_impl.rs` (row 137) — this seat re-rides it for the definitions header. (b) The C `TimeProfilerStats`, `MemoryTracker`, `TimeContext`, and `MemoryContext` are landed in their respective seats — this seat folds them as raw pointers. (c) The C `ProfileContext` thread-local state (h:117) rides a no-op static.
+
+**Suite:** 2543/0/0 (256 ok). **clippy:** 0/0.

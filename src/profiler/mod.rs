@@ -18,3 +18,4 @@ pub mod memory_defs;              // row 143 — profiler/memory_defs.h (111 L),
 pub mod memory_profiler_defs;     // row 144 — profiler/memory_profiler_defs.h (72 L), md5 0b66567d2118f7e39bf03fbd27c57fa3
 pub mod memory_profiler;        // row 145 — profiler/memory_profiler.h (29 L), md5 5c4987a57b7b4086890a858906961258
 pub mod time_profiler_defs;     // row 146 — profiler/time_profiler_defs.h (168 L), md5 689345258eb372e4bc90991513cfcc8d
+pub mod profiler_defs;       // row 147 — profiler/profiler_defs.h (176 L), md5 40df2bc88451b0fd905414c95b8d831c
