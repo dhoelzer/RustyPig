@@ -87,6 +87,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 72 | row 163 — connectors/unixdomain_connector/unixdomain_connector_module | 57 | ✅ DONE | Unix domain connector module (UnixDomainConnectorModule) |
 | 73 | row 164 — control/control | 105 | ✅ DONE | Control connection (ControlConn) |
 | 74 | row 165 — decompress/file_decomp | 329 | ✅ DONE | File decompression session (FileDecompSession) |
+| 75 | row 166 — decompress/file_decomp_pdf | 94 | ✅ DONE | PDF file decompression (FileDecompPdf) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -220,6 +221,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25w | chapter-25 row-163 leg connectors/unixdomain_connector/unixdomain_connector_module.h 57 (md5 6fe8503dfe84a32f9a3808998c378eec) @ fe29cbe — **THE UNIX DOMAIN CONNECTOR MODULE SEAT** — C header declares the constants `UNIXDOMAIN_CONNECTOR_NAME` (h:26) and `UNIXDOMAIN_CONNECTOR_HELP` (h:27), and the class `UnixDomainConnectorModule` (h:29-55) inheriting from `snort::Module`; the C symbols are already landed in `src/connectors/unixdomain_connector/unixdomain_connector_module.rs`; KD 223 sections (kdidx len=223); 16 pin suites green; Suite 2599/0/0 (270 ok). clippy 0/0.] |  |
 | 25x | chapter-25 row-164 leg control/control.h 105 (md5 41fdee32a71003cd95d3ec2c3d9ec5a7) @ fe29cbe — **THE CONTROL CONNECTION SEAT** — C header declares the class `ControlConn` (h:35-102) representing a control connection with a request and shell associated with it; the C symbols are already landed in `src/control/control.rs`; KD 225 sections (kdidx len=225); 16 pin suites green; Suite 2607/0/0 (272 ok). clippy 0/0.] |  |
 | 25y | chapter-25 row-165 leg decompress/file_decomp.h 329 (md5 86844951e959dd227ea8a42a1bfc4e24) @ fe29cbe — **THE FILE DECOMPRESSION SESSION SEAT** — C header declares the struct `fd_session_t` (h:104-153) representing the primary file decompression session state context; the C symbols are already landed in `src/decompress/file_decomp.rs`; KD 226 sections (kdidx len=226); 16 pin suites green; Suite 2611/0/0 (273 ok). clippy 0/0.] |  |
+| 25z | chapter-25 row-166 leg decompress/file_decomp_pdf.h 94 (md5 9c3960a65bf4b4d40a7135ebd64498bd) @ fe29cbe — **THE PDF FILE DECOMPRESSION SEAT** — C header declares the struct `fd_PDF_t` (h:69-76) representing the PDF file decompressor; the C symbols are already landed in `src/decompress/file_decomp_pdf.rs`; KD 227 sections (kdidx len=227); 16 pin suites green; Suite 2615/0/0 (274 ok). clippy 0/0.] |  |
+
 
 
 

@@ -8751,3 +8751,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct has a union with pointers to PDF, SWF, and ZIP subclasses that is unlanded. (b) The C struct has a method `get_ole_data` and `ole_data_reset` that are unlanded. (c) The C header declares inline functions `Peek_1`, `Get_1`, `Get_N`, `Put_1`, `Put_N`, `Move_1`, and `Move_N` that are unlanded. (d) The C header declares API functions `File_Decomp_New`, `File_Decomp_Init`, `File_Decomp`, `File_Decomp_End`, `File_Decomp_Reset`, `File_Decomp_StopFree`, `File_Decomp_Free`, and `File_Decomp_Alert` that are unlanded.
 
 **Suite:** 2611/0/0 (273 ok). **clippy:** 0/0.
+
+## decompress/file_decomp_pdf.h (row 166, the PDF file decompression seat)
+
+**Ground:** `decompress/file_decomp_pdf.h` (94 L / 2663 B, md5 `9c3960a65bf4b4d40a7135ebd64498bd` @ fe29cbe7403a). Author: Ed Borgoyn. The C header declares the struct `fd_PDF_t` (h:69-76) representing the PDF file decompressor, with fields `PDF_Decomp_State` (union with `fd_PDF_Deflate_t`), `Parse` (`fd_PDF_Parse_t`), `Decomp_Type`, and `State`.
+
+**Landing:** `src/decompress/file_decomp_pdf.rs` (73 lines) — the C struct rides as a Rust struct with inherent methods. The C fields are folded as raw pointers or omitted.
+
+**Deviations:** (a) The C struct has a union with `fd_PDF_Deflate_t` containing a `z_stream` from zlib that is unlanded. (b) The C struct has a field `Parse` of type `fd_PDF_Parse_t` with 14 fields including arrays `Elem_Buf[12]`, `Filter_Spec_Buf[41]`, and `Parse_Stack[12]` that is unlanded. (c) The C header declares API functions `File_Decomp_Init_PDF`, `File_Decomp_PDF`, and `File_Decomp_End_PDF` that are unlanded.
+
+**Suite:** 2615/0/0 (274 ok). **clippy:** 0/0.
