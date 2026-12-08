@@ -6705,3 +6705,51 @@ Structural deviations (behavior preserved):
   (`NO_TEST_FILES`); the twin `tests/dns_config_parity_test.rs` (6/6) is
   the sole verification.
 - Suite 2186/0/0 base, clippy 0/0.
+
+## service_inspectors/http_inspect/http_str_to_code (row 73, http_str_to_code.cc 73 L @ fe29cbe — the FIRST http_inspect/ sub-chapter row; the HTTP inspector string-to-code lookup seats; md5 a9fe11297a7c9c3f75b0ad869e012718)
+- Ground pair: `service_inspectors/http_inspect/http_str_to_code.cc` 73 L /
+  2541 B, md5 `a9fe11297a7c9c3f75b0ad869e012718`;
+  `service_inspectors/http_inspect/http_str_to_code.h` 41 L / 1751 B, md5
+  `b8fbb43423afd27bd7e14b21461d7141`. ONE module for the `.cc`+`.h` pair;
+  C names VERBATIM (misc9 :461 law): `StrCode`, `str_to_code`,
+  `substr_to_code`, `get_code_from_token_list`.
+- The four ground faces are FREE functions (not methods): the module rides
+  four `pub fn` free functions, no struct dispatch.
+- C++ overload split: `str_to_code(const char*, const StrCode[])` (h:31,
+  cc:30-:33) and `str_to_code(const uint8_t*, int32_t, const StrCode[])`
+  (h:32, cc:35-:47) cannot share one Rust name; the `const char*` form
+  rides `str_to_code_cstr` (KD:142 put() / KD:1311 file_process precedent).
+  The C form computes `strlen(text)` then delegates to the byte form — the
+  twin pins both.
+- `struct StrCode { int32_t code; const char* name; }` (h:25-:29) lands as
+  `pub struct StrCode { pub code: i32, pub name: Option<&'static str> }`:
+  the C table is NUL-sentinel-terminated (`table[k].name != nullptr`,
+  cc:38); the `name: Option<&'static str>` rides `None` for the C `nullptr`
+  sentinel (the parameter.rs:37 / module.rs:102 house convention) and the
+  scan stops at `None`.
+- The C `int32_t& bytes_consumed` out-parameter (h:37-:38, cc:70) rides
+  `&mut i32`; the ground's exhausted-list `-1` (cc:70) is preserved exactly.
+- `HttpCommon::STAT_OTHER` (http_common.h:29-:30, value 1) is the
+  fall-through code; `http_common.h` is NOT landed, so the single constant
+  the pair needs rides `pub const STAT_OTHER: i32 = 1;` (the house
+  `pub const NAME: i32 = N;` convention, ips_pcre.rs:74 / port_table.rs:29).
+  The twin pins `STAT_OTHER == 1 == the ground test's COLOR_OTHER`.
+- `<cstring>` (cc:26): `strlen`/`memcmp` are trivially expressible over
+  byte slices; the module rides pure-Rust `cstrlen`/`cmemeq` helpers that
+  mirror the C semantics exactly (NUL inside `text` is just another byte
+  value, per the util_cstring buffer+length model). No native binding
+  needed, so no C++-runtime link concern (the row-71 law).
+- NEW `http_inspect/` sub-chapter opens at row 73 (the FIRST row under
+  `service_inspectors/http_inspect/`): `src/service_inspectors/
+  http_inspect/mod.rs` + `pub mod http_inspect;` in
+  `src/service_inspectors/mod.rs` (chapter-locality law; `src/lib.rs`
+  unchanged — `service_inspectors` already rides at :33 from row 72).
+- Harness note: the ground test file
+  `service_inspectors/http_inspect/test/http_msg_head_shared_util_test.cc`
+  (484 L) EXISTS but targets the SIBLING `http_msg_head_shared_util.cc`
+  (`get_next_code`), NOT this `.cc`; it exercises `str_to_code` only
+  indirectly. The twin `tests/http_str_to_code_parity_test.rs` (6/6)
+  mirrors the ground test's own `color_table` fixture
+  (test/http_msg_head_shared_util_test.cc:51-:64) and pins the direct
+  four-function semantics.
+- Suite 2192/0/0 base, clippy 0/0.
