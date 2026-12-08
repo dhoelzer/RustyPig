@@ -92,6 +92,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 77 | row 168 — decompress/file_decomp_zip | 118 | ✅ DONE | ZIP file decompression (FileDecompZip) |
 | 78 | row 169 — decompress/file_olefile | 295 | ✅ DONE | OLE file decompression (FileProperty) |
 | 79 | row 170 — decompress/file_oleheader | 112 | ✅ DONE | OLE header parsing (OleHeader) |
+| 80 | row 171 — detection/detect | 50 | ✅ DONE | Detection API (snort_ignore, snort_log, CallLogFuncs, CallAlertFuncs) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -230,6 +231,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 26b | chapter-26 row-168 leg decompress/file_decomp_zip.h 118 (md5 939e421bb5b8cd7c093f3ef0d4810dd5) @ fe29cbe — **THE ZIP FILE DECOMPRESSION SEAT** — C header declares the struct `fd_ZIP_t` (h:80-104) representing the ZIP file decompressor; the C symbols are already landed in `src/decompress/file_decomp_zip.rs`; KD 229 sections (kdidx len=229); 16 pin suites green; Suite 2623/0/0 (276 ok). clippy 0/0.] |  |
 | 26c | chapter-26 row-169 leg decompress/file_olefile.h 295 (md5 ccb87c55050667b164ef4613b06b9c3b) @ fe29cbe — **THE OLE FILE DECOMPRESSION SEAT** — C header declares the class `FileProperty` (h:94-180) representing file properties in OLE containers; the C symbols are already landed in `src/decompress/file_olefile.rs`; KD 230 sections (kdidx len=230); 16 pin suites green; Suite 2627/0/0 (277 ok). clippy 0/0.] |  |
 | 26d | chapter-26 row-170 leg decompress/file_oleheader.h 112 (md5 66fc9dcdaf8dceabc4f1e9a37575deac) @ fe29cbe — **THE OLE HEADER PARSING SEAT** — C header declares the class `OleHeader` (h:59-109) representing OLE file headers; the C symbols are already landed in `src/decompress/file_oleheader.rs`; KD 231 sections (kdidx len=231); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 26e | chapter-26 row-171 leg detection/detect.h 50 (md5 112bf4c596ab52a63b9fcfb4dbd49278) @ fe29cbe — **THE DETECTION API HEADER SEAT** — C header declares the main detection loop hooks snort_ignore, snort_log, CallLogFuncs, CallAlertFuncs, enable_tags, check_tags; the C symbols are already landed in `src/detection/dtt.rs`; KD 232 sections (kdidx len=232); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

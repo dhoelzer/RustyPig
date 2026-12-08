@@ -8801,3 +8801,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class has methods for setting and getting header fields (set_byte_order, get_byte_order, match_ole_sig, etc.) that are unlanded. (b) The C header declares the enum `byte_order_endianess` (h:54-57) with variants LITL_END and BIG_END, landed as `ByteOrderEndianess`.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/detect.h (row 171, the detection API header seat)
+
+**Ground:** `detection/detect.h` (50 L / 1698 B, md5 `112bf4c596ab52a63b9fcfb4dbd49278` @ fe29cbe7403a). Authors: Cisco, Sourcefire, Martin Roesch. The C header declares the main detection loop hooks: `snort_ignore`, `snort_log`, `CallLogFuncs` (2 overloads), `CallAlertFuncs`, `enable_tags`, `check_tags`, and the thread-local `eventqPerfStats`.
+
+**Landing:** `src/detection/dtt.rs` (250 lines) — the C functions are already landed as Rust functions. The C symbols are cited here for completeness.
+
+**Deviations:** (a) The C header declares `extern THREAD_LOCAL ProfileStats eventqPerfStats` that is unlanded. (b) The C `CallLogFuncs` has 2 overloads (one taking `ListHead*`, one taking `OptTreeNode*`), landed as separate Rust functions `call_log_funcs_event` and `call_log_funcs_otn`.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
