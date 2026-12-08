@@ -6828,3 +6828,75 @@ Structural deviations (behavior preserved):
 - Twin `tests/http_body_event_parity_test.rs` (3/3): ground-triple md5
   identity + the TWO ground test cases mirrored one-for-one. Suite
   2201/0/0 base, clippy 0/0.
+
+## memory/memory_module (row 76, memory_module.cc 208 L @ fe29cbe — the SECOND memory/ chapter row; the memory-management module seat; md5 509df9f4c1d7e4fb7b3cfbf07883de6c)
+- Ground pair: `memory/memory_module.cc` 208 L / 7070 B, md5
+  `509df9f4c1d7e4fb7b3cfbf07883de6c`; `memory/memory_module.h` 51 L /
+  1892 B, md5 `6e8fd78d935d13c00c219b1276f96c46`; `memory/memory_config.h`
+  38 L / 1349 B, md5 `87b02cee65906174d05b7c0cf3bc5e5d`. ONE module for
+  the `.cc`+`.h` pair; C names VERBATIM (misc9 :461 law): `MemoryModule`,
+  `is_process_heap_peg`, `get_pegs`, `get_counts`, `prep_counts`,
+  `refresh_process_heap_stats`, `show_stats`, `reset_stats`, `set_trace`,
+  `get_trace_options`, `counts_need_prep`, `get_usage`. Row 76 is the
+  SECOND `memory/` chapter row (row 70 was the first).
+- STRUCTURALLY FORCED base composition: the C base `snort::Module` IS
+  landed (framework/module.rs:276), so `MemoryModule` rides the
+  composition seat — a `base: Module` field built with
+  `Module::new_params("memory", MEMORY_HELP, Some(&S_PARAMS), false)`
+  (the sfdaq_module.rs precedent) — NOT trait-for-inheritance and NOT
+  the row-75 STANDALONE exception. The C ctor `MemoryModule() :
+  Module(s_name, s_help, s_params)` (cc:121-:123) maps onto the Rust
+  `new()` face.
+- STRUCTURALLY FORCED MemoryCap wall: `memory/memory_cap.h` (103 L /
+  3047 B, md5 `bbcfbbce7aeddf9ba6efa60fba765b49`) is NEVER landed (the
+  snort_.rs:133 "memory/memory_cap.h (NEVER landed)" precedent). The C
+  legs that reach the `MemoryCap` statics — `get_counts()` (cc:151-:155
+  `MemoryCap::refresh_stats()` + `reinterpret_cast<PegCount*>
+  (&get_mem_stats())`), `prep_counts()` (cc:157-:163
+  `MemoryCap::update_global_stats`), `reset_stats()` (cc:191-:198
+  `MemoryCap::reset_thread_stats`) — ride caller-threaded seam params
+  (the sfdaq_module.rs:415/:426 precedent), never a re-authored MemoryCap
+  body. `MemoryCounts` (memory_cap.h:37-:61) lands as a local 20-PegCount
+  struct so the get_counts/prep_counts legs have a real seat; its
+  field order is load-bearing (the reinterpret_cast walks it in peg-name
+  order, the lru_cache_shared.rs:29 field-order law).
+- STRUCTURALLY FORCED reinterpret_cast seat: the C
+  `reinterpret_cast<PegCount*>(&get_mem_stats())` (cc:154) has NO lawful
+  Rust slot (the aliased mutable-pointer posture), so the SAME 20
+  counters land as the owned flattened array `MemoryCounts::flatten()`
+  (the lru_cache_shared.rs:282 get_counts precedent); the C
+  pointer-alias legs stay LEFT-OPEN with that wire row (the honest
+  not-invent face).
+- STRUCTURALLY FORCED Trace seat: the C `THREAD_LOCAL const Trace*
+  memory_trace` (cc:35, h:49) and the `set_trace(const Trace*)` store
+  (cc:200-:201) reach the NEVER-landed `snort::Trace` type, so the store
+  rides the bool-presence face (`MEMORY_TRACE: Cell<bool>`, the
+  ModuleVirt::set_trace precedent, framework/module.rs:163). The
+  `get_trace_options()` face (cc:203-:208) returns a NON-null
+  `TraceOption(nullptr, 0, nullptr)` — a deliberate DIFFERENCE from
+  codec_module.rs:399 which pins None (the `#ifndef DEBUG_MSGS` nullptr
+  arm); the Rust face returns `TraceOptionFace { name: None, id: 0,
+  help: None }` (the codec_module.rs:427 seat).
+- GROUND-SOURCE property (NOT a porting choice): the C `s_params[]` table
+  gives `interval` a default of `"50"` (cc:50) while `struct MemoryConfig`
+  NSDMI gives `interval = 1000` (memory_config.h:30). Both values are
+  transcribed VERBATIM in their own faces (the S_PARAMS table and the
+  MemoryConfigFace Default); the conflict is a ground-source property.
+- STRUCTURALLY FORCED Option-collapse seat: the C `set()`/`end()` legs
+  deref `sc->memory` blind (a None slot = C crash); the Rust face takes
+  `Option<Box<MemoryConfigFace>>` and rides a SKIPPED write on a None
+  slot (the sfdaq.rs Some-collapse precedent). `MemoryConfigFace`
+  (snort_configp.rs:835) was a never-read empty placeholder before row 76
+  populated its five fields (cap/threshold/interval/prune_target/enabled,
+  memory_config.h:28-:32) — `grep -rn "MemoryConfigFace" tests/` was
+  EMPTY, so no test pinned the placeholder shape.
+- The `SO_PUBLIC` visibility macro (memory_cap.h:65) never crosses the
+  wall. The `#if REG_TEST || UNIT_TEST` test-main guard (memory_cap.h)
+  never crosses the wall.
+- Twin `tests/memory_module_parity_test.rs` (8/8): ground-triple md5
+  identity + the s_params/mem_pegs tables + is_process_heap_peg gate +
+  the set/end config legs + the non-null get_trace_options face. Row 76
+  has NO module-specific ground test (`memory/test/memory_cap_test.cc`
+  664 L covers the NEVER-landed MemoryCap wall, not MemoryModule), so the
+  twin rides the triple identity + face mirrors (the zero-ground-test row
+  posture). Suite base 2204/0/0, clippy 0/0.
