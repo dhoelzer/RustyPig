@@ -24,9 +24,10 @@
 //!   opaque `*const std::ffi::c_void` seat (the C Flow has no Rust
 //!   analog; the row-83 ssh_events `packet` seat precedent).
 //! - The h:50-:51 `ServiceType type` protected field + h:54 private
-//!   `const ServiceType type;` ride a LOCAL `ServiceType` seat struct
-//!   (the C class at extractor_enums.h:25 has template ctors and NO
-//!   Rust analog landed; the UNLANDED-HOME SEAT LAW).
+//!   `const ServiceType type;` rode a LOCAL `ServiceType` seat struct
+//!   at row 86 (the UNLANDED-HOME SEAT LAW); row 121 landed its
+//!   canonical home extractor_enums.rs and the seat consolidated
+//!   (the local shim removed).
 //! - The cc:26 `const unsigned ExtractorFlowData::data_id =
 //!   snort::FlowData::create_flow_data_id();` static-init rides the
 //!   OnceLock first-touch pattern (the row-68 survivor_flow_data.rs:156
@@ -45,15 +46,11 @@
 
 use std::sync::OnceLock;
 
-/// The C `ServiceType` class (extractor_enums.h:25) has template ctors
-/// and NO Rust analog landed anywhere in the port (the row-71
-/// buffer_data.rs:59 house raw-seat precedent); it rides as a LOCAL
-/// seat struct with the wall cited.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub struct ServiceType {
-    /// The C `Value v` member (extractor_enums.h:44-:46).
-    pub v: u32,
-}
+// Row 121: the C `ServiceType` class seat landed at its canonical home
+// src/network_inspectors/extractor/extractor_enums.rs (row 121);
+// the row-86 LOCAL placeholder shim was REMOVED and the face
+// re-exported from the home (the UNLANDED-HOME SEAT LAW closure).
+pub use super::extractor_enums::ServiceType;
 
 /// C `class ExtractorFlowData : public snort::FlowData` (h:28). No C
 /// base landed, so the struct rides STANDALONE (the row-75/80/83
@@ -63,8 +60,9 @@ pub struct ExtractorFlowData {
     /// h:47 `const snort::Flow& flow;` — opaque seat (C Flow unlanded;
     /// the row-83 ssh_events `packet` seat precedent).
     pub flow: *const std::ffi::c_void,
-    /// h:54 `const ServiceType type;` — LOCAL seat (C ServiceType
-    /// class unlanded; the UNLANDED-HOME SEAT LAW).
+    /// h:54 `const ServiceType type;` — the canonical ServiceType
+    /// seat (extractor_enums.rs, row 121; the row-86 UNLANDED-HOME
+    /// SEAT LAW placeholder is CLOSED).
     type_: ServiceType,
 }
 

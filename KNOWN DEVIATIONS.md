@@ -8218,3 +8218,17 @@ Landing: src/latency/latency_timer.rs (62 L / 2282 B / md5
 2. **The users are LEFT-OPEN**: packet_latency.cc :37 include +
    the rule_latency users ride the packet/rule_latency rows; this
    seat lands the timer template only.
+## network_inspectors/extractor/extractor_enums.h (row 121, the extractor enum seat)
+
+Ground: `network_inspectors/extractor/extractor_enums.h` (168 L / 3813 B / md5 `64a2a7c11055a8ad4eaba17afaf44df0`).
+Landing: `src/network_inspectors/extractor/extractor_enums.rs` (217 L / 7308 B / md5 `ee2cd0e1625bcbdd4b779b1c7e950077`).
+Row 86's LOCAL `ServiceType` placeholder seat (extractor_flow_data.rs) CONSOLIDATED into the canonical home; the shim was removed and the face re-exported (`pub use super::extractor_enums::ServiceType;`), closing the UNLANDED-HOME SEAT LAW cite.
+
+DEVIATIONS (all structurally forced):
+- The C nested `enum Value : uint8_t` (h :28-:42 / :89-:95 / :127-:135) rides a sibling `pub enum` per class — `ServiceValue` / `FormatValue` / `TimeValue` (`#[repr(u8)]`), because Rust enums are always named; the C enumerators ride the house path casing (`HTTP` -> `ServiceValue::Http` etc.). The house `#[repr(u32)]` enum precedent is `src/framework/parameter.rs:9`.
+- The C `explicit operator Value() const` (h :48 / :101 / :141) rides `pub fn value(&self)` — Rust has no user-defined conversions (the row-71 c_str-face precedent for explicit conversion faces).
+- The C `explicit operator bool() const = delete` (h :49 / :102 / :142) has NO Rust analog (no implicit bool conversion exists) — cited, no face needed.
+- The C template ctor `template<typename T> constexpr ServiceType(T a)` (h :46 / :99 / :139) rides the named Value ctor face `from_value`; the generic conversion ctor is NOT transcribed (the C template's only observable use is integer narrowing, which the house enum law forbids) — the generic T lands with the extractor subclass rows if ever needed.
+- NSDMI defaults: ANY (h :83), CSV (h :121), UNIX (h :165) ride `Default` impls delegating to `new()`.
+- c_str() fallthrough arms (h :75-:76 ANY/MAX, h :114-:115 MAX, h :158-:159 MAX) ride the explicit match arms returning "(not set)" — the C fallthrough is semantically identical.
+- LEFT-OPEN: the extractor subclass rows (extractor_flow_data `get<T>` generic) may re-cite ServiceValue when they land.

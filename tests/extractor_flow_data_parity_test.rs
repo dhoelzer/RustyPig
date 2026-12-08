@@ -112,12 +112,12 @@ fn flow_data_id_static_face() {
 
 #[test]
 fn size_of_and_get_type_faces() {
-    use snort3::network_inspectors::extractor::extractor_flow_data::{
-        ExtractorFlowData, ServiceType,
-    };
+    use snort3::network_inspectors::extractor::extractor_enums::ServiceType;
+    use snort3::network_inspectors::extractor::extractor_flow_data::ExtractorFlowData;
     // h:31 FLOW_DATA_SIZE_OF -> size_of rides sizeof::<ExtractorFlowData>
-    let e = ExtractorFlowData::new(std::ptr::null(), ServiceType { v: 7 });
+    let e = ExtractorFlowData::new(std::ptr::null(), ServiceType::from_value(
+        snort3::network_inspectors::extractor::extractor_enums::ServiceValue::Dns));
     assert_eq!(e.size_of(), std::mem::size_of::<ExtractorFlowData>());
     // h:54 the type accessor face
-    assert_eq!(e.get_type(), ServiceType { v: 7 });
+    assert_eq!(e.get_type().value(), snort3::network_inspectors::extractor::extractor_enums::ServiceValue::Dns);
 }
