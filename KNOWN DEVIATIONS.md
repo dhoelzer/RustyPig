@@ -8481,3 +8481,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `ControlConn*` rides `*mut std::ffi::c_void` (the C type is unlanded, so the slot rides as a raw-pointer presence slot — the API-record/fold law). (b) The C `std::vector<rule_stats::View>&` rides `Option<&[crate::profiler::rule_profiler::rule_stats::View]>` (the vector-of-view face is landed as an optional slice). (c) The C `ProfilerSorter<rule_stats::View>&` rides `*mut std::ffi::c_void` (the C template is landed at row 138, but the Rust face folds it as a raw pointer for simplicity). (d) The C function is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
 
 **Suite:** 2511/0/0 (248 ok). **clippy:** 0/0.
+
+## profiler/memory_context.h (row 140, the memory context seat)
+
+**Ground:** `profiler/memory_context.h` (33 L / 1253 B, md5 `c2a63cec0262ff36382d92dc73bc8096` @ fe29cbe7403a). Author `// memory_context.h author Joel Cornett <jocornet@cisco.com>`. The C `MemoryProfiler` class (h:27-30) has a single static method `consolidate_fallthrough_stats` (h:29).
+
+**Landing:** `src/profiler/memory_context.rs` (30 lines) + `src/profiler/mod.rs` arm (`pub mod memory_context;`). The C `MemoryProfiler` class rides a Rust struct with a `new` ctor and a `consolidate_fallthrough_stats` method that is a no-op (the C implementation is not landed).
+
+**Deviations:** (a) The C class is not landed (the Rust face rides a no-op stub — the C implementation is not landed).
+
+**Suite:** 2515/0/0 (249 ok). **clippy:** 0/0.
