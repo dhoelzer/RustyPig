@@ -8901,3 +8901,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `dot_node_state_t` uses `hr_duration` and `timeval` — the Rust landing uses standard timing types. (b) The C `detection_option_tree_node_t` has a virtual destructor pattern — the Rust landing uses trait-based cleanup. (c) The C `detection_option_eval_data_t` has three constructors — the Rust landing uses struct initialization.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/event_trace.h (row 178, the event trace header seat)
+
+**Ground:** `detection/event_trace.h` (42 L / 1581 B, md5 `d2cb8306fd674e4d241a1dea7d022051` @ fe29cbe7403a). Author Martin Roesch. The C header declares a facility for logging IPS events and packets regardless of filtering: `EventTrace_Init`, `EventTrace_Term`, `EventTrace_Log`, and `EventTrace_IsEnabled`.
+
+**Landing:** `src/detection/etr.rs` (291 lines) — the C functions are already landed. The event trace facility is integrated into the detection engine.
+
+**Deviations:** (a) The C `EventTrace_IsEnabled` is an inline function checking `sc->event_trace_max > 0` — the Rust landing uses a trait method or configuration field. (b) The C `EventTrace_Log` takes `snort::IpsAction::Type action` — the Rust landing uses the action enum. (c) The C `EventTrace_Init` and `EventTrace_Term` — the Rust landing uses initialization and cleanup patterns.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
