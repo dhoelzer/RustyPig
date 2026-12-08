@@ -7389,3 +7389,23 @@ Ground: `mime/decode_bit.cc` 70 L (md5 `88c5963b59ac105b7624645659370c98`) +
 - No dedicated ground test (zero-harness row).
 - Suite 2272/0/0, 201 ok, clippy 0/0. Commit row 92.
 
+## service_inspectors/http2_inspect/http2_utils (row 93, the http2-chapter opener)
+
+Ground: `service_inspectors/http2_inspect/http2_utils.cc` 67 L (md5
+`87e2072ad11d308e3dddd2ec56bfdd18`) + `http2_utils.h` 37 L (md5
+`44d413d9c593745042806233c5190077`). OPENS `service_inspectors/http2_inspect/`.
+
+- h:32-:36 five free functions -> `pub unsafe fn` free fns (raw-pointer deref;
+  `not_unsafe_ptr_arg_deref` + `# Safety` sections). Bodies carry explicit
+  `unsafe { }` blocks (this toolchain lacks edition-2024
+  `unsafe_op_in_unsafe_fn`).
+- FT_DATA (`http2_enum.h:42 = 0`) and FLAG_NO_HEADER (`http2_enum.h:188 = 0x80`)
+  ride LOCAL seat constants — `http2_enum.h` and the rest of the http2 chapter
+  NEVER landed.
+- cc:59 C `assert(buffer != nullptr)` rides `assert!` (debug-only, same NDEBUG
+  contract).
+- The C header's `http2_flow_data.h` / `http_common.h` includes are UNUSED by
+  the five functions and never landed.
+- No dedicated ground test (zero-harness row).
+- Suite 2276/0/0, 202 ok, clippy 0/0. Commit row 93.
+
