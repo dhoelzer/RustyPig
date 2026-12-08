@@ -1,5 +1,7 @@
-//! framework/ rows: 126 = endianness (the abstract endianness-query trait).
+//! framework/ rows: 126 = endianness (the abstract endianness-query trait),
+//! 127 = connector (the connector family: msg/config/trait/common/api record).
 pub mod codec;
+pub mod connector;
 pub mod counts;
 pub mod endianness;
 pub mod ips_action;
