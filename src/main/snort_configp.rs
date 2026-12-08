@@ -829,10 +829,31 @@ pub struct ProfilerConfigFace;
 pub struct LatencyConfigFace {
     pub packet_latency: PacketLatencyConfigFace, // latency_config.h :36
 }
-/// memory/memory_config.h :26 struct MemoryConfig (dtor :311 delete ->
-/// drop; never read in this pair).
-#[derive(Clone, Debug, Default)]
-pub struct MemoryConfigFace;
+/// memory/memory_config.h :26-:35 struct MemoryConfig — row 76 lands the
+/// five fields the ground carries (cap/threshold/interval/prune_target/
+/// enabled) so memory_module's set()/end() legs have a real seat; the C
+/// NSDMI values ride the field defaults (memory_config.h :28-:32). The
+/// ctor leg `new MemoryConfig` (the main config ctor, ground cc :194) and
+/// the dtor leg `delete` (ground cc :311) stay as-is (Default/drop).
+#[derive(Clone, Debug)]
+pub struct MemoryConfigFace
+{
+    /// `size_t cap = 0` (memory_config.h :28).
+    pub cap: u64,
+    /// `unsigned threshold = 0` (memory_config.h :29).
+    pub threshold: u32,
+    /// `unsigned interval = 1000` (memory_config.h :30).
+    pub interval: u32,
+    /// `unsigned prune_target = 1048576` (memory_config.h :31).
+    pub prune_target: u32,
+    /// `bool enabled = false` (memory_config.h :32).
+    pub enabled: bool,
+}
+
+impl Default for MemoryConfigFace
+{
+    fn default() -> Self { MemoryConfigFace { cap: 0, threshold: 0, interval: 1000, prune_target: 1048576, enabled: false } }
+}
 /// flow/ha_module.h :46 struct HighAvailabilityConfig (dtor :304 delete
 /// -> drop).
 #[derive(Clone, Debug, Default)]
@@ -1296,7 +1317,7 @@ impl SnortConfig {
         self.state = None;                    // cc :190 `state = nullptr;`
         self.profiler = Some(ProfilerConfigFace); // cc :192 `new ProfilerConfig;` (fwd h :174 -> the cited face ctor)
         self.latency = Some(Box::new(LatencyConfigFace::default())); // cc :193 `new LatencyConfig();` (latency_config.h :34 REUSE-shaped face)
-        self.memory = Some(Box::new(MemoryConfigFace));   // cc :194 `new MemoryConfig();` (memory_config.h :26)
+        self.memory = Some(Box::new(MemoryConfigFace::default()));   // cc :194 `new MemoryConfig();` (memory_config.h :26; row 76 landed the 5 fields -> Default ctor)
         self.policy_map = Some(PolicyMapFace::default()); // cc :195 `new PolicyMap;` (main/policy.h home REUSE cite; the vec twins start empty)
         self.thread_config = Some(Box::new(ThreadConfig::new())); // cc :196 `new ThreadConfig();` REUSE home :671
         self.global_dbus = Some(());          // cc :197 `new DataBus();` (the DataBus body never-landed -> token slot; the drop face rides the :305 delete)
