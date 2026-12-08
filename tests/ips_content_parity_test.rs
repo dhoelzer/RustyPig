@@ -421,14 +421,14 @@ fn r18_width_endian() {
 #[test]
 fn r19_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("/opt/data/snort3-rust/KNOWN DEVIATIONS.md").unwrap();
-    // Row-76 demotion: the row-59 face rides the NINETEENTH-to-last section.
+    // Row-76 demotion: the row-59 face rides the TWENTIETH-to-last section.
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 19, "KNOWN DEVIATIONS must carry >= 19 sections");
-    let nineteenth_to_last = sections[18];
-    assert!(nineteenth_to_last.contains("row 59"), "nineteenth-to-last KD section must be row 59");
-    assert!(nineteenth_to_last.contains("ips_content"), "row 59 section must cite the module name");
+    assert!(sections.len() >= 20, "KNOWN DEVIATIONS must carry >= 20 sections");
+    let twentieth_to_last = sections[19];
+    assert!(twentieth_to_last.contains("row 59"), "twentieth-to-last KD section must be row 59");
+    assert!(twentieth_to_last.contains("ips_content"), "row 59 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.
-    assert!(!nineteenth_to_last.contains("ips-content"), "joined content token must not ride the docs");
+    assert!(!twentieth_to_last.contains("ips-content"), "joined content token must not ride the docs");
 
     let pp = std::fs::read_to_string("/opt/data/snort3-rust/PORTING_PLAN.md").unwrap();
     assert!(pp.contains("row 59"), "PORTING_PLAN must carry the row-59 rider");
