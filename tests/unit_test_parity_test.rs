@@ -124,7 +124,7 @@ fn mod_rs_wiring()
     let lib = fs::read_to_string("/opt/data/snort3-rust/src/lib.rs").unwrap();
     assert!(lib.contains("pub mod catch;"));
     let arm_count = lib.matches("\npub mod ").count() + if lib.starts_with("pub mod ") { 1 } else { 0 };
-    assert_eq!(arm_count, 31); // row 130 added profiler/ as the 31st arm
+    assert_eq!(arm_count, 32); // row 149 added actions/ as the 32nd arm
 }
 
 #[test]
