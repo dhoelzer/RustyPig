@@ -8941,3 +8941,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `struct PMX` — the Rust landing uses a dedicated struct in fp_create.rs. (b) The C `fpCreateFastPacketDetection` and `fpDeleteFastPacketDetection` functions — the Rust landing integrates creation and deletion into the detection engine lifecycle. (c) The C `get_pattern_info` — the Rust landing uses snake_case naming.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/fp_detect.h (row 182, the fast pattern detection header seat)
+
+**Ground:** `detection/fp_detect.h` (104 L / 3235 B, md5 `0a5fc71797cacbb22c57b4144e14de98` @ fe29cbe7403a). Derived from fpdetect.h by Dan Roelker, Marc Norton. The C header declares the high-level fast pattern matching action: functions `fpLogEvent`, `fp_eval_rtn`, `fp_eval_option`, `populate_trace_data`, `fpAddMatch`, `fp_set_context`, `fp_clear_context`, `fp_full`, `fp_partial`, `fp_complete`, `fp_eval_service_group`; structs `MatchInfo` (MatchArray, iMatchCount, iMatchIndex, iMatchMaxLen), `OtnxMatchData` (matchInfo, have_match); constants `REBUILD_FLAGS`, `MAX_NUM_RULE_TYPES`, `MAX_EVENT_MATCH`; extern thread-local `mpsePerfStats`, `rulePerfStats`.
+
+**Landing:** `src/detection/fp_detect.rs` (3144 lines) — the C symbols are already landed. The fast pattern detection is integrated into the detection engine.
+
+**Deviations:** (a) The C `extern THREAD_LOCAL snort::ProfileStats mpsePerfStats` and `rulePerfStats` — the Rust landing uses dedicated seat functions `fp_mpse_perf_stats_seat()` and `fp_rule_perf_stats_seat()`. (b) The C `fpLogEvent` with `rate_action` parameter — the Rust landing uses a dedicated function signature. (c) The C `fp_eval_rtn` with `check_ports` parameter — the Rust landing integrates port checking into the evaluation logic.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
