@@ -7339,3 +7339,18 @@ Ground: `network_inspectors/normalize/norm_stats.cc` 65 L (md5 `c8ace675da55c58c
 - No dedicated ground test (zero-harness row).
 - Suite 2259/0/0, 198 ok, clippy 0/0. Commit row 89.
 
+## stream/tcp/tcp_stream_config (row 90, the stream-chapter opener)
+
+Ground: `stream/tcp/tcp_stream_config.cc` 76 L (md5 `8039a1c16a430eff3c15c9e4ff6c10c3`) +
+`stream/tcp/tcp_stream_config.h` 69 L (md5 `c3d3ad0c30d5abef60660fe5a0aaf89b`).
+
+- h:34-:66 `class TcpStreamConfig` (no base) -> `pub struct TcpStreamConfig` with C NSDMI verbatim.
+- h:41 `Normalizer::Policy policy` -> LOCAL seat `pub enum Policy` (tcp_defs.h :70-:92 home NEVER landed);
+  C `DEFAULT = OS_BSD` is an ALIAS -> `pub const DEFAULT: Policy = Policy::OsBsd;` (Rust forbids duplicate discriminants).
+- h:29-:32 `#define`s -> `pub const` u32 faces (SHOW_PACKETS 0x1, NO_REASSEMBLY 0x2, SSN_TIMEOUT 30).
+- cc:32-:34 `policy_names[14]` -> `pub static POLICY_NAMES: [&str; 14]` (table stops at "proxy"; C reads unguarded).
+- cc:38-:75 `show()` -> `pub fn show(&self, e: &mut LogEngine)` on the LANDED ConfigLogger ladder
+  (`log/messages.rs` :454/:534/:537/:547; C log_value overloads split onto typed faces per house law).
+- No dedicated ground test (zero-harness row).
+- Suite 2263/0/0, 199 ok, clippy 0/0. Commit row 90.
+
