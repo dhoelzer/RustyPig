@@ -2,6 +2,7 @@
 
 pub mod util_cstring;
 pub mod util;
+pub mod util_net;
 pub mod util_unfold;
 pub mod bits;
 pub mod cfmt;
