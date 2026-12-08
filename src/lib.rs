@@ -35,3 +35,4 @@ pub mod pub_sub;  // row 75 — pub_sub/http_body_event.cc (32 L) + .h (49 L), m
 pub mod policy_selectors;  // row 77 — policy_selectors/tenant_selector/tenant_selection.cc (40 L) + .h (40 L), md5 5c98acdfb85a1deeabdf686103336fbd / 5b9fcaab764fcc7b9505ba064e06dc38
 pub mod network_inspectors;  // row 85 — network_inspectors/appid/detector_plugins/ssh_patterns.cc (50 L) + .h (51 L)
 pub mod stream;  // row 90 — stream/tcp/tcp_stream_config.cc (76 L) + .h (69 L), opens stream/ + stream/tcp/
+pub mod dump_config;  // row 104 — dump_config/config_output.cc (35 L) + .h (38 L), md5 ac2468cc8041848d5485b6d854f5d808 / b33e8da2c3bb3e5dde011400b8fbf9d4, opens dump_config/

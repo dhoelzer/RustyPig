@@ -7752,3 +7752,15 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 - cc:53-:54 `new MagicPage[(int)ArcaneType::MAX] {*this, *this}`: the root array is a C++ placement-new idiom. Rust rides a fixed-size `[Option<Box<MagicPage>>; ARCANE_MAX]` seat with the back-reference slot zero-initialised.
 - The subclass bodies (SpellBook::add_spell / translate / find_spell; HexBook::add_spell / translate / find_spell) are NOT in the .cc — LEFT-OPEN (the .cc is the BASE faces ONLY).
 - The `base` field on SpellBook/HexBook is the inherited MagicBook seat; it is never read here because the LEFT-OPEN subclass bodies will read it (the `#[allow(dead_code)]` precedent, src/framework/codec.rs:93).
+
+## dump_config/config_output (row 104, the ConfigOutput dump base)
+
+GROUND: dump_config/config_output.cc 35 L / 1339 B md5 ac2468cc8041848d5485b6d854f5d808 + .h 38 L / 1376 B md5 b33e8da2c3bb3e5dde011400b8fbf9d4 (both trailing newline True; re-measured 2026-12-08 @ fe29cbe7403a).
+
+MODULE: src/dump_config/config_output.rs — ConfigOutput abstract dump base; dump_config(ConfigData&, bool to_clear=true) (cc:28-:34); DumpFn closure slot (h:34 pure-virtual dump); set_dump attaches the subclass face. NEW CHAPTER: src/dump_config/ opened (mod.rs); lib.rs 16th chapter arm. C names VERBATIM (misc9 :461): ConfigOutput, dump_config, dump.
+
+FOLDS/DEVIATIONS (ALL structurally forced):
+- h:31-:32 `= default` ctor/dtor: the Rust seat rides Default + the unit's own Drop (the C vtable teardown is the Rust drop).
+- cc:28 `bool to_clear = true` default arg: rides Option<bool> with None = the C default (true) — Rust has no default args.
+- cc:29-:33 config_data.sort()/clear(): the ConfigData face is the wall-token seat (ConfigDataFace, snort_configp.rs:1056); the sort/clear legs are seam hooks (the real ConfigData body is the config_data.{cc,h} fold, LEFT-OPEN — 359 L + 122 L).
+- h:34 `virtual void dump(const ConfigData&) = 0;` pure-virtual: rides a DumpFn closure slot; the subclass bodies (json_config_output / text_config_output) are LEFT-OPEN.
