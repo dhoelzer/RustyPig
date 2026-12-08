@@ -8791,3 +8791,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class has methods for reading sector data, searching files, and checking mini-sectors that are unlanded. (b) The C header declares the class `OleFile` (h:205-215) with methods `is_file_exists`, `get_file_node`, `get_file_sector`, and `is_mini_sector` that are unlanded. (c) The C header declares API functions for VBA decompression that are unlanded.
 
 **Suite:** 2627/0/0 (277 ok). **clippy:** 0/0.
+
+## decompress/file_oleheader.h (row 170, the OLE header parsing seat)
+
+**Ground:** `decompress/file_oleheader.h` (112 L / 3947 B, md5 `66fc9dcdaf8dceabc4f1e9a37575deac` @ fe29cbe7403a). Author: Vigneshwari Viswanathan. The C header declares the class `OleHeader` (h:59-109) representing OLE file headers, with fields `sig[8]`, `minor_version`, `major_version`, `byte_order`, `sector_size`, `mini_sector_size`, `dir_sector_count`, `first_dir`, `difat_count`, `fat_sector_count`, `minifat_cutoff`, `first_minifat`, `minifat_count`, `first_difat`, `difat_array[109]`, and `byte_order_endian`.
+
+**Landing:** `src/decompress/file_oleheader.rs` (63 lines) — the C class rides as a Rust struct with inherent methods. The C fields are folded as raw pointers or omitted.
+
+**Deviations:** (a) The C class has methods for setting and getting header fields (set_byte_order, get_byte_order, match_ole_sig, etc.) that are unlanded. (b) The C header declares the enum `byte_order_endianess` (h:54-57) with variants LITL_END and BIG_END, landed as `ByteOrderEndianess`.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
