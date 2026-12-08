@@ -9241,3 +9241,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `SF_EVENTQ_NODE` struct — the prev/next/event linked-list node is represented inside the detection engine's queue management. (b) The C `SF_EVENTQ` struct — the queue state (head/last/node_mem/event_mem/reserve_event/max_nodes/log_nodes/event_size/cur_nodes/cur_events/fails) is represented in the detection engine's queue fields. (c) The C `sfeventq_*` function family — landed as function pointers on `DetectionEngine` (sfeventq_alloc/sfeventq_add/sfeventq_reset/sfeventq_action).
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/circular_buffer.h (row 212, the circular buffer header seat)
+
+**Ground:** `file_api/circular_buffer.h` (62 L / 2293 B, md5 `6c5e59dd0bb9558dff552c1bf1ac8c7a` @ fe29cbe7403a). The C header declares the circular buffer interfaces for the file API.
+
+**Landing:** `src/file_api/circular_buffer.rs` — the C symbols are already landed. The circular buffer interfaces are integrated into the dedicated circular buffer module (6757 B, Nov 21).
+
+**Deviations:** (a) The C circular buffer structures — the Rust landing integrates buffer structures into the dedicated circular buffer module. (b) The C circular buffer functions — the Rust landing integrates buffer operations into the dedicated circular buffer module. (c) The C circular buffer configuration — the Rust landing integrates buffer configuration into the dedicated circular buffer module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
