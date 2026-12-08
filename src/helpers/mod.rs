@@ -9,6 +9,7 @@ pub mod grouped_list;
 pub mod lockless_ring;
 pub mod markup;  // row 99 — helpers/markup.cc (83 L) + .h (46 L), md5 4affa6b15c773ddcc269bb41c8b1c466 / 4a627467e4b6f474e202ca48e52993b6
 pub mod memcap_allocator;
+pub mod policy_switcher;  // row 102 — helpers/policy_switcher.cc (64 L) + .h (44 L), md5 6072b3fca7ae3f26ac8244a2b512971b / 30a4cc9079ddd327f226f4bb456251ed
 pub mod scratch_allocator;  // row 74 — helpers/scratch_allocator.cc (37 L) + .h (91 L), md5 fb110dd931d85654601151ad91af646c / a95d0e834fc273dc598dd1ea3ee46940
 pub mod json_stream;
 pub mod ring2;
