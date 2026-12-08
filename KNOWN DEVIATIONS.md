@@ -8174,3 +8174,26 @@ Landing: src/latency/latency_util.rs (32 L / 1383 B / md5
    ReferenceWrapper<...Config>; using EventHandler =
    EventingWrapper<Event>;`) ride the packet/rule_latency rows with the
    config seats they wrap.
+
+## latency/rule_latency_state.h (row 119, the latency/ chapter rule-latency state seat)
+
+Ground (@ fe29cbe7403a): rule_latency_state.h 45 L / 1467 B / md5
+95a19d7d344c77fa86f0bd9c30b32e76.
+
+Landing: src/latency/rule_latency_state.rs (60 L / 2115 B / md5
+96e85c30b5f5eda74767cdb1f34b07b9).
+
+1. **`hr_time suspend_time { }` rides Rust value-init** — the landed
+   `HrTime = i64` (time/clock_defs.rs :24) zero-inits to 0, matching
+   C++ `{ }` value-init of a `time_point` (the epoch base is
+   unspecified in both worlds; the clock_defs.rs :31-:34 deviation
+   note carries the same posture).
+
+2. **`unsigned timeouts` rides u32** — the house unsigned mapping
+   (row 105 onward).
+
+3. **The users are LEFT-OPEN**: rule_latency.cc :41/:620
+   (`new RuleLatencyState[instances]()`) + detection_options.h
+   :53/:170/:177 (`RuleLatencyState* latency_state`) ride the
+   rule_latency + detection_options rows; this seat lands the struct
+   shape + the two method bodies verbatim.
