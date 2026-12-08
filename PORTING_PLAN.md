@@ -85,6 +85,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 70 | row 161 — connectors/unixdomain_connector/unixdomain_connector | 141 | ✅ DONE | Unix domain connector (UnixDomainConnector) |
 | 71 | row 162 — connectors/unixdomain_connector/unixdomain_connector_config | 51 | ✅ DONE | Unix domain connector config (UnixDomainConnectorConfig) |
 | 72 | row 163 — connectors/unixdomain_connector/unixdomain_connector_module | 57 | ✅ DONE | Unix domain connector module (UnixDomainConnectorModule) |
+| 73 | row 164 — control/control | 105 | ✅ DONE | Control connection (ControlConn) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -216,6 +217,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25u | chapter-25 row-161 leg connectors/unixdomain_connector/unixdomain_connector.h 141 (md5 cdb34944f07bdb011414bad99e5c0dff) @ fe29cbe — **THE UNIX DOMAIN CONNECTOR SEAT** — C header declares the constant `UNIXDOMAIN_FORMAT_VERSION`, the class `UnixDomainConnectorMsgHdr`, the class `UnixDomainConnector`, the class `UnixDomainConnectorListener`, and the class `UnixDomainConnectorReconnectHelper`; the C symbols are already landed in `src/connectors/unixdomain_connector/connector.rs`; KD 221 sections (kdidx len=221); 16 pin suites green; Suite 2591/0/0 (268 ok). clippy 0/0.] |  |
 | 25v | chapter-25 row-162 leg connectors/unixdomain_connector/unixdomain_connector_config.h 51 (md5 b45ed416f4103bd80ac9b5f868c8a7f2) @ fe29cbe — **THE UNIX DOMAIN CONNECTOR CONFIGURATION SEAT** — C header declares the class `UnixDomainConnectorConfig` (h:25-50) inheriting from `snort::ConnectorConfig` with fields `paths`, `setup`, `conn_retries`, `retry_interval`, `max_retries`, `connect_timeout_seconds`, and `async_receive`, and the enum `Setup` (h:27); the C symbols are already landed in `src/connectors/unixdomain_connector/unixdomain_connector_config.rs`; KD 222 sections (kdidx len=222); 16 pin suites green; Suite 2595/0/0 (269 ok). clippy 0/0.] |  |
 | 25w | chapter-25 row-163 leg connectors/unixdomain_connector/unixdomain_connector_module.h 57 (md5 6fe8503dfe84a32f9a3808998c378eec) @ fe29cbe — **THE UNIX DOMAIN CONNECTOR MODULE SEAT** — C header declares the constants `UNIXDOMAIN_CONNECTOR_NAME` (h:26) and `UNIXDOMAIN_CONNECTOR_HELP` (h:27), and the class `UnixDomainConnectorModule` (h:29-55) inheriting from `snort::Module`; the C symbols are already landed in `src/connectors/unixdomain_connector/unixdomain_connector_module.rs`; KD 223 sections (kdidx len=223); 16 pin suites green; Suite 2599/0/0 (270 ok). clippy 0/0.] |  |
+| 25x | chapter-25 row-164 leg control/control.h 105 (md5 41fdee32a71003cd95d3ec2c3d9ec5a7) @ fe29cbe — **THE CONTROL CONNECTION SEAT** — C header declares the class `ControlConn` (h:35-102) representing a control connection with a request and shell associated with it; the C symbols are already landed in `src/control/control.rs`; KD 225 sections (kdidx len=225); 16 pin suites green; Suite 2607/0/0 (272 ok). clippy 0/0.] |  |
+
 
 
 

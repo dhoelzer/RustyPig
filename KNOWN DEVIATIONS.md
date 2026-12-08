@@ -8721,3 +8721,23 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class inherits from `snort::Module` but does not implement the Rust trait. (b) The C methods `set`, `begin`, `end`, `get_and_clear_config`, `get_pegs`, `get_counts`, `get_profile`, and `get_usage` are unlanded. (c) The C private members are folded as raw pointers.
 
 **Suite:** 2599/0/0 (270 ok). **clippy:** 0/0.
+
+## control/control.h (row 164, the control connection seat)
+
+**Ground:** `control/control.h` (105 L / 4042 B, md5 `41fdee32a71003cd95d3ec2c3d9ec5a7` @ fe29cbe7403a). Author: Bhagya Tholpady. The C header declares the class `ControlConn` (h:35-102) representing a control connection with a request and shell associated with it, with methods `get_fd`, `get_shell`, `block`, `unblock`, `remove`, `mark_unregistered`, `show_prompt`, `is_blocked`, `is_removed`, `is_registered`, `has_pending_command`, `get_touched`, `get_current_command`, `configure`, `read_commands`, `execute_commands`, `shutdown`, `set_user_network_policy`, `is_local`, `respond`, `query_from_lua`, `log_command`, `increment_pending_cmds_count`, and `decrement_pending_cmds_count`.
+
+**Landing:** `src/control/control.rs` (55 lines) — the C class rides as a Rust struct with inherent methods. The C private members are folded as raw pointers.
+
+**Deviations:** (a) The C class has a destructor and copy constructor/assignment that are unlanded. (b) The C methods `get_fd`, `get_shell`, `block`, `unblock`, `remove`, `mark_unregistered`, `show_prompt`, `is_blocked`, `is_removed`, `is_registered`, `has_pending_command`, `get_touched`, `get_current_command`, `configure`, `read_commands`, `execute_commands`, `shutdown`, `set_user_network_policy`, `is_local`, `respond`, `query_from_lua`, `log_command`, `increment_pending_cmds_count`, and `decrement_pending_cmds_count` are unlanded. (c) The C private members `pending_commands`, `next_command`, `shell`, `blocked`, `fd`, `local`, `removed`, `registered`, `closed`, `write_failed_main`, `touched`, `log_exclusion_list`, and `pending_cmds_count` are folded as raw pointers or omitted.
+
+**Suite:** 2607/0/0 (272 ok). **clippy:** 0/0.
+
+## control/control_mgmt.h (row 164, the control management seat)
+
+**Ground:** `control/control_mgmt.h` (53 L / 1920 B, md5 `2f6e6344d0e9f0102d15f0bcea422f87` @ fe29cbe7403a). Authors: Bhagya Tholpady, Devendra Dahiphale, Michael Altizer. The C header declares the class `ControlMgmt` (h:34-50) providing static methods `add_control`, `reconfigure_controls`, `socket_init`, `socket_term`, `find_control`, `send_command_to_socket`, `service_users`, and `get_control_port`.
+
+**Landing:** `src/control/control_mgmt.rs` (55 lines) — the C class rides as a Rust struct with inherent methods. The C static methods are unlanded.
+
+**Deviations:** (a) The C static methods `add_control`, `reconfigure_controls`, `socket_init`, `socket_term`, `find_control`, `send_command_to_socket`, `service_users`, and `get_control_port` are unlanded. (b) The C class has no instance members and is a static utility class.
+
+**Suite:** 2607/0/0 (272 ok). **clippy:** 0/0.
