@@ -9051,3 +9051,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct `TagData` — the Rust landing uses a dedicated struct in tag.rs. (b) The C defines — the Rust landing uses dedicated constants for tag types and metrics. (c) The C `CheckTagList` — the Rust landing integrates tag list checking into the detection engine. (d) The C `SetTags` — the Rust landing integrates tag setting into the detection engine.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/treenodes.h (row 193, the tree nodes header seat)
+
+**Ground:** `detection/treenodes.h` (291 L / 8230 B, md5 `4ebcff748dddc51337d8c75e7a9c2620` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Martin Roesch. The C header declares the rule tree node structures and interfaces for the detection engine's rule tree.
+
+**Landing:** `src/detection/treenodes.rs` (14131 B) — the C symbols are already landed. The rule tree nodes are integrated into the detection engine.
+
+**Deviations:** (a) The C rule tree node structures — the Rust landing uses dedicated structs in treenodes.rs. (b) The C rule tree traversal functions — the Rust landing integrates rule tree traversal into the detection engine. (c) The C rule tree management functions — the Rust landing integrates rule tree creation, modification, and cleanup into the detection engine.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
