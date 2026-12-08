@@ -7465,3 +7465,32 @@ Ground: `service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer.cc`
 - No dedicated ground test (zero-harness row).
 - Suite 2286/0/0, 204 ok, clippy 0/0. Commit row 95.
 
+## detection/ips_context_data (row 96, the IpsContextData base seat)
+- GROUND: detection/ips_context_data.h :30-:62 `class SO_PUBLIC IpsContextData`
+  (64 L, md5 baf780eb87c86ba0983cea7c3bf5d23f) + detection/ips_context_data.cc
+  :20-:70 (71 L, md5 c8b469376831cad7177df6fac9cba9af).
+- h :33 `virtual ~IpsContextData() = default;` — the C base class folds to the
+  landed IpsContextDataSlot carrier (detection/ips_context.rs :105); the default
+  dtor rides Drop.
+- h :35 `static unsigned get_ips_id();` — rides the landed
+  context_switcher::csw_get_ips_id (ONE-HOME ledger; cc :42-:47 the
+  ++ips_id/assert/return legs).
+- h :37-:47 `template<typename T> static T* get(unsigned ips_id)` — the C's
+  get-or-create registry folds to a LOCAL seat registry
+  (thread_local HashMap); the C's `DetectionEngine::get_data/set_data`
+  context-data owner NEVER landed (detection_engine.rs :913-:924 seam (b)
+  rides the fn-pointer), so the registry rides a LOCAL seat map. The C's typed
+  `T*` folds to the seat's ips_id echo (the data owner folds — the presence rides).
+- h :48 `virtual void clear() {}` — rides as a no-op `clear` method seat (the
+  C's empty default).
+- h :51 `IpsContextData() = default;` — the protected default ctor rides the
+  Default seat.
+- h :54 `static unsigned ips_id;` — rides the context_switcher CSW_IPS_ID
+  counter (ONE-HOME ledger; cc :39 the static definition).
+- h :59 `static void clear_ips_id();` — rides the landed
+  context_switcher::csw_clear_ips_id (ONE-HOME ledger; cc :49-:52 the
+  ips_id = 0 reset).
+- ips_context.h :177 `max_ips_id = 8` rides the LOCAL MAX_IPS_ID seat const
+  (the cc :44 assert face).
+- Twin 6/6; no dedicated ground test. Suite 2292/0/0, 205 ok, clippy 0/0.
+
