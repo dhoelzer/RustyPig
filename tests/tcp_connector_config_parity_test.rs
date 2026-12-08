@@ -1,4 +1,4 @@
-//! TCP connector configuration parity — ground `connectors/tcp_connector/tcp_connector_config.h` (row 197).
+//! TCP connector configuration parity — ground `connectors/tcp_connector/tcp_connector_config.h` (row 198).
 //!
 //! The C header declares the class `TcpConnectorConfig` (h:25-39) managing TCP connection parameters.
 
