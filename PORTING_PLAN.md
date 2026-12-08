@@ -74,6 +74,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 59 | row 150 — codecs/codec_api | 26 | ✅ DONE | Codec API include wrapper (load_codecs function) |
 | 60 | row 151 — codecs/codec_module | 269 | ✅ DONE | Codec module (CodecSid enum, BaseCodecModule, CodecModule) |
 | 61 | row 152 — connectors/connectors | 25 | ✅ DONE | Connectors module (load_connectors function) |
+| 62 | row 153 — connectors/file_connector/file_connector | 68 | ✅ DONE | File connector (FileConnectorMsgHdr, FileConnector) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -194,6 +195,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25j | chapter-25 row-150 leg codecs/codec_api.h 26 (md5 df2bc9d1f74314408a3ced3be3e4d2ad) @ fe29cbe — **THE CODEC API INCLUDE WRAPPER SEAT** — C header declares `void load_codecs();` (h:23), the C function is already landed in `src/codecs/codec_api.rs` as `pub fn load_codecs(sink: LoadSink)`; KD 210 sections (kdidx len=210); 16 pin suites green; Suite 2551/0/0 (258 ok). clippy 0/0.] |  |
 | 25k | chapter-25 row-151 leg codecs/codec_module.h 269 (md5 3f3bd92752ba46b8732f831724d3b279) @ fe29cbe — **THE CODEC MODULE SEAT** — C header declares the C enum `CodecSid` (h:26-210) with ~200 decoder SIDs, the C `GID_DECODE` constant (h:22), the C `decode_trace` extern (h:19), the C `BaseCodecModule` class (h:216-233), and the C `CodecModule` class (h:235-243); the C symbols are already landed in `src/codecs/codec_module.rs` — `pub enum CodecSid` (rust:68), `pub struct BaseCodecModule` (rust:292), `pub struct CodecModule` (rust:365); KD 211 sections (kdidx len=211); 16 pin suites green; Suite 2551/0/0 (258 ok). clippy 0/0.] |  |
 | 25l | chapter-25 row-152 leg connectors/connectors.h 25 (md5 9c50327adae60bae57e7ade9f2317a6d) @ fe29cbe — **THE CONNECTORS MODULE SEAT** — C header declares `void load_connectors();` (h:23), the C function that loads four connector plugins: file, tcp, std, unixdomain; the C function is already landed in `src/connectors/connectors.cc` (cc:30-35); KD 212 sections (kdidx len=212); 16 pin suites green; Suite 2555/0/0 (259 ok). clippy 0/0.] |  |
+| 25m | chapter-25 row-153 leg connectors/file_connector/file_connector.h 68 (md5 2c293a19f510e6faa1c6da1317a931d0) @ fe29cbe — **THE FILE CONNECTOR SEAT** — C header declares the packed struct `FileConnectorMsgHdr` (h:33-40) with version and length fields, and the class `FileConnector` (h:42-65) inheriting from `snort::Connector` with methods `transmit_message`, `receive_message`, and `flush`; the C symbols are already landed in `src/connectors/file_connector/file_connector.rs`; KD 213 sections (kdidx len=213); 16 pin suites green; Suite 2559/0/0 (260 ok). clippy 0/0.] |  |
+
 
 
 
