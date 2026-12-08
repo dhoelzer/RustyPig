@@ -9221,3 +9221,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `Event` class structures — the Rust landing integrates event structures into the event-generation module. (b) The C `Event` class methods — the Rust landing integrates event operations into the event-generation module. (c) The C `Event` class configuration — the Rust landing integrates event configuration into the event-generation module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## events/event_queue.h (row 210, the event queue header seat)
+
+**Ground:** `events/event_queue.h` (46 L / 1507 B, md5 `23d8b376c8f672fa40fdbb6ca9a21613` @ fe29cbe7403a). The C header declares the event queue interfaces: `EventQueueConfig` (max_events/log_events/order/process_all_events), `EventNode` (otn/rtn pair), `SNORT_EVENTQ_PRIORITY`/`SNORT_EVENTQ_CONTENT_LEN` and the `EventQueueConfigNew`/`EventQueueConfigFree` factory pair.
+
+**Landing:** `src/main/modules.rs` — the C symbols are already landed. `EventQueueConfig` is landed as `EventQueueConfigLite` (modules.rs:1180, the KD's own comment cites events/event_queue.h :28-:34); `EventQueueModule` (modules.rs:1501) owns the queue lifecycle; `snort_configp.rs:327` carries `EventQueueConfigFace`.
+
+**Deviations:** (a) The C `EventQueueConfig` struct — landed as `EventQueueConfigLite` in the main modules (the Lite-suffix folding precedent). (b) The C `EventNode` struct — the otn/rtn pair is represented inside the detection engine's node types. (c) The C `EventQueueConfigNew`/`EventQueueConfigFree` factory pair — landed as `Default`/drop for `EventQueueConfigLite`.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
