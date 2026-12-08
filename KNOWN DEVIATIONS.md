@@ -8711,3 +8711,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C class inherits from `snort::ConnectorConfig` but does not implement the Rust trait. (b) The C constructor sets `direction = snort::Connector::CONN_DUPLEX` which is unlanded. (c) The C copy constructor is unlanded.
 
 **Suite:** 2595/0/0 (269 ok). **clippy:** 0/0.
+
+## connectors/unixdomain_connector/unixdomain_connector_module.h (row 163, the Unix domain connector module seat)
+
+**Ground:** `connectors/unixdomain_connector/unixdomain_connector_module.h` (57 L / 2147 B, md5 `6fe8503dfe84a32f9a3808998c378eec` @ fe29cbe7403a). Author: Umang Sharma. The C header declares the constants `UNIXDOMAIN_CONNECTOR_NAME` (h:26) and `UNIXDOMAIN_CONNECTOR_HELP` (h:27), and the class `UnixDomainConnectorModule` (h:29-55) inheriting from `snort::Module` with methods `set`, `begin`, `end`, `get_and_clear_config`, `get_pegs`, `get_counts`, `get_profile`, and `get_usage`.
+
+**Landing:** `src/connectors/unixdomain_connector/unixdomain_connector_module.rs` (47 lines) — the C constants and class ride as Rust constants and struct. The C private members `snort::ConnectorConfig::ConfigSet` and `std::unique_ptr<UnixDomainConnectorConfig>` are folded as raw pointers.
+
+**Deviations:** (a) The C class inherits from `snort::Module` but does not implement the Rust trait. (b) The C methods `set`, `begin`, `end`, `get_and_clear_config`, `get_pegs`, `get_counts`, `get_profile`, and `get_usage` are unlanded. (c) The C private members are folded as raw pointers.
+
+**Suite:** 2599/0/0 (270 ok). **clippy:** 0/0.
