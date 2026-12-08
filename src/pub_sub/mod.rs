@@ -1,0 +1,7 @@
+//! The `pub_sub/` chapter — snort3 `src/pub_sub/` (the publish-subscribe
+//! data-event seat; ground framework/data_bus.h:22-:27 comment kept).
+//! Row 75 OPENS the chapter (the 22nd).
+//!
+//! Rows: 75 = http_body_event.
+
+pub mod http_body_event;
