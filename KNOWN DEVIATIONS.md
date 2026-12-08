@@ -6997,3 +6997,49 @@ Zero module-specific ground test (no tsc_clock test under
 `tests/tsc_clock_parity_test.rs` rides the ground-PAIR md5 identity + the
 struct shape + the counter/now relationship + the OnceLock calibration
 (4/4). Suite 2222+4, 188 ok, clippy 0/0.
+
+## pub_sub/cip_events (row 80, the CIP data-bus event seat)
+
+Ground pair re-measured 2026-12-08 @ fe29cbe7403a:
+
+- `pub_sub/cip_events.cc` 36 L / 1339 B md5 `5402a1b5b46f0899728f9d229dee3fd9`
+- `pub_sub/cip_events.h` 57 L / 1795 B md5 `b0f44509907a2433e716f535b75f3a84`
+
+(wc -l authoritative: neither file's last line carries a trailing
+newline, so the raw `count('\n')+1` reads one high.)
+
+Landed as `src/pub_sub/cip_events.rs` (row 80, the SECOND `pub_sub/`
+row; row 75 opened the chapter). C names VERBATIM (misc9 :461 law):
+`CipEvent`, `CipEventIds`, `cip_pub_key`, `DATA`, `num_ids`,
+`get_packet`, `get_event_data`.
+
+Deviations (ALL structurally forced):
+
+- The C base `snort::DataEvent` (framework/data_bus.h:47-:67) has NO
+  Rust analog in the ported code -- the file_cache_share.rs:95 and
+  row-75 http_body_event.rs:15 precedents record the same absence --
+  so the struct rides STANDALONE with the base omitted (the row-75
+  STANDALONE law). The h:42 `: public snort::DataEvent` and the h:48
+  `override` never cross the wall: nothing in the port publishes or
+  subscribes data-bus events yet.
+- The C `CipEventData` (h:40 forward decl; defined in
+  service_inspectors/cip/cip.h) has NO Rust analog -- the CIP service
+  inspector NEVER landed. The member rides `*const u8` (the
+  buffer_data.rs:59 house raw-pointer precedent) as an opaque seat;
+  `get_event_data` returns the seat unchanged.
+- The C `const snort::Packet*` member (h:53) rides `*const u8` for the
+  same reason: `snort::Packet` is not landed as a Rust struct, and the
+  event only stores + returns the pointer.
+- The h:32 namespace-scope `const snort::PubKey cip_pub_key { "cip",
+  CipEventIds::num_ids };` rides `pub const CIP_PUB_KEY: (&str, u32) =
+  ("cip", CipEventIds::CIP_EVENT_IDS_NUM_IDS);` -- the C `PubKey`
+  struct has no Rust analog (the file_log.rs:101 precedent records the
+  same PubKey-absence); the tuple seat carries the two C fields
+  verbatim. The C `num_ids` enumerator rides `CIP_EVENT_IDS_NUM_IDS`
+  (suffixed to avoid a bare-`num_ids` collision inside the module).
+
+Zero module-specific ground test (no cip_events test exercises
+CipEvent; cip_paf_test.cc is a PAF capture replay, not a unit test);
+the twin `tests/cip_events_parity_test.rs` rides the ground-PAIR md5
+identity + line counts + the ctor/getter faces + the event-ids/pub-key
+faces (3/3). Suite 2226+3, 189 ok, clippy 0/0.
