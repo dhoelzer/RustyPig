@@ -8931,3 +8931,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FastPatternConfig` class — the Rust landing uses a dedicated struct in fp_config.rs. (b) The C getter/setter methods — the Rust landing uses direct field access or builder methods. (c) The C `#ifdef HAVE_HYPERSCAN` and `#ifdef ENABLE_DETECTION_OFFLOAD` blocks — the Rust landing handles these through feature flags or optional fields.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/fp_create.h (row 181, the fast pattern creation header seat)
+
+**Ground:** `detection/fp_create.h` (61 L / 1935 B, md5 `7ce16efb04b39f8b073280ad86dd1753` @ fe29cbe7403a). Derived from fpcreate.h by Dan Roelker, Marc Norton. The C header declares the main routine to create a FastPacket inspection engine: `struct PMX` (PatternMatchData, RULE_NODE), `struct NCListNode` (PMX, next pointer), functions `fpCreateFastPacketDetection`, `fpDeleteFastPacketDetection`, `get_pattern_info`.
+
+**Landing:** `src/detection/fp_create.rs` (6087 lines) — the C symbols are already landed. The fast pattern creation is integrated into the detection engine.
+
+**Deviations:** (a) The C `struct PMX` — the Rust landing uses a dedicated struct in fp_create.rs. (b) The C `fpCreateFastPacketDetection` and `fpDeleteFastPacketDetection` functions — the Rust landing integrates creation and deletion into the detection engine lifecycle. (c) The C `get_pattern_info` — the Rust landing uses snake_case naming.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
