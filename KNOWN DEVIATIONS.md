@@ -9201,3 +9201,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C JSON config output structures — the Rust landing integrates JSON config output structures into the config output module. (b) The C JSON config output functions — the Rust landing integrates JSON config output operations into the config output module. (c) The C JSON config output configuration — the Rust landing integrates JSON config output configuration into the config output module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## dump_config/text_config_output.h (row 208, the text config output header seat)
+
+**Ground:** `dump_config/text_config_output.h` (39 L / 1377 B, md5 `fc73fd85e227815458c62661983cf86d` @ fe29cbe7403a). The C header declares text config output interfaces for the detection engine.
+
+**Landing:** `src/dump_config/config_output.rs` — the C symbols are already landed. The text config output is integrated into the config output module.
+
+**Deviations:** (a) The C text config output structures — the Rust landing integrates text config output structures into the config output module. (b) The C text config output functions — the Rust landing integrates text config output operations into the config output module. (c) The C text config output configuration — the Rust landing integrates text config output configuration into the config output module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
