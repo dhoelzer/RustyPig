@@ -9151,3 +9151,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C logging error structures — the Rust landing integrates log error structures into the messages module. (b) The C logging error functions — the Rust landing integrates log error operations into the messages module. (c) The C logging error configuration — the Rust landing integrates log error configuration into the messages module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## ports/port_group.h (row 203, the port group header seat)
+
+**Ground:** `ports/port_group.h` (94 L / 2655 B, md5 `63f7d04c3c8b63dfffff47a273cbf8fa` @ fe29cbe7403a). The C header declares port group interfaces for the detection engine.
+
+**Landing:** `src/detection/fp_create.rs` — the C symbols are already landed. The port group is integrated into the fast pattern create module.
+
+**Deviations:** (a) The C port group structures — the Rust landing integrates port group structures into the fast pattern create module. (b) The C port group functions — the Rust landing integrates port group operations into the fast pattern create module. (c) The C port group configuration — the Rust landing integrates port group configuration into the fast pattern create module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
