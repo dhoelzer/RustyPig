@@ -8347,3 +8347,18 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 7. `framework/mod.rs` arm added.
 
 **Suite:** 2463/0/0 (236 ok). **clippy:** 0/0.
+
+
+## helpers/flag_context.h (row 128, the RAII flag-guard seat)
+
+**Ground:** `src/helpers/flag_context.h` 36 L / 1311 B / md5 `56a45ae99c545efe014e1ab16afe7f74` @ `fe29cbe7403a`.
+
+**Landing:** `src/helpers/flag_context.rs` — the RAII flag-set/clear guard: `FlagContext<'a, T>` with the `new` ctor (the C `dst |= flags` set), the `Drop` impl (the C `dst &= ~flags` clear), and the `dst()`/`flags()` accessor faces (the C `T& dst` / `T flags` members, h:33-34).
+
+**Deviations:**
+1. The C template parameter `T` rides the Rust trait bounds `T: Copy + BitOrAssign<T> + Not<Output = T> + BitAndAssign<T>` (the bounds that make `|=` and `& ~` work). The bounds ride the struct face so the inherent impl and the Drop impl agree (the E0367 posture).
+2. The C `T& dst` member is a reference; the Rust face rides `&'a mut T` (the mutable-reference face — the C face is non-mutable but the ctor/dtor mutate through it).
+3. The C ctor/dtor pair rides the Rust `new`/`Drop` pair (the RAII posture — the set happens at construction, the clear at scope exit).
+4. The `helpers/mod.rs` arm added.
+
+**Suite:** 2467/0/0 (237 ok). **clippy:** 0/0.
