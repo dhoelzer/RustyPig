@@ -8771,3 +8771,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct has a field `StreamZLIB` of type `z_stream` from zlib that is unlanded. (b) The C struct has an optional field `StreamLZMA` of type `lzma_stream` that is unlanded. (c) The C header declares API functions `File_Decomp_Init_SWF`, `File_Decomp_SWF`, and `File_Decomp_End_SWF` that are unlanded.
 
 **Suite:** 2619/0/0 (275 ok). **clippy:** 0/0.
+
+## decompress/file_decomp_zip.h (row 168, the ZIP file decompression seat)
+
+**Ground:** `decompress/file_decomp_zip.h` (118 L / 3489 B, md5 `939e421bb5b8cd7c093f3ef0d4810dd5` @ fe29cbe7403a). Author: Brandon Stultz. The C header declares the struct `fd_ZIP_t` (h:80-104) representing the ZIP file decompressor, with fields `Stream` (z_stream), `progress`, `local_header`, `bitflag`, `data_descriptor`, `method`, `compressed_size`, `filename_length`, `extra_length`, `file_name`, `Index`, `State`, `Length`, `Next`, `Next_Length`, and `header_searcher` (BoyerMooreSearchCase*).
+
+**Landing:** `src/decompress/file_decomp_zip.rs` (63 lines) — the C struct rides as a Rust struct with inherent methods. The C fields are folded as raw pointers or omitted.
+
+**Deviations:** (a) The C struct has a field `Stream` of type `z_stream` from zlib that is unlanded. (b) The C struct has a field `header_searcher` of type `BoyerMooreSearchCase*` that is unlanded. (c) The C header declares API functions `File_Decomp_Init_ZIP`, `File_Decomp_End_ZIP`, and `File_Decomp_ZIP` that are unlanded.
+
+**Suite:** 2623/0/0 (276 ok). **clippy:** 0/0.
