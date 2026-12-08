@@ -8781,3 +8781,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C struct has a field `Stream` of type `z_stream` from zlib that is unlanded. (b) The C struct has a field `header_searcher` of type `BoyerMooreSearchCase*` that is unlanded. (c) The C header declares API functions `File_Decomp_Init_ZIP`, `File_Decomp_End_ZIP`, and `File_Decomp_ZIP` that are unlanded.
 
 **Suite:** 2623/0/0 (276 ok). **clippy:** 0/0.
+
+## decompress/file_olefile.h (row 169, the OLE file decompression seat)
+
+**Ground:** `decompress/file_olefile.h` (295 L / 7951 B, md5 `ccb87c55050667b164ef4613b06b9c3b` @ fe29cbe7403a). Author: Vigneshwari Viswanathan. The C header declares the class `FileProperty` (h:94-180) representing file properties in OLE containers, with fields `name`, `file_type` (object_type), `color` (color_flag), `lef_sib_id`, `rig_sib_id`, `root_node_id`, `cls_id[16]`, `starting_sector`, and `stream_size`.
+
+**Landing:** `src/decompress/file_olefile.rs` (63 lines) — the C class rides as a Rust struct with inherent methods. The C fields are folded as raw pointers or omitted.
+
+**Deviations:** (a) The C class has methods for reading sector data, searching files, and checking mini-sectors that are unlanded. (b) The C header declares the class `OleFile` (h:205-215) with methods `is_file_exists`, `get_file_node`, `get_file_sector`, and `is_mini_sector` that are unlanded. (c) The C header declares API functions for VBA decompression that are unlanded.
+
+**Suite:** 2627/0/0 (277 ok). **clippy:** 0/0.
