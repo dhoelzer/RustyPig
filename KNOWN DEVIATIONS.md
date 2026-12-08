@@ -8811,3 +8811,43 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C header declares `extern THREAD_LOCAL ProfileStats eventqPerfStats` that is unlanded. (b) The C `CallLogFuncs` has 2 overloads (one taking `ListHead*`, one taking `OptTreeNode*`), landed as separate Rust functions `call_log_funcs_event` and `call_log_funcs_otn`.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/context_switcher.h (row 172, the detection context-switcher header seat)
+
+**Ground:** `detection/context_switcher.h` (91 L / 2946 B, md5 `04a3bc1073051530515e9387f758da9f` @ fe29cbe7403a). Author Russ Combs <rucombs@cisco.com>. The C header declares the class `ContextSwitcher` with methods for pushing, starting, stopping, aborting, interrupting, completing, suspending, resuming, and getting/setting context data. The class maintains idle and busy context stacks.
+
+**Landing:** `src/detection/context_switcher.rs` (904 lines) — the C class is landed as `pub struct ContextSwitcher` with all public methods. The dependency `IpsContextChain` (54 L, md5 `53156e1edc95a5ce5d3beeba7606c29a`) is also landed in the same file.
+
+**Deviations:** (a) The C class has a destructor `~ContextSwitcher()` that calls `abort()` and clears the contexts vector — the Rust landing uses the Drop trait. (b) The C class maintains `std::vector<snort::IpsContext*> idle/busy/contexts` — the Rust landing uses raw pointers and manual memory management. (c) The thread-local `global_context_num` is unlanded.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/context_switcher.cc (row 172, the detection context-switcher implementation seat)
+
+**Ground:** `detection/context_switcher.cc` (454 L, md5 `4585d4b54f1c9dddca1c1a72e4464864` @ fe29cbe7403a). Author Russ Combs <rucombs@cisco.com>. The C implementation provides the context-switcher methods: push, start, stop, abort, interrupt, complete, suspend, resume, get_context, get_next, get_context_data, set_context_data, idle_count, busy_count.
+
+**Landing:** `src/detection/context_switcher.rs` (904 lines) — all C methods are landed as Rust functions.
+
+**Deviations:** (a) The C `~ContextSwitcher()` destructor calls `abort()` and clears the contexts — the Rust landing uses Drop. (b) The C file has 3 CppUTest TEST_CASEs and 53 CHECK macros — these are unlanded. (c) The thread-local `global_context_num` is unlanded.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/ips_context_chain.h (row 172, the IPS context chain header seat)
+
+**Ground:** `detection/ips_context_chain.h` (54 L, md5 `53156e1edc95a5ce5d3beeba7606c29a` @ fe29cbe7403a). The C header declares the class `IpsContextChain` for managing IPS context dependencies.
+
+**Landing:** `src/detection/context_switcher.rs` (904 lines) — the C class is landed as part of the context_switcher landing.
+
+**Deviations:** (a) The C class maintains a chain of IPS contexts — the Rust landing uses raw pointers and manual memory management.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/ips_context_chain.cc (row 172, the IPS context chain implementation seat)
+
+**Ground:** `detection/ips_context_chain.cc` (120 L, md5 `8dfb6786ccab318742a9f614a3828b31` @ fe29cbe7403a). The C implementation provides the IPS context chain methods.
+
+**Landing:** `src/detection/context_switcher.rs` (904 lines) — all C methods are landed as Rust functions.
+
+**Deviations:** (a) The C file has 3 CppUTest TEST_CASEs and 19 CHECK macros — these are unlanded.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
