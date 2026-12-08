@@ -7904,3 +7904,47 @@ Ground: `network_inspectors/perf_monitor/csv_formatter.h` (45 L / 1522 B / md5
 6. **C `FILE*` / `time_t` faces -> `Option<&mut File>` / `i64`.** The C stdio
    FILE* and POSIX time_t are platform faces; the Rust side carries the same
    shapes without the C runtime (row-109 law, perf_formatter.rs:32-:34).
+
+## network_inspectors/perf_monitor/json_formatter (row 111, the JSONFormatter subclass seat)
+
+Ground: `network_inspectors/perf_monitor/json_formatter.h` (47 L / 1562 B / md5
+`b3b7f9b07d60bc0b972145ab9b820edd`) + `json_formatter.cc` (192 L / 5543 B / md5
+`5c6ef0c242a9c0f565813af8a433255d`) @ fe29cbe7403a. Landing:
+`src/network_inspectors/perf_monitor/json_formatter.rs` (232 L / 11250 B / md5
+`792bf85b184768539027ab1fc7775c54`).
+
+1. **C `class JSONFormatter : public PerfFormatter` (h :26) -> composition.**
+   The house no-inheritance law (the packet-tracer-module seat's `pub base:
+   Module` precedent at its :368 face): the C base folds onto the landed
+   row-109 `PerfFormatter` carrier via `pub base: PerfFormatter`.
+
+2. **C `using PerfFormatter::PerfFormatter;` (h :29) -> structurally inert.**
+   The only member the C base declares is the private `tracker_name`; the base
+   `init_output`/`write`/`finalize_output` are non-pure virtuals the subclass
+   overrides. Nothing else is inherited, so the delegating ctor carries no
+   state; `JsonFormatter::new` constructs the base with the tracker name.
+
+3. **C `std::ostringstream` (cc :38-:122) -> `String` accumulator.** The stream
+   is a formatting face only; the single `fwrite` (cc :123) and `fflush`
+   (cc :124) ride `write_all` + `flush` (row-110 law: a File is unbuffered at
+   the OS level; the flush is a verbatim face). `fwrite("[", 1, 1, fh)`
+   (cc :31) and `fwrite("]\n", 2, 1, fh)` (cc :131) ride `write_all` — same
+   bytes. Structurally forced (the C stream/stdio faces are platform).
+
+4. **C `values[i][j].s` truth test (cc :70) -> `!s.is_empty()`.** The C tests
+   the char pointer for non-null AND non-empty semantics; the Rust
+   `FormatterValue::S(&'static str)` is non-null by construction (row-110
+   law), so the guard rides as the empty test — the dead-branch posture is
+   preserved, structurally forced.
+
+5. **C `#ifdef CATCH_TEST_BUILD` block (cc :136-:192) -> NOT landed.** The
+   ground guard is a build-time test flag; the CATCH_TEST_BUILD test rides the
+   twin's `#[cfg(test)]` posture (twin tests 3-7 pin the cooked vector
+   verbatim, cc :140-:141). The C zeroes the registered buffers IN PLACE for
+   the second record (cc :173-:176); the Rust faces are `&'static` immutable
+   borrows (row-109 law), so the twin's second record rides a continuation
+   formatter carrying the SAME `first_write` state — identical emission.
+
+6. **C `FILE*` / `time_t` faces -> `Option<&mut File>` / `i64`.** The C stdio
+   FILE* and POSIX time_t are platform faces; the Rust side carries the same
+   shapes without the C runtime (row-109 law, perf_formatter.rs:32-:34).
