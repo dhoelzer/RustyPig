@@ -77,6 +77,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 62 | row 153 — connectors/file_connector/file_connector | 68 | ✅ DONE | File connector (FileConnectorMsgHdr, FileConnector) |
 | 63 | row 154 — connectors/file_connector/file_connector_config | 40 | ✅ DONE | File connector config (FileConnectorConfig) |
 | 64 | row 155 — connectors/file_connector/file_connector_module | 59 | ✅ DONE | File connector module (FileConnectorModule) |
+| 65 | row 156 — connectors/std_connector/std_connector | 112 | ✅ DONE | Standard connector (StdConnectorConfig, StdConnectorModule, StdConnectorCommon, StdConnector) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -200,6 +201,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25m | chapter-25 row-153 leg connectors/file_connector/file_connector.h 68 (md5 2c293a19f510e6faa1c6da1317a931d0) @ fe29cbe — **THE FILE CONNECTOR SEAT** — C header declares the packed struct `FileConnectorMsgHdr` (h:33-40) with version and length fields, and the class `FileConnector` (h:42-65) inheriting from `snort::Connector` with methods `transmit_message`, `receive_message`, and `flush`; the C symbols are already landed in `src/connectors/file_connector/file_connector.rs`; KD 213 sections (kdidx len=213); 16 pin suites green; Suite 2559/0/0 (260 ok). clippy 0/0.] |  |
 | 25n | chapter-25 row-154 leg connectors/file_connector/file_connector_config.h 40 (md5 ad51961c48cdacfa091a25ed4664206b) @ fe29cbe — **THE FILE CONNECTOR CONFIG SEAT** — C header declares the class `FileConnectorConfig` (h:28-35) inheriting from `snort::ConnectorConfig` with fields `text_format` (h:33) and `name` (h:34); the C symbols are already landed in `src/connectors/file_connector/file_connector_config.rs`; KD 214 sections (kdidx len=214); 16 pin suites green; Suite 2563/0/0 (261 ok). clippy 0/0.] |  |
 | 25o | chapter-25 row-155 leg connectors/file_connector/file_connector_module.h 59 (md5 befef24d53a4cc909bde9eeb2474a0fe) @ fe29cbe — **THE FILE CONNECTOR MODULE SEAT** — C header declares the class `FileConnectorModule` (h:31-55) inheriting from `snort::Module` with methods `set`, `begin`, `end`, `get_and_clear_config`, and `get_usage`; the C symbols are already landed in `src/connectors/file_connector/file_connector_module.rs`; KD 215 sections (kdidx len=215); 16 pin suites green; Suite 2567/0/0 (262 ok). clippy 0/0.] |  |
+| 25p | chapter-25 row-156 leg connectors/std_connector/std_connector.h 112 (md5 ec7cb5eab441d57e7410dedf0ec21d9f) @ fe29cbe — **THE STANDARD CONNECTOR SEAT** — C header declares four classes: `StdConnectorConfig` (h:46-51), `StdConnectorModule` (h:57-83), `StdConnectorCommon` (h:89-95), and `StdConnector` (h:97-112); the C symbols are already landed in `src/connectors/std_connector/std_connector.rs`; KD 216 sections (kdidx len=216); 16 pin suites green; Suite 2571/0/0 (263 ok). clippy 0/0.] |  |
+
 
 
 
