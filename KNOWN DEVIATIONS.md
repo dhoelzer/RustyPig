@@ -8329,3 +8329,21 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 `>=` guards.
 
 **Suite:** 2459/0/0 (235 ok). **clippy:** 0/0.
+
+
+## framework/connector.h (row 127, the connector family seat)
+
+**Ground:** `src/framework/connector.h` 197 L / 5527 B / md5 `0bb9582ca891410522c589c291879d92` @ `fe29cbe7403a`.
+
+**Landing:** `src/framework/connector.rs` — the connector family: `ConnectorMsg` (the owned `Vec<u8>` buffer with the content-offset face), `Direction` (the four-arm enum), `ConnectorId` (the Named/Numeric variant enum + the NULL sentinel), `ConnectorConfig` (direction + name), `ConnectorCommon` (the config-set holder), `Connector` trait (the virtual-interface ladder), `ConnectorApiRecord` (the plugin-API seat folding the `BaseApi` prefix inline + the six fn-slots as PRESENCE bools — the 18c posture).
+
+**Deviations:**
+1. The C `ConnectorMsg` raw-pointer ownership model (`owns` flag + `delete[]` dtor + move-transfer) rides the Rust `Vec<u8>` owned-buffer face — the move semantics are identical, the `owns` accessor is always-true.
+2. The C `std::variant<const char*, int>` ID rides `enum ConnectorId { Named(&'static str), Numeric(i32) }` with `NULL = Numeric(-1)`.
+3. The C `transmit_message` pair (const& + && overloads) collapses to ONE Rust face.
+4. The C `receive_message(bool block)` returns `ConnectorMsg` by value with no failure return; the Rust face rides `Option<ConnectorMsg>` (the `None` arm is the timeout/empty face).
+5. The `ConnectorApi` record folds the `BaseApi` prefix fields inline (the `BaseApi` Rust seat is NOT landed; the `CodecApiRecord` 18c precedent) and rides the fn-pointer slots as PRESENCE bools.
+6. The `ConnectorConfig::ConfigSet` typedef (`vector<unique_ptr<ConnectorConfig>>`) rides `Vec<ConnectorConfig>` (the `unique_ptr` ownership rides the `Vec` ownership).
+7. `framework/mod.rs` arm added.
+
+**Suite:** 2463/0/0 (236 ok). **clippy:** 0/0.
