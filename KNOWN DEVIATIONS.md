@@ -7739,3 +7739,16 @@ FOLDS/DEVIATIONS (ALL structurally forced):
 - cc:37/53 SnortConfig::get_reload_id() rides the landed static (main/snort_configp.rs:2555).
 - cc:58-:62 ~PolicySwitcher() rides impl Drop — Rust's Drop is the lawful RAII seat.
 - The PolicyMap seat the default-policy gate needs is the caller's conf face; the None seam keeps the honest boundary (the C null-conf crash arm cited).
+
+## service_inspectors/wizard/magic (row 103, the MagicBook trie)
+
+GROUND: service_inspectors/wizard/magic.cc 61 L / 1810 B (md5 147863bf33d4415fed4d1be3f2382184) + service_inspectors/wizard/magic.h 126 L / 3799 B (md5 9147d9060e5f52cb3715b4e5ae56245f); both trailing newline True; re-measured 2026-12-08 @ fe29cbe7403a.
+
+MODULE: src/service_inspectors/wizard/magic.rs — MagicBook (base trie, root array of ArcaneType::MAX MagicPage roots), MagicPage (256-slot child array + any wildcard + key/value), ArcaneType (TCP/UDP/ANY), SpellBook + HexBook subclass seats. C names VERBATIM: MagicBook, MagicPage, ArcaneType, SpellBook, HexBook, add_spell, find_spell, page1, get_root, translate.
+
+FOLDS/DEVIATIONS (ALL structurally forced):
+- h:40 `const MagicBook& book;` reference member: Rust forbids a self-referential field of this shape (the page is OWNED by the book, which would borrow it). The landed base faces do NOT dereference it, so the field rides a usize slot (0 = null, DEV-cited); the LEFT-OPEN subclass bodies will land the real reference face.
+- h:55-:59 `enum class ArcaneType { TCP, UDP, ANY, MAX = ANY }`: the C `MAX = ANY` gives MAX the VALUE of ANY (2), so the root array `new MagicPage[(int)ArcaneType::MAX]` has 2 entries. ANY is NOT a valid root index (the C `assert(proto < MAX)` rejects it). The alias rides the `ARCANE_MAX` const, NOT a second variant.
+- cc:53-:54 `new MagicPage[(int)ArcaneType::MAX] {*this, *this}`: the root array is a C++ placement-new idiom. Rust rides a fixed-size `[Option<Box<MagicPage>>; ARCANE_MAX]` seat with the back-reference slot zero-initialised.
+- The subclass bodies (SpellBook::add_spell / translate / find_spell; HexBook::add_spell / translate / find_spell) are NOT in the .cc — LEFT-OPEN (the .cc is the BASE faces ONLY).
+- The `base` field on SpellBook/HexBook is the inherited MagicBook seat; it is never read here because the LEFT-OPEN subclass bodies will read it (the `#[allow(dead_code)]` precedent, src/framework/codec.rs:93).
