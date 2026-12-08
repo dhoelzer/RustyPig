@@ -8861,3 +8861,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C header declares `extern THREAD_LOCAL const snort::Trace* detection_trace` — the Rust landing uses a function field `pub detection_trace: fn(&'static str)` in the engine struct. (b) The C functions take C++ types like `detection_option_tree_node_t*`, `PatternMatchData*`, `Cursor` — the Rust landing uses raw pointers or equivalent Rust types.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/detection_buf.h (row 174, the detection buffer utility header seat)
+
+**Ground:** `detection/detection_buf.h` (70 L / 2042 B, md5 `4e6d791d46e32252eabb7fd3ffbbf000` @ fe29cbe7403a). The C header declares buffer utilities for DetectionEngine and IpsContext: `#define DECODE_BLEN 65535`, the struct `DataPointer` (data pointer + length), `DataBuffer` (with allocate_data and destructor), and `MatchedBuffer` (name + data + size).
+
+**Landing:** `src/ips_options/ips_js_data.rs` (296 lines) + `src/ips_options/ips_file_data.rs` (357 lines) + `src/ips_options/ips_pkt_data.rs` (305 lines) — the C structs are already landed. `DECODE_BLEN` is referenced in `ips_base64.rs` as a stack buffer size.
+
+**Deviations:** (a) The C `DataBuffer` has a destructor that deletes the array — the Rust landing uses Vec or raw pointer management. (b) The C `MatchedBuffer` has a deleted default constructor — the Rust landing uses Option or similar. (c) The C `DataPointer` constructor initializes both fields — the Rust landing uses struct initialization.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
