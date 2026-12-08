@@ -1,4 +1,4 @@
-//! Standard connector parity — ground `connectors/std_connector/std_connector.h` (row 162).
+//! Standard connector parity — ground `connectors/std_connector/std_connector.h` (row 163).
 //!
 //! The C header declares the classes `StdConnectorConfig` (h:46-51), `StdConnectorModule` (h:57-83),
 //! `StdConnectorCommon` (h:89-95), and `StdConnector` (h:97-112).
