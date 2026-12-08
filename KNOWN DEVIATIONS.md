@@ -7948,3 +7948,42 @@ Ground: `network_inspectors/perf_monitor/json_formatter.h` (47 L / 1562 B / md5
 6. **C `FILE*` / `time_t` faces -> `Option<&mut File>` / `i64`.** The C stdio
    FILE* and POSIX time_t are platform faces; the Rust side carries the same
    shapes without the C runtime (row-109 law, perf_formatter.rs:32-:34).
+
+
+## network_inspectors/perf_monitor/text_formatter (row 112, the TextFormatter subclass seat)
+
+Ground: `network_inspectors/perf_monitor/text_formatter.h` (38 L / 1400 B / md5
+`9a25db5742c96c037091addab94f9621`) + `text_formatter.cc` (160 L / 4773 B / md5
+`9885a7dd4ae6ba029d4aa516c97807d9`) @ fe29cbe7403a. Landing:
+`src/network_inspectors/perf_monitor/text_formatter.rs` (149 L / 8159 B / md5
+`65ea7d926db98b10c2b3cfb740f85794`).
+
+1. **C `class TextFormatter : public PerfFormatter` (h :26) -> composition.**
+   The house no-inheritance law (the row-111 json seat precedent): the C base
+   folds onto the landed row-109 `PerfFormatter` carrier via
+   `pub base: PerfFormatter`. The C delegating ctor (h :29) is structurally
+   inert — it only copies `tracker_name` into the base; the Rust face
+   constructs the base with the same value.
+2. **C `write` routes through the log faces, NOT the FILE* directly.** The
+   structural distinction from the json/csv seats: cc :42-:96 emits every line
+   via `LogLabel`/`LogCount`/`LogValue` (log/log_stats.cc :73-:97), which in C
+   ride `LogfRespond(s_ctrlcon, fh, ...)`. The landed Rust faces
+   (`src/log/log_stats.rs`) ride `&mut LogEngine` + `Phase` (the
+   parse_rule.rs:243 pattern — the engine is external, borrowed). So the Rust
+   `write` signature carries BOTH: the C `FILE* fh` rides as `fh: Phase`, and
+   the C thread-local `s_ctrlcon` static (log_stats.cc :33) rides as
+   `e: &mut LogEngine`.
+3. **C `fflush(fh)` (cc :95) has NO counterpart.** The landed LogEngine emits
+   directly to an accumulated transcript Vec (messages.rs emit :149-:151) —
+   there is no stdio buffer to flush.
+4. **C `if( *values[i][j].s )` (cc :62) -> `!s.is_empty()`.** The
+   `FormatterValue::S(&'static str)` face is non-null by construction (row-111
+   law); the dead-branch posture is preserved verbatim.
+5. **C second write zeroes buffers in place (cc :142-:144) — impossible with
+   `&'static` faces.** The twin's second-write face rides a continuation
+   formatter carrying zeroed faces; the emission is EMPTY (LogCount zero-skip
+   log_stats.cc :93, empty-string skip cc :62, vector zero-skip cc :78-:79) —
+   the transcript is unchanged.
+6. **C `time_t` param is unnamed (cc :42) -> `_when: i64`.** The C ground
+   ignores the timestamp entirely in the text face (unlike json/csv which emit
+   it); the Rust face preserves the unused-parameter shape.
