@@ -7088,3 +7088,46 @@ DceHttpServerModule); the twin
 `tests/dce_http_server_module_parity_test.rs` rides the ground-PAIR md5
 identity + line counts + the ctor/GID/usage/is_bindable faces + the pegs
 + the counts flatten face (3/3). Suite 2229+3, 190 ok, clippy 0/0.
+
+## service_inspectors/dce_rpc/dce_http_proxy_module (row 82, the DCE-RPC-over-HTTP proxy module seat)
+
+Ground pair re-measured 2026-12-08 @ fe29cbe7403a:
+
+- `service_inspectors/dce_rpc/dce_http_proxy_module.cc` 46 L / 1718 B md5 `adb070b097ad357ce307a71d90bf852c`
+- `service_inspectors/dce_rpc/dce_http_proxy_module.h` 60 L / 1900 B md5 `7efbbd424da0514186d467e3f6530df1`
+
+(wc -l authoritative: both files end WITH a trailing newline.)
+
+Landed as `src/service_inspectors/dce_rpc/dce_http_proxy_module.rs`
+(row 82, the SECOND `dce_rpc/` sub-chapter row; row 81 landed the
+server-module sibling). C names VERBATIM (misc9 :461 law):
+`DceHttpProxyModule`, `DceHttpProxyStats`, `DCE_HTTP_PROXY_NAME`,
+`DCE_HTTP_PROXY_HELP`, `dce_http_proxy_pegs` (-> DCE_HTTP_PROXY_PEGS),
+`dce_http_proxy_stats`.
+
+Deviations (ALL structurally forced, each mirroring the row-81
+server-module wire row):
+
+- cc:45 `reinterpret_cast<PegCount*>(&dce_http_proxy_stats)` has NO
+  lawful Rust slot (the aliased mutable-pointer posture); the SAME two
+  counters land as the owned `DceHttpProxyStats::flatten()` array (the
+  row-81 dce_http_server_module.rs precedent). The C pointer-alias leg
+  stays LEFT-OPEN with that wire row, the honest not-invent face.
+- h:59 `extern THREAD_LOCAL DceHttpProxyStats dce_http_proxy_stats;`
+  rides the `thread_local!` face (the row-76 memory_module.rs:195
+  precedent); the stats struct rides as a plain owned seat with the
+  flatten face, so the module's get_counts leg takes the stats as a
+  parameter (the caller-threaded seam, the sfdaq_module.rs:415
+  precedent).
+- `dce_common.h:44 #define GID_DCE2 133` rides `GID_DCE2: u32 = 133`,
+  REUSED from the row-81 server module (the one-home law).
+- The C base `snort::Module` IS landed, so the struct rides the
+  composition seat `base: Module` (the row-81 precedent), and the h:40
+  `INSPECT` usage rides the landed `codecs/codec_module.rs:276
+  C_USAGE_INSPECT` face (ZERO re-author).
+
+Zero module-specific ground test (no dce_rpc test exercises
+DceHttpProxyModule); the twin
+`tests/dce_http_proxy_module_parity_test.rs` rides the ground-PAIR md5
+identity + line counts + the ctor/GID/usage/is_bindable faces + the pegs
++ the counts flatten face (3/3). Suite 2232+3, 191 ok, clippy 0/0.
