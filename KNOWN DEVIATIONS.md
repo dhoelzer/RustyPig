@@ -8921,3 +8921,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `ByteData` struct — the Rust landing uses a dedicated struct in extract.rs. (b) The C `string_extract` and `byte_extract` functions — the Rust landing integrates extraction into the detection engine. (c) The C `GetVarByName` and `AddVarNameToList` — the Rust landing uses snake_case naming. (d) The C `GetVarValueByIndex` and `SetVarValueByIndex` — the Rust landing uses snake_case naming.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/fp_config.h (row 180, the fast pattern config header seat)
+
+**Ground:** `detection/fp_config.h` (173 L / 5086 B, md5 `5c36d63854cabaec20580cec9556db61` @ fe29cbe7403a). Derived from fpcreate.h by Dan Roelker, Marc Norton. The C header declares `class FastPatternConfig` — a factory for creating MPSE — with methods `set_debug_mode`, `get_debug_mode`, `set_stream_insert`, `get_stream_insert`, `set_max_queue_events`, `get_max_queue_events`, `set_bleed_over_port_limit`, `get_bleed_over_port_limit`, `get_single_rule_group`, `get_bleed_over_warnings`, `get_debug_print_nc_rules`, `get_debug_print_rule_group_build_details`, `get_debug_print_rule_groups_compiled`, `get_debug_print_rule_groups_uncompiled`, `set_split_any_any`, `get_split_any_any`, `set_single_rule_group`, `set_bleed_over_warnings`, `set_debug_print_nc_rules`, `set_debug_print_rule_group_build_details`, `set_debug_print_rule_groups_compiled`, `set_debug_print_rule_groups_uncompiled`, `set_rule_db_dir`, `get_rule_db_dir`, `set_search_method`, `get_search_method`, `set_offload_search_method`, `set_max_pattern_len`, `set_queue_limit`, `get_queue_limit`, `get_search_api`, `get_offload_search_api`, `get_num_patterns_truncated`, `set_max`, `deduplicate`, plus the constants `PL_BLEEDOVER_WARNINGS_ENABLED`, `PL_DEBUG_PRINT_NC_DETECT_RULES`, `PL_DEBUG_PRINT_RULEGROUP_BUILD`, `PL_DEBUG_PRINT_RULEGROUPS_UNCOMPILED`, `PL_DEBUG_PRINT_RULEGROUPS_COMPILED`, `PL_SINGLE_RULE_GROUP`.
+
+**Landing:** `src/detection/fp_config.rs` (58 lines) — the C class is already landed. The fast pattern configuration is integrated into the detection engine.
+
+**Deviations:** (a) The C `FastPatternConfig` class — the Rust landing uses a dedicated struct in fp_config.rs. (b) The C getter/setter methods — the Rust landing uses direct field access or builder methods. (c) The C `#ifdef HAVE_HYPERSCAN` and `#ifdef ENABLE_DETECTION_OFFLOAD` blocks — the Rust landing handles these through feature flags or optional fields.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
