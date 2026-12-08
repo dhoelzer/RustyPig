@@ -1462,14 +1462,14 @@ fn r33_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
     // The row-63 section rides FOURTH-to-last (demoted at row 87).
     let sections63: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections63.len() >= 50, "KD must carry at least twenty-nine sections");
-    let thirty_fifth_to_last = sections63[58];
+    assert!(sections63.len() >= 51, "KD must carry at least twenty-nine sections");
+    let thirty_fifth_to_last = sections63[59];
     assert!(thirty_fifth_to_last.contains("row 63"), "twenty-sixth-to-last KNOWN DEVIATIONS section must be row 63");
     assert!(thirty_fifth_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
     // The row-62 section rides FIFTH-to-last (demoted at row 87).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 58, "KD must carry at least thirty sections");
-    let thirty_sixth_to_last = sections[59];
+    assert!(sections.len() >= 59, "KD must carry at least thirty sections");
+    let thirty_sixth_to_last = sections[60];
     assert!(thirty_sixth_to_last.contains("row 62"), "twenty-sixth-to-last KD section must be row 62");
     assert!(thirty_sixth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
