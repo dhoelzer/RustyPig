@@ -8112,3 +8112,22 @@ Landing: src/latency/latency_config.rs (148 L / 5546 B / md5 9bb2879bbd1c58eb91a
    memory_module.rs:192-:197 TraceToken posture), so the store rides a
    `std::thread_local!` `Cell<bool>` (the memory-module precedent),
    exposed as `latency_trace_set()` / `latency_trace_present()`.
+
+## latency/latency_rules.h (row 116, the latency/ chapter GID/SID data seat)
+
+Ground (@ fe29cbe7403a): latency_rules.h 32 L / 1293 B / md5
+7216939b2acd7bb4a40c722146b244b9.
+
+Landing: src/latency/latency_rules.rs (28 L / 1316 B / md5
+61bbd056b928233d3a24896fcabf3408).
+
+1. **`#define GID_LATENCY 134` (:25) + the three SIDs (:28-:30) land
+   VERBATIM** as u32 consts (the dns_module.rs :67-:73 GID_DNS /
+   DNS_EVENT_* precedent).
+
+2. **The `static const RuleMap latency_rules[]` table (latency_module.cc
+   :102-:108, three entries + the `{ 0, nullptr }` terminator) is
+   LEFT-OPEN** for the latency_module row — the table lives in the Module
+   subclass file, exactly as DNS_RULES rides the dns_module row
+   (dns_module.rs :109-:114). This seat lands the GID + SID constants the
+   table references.
