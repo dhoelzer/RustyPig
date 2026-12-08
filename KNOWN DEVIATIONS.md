@@ -7409,3 +7409,26 @@ Ground: `service_inspectors/http2_inspect/http2_utils.cc` 67 L (md5
 - No dedicated ground test (zero-harness row).
 - Suite 2276/0/0, 202 ok, clippy 0/0. Commit row 93.
 
+## mime/file_mime_context_data (row 94, the MimeDecodeContextData seat)
+
+Ground: `mime/file_mime_context_data.cc` 73 L (md5
+`12c8d7a5943f4e4f112cb24c9187c842`) + `file_mime_context_data.h` 45 L (md5
+`16bcace1fdfa6595b48581e2a37a5af6`). Fourth `mime/` row.
+
+- h:25-:42 `class MimeDecodeContextData : public snort::IpsContextData` ->
+  `pub struct MimeDecodeContextData` (NO-INHERITANCE composition law; the C
+  base folds onto the landed `IpsContext` carrier).
+- h:33-:35 raw `uint8_t*` pointers fold to `Option<Vec<u8>>` seats; the
+  nullptr NSDMI rides `None`.
+- cc:34-:40 ctor: `snort_alloc(MAX_DEPTH)` rides `vec![0u8; MAX_DEPTH]`;
+  `FileService::decode_conf.get_decompress_buffer_size()` rides a settable
+  seat with the C's zero default (the FileService config face NEVER landed).
+- cc:42-:48 dtor: the `snort_free` + nullptr reset rides an explicit `reset()`.
+- cc:50-:51 init: `IpsContextData::get_ips_id()` rides the landed
+  `context_switcher::csw_get_ips_id` (ONE-HOME ledger).
+- cc:53-:72 the three static lookups fold the C's `IpsContextData::get<T>`
+  registry (NEVER landed) to the nullptr return face.
+- MAX_DEPTH (`file_mime_config.h:37` = 65536) rides a LOCAL seat const.
+- No dedicated ground test (zero-harness row).
+- Suite 2281/0/0, 203 ok, clippy 0/0. Commit row 94.
+
