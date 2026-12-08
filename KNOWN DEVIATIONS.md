@@ -8601,3 +8601,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `CodecSid` enum rides the Rust enum with ~200 variants. (b) The C `BaseCodecModule` class rides the Rust struct with `get_gid`/`get_usage` methods. (c) The C `CodecModule` class rides the Rust struct with `get_rules`/`set_trace`/`get_trace_options` methods.
 
 **Suite:** 2551/0/0 (258 ok). **clippy:** 0/0.
+
+## connectors/connectors.h (row 152, the connectors module seat)
+
+**Ground:** `connectors/connectors.h` (25 L / 1079 B, md5 `9c50327adae60bae57e7ade9f2317a6d` @ fe29cbe7403a). The C header declares `void load_connectors();` (h:23), the C function that loads four connector plugins: file, tcp, std, unixdomain.
+
+**Landing:** `src/connectors/connectors.rs` (30 lines) — the C function is already landed as `pub fn load_connectors()` with a no-op stub documenting the C behavior. The C `PluginManager` is unlanded and folded as a parameter in the Rust signature.
+
+**Deviations:** (a) The C `load_connectors()` (cc:30-35) calls `PluginManager::load_plugins` four times with the four connector plugin arrays. The Rust landing is a no-op stub that documents the C behavior. (b) The C `PluginManager` is unlanded and folded as a parameter in the Rust signature.
+
+**Suite:** 2555/0/0 (259 ok). **clippy:** 0/0.

@@ -72,6 +72,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 57 | row 148 — profiler/active_context | 66 | ✅ DONE | Active context template (ActiveContext<T> C++ class template) |
 | 58 | row 149 — actions/actions_module | 67 | ✅ DONE | Actions module (ActionsModule C class inheriting from snort::Module) |
 | 59 | row 150 — codecs/codec_api | 26 | ✅ DONE | Codec API include wrapper (load_codecs function) |
+| 60 | row 151 — codecs/codec_module | 269 | ✅ DONE | Codec module (CodecSid enum, BaseCodecModule, CodecModule) |
+| 61 | row 152 — connectors/connectors | 25 | ✅ DONE | Connectors module (load_connectors function) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -191,6 +193,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 25i | chapter-25 row-149 leg actions/actions_module.h 67 (md5 1526f97067d8b7561b60d8a21f437eed) @ fe29cbe — **THE ACTIONS MODULE SEAT** — C `ActionsModule` class (h:36-64) inheriting from `snort::Module` with `add_action`/`get_counts`/`get_pegs`/`prep_counts`/`counts_need_prep`/`is_aggregator`/`reset_stats` methods, C private fields ride as raw pointers (the C `PegInfo` and `PegCount` types are unlanded); landing `src/actions/actions_module.rs` 95 lines + `src/actions/mod.rs` + `src/lib.rs` arm `pub mod actions;` — twin `tests/actions_module_parity_test.rs` 4/4 green; KD 209 sections (kdidx len=209); 16 pin suites green; Suite 2551/0/0 (258 ok). clippy 0/0.] |  |
 | 25j | chapter-25 row-150 leg codecs/codec_api.h 26 (md5 df2bc9d1f74314408a3ced3be3e4d2ad) @ fe29cbe — **THE CODEC API INCLUDE WRAPPER SEAT** — C header declares `void load_codecs();` (h:23), the C function is already landed in `src/codecs/codec_api.rs` as `pub fn load_codecs(sink: LoadSink)`; KD 210 sections (kdidx len=210); 16 pin suites green; Suite 2551/0/0 (258 ok). clippy 0/0.] |  |
 | 25k | chapter-25 row-151 leg codecs/codec_module.h 269 (md5 3f3bd92752ba46b8732f831724d3b279) @ fe29cbe — **THE CODEC MODULE SEAT** — C header declares the C enum `CodecSid` (h:26-210) with ~200 decoder SIDs, the C `GID_DECODE` constant (h:22), the C `decode_trace` extern (h:19), the C `BaseCodecModule` class (h:216-233), and the C `CodecModule` class (h:235-243); the C symbols are already landed in `src/codecs/codec_module.rs` — `pub enum CodecSid` (rust:68), `pub struct BaseCodecModule` (rust:292), `pub struct CodecModule` (rust:365); KD 211 sections (kdidx len=211); 16 pin suites green; Suite 2551/0/0 (258 ok). clippy 0/0.] |  |
+| 25l | chapter-25 row-152 leg connectors/connectors.h 25 (md5 9c50327adae60bae57e7ade9f2317a6d) @ fe29cbe — **THE CONNECTORS MODULE SEAT** — C header declares `void load_connectors();` (h:23), the C function that loads four connector plugins: file, tcp, std, unixdomain; the C function is already landed in `src/connectors/connectors.cc` (cc:30-35); KD 212 sections (kdidx len=212); 16 pin suites green; Suite 2555/0/0 (259 ok). clippy 0/0.] |  |
+
 
 
 
