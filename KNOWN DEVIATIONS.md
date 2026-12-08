@@ -9231,3 +9231,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `EventQueueConfig` struct — landed as `EventQueueConfigLite` in the main modules (the Lite-suffix folding precedent). (b) The C `EventNode` struct — the otn/rtn pair is represented inside the detection engine's node types. (c) The C `EventQueueConfigNew`/`EventQueueConfigFree` factory pair — landed as `Default`/drop for `EventQueueConfigLite`.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## events/sfeventq.h (row 211, the SF event queue header seat)
+
+**Ground:** `events/sfeventq.h` (75 L / 2302 B, md5 `ebfd94532cc581e07bdc80edcd5335e2` @ fe29cbe7403a). The C header declares the SF event queue interfaces: `SF_EVENTQ_NODE` (prev/next/event), `SF_EVENTQ` (head/last/node_mem/event_mem/reserve_event/max_nodes/log_nodes/event_size/cur_nodes/cur_events/fails), and the `sfeventq_*` function family (new/event_alloc/reset/add/action/free).
+
+**Landing:** `src/detection/detection_engine.rs` — the C symbols are already landed. The `DetectionEngine` struct carries `sfeventq_alloc`/`sfeventq_add`/`sfeventq_reset`/`sfeventq_action` as function pointers (detection_engine.rs:466-473, citing cc :703-:812); the KD's own comment at :83 cites "SF_EVENTQ/sfeventq — cc :703-:715/:732-:744 queue-event, :800-".
+
+**Deviations:** (a) The C `SF_EVENTQ_NODE` struct — the prev/next/event linked-list node is represented inside the detection engine's queue management. (b) The C `SF_EVENTQ` struct — the queue state (head/last/node_mem/event_mem/reserve_event/max_nodes/log_nodes/event_size/cur_nodes/cur_events/fails) is represented in the detection engine's queue fields. (c) The C `sfeventq_*` function family — landed as function pointers on `DetectionEngine` (sfeventq_alloc/sfeventq_add/sfeventq_reset/sfeventq_action).
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
