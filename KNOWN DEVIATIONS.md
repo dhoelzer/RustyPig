@@ -9211,3 +9211,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C text config output structures — the Rust landing integrates text config output structures into the config output module. (b) The C text config output functions — the Rust landing integrates text config output operations into the config output module. (c) The C text config output configuration — the Rust landing integrates text config output configuration into the config output module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## events/event.h (row 209, the event header seat)
+
+**Ground:** `events/event.h` (78 L / 2677 B, md5 `0673c3777c8268b73973ca9a9b6cb439` @ fe29cbe7403a). The C header declares the `snort::Event` class — the fired-alert record (timestamp, event_id, event_reference, buffers/action, gid/sid/rev via SigInfo).
+
+**Landing:** `src/helpers/event_gen.rs` — the event-generation seam is already landed. The C `Event` class is integrated into the event-generation module (the `DetectionEventSink` trait is the C-side seam witness).
+
+**Deviations:** (a) The C `Event` class structures — the Rust landing integrates event structures into the event-generation module. (b) The C `Event` class methods — the Rust landing integrates event operations into the event-generation module. (c) The C `Event` class configuration — the Rust landing integrates event configuration into the event-generation module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

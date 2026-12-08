@@ -130,6 +130,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 115 | row 206 — filters/detection_filter | 60 | ✅ DONE | DetectionFilter |
 | 116 | row 207 — dump_config/json_config_output | 56 | ✅ DONE | JSON config output |
 | 117 | row 208 — dump_config/text_config_output | 39 | ✅ DONE | Text config output |
+| 118 | row 209 — events/event | 78 | ✅ DONE | Event |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -306,6 +307,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27n | chapter-27 row-206 leg filters/detection_filter.h 60 (md5 6f35213bbb765460152341c84b98f5f8) @ fe29cbe — **THE DETECTION FILTER HEADER SEAT** — C header declares detection filter interfaces for the detection engine; the C symbols are already landed in `src/filters/detection_filter.rs`; KD 270 sections (kdidx len=270); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27o | chapter-27 row-207 leg dump_config/json_config_output.h 56 (md5 a9537f7839ceac0471b1969517c0ffa1) @ fe29cbe — **THE JSON CONFIG OUTPUT HEADER SEAT** — C header declares JSON config output interfaces for the detection engine; the C symbols are already landed in `src/dump_config/config_output.rs`; KD 271 sections (kdidx len=271); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27p | chapter-27 row-208 leg dump_config/text_config_output.h 39 (md5 fc73fd85e227815458c62661983cf86d) @ fe29cbe — **THE TEXT CONFIG OUTPUT HEADER SEAT** — C header declares text config output interfaces for the detection engine; the C symbols are already landed in `src/dump_config/config_output.rs`; KD 272 sections (kdidx len=272); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27q | chapter-27 row-209 leg events/event.h 78 (md5 0673c3777c8268b73973ca9a9b6cb439) @ fe29cbe — **THE EVENT HEADER SEAT** — C header declares the `snort::Event` class; the C symbols are already landed in `src/helpers/event_gen.rs` (the `DetectionEventSink` seam); KD 273 sections (kdidx len=273); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
