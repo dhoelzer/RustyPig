@@ -2,7 +2,8 @@
 //! one module per ground `.cc`+`.h` pair, C names VERBATIM.
 //!
 //! Rows: 72 = dns/dns_config; 73 = http_inspect/http_str_to_code;
-//! 81 = dce_rpc/dce_http_server_module; 98 = rpc_decode/rpc_module.
+//! 81 = dce_rpc/dce_http_server_module; 98 = rpc_decode/rpc_module;
+//! 103 = wizard/magic.
 
 pub mod dce_rpc;
 pub mod dns;
@@ -10,3 +11,4 @@ pub mod http_inspect;
 pub mod ssl;
 pub mod http2_inspect;
 pub mod rpc_decode;
+pub mod wizard;
