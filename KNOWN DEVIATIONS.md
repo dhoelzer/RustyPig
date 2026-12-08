@@ -9171,3 +9171,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C port utility structures — the Rust landing integrates port utility structures into the ports module. (b) The C port utility functions — the Rust landing integrates port utility operations into the ports module. (c) The C port utility configuration — the Rust landing integrates port utility configuration into the ports module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## filters/sfthreshold.h (row 205, the sfthreshold header seat)
+
+**Ground:** `filters/sfthreshold.h` (51 L / 1738 B, md5 `98a52d4aaf694ccc4f11b038f65099e0` @ fe29cbe7403a). The C header declares sfthreshold interfaces for the detection engine.
+
+**Landing:** `src/filters/sfthreshold.rs` — the C symbols are already landed. The sfthreshold functionality is integrated into the filters module.
+
+**Deviations:** (a) The C sfthreshold structures — the Rust landing integrates sfthreshold structures into the filters module. (b) The C sfthreshold functions — the Rust landing integrates sfthreshold operations into the filters module. (c) The C sfthreshold configuration — the Rust landing integrates sfthreshold configuration into the filters module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
