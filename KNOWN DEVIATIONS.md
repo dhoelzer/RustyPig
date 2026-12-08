@@ -7043,3 +7043,48 @@ CipEvent; cip_paf_test.cc is a PAF capture replay, not a unit test);
 the twin `tests/cip_events_parity_test.rs` rides the ground-PAIR md5
 identity + line counts + the ctor/getter faces + the event-ids/pub-key
 faces (3/3). Suite 2226+3, 189 ok, clippy 0/0.
+
+## service_inspectors/dce_rpc/dce_http_server_module (row 81, the DCE-RPC-over-HTTP server module seat)
+
+Ground pair re-measured 2026-12-08 @ fe29cbe7403a:
+
+- `service_inspectors/dce_rpc/dce_http_server_module.cc` 46 L / 1733 B md5 `1527ae8d6fd18b5ca4414d1bf863be25`
+- `service_inspectors/dce_rpc/dce_http_server_module.h` 60 L / 1913 B md5 `175f5ec10163f25beadfc536b07f72a4`
+
+(wc -l authoritative: both files end WITH a trailing newline, so the
+raw counts are exact.)
+
+Landed as `src/service_inspectors/dce_rpc/dce_http_server_module.rs`
+(row 81, the FIRST `dce_rpc/` sub-chapter; row 72/73 opened
+`service_inspectors/` + `http_inspect/`). C names VERBATIM (misc9
+:461 law): `DceHttpServerModule`, `DceHttpServerStats`,
+`DCE_HTTP_SERVER_NAME`, `DCE_HTTP_SERVER_HELP`, `dce_http_server_pegs`
+(-> DCE_HTTP_SERVER_PEGS), `dce_http_server_stats`.
+
+Deviations (ALL structurally forced):
+
+- cc:42 `reinterpret_cast<PegCount*>(&dce_http_server_stats)` has NO
+  lawful Rust slot (the aliased mutable-pointer posture); the SAME two
+  counters land as the owned `DceHttpServerStats::flatten()` array (the
+  row-76 memory_module.rs:87-:118 / :286-:288 precedent). The C
+  pointer-alias leg stays LEFT-OPEN with that wire row, the honest
+  not-invent face.
+- h:56 `extern THREAD_LOCAL DceHttpServerStats dce_http_server_stats;`
+  rides the `thread_local!` face (the row-76 memory_module.rs:195
+  precedent); the stats struct itself rides as a plain owned seat with
+  the flatten face, so the module's get_counts leg takes the stats as a
+  parameter (the caller-threaded seam, the sfdaq_module.rs:415
+  precedent).
+- `dce_common.h:44 #define GID_DCE2 133` rides `GID_DCE2: u32 = 133`
+  (the C integer constant, no enum seat).
+- The C base `snort::Module` IS landed, so the struct rides the
+  composition seat `base: Module` (the row-76 precedent), and the h:40
+  `INSPECT` usage rides the landed `codecs/codec_module.rs:276
+  C_USAGE_INSPECT` face (ZERO re-author; the main/modules.rs:167
+  "pub const fn faces, NEVER the private C face" law).
+
+Zero module-specific ground test (no dce_rpc test exercises
+DceHttpServerModule); the twin
+`tests/dce_http_server_module_parity_test.rs` rides the ground-PAIR md5
+identity + line counts + the ctor/GID/usage/is_bindable faces + the pegs
++ the counts flatten face (3/3). Suite 2229+3, 190 ok, clippy 0/0.
