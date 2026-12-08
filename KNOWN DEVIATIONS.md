@@ -8741,3 +8741,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C static methods `add_control`, `reconfigure_controls`, `socket_init`, `socket_term`, `find_control`, `send_command_to_socket`, `service_users`, and `get_control_port` are unlanded. (b) The C class has no instance members and is a static utility class.
 
 **Suite:** 2607/0/0 (272 ok). **clippy:** 0/0.
+
+## decompress/file_decomp.h (row 165, the file decompression seat)
+
+**Ground:** `decompress/file_decomp.h` (329 L / 11134 B, md5 `86844951e959dd227ea8a42a1bfc4e24` @ fe29cbe7403a). Author: Ed Borgoyn. The C header declares the struct `fd_session_t` (h:104-153) representing the primary file decompression session state context, with fields `Next_In`, `Next_Out`, `Avail_In`, `Total_In`, `Avail_Out`, `Total_Out`, `Compr_Depth`, `Decompr_Depth`, `Modes`, `Error_Event`, `File_Type`, `Decomp_Type`, `Sig_State`, `State`, `ole_data_ptr`, `ole_data_len`, and `vba_analysis`.
+
+**Landing:** `src/decompress/file_decomp.rs` (80 lines) — the C struct rides as a Rust struct with inherent methods. The C fields are folded as raw pointers or omitted.
+
+**Deviations:** (a) The C struct has a union with pointers to PDF, SWF, and ZIP subclasses that is unlanded. (b) The C struct has a method `get_ole_data` and `ole_data_reset` that are unlanded. (c) The C header declares inline functions `Peek_1`, `Get_1`, `Get_N`, `Put_1`, `Put_N`, `Move_1`, and `Move_N` that are unlanded. (d) The C header declares API functions `File_Decomp_New`, `File_Decomp_Init`, `File_Decomp`, `File_Decomp_End`, `File_Decomp_Reset`, `File_Decomp_StopFree`, `File_Decomp_Free`, and `File_Decomp_Alert` that are unlanded.
+
+**Suite:** 2611/0/0 (273 ok). **clippy:** 0/0.
