@@ -713,7 +713,7 @@ fn r30_docs_rows_tripwires() {
     // Row-76 demotion: the row-60 face rides the TWENTY-EIGHTH-to-last section.
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 83, "KNOWN DEVIATIONS must carry >= thirty-two sections");
-    let twenty_sixth_to_last = sections[129];
+    let twenty_sixth_to_last = sections[130];
     assert!(twenty_sixth_to_last.contains("row 60"), "twenty-eighth-to-last KD section must be row 60");
     assert!(twenty_sixth_to_last.contains("ips_byte_jump"), "row 60 section must cite the module name");
 
