@@ -8541,3 +8541,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `ProfilerNodeMap` (h:23) and `MemoryProfilerConfig` (h:24) are forward-declared and not landed (the Rust face folds both as raw pointers). (b) The C implementation is not landed (the Rust face rides a no-op).
 
 **Suite:** 2535/0/0 (254 ok). **clippy:** 0/0.
+
+## profiler/time_profiler_defs.h (row 146, the time profiler definitions seat)
+
+**Ground:** `profiler/time_profiler_defs.h` (168 L / 5301 B, md5 `689345258eb372e4bc90991513cfcc8d` @ fe29cbe7403a). Author `// time_profiler_defs.h author Joel Cornett <jocornet@cisco.com>`. The C header declares the C `TimeProfilerConfig` struct (h:26-38) with a nested `enum Sort` (h:28-33), the C `snort::TimeProfilerStats` struct (h:42-80) with inline methods and free operators, and the C `snort::TimeContext` (h:93-137) and `snort::TimeExclude` (h:139-158) classes.
+
+**Landing:** `src/profiler/time_profiler_defs.rs` (245 lines) + `src/profiler/mod.rs` arm (`pub mod time_profiler_defs;`). The C structs ride Rust structs; the C inline methods ride Rust inherent methods; the C classes ride Drop-only faces.
+
+**Deviations:** (a) The C `TimeProfilerStats::enter` (h:69-70) and `exit` (h:71) return `bool` — the Rust face mirrors the C return semantics. (b) The C `TimeContext` and `TimeExclude` destructors call unlanded methods (`is_enabled`, `sw.get`, `ctx.stop`) — the Rust face rides no-ops. (c) The C `hr_duration` and `Stopwatch<SnortClock>` are unlanded (the Rust face folds them as raw pointers).
+
+**Suite:** 2539/0/0 (255 ok). **clippy:** 0/0.
