@@ -40,3 +40,4 @@ pub mod mitigator;  // row 107 — mitigator/mitigator_context_processor.cc (90 
 pub mod latency;  // row 115 — latency/latency_config.h (40 L) + packet_latency_config.h (45 L) + rule_latency_config.h (48 L), md5 7ea04cecad07d319e70c05f6bbdd2aaa / 507ad4cbffcdb5dd4498dbebd8f759be / 00c9aaebc8fa7ca46625f23801fcdcae, opens latency/
 
 pub mod catch;
+pub mod profiler;  // row 130 — profiler/profiler_nodes.h (116 L), md5 bb08b173198fe9790361993a47acedf5, opens profiler/
