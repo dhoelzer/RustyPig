@@ -7583,3 +7583,48 @@ ground tree).
 
 Twin: tests/rpc_module_parity_test.rs — 9 passed / 0 failed.
 Suite 2296/0/0 -> 2305/0/0, 206 ok -> 207 ok, clippy 0/0. Commit row 98.
+
+## helpers/markup (row 99, the ascii-doc Markup home)
+
+GROUND: helpers/markup.cc (83 L / 2167 B, md5 4affa6b15c773ddcc269bb41c8b1c466)
++ helpers/markup.h (46 L / 1619 B, md5 4a627467e4b6f474e202ca48e52993b6),
+re-measured 2026-12-08 at fe29cbe7403a. Landed as ONE module
+src/helpers/markup.rs (83 + 46 -> one .rs; the .h is a pure declaration
+home). C names VERBATIM (misc9 :461 law): Markup, hn (const HN),
+asciidoc_chars (ASCIIDOC_CHARS).
+
+FOLDS (all structurally forced):
+- h:42 / cc:30 `bool Markup::enabled = false;` (process static) ->
+  `thread_local! ENABLED: Cell<bool>` seat. The C face is process-wide;
+  the port threads the same state per-thread without changing any
+  observable face (the C faces are all statics, never instance state).
+- h:38-:39 TWO escape overloads (char* cc:66-:68 / std::string cc:69-:82)
+  collapse onto ONE face `escape(&str)`: the char* overload is a pure
+  `string(c)` conversion then tail-call (cc:67), so the collapse is
+  content-preserving (overload-split law).
+- cc:58 / cc:71 function-local `static string m` reuse buffers are NOT
+  shared in Rust (no safe mutable static); each accessor mints its own
+  String. Allocation-frequency detail only — returned content is
+  byte-identical (no-special-case law).
+- h:30 `enable(bool = true)` and h:37 `head(unsigned level = 1)` default
+  arguments ride explicit-arg Rust faces (the C default posture is
+  documented at the call site; the twin pins head(1) and enable(true)).
+- cc:44 `hn+max-level-1` tail-slice index rides a pure-ASCII from_utf8
+  unwrap on the const HN literal (HN is 10 '=' + 1 space; the slice is
+  always ASCII).
+- cc:74 `find_first_of(asciidoc_chars)` rides `bytes().any(|b|
+  ASCIIDOC_CHARS.contains(&b))` (byte-oriented, C-identical).
+
+NO DEVIATIONS in output content: head/item/emphasis_on/emphasis_off/
+emphasis/escape return byte-identical results to the C faces under the
+same enable state. The enabled flag is the ONLY mutable face; it rides
+the thread_local seat with the C initializer `false`.
+
+Zero-harness row (no dedicated ground test; the helpers chapter carries
+no markup harness).
+
+Twin tests/markup_parity_test.rs: 8/8 (ground_pair_identity pins both
+md5s + byte counts; head-ruler indexing, marker postures, emphasis wrap,
+escape quoting, overload collapse, toggle idempotence, hn const).
+
+Suite 2313/0/0 (pre-commit measure), clippy 0/0.
