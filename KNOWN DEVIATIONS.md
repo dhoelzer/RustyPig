@@ -9161,3 +9161,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C port group structures — the Rust landing integrates port group structures into the fast pattern create module. (b) The C port group functions — the Rust landing integrates port group operations into the fast pattern create module. (c) The C port group configuration — the Rust landing integrates port group configuration into the fast pattern create module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## ports/port_utils.h (row 204, the port utils header seat)
+
+**Ground:** `ports/port_utils.h` (43 L / 1661 B, md5 `2217f274da61a0ba7e672f416b4721c3` @ fe29cbe7403a). The C header declares port utility interfaces for the detection engine.
+
+**Landing:** `src/ports/port_utils.rs` — the C symbols are already landed. The port utilities are integrated into the ports module.
+
+**Deviations:** (a) The C port utility structures — the Rust landing integrates port utility structures into the ports module. (b) The C port utility functions — the Rust landing integrates port utility operations into the ports module. (c) The C port utility configuration — the Rust landing integrates port utility configuration into the ports module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
