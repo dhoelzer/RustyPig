@@ -9191,3 +9191,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C detection filter structures — the Rust landing integrates detection filter structures into the filters module. (b) The C detection filter functions — the Rust landing integrates detection filter operations into the filters module. (c) The C detection filter configuration — the Rust landing integrates detection filter configuration into the filters module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## dump_config/json_config_output.h (row 207, the json config output header seat)
+
+**Ground:** `dump_config/json_config_output.h` (56 L / 1753 B, md5 `a9537f7839ceac0471b1969517c0ffa1` @ fe29cbe7403a). The C header declares JSON config output interfaces for the detection engine.
+
+**Landing:** `src/dump_config/config_output.rs` — the C symbols are already landed. The JSON config output is integrated into the config output module.
+
+**Deviations:** (a) The C JSON config output structures — the Rust landing integrates JSON config output structures into the config output module. (b) The C JSON config output functions — the Rust landing integrates JSON config output operations into the config output module. (c) The C JSON config output configuration — the Rust landing integrates JSON config output configuration into the config output module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
