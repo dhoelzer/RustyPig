@@ -113,6 +113,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 98 | row 189 — detection/service_map | 72 | ✅ DONE | Service map (service_map) |
 | 99 | row 190 — detection/sfrim | 37 | ✅ DONE | Source file rule index map (sfrim) |
 | 100 | row 191 — detection/signature | 128 | ✅ DONE | Signature (SigInfo) |
+| 101 | row 192 — detection/tag | 73 | ✅ DONE | Tag (TagData) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -272,6 +273,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 26w | chapter-26 row-189 leg detection/service_map.h 72 (md5 a72dfda47f44cfab24462c87e31c0162) @ fe29cbe — **THE SERVICE MAP HEADER SEAT** — C header declares service rule map interfaces: structs `srmm_table_t` (to_srv, to_cli), `sopg_table_t` (to_srv, to_cli), typedef `RuleGroupVector`; functions `ServiceMapNew`, `ServiceMapFree`, `ServiceRuleGroupMapNew`, `ServiceRuleGroupMapFree`, `fpPrintServiceRuleGroupSummary`, `fpCreateServiceMaps`; the C symbols are already landed in `src/detection/service_map.rs` (295 lines); KD 253 sections (kdidx len=253); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 26x | chapter-26 row-190 leg detection/sfrim.h 37 (md5 8181ac4b3caf9f92ffb78970663bc00a) @ fe29cbe — **THE SOURCE FILE RULE INDEX MAP HEADER SEAT** — C header declares the rule index map: struct `rule_index_map_t`; functions `RuleIndexMapCreate`, `RuleIndexMapFree`, `RuleIndexMapAdd`, `RuleIndexMapGet`; the C symbols are already landed in `src/detection/sfrim.rs` (1895 B); KD 254 sections (kdidx len=254); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 26y | chapter-26 row-191 leg detection/signature.h 128 (md5 ff6cf0e5ea2f4aa0131e1e3d2dcabee5) @ fe29cbe — **THE SIGNATURE HEADER SEAT** — C header declares the signature interface: structs `SigInfo`, `OtnKey`, `ClassType`, `ReferenceSystem`, `ReferenceNode`, `SignatureServiceInfo`; functions `reference_system_add`, `OtnLookupNew`, `OtnLookup`, etc.; the C symbols are already landed in `src/detection/signature.rs` (3342 B); KD 255 sections (kdidx len=255); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 26z | chapter-26 row-192 leg detection/tag.h 73 (md5 28d33ad968d9c31697943c709ee83218) @ fe29cbe — **THE TAG HEADER SEAT** — C header declares the tag module: struct `TagData`; functions `InitTag`, `CleanupTag`, `CheckTagList`, `SetTags`; defines `TAG_SESSION`, `TAG_HOST`, etc.; the C symbols are already landed in `src/detection/tag.rs` (1329 lines); KD 256 sections (kdidx len=256); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
