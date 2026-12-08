@@ -31,3 +31,4 @@ pub mod filters;
 pub mod tracer;
 pub mod memory;
 pub mod service_inspectors;  // row 72 — service_inspectors/dns/dns_config.cc (34 L) + .h (35 L)
+pub mod pub_sub;  // row 75 — pub_sub/http_body_event.cc (32 L) + .h (49 L), md5 0abf9864ce769b90290323fd8bbe0700 / 3e14ceb1800350b254c62db4551e170c

@@ -1460,18 +1460,18 @@ fn r32_byte_math_verify() {
 #[test]
 fn r33_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // The row-63 section rides NINTH-to-last (demoted at row 74).
+    // The row-63 section rides TENTH-to-last (demoted at row 75).
     let sections63: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections63.len() >= 12, "KD must carry at least twelve sections");
-    let twelfth_to_last = sections63[11];
-    assert!(twelfth_to_last.contains("row 63"), "twelfth-to-last KNOWN DEVIATIONS section must be row 63");
-    assert!(twelfth_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
-    // The row-62 section rides NINTH-to-last (demoted at row 74).
+    assert!(sections63.len() >= 13, "KD must carry at least thirteen sections");
+    let thirteenth_to_last = sections63[12];
+    assert!(thirteenth_to_last.contains("row 63"), "thirteenth-to-last KNOWN DEVIATIONS section must be row 63");
+    assert!(thirteenth_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
+    // The row-62 section rides ELEVENTH-to-last (demoted at row 75).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 13, "KD must carry at least thirteen sections");
-    let thirteenth_to_last = sections[12];
-    assert!(thirteenth_to_last.contains("row 62"), "thirteenth-to-last KD section must be row 62");
-    assert!(thirteenth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
+    assert!(sections.len() >= 14, "KD must carry at least fourteen sections");
+    let fourteenth_to_last = sections[13];
+    assert!(fourteenth_to_last.contains("row 62"), "fourteenth-to-last KD section must be row 62");
+    assert!(fourteenth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 63"), "PORTING_PLAN must carry the row-63 rider");

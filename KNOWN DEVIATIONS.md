@@ -6799,3 +6799,32 @@ Structural deviations (behavior preserved):
   a fresh-tail id regardless of interleaving) + the three override legs
   incl the h:79 null guard.
 - Suite 2198/0/0 base, clippy 0/0.
+
+## pub_sub/http_body_event (row 75, http_body_event.cc 32 L @ fe29cbe — the pub_sub data-event seat; md5 0abf9864ce769b90290323fd8bbe0700)
+- Ground pair: `pub_sub/http_body_event.cc` 32 L / 1289 B, md5
+  `0abf9864ce769b90290323fd8bbe0700`; `pub_sub/http_body_event.h` 49 L /
+  2153 B, md5 `3e14ceb1800350b254c62db4551e170c`. Ground test
+  `pub_sub/test/pub_sub_http_body_event_test.cc` 81 L / 2847 B, md5
+  `9239609638b2120b34e4cc671a5fc65d` (TWO CppUTest cases: regular_event
+  test:38-:57, empty_data_event test:59-:75). ONE module for the
+  `.cc`+`.h` pair; C names VERBATIM (misc9 :461 law): `HttpBodyEvent`,
+  `get_body`, `is_data_from_client`, `is_last_piece`. Row 75 OPENS the
+  `pub_sub/` chapter (the 22nd).
+- STRUCTURALLY FORCED base omission: the C base `snort::DataEvent`
+  (framework/data_bus.h:47-:67) has NO Rust analog in the ported code —
+  the file_cache_share.rs:95 precedent records the same absence — so the
+  struct rides STANDALONE with the base omitted; the h:44 virtual dtor
+  and the inherited vtables never cross the wall (nothing in the port
+  publishes or subscribes data-bus events yet).
+- STRUCTURALLY FORCED owned-buffer seat: the C `const uint8_t*` member
+  (h:42) cannot be retained safely, so the body bytes ride the house
+  owned `Vec<u8>` (file_segment.rs:55 precedent); the h:64 `nullptr`
+  sentinel (ground test test:64) rides `Vec::new()` — an empty buffer IS
+  the null body, and `get_body` returns `None` iff the buffer is empty,
+  mirroring the ground test's null/empty equivalence (test:71-:72).
+- The C consumed out-param `int32_t& length` (h:37, cc:30) rides
+  `&mut i32` (the row-73 `bytes_consumed` precedent).
+- The `SO_PUBLIC` visibility macro (h:30) never crosses the wall.
+- Twin `tests/http_body_event_parity_test.rs` (3/3): ground-triple md5
+  identity + the TWO ground test cases mirrored one-for-one. Suite
+  2201/0/0 base, clippy 0/0.
