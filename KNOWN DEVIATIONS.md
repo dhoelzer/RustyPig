@@ -8991,3 +8991,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `class RegexOffload` — the Rust landing uses a dedicated struct in regex_offload.rs. (b) The C `MpseRegexOffload` and `ThreadRegexOffload` subclasses — the Rust landing integrates the offload logic into the detection engine. (c) The C `worker` static method — the Rust landing uses a dedicated function signature.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## detection/rtn_checks.h (row 187, the rule tree node checks header seat)
+
+**Ground:** `detection/rtn_checks.h` (47 L / 1893 B, md5 `a6a0fe7658458ccd6950abd1fee45c42` @ fe29cbe7403a). Copyright Cisco, Sourcefire, Martin Roesch. The C header declares rule tree node checks: functions `RuleListEnd`, `CheckBidirectional`, `CheckProto`, `CheckSrcIP`, `CheckDstIP`, `CheckSrcPortEqual`, `CheckDstPortEqual`, `CheckSrcPortNotEq`, `CheckDstPortNotEq`.
+
+**Landing:** `src/detection/rtn_checks.rs` (13062 B) — the C symbols are already landed. The rule tree node checks are integrated into the detection engine.
+
+**Deviations:** (a) The C functions `CheckSrcPortEqual`, `CheckDstPortEqual`, `CheckSrcPortNotEq`, `CheckDstPortNotEq` — the Rust landing integrates port checking into the detection engine logic. (b) The C `RuleListEnd` — the Rust landing integrates rule list parsing into the detection engine. (c) The C `CheckBidirectional` — the Rust landing integrates bidirectional checking into the detection engine.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
