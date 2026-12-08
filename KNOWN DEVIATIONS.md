@@ -8531,3 +8531,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `MemoryTracker` is forward-declared (h:24) and not landed (the Rust face folds it as a raw pointer). (b) The C copy ctor and assignment are deleted (h:47-48, h:59-60) — the Rust face rides a Drop-only face. (c) The C `enum Sort` (h:28-33) rides `#[allow(non_camel_case_types)]` to preserve the C SCREAMING_CASE variants.
 
 **Suite:** 2531/0/0 (253 ok). **clippy:** 0/0.
+
+## profiler/memory_profiler.h (row 145, the memory profiler seat)
+
+**Ground:** `profiler/memory_profiler.h` (29 L / 1260 B, md5 `5c4987a57b7b4086890a858906961258` @ fe29cbe7403a). Author `// memory_profiler.h author Joel Cornett <jocornet@cisco.com>`. The C header (h:27) declares the free function `void show_memory_profiler_stats(ProfilerNodeMap&, const MemoryProfilerConfig&)`.
+
+**Landing:** `src/profiler/memory_profiler.rs` (35 lines) + `src/profiler/mod.rs` arm (`pub mod memory_profiler;`). The C free function rides a no-op Rust free function with raw-pointer presence slots.
+
+**Deviations:** (a) The C `ProfilerNodeMap` (h:23) and `MemoryProfilerConfig` (h:24) are forward-declared and not landed (the Rust face folds both as raw pointers). (b) The C implementation is not landed (the Rust face rides a no-op).
+
+**Suite:** 2535/0/0 (254 ok). **clippy:** 0/0.
