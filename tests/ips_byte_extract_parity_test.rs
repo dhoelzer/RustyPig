@@ -719,24 +719,24 @@ fn r29_ctors() {
 }
 
 // ---------------------------------------------------------------------------
-// r30 — the docs rows tripwire (the row-61 section rides FOURTH-to-last;
+// r30 — the docs rows tripwire (the row-61 section rides FIFTH-to-last;
 // the row-64 filters/sfthd section appended LAST, the row-63 ips_byte_math
-// section THIRD-to-last, the row-62 ips_byte_test section SECOND-to-last,
+// section FOURTH-to-last, the row-62 ips_byte_test section THIRD-to-last,
 // per the app-end law)
 // ---------------------------------------------------------------------------
 
 #[test]
 fn r30_docs_rows_tripwires() {
     let kd = std::fs::read_to_string("KNOWN DEVIATIONS.md").expect("KD readable");
-    // The row-61 section rides FOURTH-to-last (the app-end law; the row-64
+    // The row-61 section rides FIFTH-to-last (the app-end law; the row-64
     // filters/sfthd section appended LAST at the row-64 commit, the row-63
-    // ips_byte_math section THIRD-to-last, the row-62 ips_byte_test section
-    // SECOND-to-last).
+    // ips_byte_math section FOURTH-to-last, the row-62 ips_byte_test section
+    // THIRD-to-last).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
-    assert!(sections.len() >= 12, "KD must carry at least twelve sections");
-    let twelfth_to_last = sections[11];
-    assert!(twelfth_to_last.contains("row 61"), "twelfth-to-last KD section must be row 61");
-    assert!(twelfth_to_last.contains("ips_byte_extract"), "row 61 section must cite the module name");
+    assert!(sections.len() >= 13, "KD must carry at least thirteen sections");
+    let thirteenth_to_last = sections[12];
+    assert!(thirteenth_to_last.contains("row 61"), "thirteenth-to-last KD section must be row 61");
+    assert!(thirteenth_to_last.contains("ips_byte_extract"), "row 61 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 61"), "PORTING_PLAN must carry the row-61 rider");
