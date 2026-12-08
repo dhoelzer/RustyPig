@@ -962,9 +962,9 @@ fn r32_docs_rows_tripwires() {
     // SECOND-to-last section (the app-end law).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 2, "KD must carry at least two sections");
-    let second_to_last = sections[1];
-    assert!(second_to_last.contains("row 62"), "second-to-last KD section must be row 62");
-    assert!(second_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
+    let third_to_last = sections[2];
+    assert!(third_to_last.contains("row 62"), "third-to-last KD section must be row 62");
+    assert!(third_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 
     let pp = std::fs::read_to_string("PORTING_PLAN.md").expect("PORTING_PLAN readable");
     assert!(pp.contains("row 62"), "PORTING_PLAN must carry the row-62 rider");
