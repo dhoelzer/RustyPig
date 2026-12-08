@@ -7533,3 +7533,53 @@ Ground: `service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer.cc`
 - The unbound C params (fqn, idx) + the unlanded SnortConfig seat ride
   `_fqn`/`_idx`/`_sc: ()` (the packet_tracer_module.rs :406 unused-C-parameter
   precedent). No #[allow]; clippy 0/0.
+## service_inspectors/rpc_decode/rpc_module (row 98, the RpcDecodeModule seat)
+
+Ground pair re-measured 2026-12-08 @ fe29cbe7403a:
+- `service_inspectors/rpc_decode/rpc_module.cc` 90 L / 3185 B / md5 `a78e884b67417de1b244c847c448eea4`
+- `service_inspectors/rpc_decode/rpc_module.h` 61 L / 2029 B / md5 `7fc452bdba05e3ccd4e3253e6b8ae102`
+
+C names VERBATIM (misc9 :461 law): RpcDecodeModule, RpcStats, rpc_pegs,
+rpc_rules, rpcdecodePerfStats, rdstats, GID_RPC_DECODE, the six RPC_*
+rule ordinals and the six RPC_*_STR message strings.
+
+Folds (ALL structurally forced):
+- cc:42-:45 `static const Parameter s_params[]` — the EMPTY parameter table
+  (ONE PT_MAX terminator row) rides RPC_PARAMS; the landed Parameter face
+  has no help/description slot (the row-81 dce_http precedent).
+- cc:47-:57 `static const RuleMap rpc_rules[]` — SIX entries + the
+  `{ 0, nullptr }` terminator (cc:56) ride RPC_RULES; the landed RuleMap
+  face is `{ sid: u32, msg: Option<&'static str> }` (codec_module.rs :253).
+- cc:66-:75 `static const PegInfo rpc_pegs[]` — the FIVE counter rows ride
+  RPC_PEGS; the `{ CountType::END, nullptr, nullptr }` terminator (cc:74)
+  is NOT an array row (the C walks to the END sentinel; the row-81
+  dce_http precedent drops it from the Rust table).
+- cc:86-:87 `PegCount* get_counts() const { return (PegCount*)&rdstats; }`
+  — the reinterpret_cast has NO lawful Rust slot (the aliased
+  mutable-pointer posture); the FIVE counters land as the owned
+  RpcStats::flatten() array (the row-81 dce_http precedent).
+- cc:89-:90 `ProfileStats* get_profile() const { return
+  &rpcdecodePerfStats; }` — ProfileStats has no landed Rust type (the
+  profile layer stays unported); the slot rides the row-18a
+  file_api/file_module.rs:132 data-free ProfileStatsToken (cited
+  deviation).
+- h:36 forward declaration `struct RpcStats;` + h:38-:39 the two
+  `extern THREAD_LOCAL` seats (rdstats, rpcdecodePerfStats) ride the
+  `thread_local!` face (the row-81 dce_http precedent). The rdstats
+  definition home is rpc_decode.cc:138; the rpcdecodePerfStats definition
+  home is rpc_decode.cc:137.
+- h:27 `#define GID_RPC_DECODE 106` rides `GID_RPC_DECODE: u32 = 106`
+  (the C integer constant, no enum seat).
+- cc:77-:78 the three-arg Module ctor `Module(s_name, s_help, s_params)`
+  rides Module::new_params (module.rs:318).
+- h:54-:55 `Usage get_usage() const override { return INSPECT; }` — the
+  ordinal face rides the landed codecs/codec_module.rs:276
+  C_USAGE_INSPECT home (ZERO re-author).
+- h:57-:58 `bool is_bindable() const override { return true; }`.
+
+Zero-harness row: rpc_decode has NO dedicated C++ ground test
+(rpc_decode/test is a 0-byte directory; no rpc_module_test.cc in the
+ground tree).
+
+Twin: tests/rpc_module_parity_test.rs — 9 passed / 0 failed.
+Suite 2296/0/0 -> 2305/0/0, 206 ok -> 207 ok, clippy 0/0. Commit row 98.
