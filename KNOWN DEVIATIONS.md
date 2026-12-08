@@ -7432,3 +7432,36 @@ Ground: `mime/file_mime_context_data.cc` 73 L (md5
 - No dedicated ground test (zero-harness row).
 - Suite 2281/0/0, 203 ok, clippy 0/0. Commit row 94.
 
+## service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer (row 95, second http2 row)
+
+Ground: `service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer.cc`
+75 L (md5 `da74079864e74b93e72fbab0f55e8c0a`) + `.h` 54 L (md5
+`1b1ae3c57d7bde64407027b59a86c8f5`). Second `http2_inspect/` row (after row
+93's http2_utils).
+
+- h:29-:52 `class Http2CookieHeaderBuffer final` -> `pub struct
+  Http2CookieHeaderBuffer` (final class; no base).
+- h:31-:35 append_value / append_header_in_decoded_headers / has_headers ->
+  the REAL methods.
+- h:37-:41 `static bool is_cookie(start, length)` -> `pub fn is_cookie`
+  (static; compares against the LOCAL cookie_key seat).
+- h:44 `std::string buffer` -> `pub buffer: Vec<u8>` (the C's
+  `std::string<uint8_t>` folds to a byte Vec; house C-string model).
+- h:46-:48 initial_buffer_size 1024 / cookie_key "cookie" / cookie_key_size
+  6 -> LOCAL seat consts + LOCAL cookie_key.
+- cc:20-:36 append_value: the `"; "` join + `"cookie: "` init + reserve face
+  ride the Vec.
+- cc:38-:71 append_header_in_decoded_headers: the C's `*infractions +=` ride
+  the LOCAL Http2Infractions seat (helpers/infractions.h NEVER landed); the
+  INF_DECODED_HEADER_BUFF_OUT_OF_SPACE ordinal (6) rides a LOCAL const. The
+  C's `uint32_t&` out-param rides a `pub unsafe fn` raw-pointer face +
+  `# Safety`.
+- DEVIATIONS: `Http2Infractions` (h:27 alias for
+  `Infractions<INF__MAX_VALUE, INF__NONE>`) rides a LOCAL seat — the C's
+  `helpers/infractions.h` NEVER landed. The C's `std::copy` rides
+  `copy_from_nonoverlapping`.
+- The C header's `http2_enum.h` include is UNUSED by the cookie key (only the
+  infraction ordinal is referenced) and never landed.
+- No dedicated ground test (zero-harness row).
+- Suite 2286/0/0, 204 ok, clippy 0/0. Commit row 95.
+
