@@ -7724,3 +7724,18 @@ TWIN: tests/dns_module_parity_test.rs 8/8 — ground_pair_identity
 dns_pegs_fourteen_rows, dns_params_and_rules, module_faces,
 config_lifecycle, thread_local_stats_seat. No dedicated ground test
 (zero-harness).
+
+## helpers/policy_switcher (row 102, the policy switcher RAII guard)
+
+GROUND: helpers/policy_switcher.cc 64 L / 2156 B (md5 6072b3fca7ae3f26ac8244a2b512971b) + helpers/policy_switcher.h 44 L / 1458 B (md5 30a4cc9079ddd327f226f4bb456251ed); both trailing newline True; re-measured 2026-12-08 @ fe29cbe7403a.
+
+MODULE: src/helpers/policy_switcher.rs — PolicySwitcher (RAII seat via Drop), PolicySwitcherFlow (local seat for the four flow.h:543/:546/:547/:548 fields; snort::Flow NOT landed), PolicySwitcherFlowKey (local seat for flow_key.h:56/:58; NOT landed). C name VERBATIM: PolicySwitcher.
+
+FOLDS/DEVIATIONS (ALL structurally forced):
+- h:37-:39 NetworkPolicy*/InspectionPolicy*/IpsPolicy* pointer fields: the landed policy face is ID-based (get_network_policy() -> Option<usize> etc., main/policy.rs:1020-:1050) — the snapshot rides the ID slots, NOT fabricated pointers.
+- cc:32 PolicySwitcher(Flow*): snort::Flow is NOT landed -> the four ctor-read fields ride the local PolicySwitcherFlow seat (the row-77 PolicySelectUseSeat precedent); the ctor writes back flow.reload_id (cc:53).
+- cc:44-:49 _daq_pkt_hdr (daq_common.h) is NOT landed: the ctor builds it from flow->key only to feed select_default_policy(pkthdr, conf). The landed select_default_policy(selector_verdict, map) (main/policy.rs:1192) carries the selector-verdict SEAM instead of a fabricated header (the 24g seam law, cited in policy.rs itself); the pkthdr fields therefore ride NO Rust home.
+- cc:41 set_ips_policy(SnortConfig::get_conf(), flow->ips_policy_id) — the 2-arg overload (policy.h:114); the landed face takes the id directly (the _idx overload, policy.rs:1142).
+- cc:37/53 SnortConfig::get_reload_id() rides the landed static (main/snort_configp.rs:2555).
+- cc:58-:62 ~PolicySwitcher() rides impl Drop — Rust's Drop is the lawful RAII seat.
+- The PolicyMap seat the default-policy gate needs is the caller's conf face; the None seam keeps the honest boundary (the C null-conf crash arm cited).
