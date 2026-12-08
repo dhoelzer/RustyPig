@@ -199,7 +199,7 @@ fn p01_ground_pair_identity() {
 #[test]
 fn p02_landing_identity() {
     let p = "/opt/data/snort3-rust/src/main/analyzer_command.rs";
-    assert_eq!(lines_of(p), 2270, "the landing wc face (the FINAL face, disk wins; row 108 trait ext 2258->2270)");
+    assert_eq!(lines_of(p), 2270, "the landing wc face (the FINAL face, disk wins; row 109 trait ext 2258->2270)");
     assert_eq!(
         md5_hex(read(p).as_bytes()),
         "1314ff2600f793b98a09246ca53ccf74",
@@ -663,7 +663,7 @@ fn p12_mod_rs_cascade_fired_walk() {
         let hn = h.concat();
         let b = read(&format!("/opt/data/snort3-rust/tools/{hn}/build.sh"));
         assert!(
-            b.contains("src/main/mod.rs)\" -eq 16"),  // [row 108 rider 15->16: the walker face re-pinned by walk]
+            b.contains("src/main/mod.rs)\" -eq 16"),  // [row 109 rider 15->16: the walker face re-pinned by walk]
             "the {hn} wc-arm reads 14 IN-COMMIT (the 62d6fac complete-flip law; [24j rider 13->14], the walked receipt)"
         );
     }
@@ -762,7 +762,7 @@ fn p14_docs_rows_tripwires() {
     // the 24i face rode LAST at the 24i era; at this row the 24j DEV sec-
     // ti-on ri-d-es LAST, the 24i sec-ti-on stays EXACT-1 (the po-lg /
     // con-ta-i-ns-1 pre-ce-dent; the 62d6fac com-plete-fl-ip law, walked)]:
-    assert!(heads.last().unwrap().contains("row 108"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT]
+    assert!(heads.last().unwrap().contains("row 109"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT]
     // [row-52 ri-der: rows 20-51 NEV-ER ap-pen-ded a dev se-cti-on, so the
     // 19b fa-ce went STA-L-E at the 19m HEAD; THIS ro-w (the FIR-ST ap-pen-d
     // sin-ce 19m) com-p-le-tes the FLIP to "row 52" per the 62d6fac law —
