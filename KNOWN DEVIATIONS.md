@@ -9881,3 +9881,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C lockless ring interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/memcap_allocator.h (row 276, the memcap allocator header seat)
+
+**Ground:** `helpers/memcap_allocator.h` (107 L / 3101 B, md5 `dd28af7f9e29fd76cfca4df91302a3be` @ fe29cbe7403a). The C header declares the memcap allocator interfaces for Snort.
+
+**Landing:** `src/helpers/memcap_allocator.rs` - CARRY-IN (85 L, existing - the memcap allocator interfaces integrated into this module).
+
+**Deviations:** (a) The C memcap allocator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
