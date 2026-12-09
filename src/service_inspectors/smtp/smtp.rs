@@ -103,10 +103,6 @@ pub struct SmtpData {
     pub state_flags: u32,
     pub session_flags: u32,
     pub dat_chunk: u32,
-    // MIME session deferred
-    // pub mime_ssn: *mut SmtpMime,
-    // PDF/JS normalization deferred
-    // pub jsn: *mut PdfJsNorm,
     pub auth_name: Option<SmtpAuthName>,
     pub client_requested_starttls: bool,
     pub pipelined_command_counter: usize,
@@ -146,27 +142,109 @@ impl Default for SmtpFlowData {
     }
 }
 
+/// SMTP command type enum
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SmtpCmdType {
+    Normal = 0,
+    Auth = 1,
+    Bdata = 2,
+    Data = 3,
+}
+
+/// SMTP command token (smtp.cc:54-116)
+#[derive(Debug, Clone)]
+pub struct SmtpToken {
+    pub name: &'static str,
+    pub name_len: u32,
+    pub code: u32,
+    pub cmd_type: SmtpCmdType,
+}
+
 /// Known SMTP commands (smtp.cc:66-116)
-pub const SMTP_KNOWN_CMDS: &[(&str, u32)] = &[
-    ("ATRN", 0), ("AUTH", 1), ("BDAT", 2), ("DATA", 3), ("DEBUG", 4),
-    ("EHLO", 5), ("EMAL", 6), ("ESAM", 7), ("ESND", 8), ("ESOM", 9),
-    ("ETRN", 10), ("EVFY", 11), ("EXPN", 12), ("HELO", 13), ("HELP", 14),
-    ("IDENT", 15), ("MAIL", 16), ("NOOP", 17), ("ONEX", 18), ("QUEU", 19),
-    ("QUIT", 20), ("RCPT", 21), ("RSET", 22), ("SAML", 23), ("SEND", 24),
-    ("SIZE", 25), ("STARTTLS", 26), ("SOML", 27), ("TICK", 28), ("TIME", 29),
-    ("TURN", 30), ("TURNME", 31), ("VERB", 32), ("VRFY", 33), ("X-EXPS", 34),
-    ("XADR", 35), ("XAUTH", 36), ("XCIR", 37), ("XEXCH50", 38), ("XGEN", 39),
-    ("XLICENSE", 40), ("X-LINK2STATE", 41), ("XQUE", 42), ("XSTA", 43),
-    ("XTRN", 44), ("XUSR", 45), ("X-ANONYMOUSTLS", 46), ("*", 47),
+pub const SMTP_KNOWN_CMDS: &[SmtpToken] = &[
+    SmtpToken { name: "ATRN", name_len: 4, code: 0, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "AUTH", name_len: 4, code: 1, cmd_type: SmtpCmdType::Auth },
+    SmtpToken { name: "BDAT", name_len: 4, code: 2, cmd_type: SmtpCmdType::Bdata },
+    SmtpToken { name: "DATA", name_len: 4, code: 3, cmd_type: SmtpCmdType::Data },
+    SmtpToken { name: "DEBUG", name_len: 5, code: 4, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "EHLO", name_len: 4, code: 5, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "EMAL", name_len: 4, code: 6, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "ESAM", name_len: 4, code: 7, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "ESND", name_len: 4, code: 8, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "ESOM", name_len: 4, code: 9, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "ETRN", name_len: 4, code: 10, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "EVFY", name_len: 4, code: 11, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "EXPN", name_len: 4, code: 12, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "HELO", name_len: 4, code: 13, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "HELP", name_len: 4, code: 14, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "IDENT", name_len: 5, code: 15, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "MAIL", name_len: 4, code: 16, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "NOOP", name_len: 4, code: 17, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "ONEX", name_len: 4, code: 18, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "QUEU", name_len: 4, code: 19, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "QUIT", name_len: 4, code: 20, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "RCPT", name_len: 4, code: 21, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "RSET", name_len: 4, code: 22, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "SAML", name_len: 4, code: 23, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "SEND", name_len: 4, code: 24, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "SIZE", name_len: 4, code: 25, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "STARTTLS", name_len: 8, code: 26, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "SOML", name_len: 4, code: 27, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "TICK", name_len: 4, code: 28, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "TIME", name_len: 4, code: 29, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "TURN", name_len: 4, code: 30, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "TURNME", name_len: 6, code: 31, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "VERB", name_len: 4, code: 32, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "VRFY", name_len: 4, code: 33, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "X-EXPS", name_len: 6, code: 34, cmd_type: SmtpCmdType::Auth },
+    SmtpToken { name: "XADR", name_len: 4, code: 35, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "XAUTH", name_len: 5, code: 36, cmd_type: SmtpCmdType::Auth },
+    SmtpToken { name: "XCIR", name_len: 4, code: 37, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "XEXCH50", name_len: 7, code: 38, cmd_type: SmtpCmdType::Bdata },
+    SmtpToken { name: "XGEN", name_len: 4, code: 39, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "XLICENSE", name_len: 8, code: 40, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "X-LINK2STATE", name_len: 12, code: 41, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "XQUE", name_len: 4, code: 42, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "XSTA", name_len: 4, code: 43, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "XTRN", name_len: 4, code: 44, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "XUSR", name_len: 4, code: 45, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "X-ANONYMOUSTLS", name_len: 14, code: 46, cmd_type: SmtpCmdType::Normal },
+    SmtpToken { name: "*", name_len: 1, code: 47, cmd_type: SmtpCmdType::Normal },
 ];
 
+/// SMTP response token (smtp.cc:118-148)
+#[derive(Debug, Clone)]
+pub struct SmtpRespToken {
+    pub name: &'static str,
+    pub name_len: u32,
+    pub code: u32,
+    pub cmd_type: SmtpCmdType,
+}
+
 /// Known SMTP responses (smtp.cc:118-148)
-pub const SMTP_RESPS: &[(&str, u32)] = &[
-    ("220", 0), ("221", 1), ("235", 2), ("250", 3), ("334", 4),
-    ("354", 5), ("421", 6), ("450", 7), ("451", 8), ("452", 9),
-    ("454", 10), ("500", 11), ("501", 12), ("502", 13), ("503", 14),
-    ("504", 15), ("535", 16), ("550", 17), ("551", 18), ("552", 19),
-    ("553", 20), ("554", 21),
+pub const SMTP_RESPS: &[SmtpRespToken] = &[
+    SmtpRespToken { name: "220", name_len: 3, code: 0, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "221", name_len: 3, code: 1, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "235", name_len: 3, code: 2, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "250", name_len: 3, code: 3, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "334", name_len: 3, code: 4, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "354", name_len: 3, code: 5, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "421", name_len: 3, code: 6, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "450", name_len: 3, code: 7, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "451", name_len: 3, code: 8, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "452", name_len: 3, code: 9, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "454", name_len: 3, code: 10, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "500", name_len: 3, code: 11, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "501", name_len: 3, code: 12, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "502", name_len: 3, code: 13, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "503", name_len: 3, code: 14, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "504", name_len: 3, code: 15, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "535", name_len: 3, code: 16, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "550", name_len: 3, code: 17, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "551", name_len: 3, code: 18, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "552", name_len: 3, code: 19, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "553", name_len: 3, code: 20, cmd_type: SmtpCmdType::Normal },
+    SmtpRespToken { name: "554", name_len: 3, code: 21, cmd_type: SmtpCmdType::Normal },
 ];
 
 /// Authentication mechanisms without context (smtp.cc:156-161)
@@ -179,62 +257,6 @@ pub const SMTP_AUTH_NO_CTX: &[(&str, usize)] = &[
 /// Global stats thread-local (smtp.cc:164)
 thread_local! {
     pub static SMTP_STATS: std::cell::RefCell<SmtpStats> = std::cell::RefCell::new(SmtpStats::default());
-}
-
-/// Get session data from flow (simplified - flow is a stub)
-pub fn get_session_data(_flow: &mut Flow) -> Option<&'static mut SmtpData> {
-    // flow is a stub, return None
-    None
-}
-
-/// Initialize SMTP command search (smtp.cc:1733)
-pub fn smtp_init() {
-    // SmtpFlowData::init();
-    // Registration of flow data ID - deferred
-}
-
-/// SMTP term (smtp.cc:1736)
-pub fn smtp_term() {
-    // Cleanup - deferred
-}
-
-/// Main SMTP eval entry point (smtp.cc:1611-1622)
-pub fn smtp_eval(p: &mut Packet, _der: &mut DetectionEngineRuntime) {
-    // cc:1613 `Profile profile(smtpPerfStats);` - no-op
-    SMTP_STATS.with(|stats| {
-        stats.borrow_mut().packets += 1;
-    });
-
-    // cc:1616 `assert(p->has_tcp_data());` - precondition check deferred
-    // cc:1617 `assert(p->flow);` - precondition check deferred
-
-    // cc:1621 `snort_smtp(config, p);` - main parsing deferred
-    // This is a simplified implementation
-}
-
-/// SMTP clear (smtp.cc:1624-1627)
-pub fn smtp_clear(_p: &mut Packet) {
-    // cc:1626 `SMTP_ResetAltBuffer(p);` - deferred
-}
-
-/// Check if data looks like a known SMTP command
-pub fn is_known_smtp_command(data: &[u8]) -> bool {
-    if data.len() < 4 {
-        return false;
-    }
-
-    let cmd_str = String::from_utf8_lossy(&data[..4.min(data.len())]);
-    SMTP_KNOWN_CMDS.iter().any(|(cmd, _)| *cmd == cmd_str)
-}
-
-/// Check if data looks like a known SMTP response
-pub fn is_known_smtp_response(data: &[u8]) -> bool {
-    if data.len() < 3 {
-        return false;
-    }
-
-    let resp_str = String::from_utf8_lossy(&data[..3.min(data.len())]);
-    SMTP_RESPS.iter().any(|(resp, _)| *resp == resp_str)
 }
 
 /// SMTP stats structure (smtp.cc:174-190)
@@ -257,4 +279,318 @@ pub struct SmtpStats {
     pub non_encoded_attachments: u64,
     pub non_encoded_bytes: u64,
     pub js_pdf_scripts: u64,
+}
+
+/// Get session data from flow (simplified - flow is a stub)
+pub fn get_session_data(_flow: &mut Flow) -> Option<&'static mut SmtpData> {
+    // flow is a stub, return None
+    None
+}
+
+/// Initialize SMTP command search (smtp.cc:1733)
+pub fn smtp_init() {
+    // SmtpFlowData::init();
+    // Registration of flow data ID - deferred
+}
+
+/// SMTP term (smtp.cc:1736)
+pub fn smtp_term() {
+    // Cleanup - deferred
+}
+
+/// Reset SMTP state (smtp.cc:603-612)
+pub fn smtp_reset_state(_flow: &mut Flow) {
+    // SMTP_ResetState implementation
+    // In a full implementation, this would reset the session data
+}
+
+/// Setup first packet (smtp.cc:619-655)
+pub fn smtp_setup(p: &mut Packet, ssn: &mut SmtpData) -> u8 {
+    // cc:625-629 Determine packet direction
+    let pkt_dir = if p.is_from_server() {
+        SMTP_PKT_FROM_SERVER
+    } else {
+        SMTP_PKT_FROM_CLIENT
+    };
+
+    // cc:631-632 Set SSL check flag if not already set
+    if ssn.session_flags & SMTP_FLAG_CHECK_SSL == 0 {
+        ssn.session_flags |= SMTP_FLAG_CHECK_SSL;
+    }
+
+    // cc:636-653 Check for reassembly gaps (simplified)
+    if pkt_dir != SMTP_PKT_FROM_SERVER {
+        // In full implementation: check Stream::missing_in_reassembled
+        // For now, skip the complex reassembly gap logic
+    }
+
+    pkt_dir
+}
+
+/// Check if auth context should be ignored (smtp.cc:680-688)
+pub fn smtp_is_auth_ctx_ignored(start: &[u8]) -> bool {
+    for (name, name_len) in SMTP_AUTH_NO_CTX {
+        if *name_len == start.len() && start == name.as_bytes() {
+            return true;
+        }
+    }
+    false
+}
+
+/// Check if auth mechanism changed (smtp.cc:690-722)
+pub fn smtp_is_auth_changed(ssn: &mut SmtpData, start: &[u8]) -> bool {
+    // Skip leading whitespace
+    let mut start_idx = 0;
+    let mut end_idx = start.len();
+    
+    while start_idx < end_idx && start[start_idx].is_ascii_whitespace() {
+        start_idx += 1;
+    }
+    
+    while end_idx > start_idx && start[end_idx - 1].is_ascii_whitespace() {
+        end_idx -= 1;
+    }
+    
+    if start_idx >= end_idx {
+        return false;
+    }
+    
+    let length = end_idx - start_idx;
+    
+    if length > MAX_AUTH_NAME_LEN {
+        return false;
+    }
+    
+    let auth_data = &start[start_idx..end_idx];
+    
+    if smtp_is_auth_ctx_ignored(auth_data) {
+        return false;
+    }
+    
+    let mut auth_changed = false;
+    
+    if let Some(ref auth_name) = ssn.auth_name {
+        if auth_name.length as usize != length {
+            auth_changed = true;
+        } else if auth_name.name[..length] != auth_data[..] {
+            auth_changed = true;
+        }
+    } else {
+        ssn.auth_name = Some(SmtpAuthName::default());
+    }
+    
+    if auth_changed || ssn.auth_name.as_ref().map(|a| a.length == 0).unwrap_or(true) {
+        if let Some(ref mut auth_name) = ssn.auth_name {
+            auth_name.name[..length].copy_from_slice(&auth_data[..length]);
+            auth_name.length = length as i32;
+        }
+    }
+    
+    auth_changed
+}
+
+/// Find EOL in data (simplified version of SMTP_GetEOL)
+pub fn smtp_find_eol(data: &[u8]) -> Option<(usize, SMTPEol)> {
+    let mut i = 0;
+    let mut last_eol = SMTPEol::EolNotSeen;
+    
+    while i < data.len() {
+        match data[i] {
+            b'\n' => {
+                if last_eol == SMTPEol::EolCrlf && i > 0 && data[i-1] == b'\r' {
+                    return Some((i - 1, SMTPEol::EolCrlf));
+                }
+                last_eol = SMTPEol::EolLf;
+                return Some((i, SMTPEol::EolLf));
+            }
+            b'\r' => {
+                if i + 1 < data.len() && data[i + 1] == b'\n' {
+                    return Some((i, SMTPEol::EolCrlf));
+                }
+                last_eol = SMTPEol::EolCrlf;
+                return Some((i, SMTPEol::EolCrlf));
+            }
+            _ => i += 1,
+        }
+    }
+    
+    None
+}
+
+/// Handle SMTP command (smtp.cc:724-895) - simplified
+pub fn smtp_handle_command(
+    _config: &SmtpProtoConf,
+    p: &mut Packet,
+    ssn: &mut SmtpData,
+    ptr: &[u8],
+    _end: &[u8],
+) -> usize {
+    // cc:733-734 Get end of line
+    let eol_result = smtp_find_eol(ptr);
+    let eol_pos = eol_result.map(|(pos, _)| pos).unwrap_or(ptr.len());
+    
+    // cc:737 Command line length
+    let cmd_line_len = eol_pos;
+    
+    // cc:741-745 Check for command line exceeding maximum (deferred - config not available)
+    let _alert_long_command_line = false;
+    
+    // cc:752-776 Search for command using SearchTool (simplified to string matching)
+    let mut cmd_found = false;
+    let mut cmd_start = 0;
+    let mut cmd_len = 0;
+    
+    // Skip leading whitespace
+    let mut tmp = 0;
+    while tmp < ptr.len() && ptr[tmp].is_ascii_whitespace() {
+        tmp += 1;
+    }
+    
+    // Try to match known commands
+    for token in SMTP_KNOWN_CMDS {
+        if tmp + token.name_len as usize <= ptr.len() {
+            if &ptr[tmp..tmp + token.name_len as usize] == token.name.as_bytes() {
+                cmd_found = true;
+                cmd_start = tmp;
+                cmd_len = token.name_len as usize;
+                
+                // Verify next char is whitespace or end of line
+                if tmp + cmd_len < eol_pos && !ptr[tmp + cmd_len].is_ascii_whitespace() {
+                    cmd_found = false;
+                }
+                break;
+            }
+        }
+    }
+    
+    // cc:779-812 Handle command not found
+    if !cmd_found {
+        // cc:784-805 Check for SSL/TLS if in unknown state
+        if ssn.state == STATE_UNKNOWN {
+            // In full implementation: check for SSL/TLS handshake
+            // For now, just return
+            return eol_pos + 1;
+        }
+        
+        // cc:807-812 If not in unknown state, abort
+        ssn.state_flags |= SMTP_FLAG_ABORT;
+        return eol_pos + 1;
+    }
+    
+    // cc:814-895 Process found command
+    if !ssn.client_requested_starttls {
+        ssn.pipelined_command_counter += 1;
+    }
+    
+    // Extract command name
+    let cmd_name = &ptr[cmd_start..cmd_start + cmd_len];
+    let cmd_str = String::from_utf8_lossy(cmd_name);
+    
+    // Update state based on command
+    match cmd_str.as_ref() {
+        "DATA" => {
+            ssn.state = STATE_DATA;
+            ssn.state_flags |= SMTP_FLAG_GOT_MAIL_CMD | SMTP_FLAG_GOT_RCPT_CMD;
+        }
+        "BDAT" | "XEXCH50" => {
+            ssn.state = STATE_BDATA;
+        }
+        "AUTH" | "X-EXPS" | "XAUTH" => {
+            ssn.state = STATE_AUTH;
+        }
+        "STARTTLS" => {
+            ssn.client_requested_starttls = true;
+        }
+        _ => {
+            // Other commands - stay in COMMAND state
+        }
+    }
+    
+    // Update stats
+    SMTP_STATS.with(|stats| {
+        let mut stats = stats.borrow_mut();
+        stats.total_bytes += ptr.len() as u64;
+        if cmd_str.as_ref() == "MAIL" {
+            stats.sessions += 1;
+        }
+    });
+    
+    eol_pos + 1
+}
+
+/// Main SMTP eval entry point (smtp.cc:1611-1622)
+pub fn smtp_eval(p: &mut Packet, der: &mut DetectionEngineRuntime) {
+    // cc:1613 `Profile profile(smtpPerfStats);` - no-op
+    SMTP_STATS.with(|stats| {
+        stats.borrow_mut().packets += 1;
+    });
+
+    // cc:1616 `assert(p->has_tcp_data());` - precondition check deferred
+    // cc:1617 `assert(p->flow);` - precondition check deferred
+
+    // cc:1621 `snort_smtp(config, p);` - main parsing
+    // In full implementation, this would call snort_smtp with the config
+    // For now, use simplified parsing
+    
+    let data = p.data();
+    if !data.is_empty() {
+        // Create a temporary session for parsing
+        let mut session = SmtpData::default();
+        
+        // Handle the packet as a command or response
+        if data.len() >= 3 && data[0].is_ascii_digit() && data[1].is_ascii_digit() && data[2].is_ascii_digit() {
+            // Looks like a response - would call SMTP_HandleResponse
+            SMTP_STATS.with(|stats| {
+                stats.borrow_mut().responses += 1;
+            });
+        } else {
+            // Looks like a command - call SMTP_HandleCommand
+            smtp_handle_command(&SmtpProtoConf::default(), p, &mut session, data, data);
+        }
+    }
+}
+
+/// SMTP clear (smtp.cc:1624-1627)
+pub fn smtp_clear(_p: &mut Packet) {
+    // cc:1626 `SMTP_ResetAltBuffer(p);` - deferred
+}
+
+/// Check if data looks like a known SMTP command
+pub fn is_known_smtp_command(data: &[u8]) -> bool {
+    if data.len() < 4 {
+        return false;
+    }
+
+    let cmd_str = String::from_utf8_lossy(&data[..4.min(data.len())]);
+    SMTP_KNOWN_CMDS.iter().any(|token| token.name == cmd_str)
+}
+
+/// Check if data looks like a known SMTP response
+pub fn is_known_smtp_response(data: &[u8]) -> bool {
+    if data.len() < 3 {
+        return false;
+    }
+
+    let resp_str = String::from_utf8_lossy(&data[..3.min(data.len())]);
+    SMTP_RESPS.iter().any(|token| token.name == resp_str)
+}
+
+/// Default SMTP protocol configuration
+#[derive(Debug, Clone)]
+pub struct SmtpProtoConf {
+    pub max_command_line_len: u32,
+    pub max_header_line_len: u32,
+    pub max_auth_command_line_len: u32,
+    pub max_response_line_len: u32,
+}
+
+impl Default for SmtpProtoConf {
+    fn default() -> Self {
+        Self {
+            max_command_line_len: 512,
+            max_header_line_len: 1024,
+            max_auth_command_line_len: 1024,
+            max_response_line_len: 1024,
+        }
+    }
 }
