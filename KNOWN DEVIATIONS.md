@@ -9381,3 +9381,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `DeferredTrust` class — the Rust landing integrates this into this module. (b) `snort::Active`, `snort::Flow`, `snort::Packet` — folded as raw pointers or omitted per the KD sections. (c) The C `DeferredTrustState` enum — the Rust landing integrates this into this module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/dump_flows.h (row 226, the dump flows header seat)
+
+**Ground:** `flow/dump_flows.h` (216 L / 6197 B, md5 `1899a2eb487f837fd2fa877179930edd` @ fe29cbe7403a). The C header declares the dump flows interfaces for the detection engine.
+
+**Landing:** `src/flow/dump_flows.rs` — NEW LANDING (75 L). The dump flows interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `DumpFlowsControl`, `DumpFlowsBase`, `DumpFlows`, `DumpFlowsSummary`, `TopFlows` classes — the Rust landing integrates these into this module. (b) `snort::FlowKey`, `ZHash`, `snort::AnalyzerCommand` — folded as raw pointers or omitted per the KD sections. (c) The C `FlowsSummary`, `FlowMemStats`, `FlowMemRecord` structs — the Rust landing integrates these into this module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
