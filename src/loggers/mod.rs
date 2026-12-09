@@ -4,3 +4,4 @@
 //! Rust: src/loggers/loggers.rs
 
 pub mod loggers;
+pub mod log_codecs;
