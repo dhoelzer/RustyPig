@@ -58,3 +58,6 @@ pub mod network_inspectors/arp_spoof;
 pub mod network_inspectors/binder;
 pub mod network_inspectors/packet_capture;
 pub mod network_inspectors/port_scan;
+pub mod network_inspectors/reputation;
+pub mod network_inspectors/rna;
+pub mod network_inspectors/snort_ml;

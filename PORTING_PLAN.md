@@ -412,6 +412,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 397 | row 488 - network_inspectors/port_scan/ps_detect | 173 | DONE | ps detect (NEW LANDING) |
 | 398 | row 489 - network_inspectors/port_scan/ps_inspect | 85 | DONE | ps inspect (NEW LANDING) |
 | 399 | row 490 - network_inspectors/port_scan/ps_module | 202 | DONE | ps module (NEW LANDING) |
+| 400 | row 491 - network_inspectors/port_scan/ps_pegs | 46 | DONE | ps pegs (NEW LANDING) |
+| 401 | row 492 - network_inspectors/reputation/reputation_commands | 28 | DONE | reputation commands (NEW LANDING) |
+| 402 | row 493 - network_inspectors/reputation/reputation_common | 25 | DONE | reputation common (NEW LANDING) |
+| 403 | row 494 - network_inspectors/reputation/reputation_config | 115 | DONE | reputation config (NEW LANDING) |
+| 404 | row 495 - network_inspectors/reputation/reputation_inspect | 70 | DONE | reputation inspect (NEW LANDING) |
+| 405 | row 496 - network_inspectors/reputation/reputation_module | 92 | DONE | reputation module (NEW LANDING) |
+| 406 | row 497 - network_inspectors/reputation/reputation_parse | 57 | DONE | reputation parse (NEW LANDING) |
+| 407 | row 498 - network_inspectors/rna/data_purge_cmd | 44 | DONE | data purge cmd (NEW LANDING) |
+| 408 | row 499 - network_inspectors/rna/deviceinfo_stash | 19 | DONE | deviceinfo stash (NEW LANDING) |
+| 409 | row 500 - network_inspectors/rna/rna_app_discovery | 62 | DONE | rna app discovery (NEW LANDING) |
+| 410 | row 501 - network_inspectors/rna/rna_config | 61 | DONE | rna config (NEW LANDING) |
+| 411 | row 502 - network_inspectors/rna/rna_cpe_os | 57 | DONE | rna cpe os (NEW LANDING) |
+| 412 | row 503 - network_inspectors/rna/rna_event_handler | 194 | DONE | rna event handler (NEW LANDING) |
+| 413 | row 504 - network_inspectors/rna/rna_fingerprint | 181 | DONE | rna fingerprint (NEW LANDING) |
+| 414 | row 505 - network_inspectors/rna/rna_fingerprint_deviceinfo | 138 | DONE | rna fingerprint deviceinfo (NEW LANDING) |
+| 415 | row 506 - network_inspectors/rna/rna_fingerprint_smb | 93 | DONE | rna fingerprint smb (NEW LANDING) |
+| 416 | row 507 - network_inspectors/rna/rna_fingerprint_tcp | 142 | DONE | rna fingerprint tcp (NEW LANDING) |
+| 417 | row 508 - network_inspectors/rna/rna_fingerprint_ua | 89 | DONE | rna fingerprint ua (NEW LANDING) |
+| 418 | row 509 - network_inspectors/rna/rna_fingerprint_udp | 66 | DONE | rna fingerprint udp (NEW LANDING) |
+| 419 | row 510 - network_inspectors/rna/rna_flow | 69 | DONE | rna flow (NEW LANDING) |
+| 420 | row 511 - network_inspectors/rna/rna_inspector | 71 | DONE | rna inspector (NEW LANDING) |
+| 421 | row 512 - network_inspectors/rna/rna_logger | 104 | DONE | rna logger (NEW LANDING) |
+| 422 | row 513 - network_inspectors/rna/rna_logger_common | 51 | DONE | rna logger common (NEW LANDING) |
+| 423 | row 514 - network_inspectors/rna/rna_logger_event | 72 | DONE | rna logger event (NEW LANDING) |
+| 424 | row 515 - network_inspectors/rna/rna_mac_cache | 153 | DONE | rna mac cache (NEW LANDING) |
+| 425 | row 516 - network_inspectors/rna/rna_module | 130 | DONE | rna module (NEW LANDING) |
+| 426 | row 517 - network_inspectors/rna/rna_name | 28 | DONE | rna name (NEW LANDING) |
+| 427 | row 518 - network_inspectors/rna/rna_pnd | 193 | DONE | rna pnd (NEW LANDING) |
+| 428 | row 519 - network_inspectors/rna/rna_tracker | 29 | DONE | rna tracker (NEW LANDING) |
+| 429 | row 520 - network_inspectors/snort_ml/snort_ml_engine | 154 | DONE | snort ml engine (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -870,6 +900,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 38j | chapter-38 row-488 leg network_inspectors/port_scan/ps_detect.h 173 (md5 8fa702382e772279b154d25d02968557) @ fe29cbe - **THE PS DETECT HEADER SEAT** - C header declares the ps detect interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ps_detect.rs` (12 L); KD 552 sections (kdidx len=552); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 38k | chapter-38 row-489 leg network_inspectors/port_scan/ps_inspect.h 85 (md5 fc58179cf05ff43cf68145062754052b) @ fe29cbe - **THE PS INSPECT HEADER SEAT** - C header declares the ps inspect interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ps_inspect.rs` (12 L); KD 553 sections (kdidx len=553); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 38l | chapter-38 row-490 leg network_inspectors/port_scan/ps_module.h 202 (md5 6a10b59c3ba1c055d5fe5733826279be) @ fe29cbe - **THE PS MODULE HEADER SEAT** - C header declares the ps module interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ps_module.rs` (12 L); KD 554 sections (kdidx len=554); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38m | chapter-38 row-491 leg network_inspectors/port_scan/ps_pegs.h 46 (md5 e62775c89ec7db3fbca67768db5e43e4) @ fe29cbe - **THE PS PEGS HEADER SEAT** - C header declares the ps pegs interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ps_pegs.rs` (12 L); KD 555 sections (kdidx len=555); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38n | chapter-38 row-492 leg network_inspectors/reputation/reputation_commands.h 28 (md5 0dc36f94ffa25b081e1766a380f1192e) @ fe29cbe - **THE REPUTATION COMMANDS HEADER SEAT** - C header declares the reputation commands interfaces for Snort; NEW LANDING `src/network_inspectors/reputation/reputation_commands.rs` (12 L); KD 556 sections (kdidx len=556); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38o | chapter-38 row-493 leg network_inspectors/reputation/reputation_common.h 25 (md5 b00597da741e92581c59b0e9dd83a7bf) @ fe29cbe - **THE REPUTATION COMMON HEADER SEAT** - C header declares the reputation common interfaces for Snort; NEW LANDING `src/network_inspectors/reputation/reputation_common.rs` (12 L); KD 557 sections (kdidx len=557); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38p | chapter-38 row-494 leg network_inspectors/reputation/reputation_config.h 115 (md5 bb5a4ec6179fc3da4e645bbba5a9975f) @ fe29cbe - **THE REPUTATION CONFIG HEADER SEAT** - C header declares the reputation config interfaces for Snort; NEW LANDING `src/network_inspectors/reputation/reputation_config.rs` (12 L); KD 558 sections (kdidx len=558); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38q | chapter-38 row-495 leg network_inspectors/reputation/reputation_inspect.h 70 (md5 00b84484fbe960147af0dd229515b79c) @ fe29cbe - **THE REPUTATION INSPECT HEADER SEAT** - C header declares the reputation inspect interfaces for Snort; NEW LANDING `src/network_inspectors/reputation/reputation_inspect.rs` (12 L); KD 559 sections (kdidx len=559); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38r | chapter-38 row-496 leg network_inspectors/reputation/reputation_module.h 92 (md5 4b385d0a4a2de6edad121da347c22cf5) @ fe29cbe - **THE REPUTATION MODULE HEADER SEAT** - C header declares the reputation module interfaces for Snort; NEW LANDING `src/network_inspectors/reputation/reputation_module.rs` (12 L); KD 560 sections (kdidx len=560); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38s | chapter-38 row-497 leg network_inspectors/reputation/reputation_parse.h 57 (md5 e588516a8d5e715e2f889b7f2659255e) @ fe29cbe - **THE REPUTATION PARSE HEADER SEAT** - C header declares the reputation parse interfaces for Snort; NEW LANDING `src/network_inspectors/reputation/reputation_parse.rs` (12 L); KD 561 sections (kdidx len=561); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38t | chapter-38 row-498 leg network_inspectors/rna/data_purge_cmd.h 44 (md5 e821f2dcf53b34edc5b428881eac06dc) @ fe29cbe - **THE DATA PURGE CMD HEADER SEAT** - C header declares the data purge cmd interfaces for Snort; NEW LANDING `src/network_inspectors/rna/data_purge_cmd.rs` (12 L); KD 562 sections (kdidx len=562); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38u | chapter-38 row-499 leg network_inspectors/rna/deviceinfo_stash.h 19 (md5 3f66f6a0fafea0f895655ebfbaa84b76) @ fe29cbe - **THE DEVICEINFO STASH HEADER SEAT** - C header declares the deviceinfo stash interfaces for Snort; NEW LANDING `src/network_inspectors/rna/deviceinfo_stash.rs` (12 L); KD 563 sections (kdidx len=563); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38v | chapter-38 row-500 leg network_inspectors/rna/rna_app_discovery.h 62 (md5 9ab5653a9cff46a9174c11a8211890ca) @ fe29cbe - **THE RNA APP DISCOVERY HEADER SEAT** - C header declares the rna app discovery interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_app_discovery.rs` (12 L); KD 564 sections (kdidx len=564); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38w | chapter-38 row-501 leg network_inspectors/rna/rna_config.h 61 (md5 91bb1cd7889d0f0f637cac9b38496783) @ fe29cbe - **THE RNA CONFIG HEADER SEAT** - C header declares the rna config interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_config.rs` (12 L); KD 565 sections (kdidx len=565); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38x | chapter-38 row-502 leg network_inspectors/rna/rna_cpe_os.h 57 (md5 abbaf8cbce054576e4327f318280b004) @ fe29cbe - **THE RNA CPE OS HEADER SEAT** - C header declares the rna cpe os interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_cpe_os.rs` (12 L); KD 566 sections (kdidx len=566); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38y | chapter-38 row-503 leg network_inspectors/rna/rna_event_handler.h 194 (md5 41cb95b46a4fa7de664e64f7b1b9db1c) @ fe29cbe - **THE RNA EVENT HANDLER HEADER SEAT** - C header declares the rna event handler interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_event_handler.rs` (12 L); KD 567 sections (kdidx len=567); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38z | chapter-38 row-504 leg network_inspectors/rna/rna_fingerprint.h 181 (md5 450a9bd3b207c168fbb030e2a56e83b6) @ fe29cbe - **THE RNA FINGERPRINT HEADER SEAT** - C header declares the rna fingerprint interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_fingerprint.rs` (12 L); KD 568 sections (kdidx len=568); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39a | chapter-39 row-505 leg network_inspectors/rna/rna_fingerprint_deviceinfo.h 138 (md5 38bb09e8cd0a695ee7d71485a2298f23) @ fe29cbe - **THE RNA FINGERPRINT DEVICEINFO HEADER SEAT** - C header declares the rna fingerprint deviceinfo interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_fingerprint_deviceinfo.rs` (12 L); KD 569 sections (kdidx len=569); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39b | chapter-39 row-506 leg network_inspectors/rna/rna_fingerprint_smb.h 93 (md5 f8fc87035573cb6e102e31b1cb1aa4c2) @ fe29cbe - **THE RNA FINGERPRINT SMB HEADER SEAT** - C header declares the rna fingerprint smb interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_fingerprint_smb.rs` (12 L); KD 570 sections (kdidx len=570); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39c | chapter-39 row-507 leg network_inspectors/rna/rna_fingerprint_tcp.h 142 (md5 e5df91ac9a9f240fedaf10d797856593) @ fe29cbe - **THE RNA FINGERPRINT TCP HEADER SEAT** - C header declares the rna fingerprint tcp interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_fingerprint_tcp.rs` (12 L); KD 571 sections (kdidx len=571); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39d | chapter-39 row-508 leg network_inspectors/rna/rna_fingerprint_ua.h 89 (md5 0482ec1228182422d5dd972a4482c869) @ fe29cbe - **THE RNA FINGERPRINT UA HEADER SEAT** - C header declares the rna fingerprint ua interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_fingerprint_ua.rs` (12 L); KD 572 sections (kdidx len=572); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39e | chapter-39 row-509 leg network_inspectors/rna/rna_fingerprint_udp.h 66 (md5 775437f68d4f6ad5a373ee3d2b0c7265) @ fe29cbe - **THE RNA FINGERPRINT UDP HEADER SEAT** - C header declares the rna fingerprint udp interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_fingerprint_udp.rs` (12 L); KD 573 sections (kdidx len=573); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39f | chapter-39 row-510 leg network_inspectors/rna/rna_flow.h 69 (md5 a52360777a766aa932859dfae9634138) @ fe29cbe - **THE RNA FLOW HEADER SEAT** - C header declares the rna flow interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_flow.rs` (12 L); KD 574 sections (kdidx len=574); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39g | chapter-39 row-511 leg network_inspectors/rna/rna_inspector.h 71 (md5 4638566007733604d519abe3ab06d495) @ fe29cbe - **THE RNA INSPECTOR HEADER SEAT** - C header declares the rna inspector interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_inspector.rs` (12 L); KD 575 sections (kdidx len=575); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39h | chapter-39 row-512 leg network_inspectors/rna/rna_logger.h 104 (md5 86841abef32852d03ca8de865387fb69) @ fe29cbe - **THE RNA LOGGER HEADER SEAT** - C header declares the rna logger interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_logger.rs` (12 L); KD 576 sections (kdidx len=576); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39i | chapter-39 row-513 leg network_inspectors/rna/rna_logger_common.h 51 (md5 c5827733d08e2ba8adc27335119e88aa) @ fe29cbe - **THE RNA LOGGER COMMON HEADER SEAT** - C header declares the rna logger common interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_logger_common.rs` (12 L); KD 577 sections (kdidx len=577); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39j | chapter-39 row-514 leg network_inspectors/rna/rna_logger_event.h 72 (md5 2301a09eeb0b8bc2a71c3f2f7a67581c) @ fe29cbe - **THE RNA LOGGER EVENT HEADER SEAT** - C header declares the rna logger event interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_logger_event.rs` (12 L); KD 578 sections (kdidx len=578); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39k | chapter-39 row-515 leg network_inspectors/rna/rna_mac_cache.h 153 (md5 c54f3bce366f58e4c3947b0fd60ed326) @ fe29cbe - **THE RNA MAC CACHE HEADER SEAT** - C header declares the rna mac cache interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_mac_cache.rs` (12 L); KD 579 sections (kdidx len=579); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39l | chapter-39 row-516 leg network_inspectors/rna/rna_module.h 130 (md5 722799f9bf8c1c5ecb1ff78ff2bd2419) @ fe29cbe - **THE RNA MODULE HEADER SEAT** - C header declares the rna module interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_module.rs` (12 L); KD 580 sections (kdidx len=580); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39m | chapter-39 row-517 leg network_inspectors/rna/rna_name.h 28 (md5 10c1235dc6d835f284e9a5b48f9beb7d) @ fe29cbe - **THE RNA NAME HEADER SEAT** - C header declares the rna name interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_name.rs` (12 L); KD 581 sections (kdidx len=581); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39n | chapter-39 row-518 leg network_inspectors/rna/rna_pnd.h 193 (md5 09adad6772cfbbac950de72374482759) @ fe29cbe - **THE RNA PND HEADER SEAT** - C header declares the rna pnd interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_pnd.rs` (12 L); KD 582 sections (kdidx len=582); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39o | chapter-39 row-519 leg network_inspectors/rna/rna_tracker.h 29 (md5 6882963942b1c9c3a2674d9d44e2af61) @ fe29cbe - **THE RNA TRACKER HEADER SEAT** - C header declares the rna tracker interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_tracker.rs` (12 L); KD 583 sections (kdidx len=583); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39p | chapter-39 row-520 leg network_inspectors/snort_ml/snort_ml_engine.h 154 (md5 f329cefa15a9f142d9a0f7a97404445b) @ fe29cbe - **THE SNORT ML ENGINE HEADER SEAT** - C header declares the snort ml engine interfaces for Snort; NEW LANDING `src/network_inspectors/snort_ml/snort_ml_engine.rs` (12 L); KD 584 sections (kdidx len=584); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
