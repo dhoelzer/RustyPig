@@ -9741,3 +9741,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C LRU segmented cache shared interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/backtrace.h (row 262, the backtrace helpers header seat)
+
+**Ground:** `helpers/backtrace.h` (33 L / 1274 B, md5 `40d03cf1055239381cef7a7d4dbe757c` @ fe29cbe7403a). The C header declares the backtrace helpers interfaces for Snort.
+
+**Landing:** `src/helpers/backtrace.rs` — NEW LANDING (13 L, stub). The backtrace helpers interfaces are integrated into the helpers chapter.
+
+**Deviations:** (a) The C backtrace helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
