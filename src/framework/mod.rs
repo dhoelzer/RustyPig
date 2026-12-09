@@ -1,6 +1,7 @@
 //! framework/ rows: 126 = endianness (the abstract endianness-query trait),
 //! 127 = connector (the connector family: msg/config/trait/common/api record),
 //! 129 = lua_api (the Lua-plugin API face: name/chunk/base slot).
+pub mod act_info;
 pub mod codec;
 pub mod connector;
 pub mod counts;
