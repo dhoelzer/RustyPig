@@ -153,6 +153,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 138 | row 229 — flow/expect_cache | 95 | ✅ DONE | Expect cache (NEW LANDING) |
 | 139 | row 230 — flow/expect_flow | 95 | ✅ DONE | Expect flow (NEW LANDING) |
 | 140 | row 231 — flow/flow_cache | 237 | ✅ DONE | Flow cache (NEW LANDING) |
+| 141 | row 232 — flow/flow_config | 49 | ✅ DONE | Flow configuration (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -352,6 +353,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28k | chapter-28 row-229 leg flow/expect_cache.h 95 (md5 d08a87ac298dc6b87a4d3b1f30e317b3) @ fe29cbe — **THE EXPECT CACHE HEADER SEAT** — C header declares expect cache interfaces for tracking anticipated flows; NEW LANDING in `src/flow/expect_cache.rs` (44 L, raw pointer stubs for C integration); KD 293 sections (kdidx len=293); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28l | chapter-28 row-230 leg flow/expect_flow.h 95 (md5 1a33cce235a58c8a9736ee32a41d63ee) @ fe29cbe — **THE EXPECT FLOW HEADER SEAT** — C header declares expect flow data structures for tracking anticipated flows; NEW LANDING in `src/flow/expect_flow.rs` (36 L, raw pointer stubs for C integration); KD 294 sections (kdidx len=294); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28m | chapter-28 row-231 leg flow/flow_cache.h 237 (md5 65116add620bb976cc83e5e7f5cd478a) @ fe29cbe — **THE FLOW CACHE HEADER SEAT** — C header declares flow cache interfaces for managing flow lifecycle and LRU eviction; NEW LANDING in `src/flow/flow_cache.rs` (64 L, raw pointer stubs for C integration); KD 295 sections (kdidx len=295); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28n | chapter-28 row-232 leg flow/flow_config.h 49 (md5 2801413f229db5e296f61408d527e490) @ fe29cbe — **THE FLOW CONFIGURATION HEADER SEAT** — C header declares flow configuration interfaces for managing flow cache and timeout settings; NEW LANDING in `src/flow/flow_config.rs` (26 L); KD 296 sections (kdidx len=296); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
