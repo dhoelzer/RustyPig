@@ -16,6 +16,7 @@ pub mod mp_data_bus;
 pub mod mp_transport;
 pub mod parameter;
 pub mod pig_pen;
+pub mod plugins;
 pub mod range;
 pub mod ips_option;
 pub mod pdu_section;
