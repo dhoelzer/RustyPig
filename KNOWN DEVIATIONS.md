@@ -10021,3 +10021,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C host tracker stats interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## ips_options/ips_flowbits.h (row 290, the ips flowbits header seat)
+
+**Ground:** `ips_options/ips_flowbits.h` (30 L / 1284 B, md5 `e5c13be0f38444badfe6d9f9c7fed2a9` @ fe29cbe7403a). The C header declares the ips flowbits interfaces for Snort.
+
+**Landing:** `src/ips_options/ips_flowbits.rs` - CARRY-IN (892 L, existing - the ips flowbits interfaces integrated into this module).
+
+**Deviations:** (a) The C ips flowbits interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
