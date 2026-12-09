@@ -9461,3 +9461,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FlowControl` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowData`, `FlowKey`, `Packet`, `SfIp`, `FlowCache`, `ExpectCache` — folded as raw pointers or omitted per the KD sections. (c) `PruneReason`, `FlowDeleteState` enums — the Rust landing integrates these into this module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/flow_stash.h (row 234, the flow stash header seat)
+
+**Ground:** `flow/flow_stash.h` (182 L / 5047 B, md5 `0bde2734de39b1c017df836f4046f7a4` @ fe29cbe7403a). The C header declares the flow stash interfaces for managing shared flow data.
+
+**Landing:** `src/flow/flow_stash.rs` — NEW LANDING (63 L). The flow stash interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `FlowStash` class — the Rust landing integrates this into this module. (b) `StashItem`, `StashGenericObject`, `StashItemType` — the Rust landing integrates these into this module. (c) `Flow`, `SnortConfig` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
