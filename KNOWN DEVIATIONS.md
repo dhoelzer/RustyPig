@@ -9601,3 +9601,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `Parameter` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/pdu_section.h (row 248, the PDU section header seat)
+
+**Ground:** `framework/pdu_section.h` (48 L / 2199 B, md5 `6f34fb3b497f41f2cd0e0370a9c77f65` @ fe29cbe7403a). The C header declares the PDU section interfaces for Snort.
+
+**Landing:** `src/framework/pdu_section.rs` — CARRY-IN (28 L, existing). The PDU section interfaces are integrated into the framework chapter.
+
+**Deviations:** (a) The C `PduSection` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
