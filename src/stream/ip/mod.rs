@@ -1,3 +1,10 @@
 pub mod ip_defrag;
+pub mod ip_defrag_impl;
 pub mod ip_ha;
+pub mod ip_ha_impl;
+pub mod ip_module;
+pub mod ip_module_impl;
+pub mod ip_session;
+pub mod ip_session_impl;
 pub mod stream_ip;
+pub mod stream_ip_impl;
