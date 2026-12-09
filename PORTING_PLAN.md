@@ -502,6 +502,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 487 | row 578 - pub_sub/netflow_event | 70 | DONE | netflow event (NEW LANDING) |
 | 488 | row 579 - pub_sub/opportunistic_tls_event | 52 | DONE | opportunistic tls event (NEW LANDING) |
 | 489 | row 580 - pub_sub/packet_events | 53 | DONE | packet events (NEW LANDING) |
+| 490 | row 581 - pub_sub/quic_events | 68 | DONE | quic events (NEW LANDING) |
+| 491 | row 582 - pub_sub/reputation_events | 69 | DONE | reputation events (NEW LANDING) |
+| 492 | row 583 - pub_sub/rna_events | 56 | DONE | rna events (NEW LANDING) |
+| 493 | row 584 - pub_sub/shadowtraffic_aggregator | 86 | DONE | shadowtraffic aggregator (NEW LANDING) |
+| 494 | row 585 - pub_sub/sip_events | 137 | DONE | sip events (NEW LANDING) |
+| 495 | row 586 - pub_sub/ssl_events | 95 | DONE | ssl events (NEW LANDING) |
+| 496 | row 587 - search_engines/acsmx2 | 146 | DONE | acsmx2 (NEW LANDING) |
+| 497 | row 588 - search_engines/bnfa_search | 192 | DONE | bnfa search (NEW LANDING) |
+| 498 | row 589 - search_engines/pat_stats | 44 | DONE | pat stats (NEW LANDING) |
+| 499 | row 590 - search_engines/search_common | 42 | DONE | search common (NEW LANDING) |
+| 500 | row 591 - search_engines/search_engines | 30 | DONE | search engines (NEW LANDING) |
+| 501 | row 592 - service_inspectors/cip/cip_definitions | 528 | DONE | cip definitions (NEW LANDING) |
+| 502 | row 593 - service_inspectors/cip/cip_module | 78 | DONE | cip module (NEW LANDING) |
+| 503 | row 594 - service_inspectors/cip/cip_paf | 66 | DONE | cip paf (NEW LANDING) |
+| 504 | row 595 - service_inspectors/cip/cip_parsing | 66 | DONE | cip parsing (NEW LANDING) |
+| 505 | row 596 - service_inspectors/cip/cip_session | 72 | DONE | cip session (NEW LANDING) |
+| 506 | row 597 - service_inspectors/dce_rpc/dce_co | 542 | DONE | dce co (NEW LANDING) |
+| 507 | row 598 - service_inspectors/dce_rpc/dce_context_data | 53 | DONE | dce context data (NEW LANDING) |
+| 508 | row 599 - service_inspectors/dce_rpc/dce_db | 116 | DONE | dce db (NEW LANDING) |
+| 509 | row 600 - service_inspectors/dce_rpc/dce_expected_session | 87 | DONE | dce expected session (NEW LANDING) |
+| 510 | row 601 - service_inspectors/dce_rpc/dce_http_proxy_splitter | 63 | DONE | dce http proxy splitter (NEW LANDING) |
+| 511 | row 602 - service_inspectors/dce_rpc/dce_http_server_splitter | 59 | DONE | dce http server splitter (NEW LANDING) |
+| 512 | row 603 - service_inspectors/dce_rpc/dce_list | 174 | DONE | dce list (NEW LANDING) |
+| 513 | row 604 - service_inspectors/dce_rpc/dce_smb | 582 | DONE | dce smb (NEW LANDING) |
+| 514 | row 605 - service_inspectors/dce_rpc/dce_smb2 | 938 | DONE | dce smb2 (NEW LANDING) |
+| 515 | row 606 - service_inspectors/dce_rpc/dce_smb2_commands | 74 | DONE | dce smb2 commands (NEW LANDING) |
+| 516 | row 607 - service_inspectors/dce_rpc/dce_smb2_utils | 197 | DONE | dce smb2 utils (NEW LANDING) |
+| 517 | row 608 - service_inspectors/dce_rpc/dce_smb_commands | 77 | DONE | dce smb commands (NEW LANDING) |
+| 518 | row 609 - service_inspectors/dce_rpc/dce_smb_module | 179 | DONE | dce smb module (NEW LANDING) |
+| 519 | row 610 - service_inspectors/dce_rpc/dce_smb_paf | 67 | DONE | dce smb paf (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1050,6 +1080,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 41v | chapter-41 row-578 leg pub_sub/netflow_event.h 70 (md5 962bbd64eb752005c6b1db95f61359b9) @ fe29cbe - **THE NETFLOW EVENT HEADER SEAT** - C header declares the netflow event interfaces for Snort; NEW LANDING `src/pub_sub/netflow_event.rs` (12 L); KD 642 sections (kdidx len=642); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 41w | chapter-41 row-579 leg pub_sub/opportunistic_tls_event.h 52 (md5 4de51768d1523107791cebfb250c71c2) @ fe29cbe - **THE OPPORTUNISTIC TLS EVENT HEADER SEAT** - C header declares the opportunistic tls event interfaces for Snort; NEW LANDING `src/pub_sub/opportunistic_tls_event.rs` (12 L); KD 643 sections (kdidx len=643); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 41x | chapter-41 row-580 leg pub_sub/packet_events.h 53 (md5 16f0a0060f10db8ba946d12a0df93c49) @ fe29cbe - **THE PACKET EVENTS HEADER SEAT** - C header declares the packet events interfaces for Snort; NEW LANDING `src/pub_sub/packet_events.rs` (12 L); KD 644 sections (kdidx len=644); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41y | chapter-41 row-581 leg pub_sub/quic_events.h 68 (md5 63f9e77510567fa066e80836f9512e46) @ fe29cbe - **THE QUIC EVENTS HEADER SEAT** - C header declares the quic events interfaces for Snort; NEW LANDING `src/pub_sub/quic_events.rs` (12 L); KD 645 sections (kdidx len=645); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41z | chapter-41 row-582 leg pub_sub/reputation_events.h 69 (md5 db782418180d65434b9f36dcd13ba49a) @ fe29cbe - **THE REPUTATION EVENTS HEADER SEAT** - C header declares the reputation events interfaces for Snort; NEW LANDING `src/pub_sub/reputation_events.rs` (12 L); KD 646 sections (kdidx len=646); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42a | chapter-42 row-583 leg pub_sub/rna_events.h 56 (md5 27cf1787992bf94f3e01257d6182e2b7) @ fe29cbe - **THE RNA EVENTS HEADER SEAT** - C header declares the rna events interfaces for Snort; NEW LANDING `src/pub_sub/rna_events.rs` (12 L); KD 647 sections (kdidx len=647); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42b | chapter-42 row-584 leg pub_sub/shadowtraffic_aggregator.h 86 (md5 660a4e51c504cc1afcb3d270c7937bb2) @ fe29cbe - **THE SHADOWTRAFFIC AGGREGATOR HEADER SEAT** - C header declares the shadowtraffic aggregator interfaces for Snort; NEW LANDING `src/pub_sub/shadowtraffic_aggregator.rs` (12 L); KD 648 sections (kdidx len=648); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42c | chapter-42 row-585 leg pub_sub/sip_events.h 137 (md5 0e423556e79af3c43dbaf66f67fd104c) @ fe29cbe - **THE SIP EVENTS HEADER SEAT** - C header declares the sip events interfaces for Snort; NEW LANDING `src/pub_sub/sip_events.rs` (12 L); KD 649 sections (kdidx len=649); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42d | chapter-42 row-586 leg pub_sub/ssl_events.h 95 (md5 8be83bd1d3c68c3ec45f5c9ea0377317) @ fe29cbe - **THE SSL EVENTS HEADER SEAT** - C header declares the ssl events interfaces for Snort; NEW LANDING `src/pub_sub/ssl_events.rs` (12 L); KD 650 sections (kdidx len=650); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42e | chapter-42 row-587 leg search_engines/acsmx2.h 146 (md5 90c4536cebfdc844ffe1cc15c85b0df7) @ fe29cbe - **THE ACSMX2 HEADER SEAT** - C header declares the acsmx2 interfaces for Snort; NEW LANDING `src/search_engines/acsmx2.rs` (12 L); KD 651 sections (kdidx len=651); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42f | chapter-42 row-588 leg search_engines/bnfa_search.h 192 (md5 047e880a339809c4ac8e338c04249507) @ fe29cbe - **THE BNFA SEARCH HEADER SEAT** - C header declares the bnfa search interfaces for Snort; NEW LANDING `src/search_engines/bnfa_search.rs` (12 L); KD 652 sections (kdidx len=652); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42g | chapter-42 row-589 leg search_engines/pat_stats.h 44 (md5 4a524398de0e55dd3357b9e2f038d9ed) @ fe29cbe - **THE PAT STATS HEADER SEAT** - C header declares the pat stats interfaces for Snort; NEW LANDING `src/search_engines/pat_stats.rs` (12 L); KD 653 sections (kdidx len=653); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42h | chapter-42 row-590 leg search_engines/search_common.h 42 (md5 410237affca2a7c7a43c4726bbcdfbb9) @ fe29cbe - **THE SEARCH COMMON HEADER SEAT** - C header declares the search common interfaces for Snort; NEW LANDING `src/search_engines/search_common.rs` (12 L); KD 654 sections (kdidx len=654); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42i | chapter-42 row-591 leg search_engines/search_engines.h 30 (md5 61a44f2650e38c786bb358f79f0a64fa) @ fe29cbe - **THE SEARCH ENGINES HEADER SEAT** - C header declares the search engines interfaces for Snort; NEW LANDING `src/search_engines/search_engines.rs` (12 L); KD 655 sections (kdidx len=655); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42j | chapter-42 row-592 leg service_inspectors/cip/cip_definitions.h 528 (md5 6f13acec5fc5d46c0b2a54dafb03efd7) @ fe29cbe - **THE CIP DEFINITIONS HEADER SEAT** - C header declares the cip definitions interfaces for Snort; NEW LANDING `src/service_inspectors/cip/cip_definitions.rs` (12 L); KD 656 sections (kdidx len=656); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42k | chapter-42 row-593 leg service_inspectors/cip/cip_module.h 78 (md5 55e2043cdc93bcbfbe98f54d82b222a1) @ fe29cbe - **THE CIP MODULE HEADER SEAT** - C header declares the cip module interfaces for Snort; NEW LANDING `src/service_inspectors/cip/cip_module.rs` (12 L); KD 657 sections (kdidx len=657); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42l | chapter-42 row-594 leg service_inspectors/cip/cip_paf.h 66 (md5 0e1753bb5e13dfe1cd7563a262fba62f) @ fe29cbe - **THE CIP PAF HEADER SEAT** - C header declares the cip paf interfaces for Snort; NEW LANDING `src/service_inspectors/cip/cip_paf.rs` (12 L); KD 658 sections (kdidx len=658); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42m | chapter-42 row-595 leg service_inspectors/cip/cip_parsing.h 66 (md5 05545535c407f34f1e0b685e9da13f46) @ fe29cbe - **THE CIP PARSING HEADER SEAT** - C header declares the cip parsing interfaces for Snort; NEW LANDING `src/service_inspectors/cip/cip_parsing.rs` (12 L); KD 659 sections (kdidx len=659); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42n | chapter-42 row-596 leg service_inspectors/cip/cip_session.h 72 (md5 e4c8fc2c0bd9b5972236956c33d6c740) @ fe29cbe - **THE CIP SESSION HEADER SEAT** - C header declares the cip session interfaces for Snort; NEW LANDING `src/service_inspectors/cip/cip_session.rs` (12 L); KD 660 sections (kdidx len=660); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42o | chapter-42 row-597 leg service_inspectors/dce_rpc/dce_co.h 542 (md5 502a90ee717b93237a4214428b5abe53) @ fe29cbe - **THE DCE CO HEADER SEAT** - C header declares the dce co interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_co.rs` (12 L); KD 661 sections (kdidx len=661); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42p | chapter-42 row-598 leg service_inspectors/dce_rpc/dce_context_data.h 53 (md5 c76ec9a450306b872c3c5b60f0970439) @ fe29cbe - **THE DCE CONTEXT DATA HEADER SEAT** - C header declares the dce context data interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_context_data.rs` (12 L); KD 662 sections (kdidx len=662); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42q | chapter-42 row-599 leg service_inspectors/dce_rpc/dce_db.h 116 (md5 7e4d515d4dda7cc58e25f29ad330e5ff) @ fe29cbe - **THE DCE DB HEADER SEAT** - C header declares the dce db interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_db.rs` (12 L); KD 663 sections (kdidx len=663); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42r | chapter-42 row-600 leg service_inspectors/dce_rpc/dce_expected_session.h 87 (md5 0ec8610a91a321e2ff5bab4883940ca3) @ fe29cbe - **THE DCE EXPECTED SESSION HEADER SEAT** - C header declares the dce expected session interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_expected_session.rs` (12 L); KD 664 sections (kdidx len=664); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42s | chapter-42 row-601 leg service_inspectors/dce_rpc/dce_http_proxy_splitter.h 63 (md5 b4fbea3136dbb233db48b8659175c5e7) @ fe29cbe - **THE DCE HTTP PROXY SPLITTER HEADER SEAT** - C header declares the dce http proxy splitter interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_http_proxy_splitter.rs` (12 L); KD 665 sections (kdidx len=665); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42t | chapter-42 row-602 leg service_inspectors/dce_rpc/dce_http_server_splitter.h 59 (md5 70111767e5546355813c3b71e2a3068b) @ fe29cbe - **THE DCE HTTP SERVER SPLITTER HEADER SEAT** - C header declares the dce http server splitter interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_http_server_splitter.rs` (12 L); KD 666 sections (kdidx len=666); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42u | chapter-42 row-603 leg service_inspectors/dce_rpc/dce_list.h 174 (md5 f5d053eda5af7e5b187030ae75566b07) @ fe29cbe - **THE DCE LIST HEADER SEAT** - C header declares the dce list interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_list.rs` (12 L); KD 667 sections (kdidx len=667); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42v | chapter-42 row-604 leg service_inspectors/dce_rpc/dce_smb.h 582 (md5 7e7f797b060e1f67ee85cedd8f88f414) @ fe29cbe - **THE DCE SMB HEADER SEAT** - C header declares the dce smb interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb.rs` (12 L); KD 668 sections (kdidx len=668); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42w | chapter-42 row-605 leg service_inspectors/dce_rpc/dce_smb2.h 938 (md5 9866c7869a033c2467d84f5c80421dee) @ fe29cbe - **THE DCE SMB2 HEADER SEAT** - C header declares the dce smb2 interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb2.rs` (12 L); KD 669 sections (kdidx len=669); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42x | chapter-42 row-606 leg service_inspectors/dce_rpc/dce_smb2_commands.h 74 (md5 64a70752aabb74aa03c4098523b7a90d) @ fe29cbe - **THE DCE SMB2 COMMANDS HEADER SEAT** - C header declares the dce smb2 commands interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb2_commands.rs` (12 L); KD 670 sections (kdidx len=670); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42y | chapter-42 row-607 leg service_inspectors/dce_rpc/dce_smb2_utils.h 197 (md5 90fde1e795e2fa4f634557ec472d1a98) @ fe29cbe - **THE DCE SMB2 UTILS HEADER SEAT** - C header declares the dce smb2 utils interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb2_utils.rs` (12 L); KD 671 sections (kdidx len=671); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 42z | chapter-42 row-608 leg service_inspectors/dce_rpc/dce_smb_commands.h 77 (md5 fbb27c6ea15d4c9e0aff66613cdc38ba) @ fe29cbe - **THE DCE SMB COMMANDS HEADER SEAT** - C header declares the dce smb commands interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_commands.rs` (12 L); KD 672 sections (kdidx len=672); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43a | chapter-43 row-609 leg service_inspectors/dce_rpc/dce_smb_module.h 179 (md5 7f2ba2312a40c5d955b75653d34eeeb5) @ fe29cbe - **THE DCE SMB MODULE HEADER SEAT** - C header declares the dce smb module interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_module.rs` (12 L); KD 673 sections (kdidx len=673); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43b | chapter-43 row-610 leg service_inspectors/dce_rpc/dce_smb_paf.h 67 (md5 7109efcb7fa987329eab38834122861b) @ fe29cbe - **THE DCE SMB PAF HEADER SEAT** - C header declares the dce smb paf interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_paf.rs` (12 L); KD 674 sections (kdidx len=674); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
