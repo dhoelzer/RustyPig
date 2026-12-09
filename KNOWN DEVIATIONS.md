@@ -10031,3 +10031,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C ips flowbits interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## ips_options/ips_options.h (row 291, the ips options header seat)
+
+**Ground:** `ips_options/ips_options.h` (26 L / 1137 B, md5 `fe4022f5f4d26f870439d3c99703755c` @ fe29cbe7403a). The C header declares the ips options interfaces for Snort.
+
+**Landing:** `src/ips_options/ips_options.rs` - NEW LANDING (12 L - the ips options interfaces integrated into this module).
+
+**Deviations:** (a) The C ips options interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

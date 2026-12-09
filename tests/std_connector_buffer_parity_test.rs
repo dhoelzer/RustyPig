@@ -1,4 +1,4 @@
-//! Standard connector buffer parity — ground `connectors/std_connector/std_connector_buffer.h` (row 290).
+//! Standard connector buffer parity — ground `connectors/std_connector/std_connector_buffer.h` (row 291).
 //!
 //! The C header declares the class `StdConnectorBuffer` (h:34-53) managing ring buffers.
 
