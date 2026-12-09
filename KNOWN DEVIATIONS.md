@@ -9691,3 +9691,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C hash definitions — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/hash_key_operations.h (row 257, the hash key operations header seat)
+
+**Ground:** `hash/hash_key_operations.h` (100 L / 3074 B, md5 `1b83eb69e2d02d725079feab65752459` @ fe29cbe7403a). The C header declares the hash key operations for Snort.
+
+**Landing:** `src/hash/hash_key_operations.rs` — CARRY-IN (255 L, existing). The hash key operations are integrated into the hash chapter.
+
+**Deviations:** (a) The C hash key operations — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
