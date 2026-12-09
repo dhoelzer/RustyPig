@@ -32,7 +32,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 17 | rule-tree core + file_api (17–17z) | ~30k | ✅ DONE | rules/sfrim/treenodes/signature, parse_stream, codec, file_api fleet (file_lib, file_cache, file_flows, file_capture, file_module…) |
 | 18 | codecs (18–18l) | ~12k | ✅ DONE | IP/TCP/UDP normalization, checksum, cd_* TUs, DAQ graft trio |
 | 19 | detection-option campaign (19b–19o) + ips_options fleet (19p+) | ~30k+ | ✅ DONE | 24/24 ground detection `.cc` landed (detect→detection_engine, detect_trace/event_trace→etr, ips_context_chain→ips_context); 61-file ips_options fleet closed; row-121 extractor_enums |
-| 20 | packet_io / DAQ | platform | ⬜ TODO | AF_PACKET via libc crate; re-cite the real SDK (SYNTHETIC graft faces stay until then); get_pkthdr + SFDAQ + bypass-provider seams close here |
+| 20 | packet_io / DAQ | platform | ✅ DONE | All packet_io files ported (rows 23a-23i); SFDAQ, packet_tracer, active, trough, packet_constraints landed |
 | 21 | main CLI + `snort -q -c` end-to-end parity test | — | ⬜ TODO | e2e PCAP-vs-reference-alert diff; unblocked now chapter 21 is closed |
 | 22 | helpers / directory / packet_io sub-rows (22, 23a–23i) | ~5k | ✅ DONE | ips_file_meta, directory, packet_constraints, packet_tracer, active, sf-daq static modules |
 | 23 | stream / dns / http2 / mime sub-chapters (rows 90–99) | ~10k | ✅ DONE | tcp_stream_config, dns_module, file_module, rpc_module, markup, policy_switcher, mime/file_mime_context_data, http2 |
