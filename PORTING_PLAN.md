@@ -532,6 +532,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 517 | row 608 - service_inspectors/dce_rpc/dce_smb_commands | 77 | DONE | dce smb commands (NEW LANDING) |
 | 518 | row 609 - service_inspectors/dce_rpc/dce_smb_module | 179 | DONE | dce smb module (NEW LANDING) |
 | 519 | row 610 - service_inspectors/dce_rpc/dce_smb_paf | 67 | DONE | dce smb paf (NEW LANDING) |
+| 520 | row 611 - service_inspectors/dce_rpc/dce_smb_transaction | 41 | DONE | dce smb transaction (NEW LANDING) |
+| 521 | row 612 - service_inspectors/dce_rpc/dce_smb_transaction_utils | 61 | DONE | dce smb transaction utils (NEW LANDING) |
+| 522 | row 613 - service_inspectors/dce_rpc/dce_smb_utils | 353 | DONE | dce smb utils (NEW LANDING) |
+| 523 | row 614 - service_inspectors/dce_rpc/dce_tcp | 143 | DONE | dce tcp (NEW LANDING) |
+| 524 | row 615 - service_inspectors/dce_rpc/dce_tcp_module | 76 | DONE | dce tcp module (NEW LANDING) |
+| 525 | row 616 - service_inspectors/dce_rpc/dce_tcp_paf | 66 | DONE | dce tcp paf (NEW LANDING) |
+| 526 | row 617 - service_inspectors/dce_rpc/dce_udp | 209 | DONE | dce udp (NEW LANDING) |
+| 527 | row 618 - service_inspectors/dce_rpc/dce_udp_module | 93 | DONE | dce udp module (NEW LANDING) |
+| 528 | row 619 - service_inspectors/dce_rpc/dce_utils | 384 | DONE | dce utils (NEW LANDING) |
+| 529 | row 620 - service_inspectors/dce_rpc/smb_common | 547 | DONE | smb common (NEW LANDING) |
+| 530 | row 621 - service_inspectors/dce_rpc/smb_message | 2210 | DONE | smb message (NEW LANDING) |
+| 531 | row 622 - service_inspectors/dnp3/dnp3 | 193 | DONE | dnp3 (NEW LANDING) |
+| 532 | row 623 - service_inspectors/dnp3/dnp3_map | 48 | DONE | dnp3 map (NEW LANDING) |
+| 533 | row 624 - service_inspectors/dnp3/dnp3_module | 66 | DONE | dnp3 module (NEW LANDING) |
+| 534 | row 625 - service_inspectors/dnp3/dnp3_paf | 67 | DONE | dnp3 paf (NEW LANDING) |
+| 535 | row 626 - service_inspectors/dnp3/dnp3_reassembly | 33 | DONE | dnp3 reassembly (NEW LANDING) |
+| 536 | row 627 - service_inspectors/dns/dns_splitter | 46 | DONE | dns splitter (NEW LANDING) |
+| 537 | row 628 - service_inspectors/ftp_telnet/ft_main | 66 | DONE | ft main (NEW LANDING) |
+| 538 | row 629 - service_inspectors/ftp_telnet/ftp_bounce_lookup | 46 | DONE | ftp bounce lookup (NEW LANDING) |
+| 539 | row 630 - service_inspectors/ftp_telnet/ftp_client | 65 | DONE | ftp client (NEW LANDING) |
+| 540 | row 631 - service_inspectors/ftp_telnet/ftp_cmd_lookup | 46 | DONE | ftp cmd lookup (NEW LANDING) |
+| 541 | row 632 - service_inspectors/ftp_telnet/ftp_data | 65 | DONE | ftp data (NEW LANDING) |
+| 542 | row 633 - service_inspectors/ftp_telnet/ftp_module | 153 | DONE | ftp module (NEW LANDING) |
+| 543 | row 634 - service_inspectors/ftp_telnet/ftp_parse | 66 | DONE | ftp parse (NEW LANDING) |
+| 544 | row 635 - service_inspectors/ftp_telnet/ftp_print | 34 | DONE | ftp print (NEW LANDING) |
+| 545 | row 636 - service_inspectors/ftp_telnet/ftp_server | 65 | DONE | ftp server (NEW LANDING) |
+| 546 | row 637 - service_inspectors/ftp_telnet/ftpdata_splitter | 55 | DONE | ftpdata splitter (NEW LANDING) |
+| 547 | row 638 - service_inspectors/ftp_telnet/ftpp_return_codes | 77 | DONE | ftpp return codes (NEW LANDING) |
+| 548 | row 639 - service_inspectors/ftp_telnet/ftpp_si | 336 | DONE | ftpp si (NEW LANDING) |
+| 549 | row 640 - service_inspectors/ftp_telnet/ftpp_ui_config | 250 | DONE | ftpp ui config (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1110,6 +1140,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 42z | chapter-42 row-608 leg service_inspectors/dce_rpc/dce_smb_commands.h 77 (md5 fbb27c6ea15d4c9e0aff66613cdc38ba) @ fe29cbe - **THE DCE SMB COMMANDS HEADER SEAT** - C header declares the dce smb commands interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_commands.rs` (12 L); KD 672 sections (kdidx len=672); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 43a | chapter-43 row-609 leg service_inspectors/dce_rpc/dce_smb_module.h 179 (md5 7f2ba2312a40c5d955b75653d34eeeb5) @ fe29cbe - **THE DCE SMB MODULE HEADER SEAT** - C header declares the dce smb module interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_module.rs` (12 L); KD 673 sections (kdidx len=673); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 43b | chapter-43 row-610 leg service_inspectors/dce_rpc/dce_smb_paf.h 67 (md5 7109efcb7fa987329eab38834122861b) @ fe29cbe - **THE DCE SMB PAF HEADER SEAT** - C header declares the dce smb paf interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_paf.rs` (12 L); KD 674 sections (kdidx len=674); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43c | chapter-43 row-611 leg service_inspectors/dce_rpc/dce_smb_transaction.h 41 (md5 e7ec539462cc9c0b61fcdc72eee80ea7) @ fe29cbe - **THE DCE SMB TRANSACTION HEADER SEAT** - C header declares the dce smb transaction interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_transaction.rs` (12 L); KD 675 sections (kdidx len=675); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43d | chapter-43 row-612 leg service_inspectors/dce_rpc/dce_smb_transaction_utils.h 61 (md5 f85aae0b6b24f77c3ad01cd79605ab23) @ fe29cbe - **THE DCE SMB TRANSACTION UTILS HEADER SEAT** - C header declares the dce smb transaction utils interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_transaction_utils.rs` (12 L); KD 676 sections (kdidx len=676); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43e | chapter-43 row-613 leg service_inspectors/dce_rpc/dce_smb_utils.h 353 (md5 fe6447a954006114bb6fc549faf8c7ef) @ fe29cbe - **THE DCE SMB UTILS HEADER SEAT** - C header declares the dce smb utils interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_smb_utils.rs` (12 L); KD 677 sections (kdidx len=677); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43f | chapter-43 row-614 leg service_inspectors/dce_rpc/dce_tcp.h 143 (md5 d61ddd52f5f0419e37e86dba3e20133b) @ fe29cbe - **THE DCE TCP HEADER SEAT** - C header declares the dce tcp interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_tcp.rs` (12 L); KD 678 sections (kdidx len=678); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43g | chapter-43 row-615 leg service_inspectors/dce_rpc/dce_tcp_module.h 76 (md5 269d929146adac9850681693021e3e58) @ fe29cbe - **THE DCE TCP MODULE HEADER SEAT** - C header declares the dce tcp module interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_tcp_module.rs` (12 L); KD 679 sections (kdidx len=679); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43h | chapter-43 row-616 leg service_inspectors/dce_rpc/dce_tcp_paf.h 66 (md5 b381493c5161a28c9b0020c1c33f4d49) @ fe29cbe - **THE DCE TCP PAF HEADER SEAT** - C header declares the dce tcp paf interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_tcp_paf.rs` (12 L); KD 680 sections (kdidx len=680); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43i | chapter-43 row-617 leg service_inspectors/dce_rpc/dce_udp.h 209 (md5 a0fe268856e48cf93176de807fc3dc24) @ fe29cbe - **THE DCE UDP HEADER SEAT** - C header declares the dce udp interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_udp.rs` (12 L); KD 681 sections (kdidx len=681); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43j | chapter-43 row-618 leg service_inspectors/dce_rpc/dce_udp_module.h 93 (md5 44bacd0c768e744295fe2d0246c8f7dd) @ fe29cbe - **THE DCE UDP MODULE HEADER SEAT** - C header declares the dce udp module interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_udp_module.rs` (12 L); KD 682 sections (kdidx len=682); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43k | chapter-43 row-619 leg service_inspectors/dce_rpc/dce_utils.h 384 (md5 3affab5c496b4dd268b99f2f51a2d92f) @ fe29cbe - **THE DCE UTILS HEADER SEAT** - C header declares the dce utils interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/dce_utils.rs` (12 L); KD 683 sections (kdidx len=683); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43l | chapter-43 row-620 leg service_inspectors/dce_rpc/smb_common.h 547 (md5 4c6aa16014a16867a9c263f936ca4a3e) @ fe29cbe - **THE SMB COMMON HEADER SEAT** - C header declares the smb common interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/smb_common.rs` (12 L); KD 684 sections (kdidx len=684); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43m | chapter-43 row-621 leg service_inspectors/dce_rpc/smb_message.h 2210 (md5 5424883a145dbf5dcc4677e6c4acae1f) @ fe29cbe - **THE SMB MESSAGE HEADER SEAT** - C header declares the smb message interfaces for Snort; NEW LANDING `src/service_inspectors/dce_rpc/smb_message.rs` (12 L); KD 685 sections (kdidx len=685); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43n | chapter-43 row-622 leg service_inspectors/dnp3/dnp3.h 193 (md5 1a11d14cbd8803348a9c691b2f49cd22) @ fe29cbe - **THE DNP3 HEADER SEAT** - C header declares the dnp3 interfaces for Snort; NEW LANDING `src/service_inspectors/dnp3/dnp3.rs` (12 L); KD 686 sections (kdidx len=686); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43o | chapter-43 row-623 leg service_inspectors/dnp3/dnp3_map.h 48 (md5 72138f86fab79c990c816c2ae794f5e3) @ fe29cbe - **THE DNP3 MAP HEADER SEAT** - C header declares the dnp3 map interfaces for Snort; NEW LANDING `src/service_inspectors/dnp3/dnp3_map.rs` (12 L); KD 687 sections (kdidx len=687); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43p | chapter-43 row-624 leg service_inspectors/dnp3/dnp3_module.h 66 (md5 44bae046b3891f0cf896aa2ce69c9b33) @ fe29cbe - **THE DNP3 MODULE HEADER SEAT** - C header declares the dnp3 module interfaces for Snort; NEW LANDING `src/service_inspectors/dnp3/dnp3_module.rs` (12 L); KD 688 sections (kdidx len=688); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43q | chapter-43 row-625 leg service_inspectors/dnp3/dnp3_paf.h 67 (md5 78536dbcbee3c7ffe32efaa5b7d66790) @ fe29cbe - **THE DNP3 PAF HEADER SEAT** - C header declares the dnp3 paf interfaces for Snort; NEW LANDING `src/service_inspectors/dnp3/dnp3_paf.rs` (12 L); KD 689 sections (kdidx len=689); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43r | chapter-43 row-626 leg service_inspectors/dnp3/dnp3_reassembly.h 33 (md5 ee3962d240768abc731cb12efa995c3e) @ fe29cbe - **THE DNP3 REASSEMBLY HEADER SEAT** - C header declares the dnp3 reassembly interfaces for Snort; NEW LANDING `src/service_inspectors/dnp3/dnp3_reassembly.rs` (12 L); KD 690 sections (kdidx len=690); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43s | chapter-43 row-627 leg service_inspectors/dns/dns_splitter.h 46 (md5 3406ad5664c902d308b3288dd5be15f8) @ fe29cbe - **THE DNS SPLITTER HEADER SEAT** - C header declares the dns splitter interfaces for Snort; NEW LANDING `src/service_inspectors/dns/dns_splitter.rs` (12 L); KD 691 sections (kdidx len=691); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43t | chapter-43 row-628 leg service_inspectors/ftp_telnet/ft_main.h 66 (md5 71109012c88bc6b548db0729a5e25841) @ fe29cbe - **THE FT MAIN HEADER SEAT** - C header declares the ft main interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ft_main.rs` (12 L); KD 692 sections (kdidx len=692); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43u | chapter-43 row-629 leg service_inspectors/ftp_telnet/ftp_bounce_lookup.h 46 (md5 cfb30a6e1b1bb4f71eedef7a79aa756d) @ fe29cbe - **THE FTP BOUNCE LOOKUP HEADER SEAT** - C header declares the ftp bounce lookup interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_bounce_lookup.rs` (12 L); KD 693 sections (kdidx len=693); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43v | chapter-43 row-630 leg service_inspectors/ftp_telnet/ftp_client.h 65 (md5 c3f2f0842d58177592023bfe2d12f83d) @ fe29cbe - **THE FTP CLIENT HEADER SEAT** - C header declares the ftp client interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_client.rs` (12 L); KD 694 sections (kdidx len=694); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43w | chapter-43 row-631 leg service_inspectors/ftp_telnet/ftp_cmd_lookup.h 46 (md5 8452655ff2a643779227cb29c849c662) @ fe29cbe - **THE FTP CMD LOOKUP HEADER SEAT** - C header declares the ftp cmd lookup interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_cmd_lookup.rs` (12 L); KD 695 sections (kdidx len=695); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43x | chapter-43 row-632 leg service_inspectors/ftp_telnet/ftp_data.h 65 (md5 9241b8db18fe484315500309bbbe72e5) @ fe29cbe - **THE FTP DATA HEADER SEAT** - C header declares the ftp data interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_data.rs` (12 L); KD 696 sections (kdidx len=696); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43y | chapter-43 row-633 leg service_inspectors/ftp_telnet/ftp_module.h 153 (md5 2f9d3138fc22536ff6f242ba560a2fcb) @ fe29cbe - **THE FTP MODULE HEADER SEAT** - C header declares the ftp module interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_module.rs` (12 L); KD 697 sections (kdidx len=697); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 43z | chapter-43 row-634 leg service_inspectors/ftp_telnet/ftp_parse.h 66 (md5 492bc06bfb43add1e52f6278e9d584f6) @ fe29cbe - **THE FTP PARSE HEADER SEAT** - C header declares the ftp parse interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_parse.rs` (12 L); KD 698 sections (kdidx len=698); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44a | chapter-44 row-635 leg service_inspectors/ftp_telnet/ftp_print.h 34 (md5 5ea73e46ad48d790408438e2498b57f4) @ fe29cbe - **THE FTP PRINT HEADER SEAT** - C header declares the ftp print interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_print.rs` (12 L); KD 699 sections (kdidx len=699); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44b | chapter-44 row-636 leg service_inspectors/ftp_telnet/ftp_server.h 65 (md5 c5bc0a681a10aa9a4513d4322adba398) @ fe29cbe - **THE FTP SERVER HEADER SEAT** - C header declares the ftp server interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftp_server.rs` (12 L); KD 700 sections (kdidx len=700); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44c | chapter-44 row-637 leg service_inspectors/ftp_telnet/ftpdata_splitter.h 55 (md5 4d362eaa76dee904220ed4e52235b28d) @ fe29cbe - **THE FTPDATA SPLITTER HEADER SEAT** - C header declares the ftpdata splitter interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftpdata_splitter.rs` (12 L); KD 701 sections (kdidx len=701); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44d | chapter-44 row-638 leg service_inspectors/ftp_telnet/ftpp_return_codes.h 77 (md5 62e3d88b0da0e1c49d948d60ccade389) @ fe29cbe - **THE FTPP RETURN CODES HEADER SEAT** - C header declares the ftpp return codes interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftpp_return_codes.rs` (12 L); KD 702 sections (kdidx len=702); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44e | chapter-44 row-639 leg service_inspectors/ftp_telnet/ftpp_si.h 336 (md5 46676b104090e2010ec71840bd9dc10c) @ fe29cbe - **THE FTPP SI HEADER SEAT** - C header declares the ftpp si interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftpp_si.rs` (12 L); KD 703 sections (kdidx len=703); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44f | chapter-44 row-640 leg service_inspectors/ftp_telnet/ftpp_ui_config.h 250 (md5 d07af3c5898bd94873cadf66ca8af0ab) @ fe29cbe - **THE FTPP UI CONFIG HEADER SEAT** - C header declares the ftpp ui config interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftpp_ui_config.rs` (12 L); KD 704 sections (kdidx len=704); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

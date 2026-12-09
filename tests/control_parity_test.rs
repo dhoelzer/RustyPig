@@ -1,4 +1,4 @@
-//! Control connection parity — ground `control/control.h` (row 610).
+//! Control connection parity — ground `control/control.h` (row 640).
 //!
 //! The C header declares the class `ControlConn` (h:35-102) representing a control connection with a request and shell associated with it.
 
