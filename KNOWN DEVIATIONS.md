@@ -9451,3 +9451,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FlowTypeConfig` and `FlowCacheConfig` structs — the Rust landing integrates these into this module. (b) `FlowTypeConfig proto[to_utype(PktType::MAX)]` array — the Rust landing integrates this into this module. (c) Conditional fields (`ALLOWLIST_MOVE_ON_EXCESS`, `REG_TEST`) — the Rust landing integrates these into this module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/flow_control.h (row 233, the flow control header seat)
+
+**Ground:** `flow/flow_control.h` (134 L / 4939 B, md5 `e7b7b7cd98c9da886518c86406410d22` @ fe29cbe7403a). The C header declares the flow control interfaces for managing flow caches and processing flows.
+
+**Landing:** `src/flow/flow_control.rs` — NEW LANDING (49 L). The flow control interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `FlowControl` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowData`, `FlowKey`, `Packet`, `SfIp`, `FlowCache`, `ExpectCache` — folded as raw pointers or omitted per the KD sections. (c) `PruneReason`, `FlowDeleteState` enums — the Rust landing integrates these into this module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
