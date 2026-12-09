@@ -9271,3 +9271,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file cache structures — the Rust landing integrates cache structures into the dedicated file cache module. (b) The C file cache functions — the Rust landing integrates cache operations into the dedicated file cache module. (c) The C file cache configuration — the Rust landing integrates cache configuration into the dedicated file cache module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_cache_share.h (row 215, the file cache share header seat)
+
+**Ground:** `file_api/file_cache_share.h` (40 L / 1559 B, md5 `aaab8ef88e7217ab170d08cfdc23d629` @ fe29cbe7403a). The C header declares the file cache sharing interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_cache_share.rs` — the C symbols are already landed. The file cache sharing interfaces are integrated into the dedicated file cache share module (28737 B, Nov 21).
+
+**Deviations:** (a) The C file cache share structures — the Rust landing integrates cache share structures into the dedicated file cache share module. (b) The C file cache share functions — the Rust landing integrates cache share operations into the dedicated file cache share module. (c) The C file cache share configuration — the Rust landing integrates cache share configuration into the dedicated file cache share module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
