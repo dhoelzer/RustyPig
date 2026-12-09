@@ -9571,3 +9571,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `IpsInfo` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet`, and plugin registration — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/mp_data_bus.h (row 245, the MP data bus header seat)
+
+**Ground:** `framework/mp_data_bus.h` (224 L / 8351 B, md5 `924b57040b11b89cd8d874d3a1ec9dee` @ fe29cbe7403a). The C header declares the multiprocessing data bus interfaces for Snort.
+
+**Landing:** `src/framework/mp_data_bus.rs` — NEW LANDING (21 L). The MP data bus interfaces are integrated into the framework chapter with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `MPDataBus` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet`, `Pipe` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

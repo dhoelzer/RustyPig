@@ -12,6 +12,7 @@ pub mod cursor;
 pub mod ips_info;
 pub mod module;
 pub mod lua_api;
+pub mod mp_data_bus;
 pub mod parameter;
 pub mod range;
 pub mod ips_option;

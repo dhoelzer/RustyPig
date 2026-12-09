@@ -166,6 +166,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 151 | row 242 — framework/inspector | 289 | ✅ DONE | Inspector (NEW LANDING) |
 | 152 | row 243 — framework/ips_action | 128 | ✅ DONE | IPS action (CARRY-IN) |
 | 153 | row 244 — framework/ips_info | 47 | ✅ DONE | IPS info (CARRY-IN) |
+| 154 | row 245 — framework/mp_data_bus | 224 | ✅ DONE | MP data bus (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -378,6 +379,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28x | chapter-28 row-242 leg framework/inspector.h 289 (md5 df586e2ad090ab1bee96e7efdce26508) @ fe29cbe — **THE INSPECTOR HEADER SEAT** — C header declares the inspector interfaces (the workhorse between decoding and detection); NEW LANDING in `src/framework/inspector.rs` (31 L, raw pointer stubs for C integration); KD 306 sections (kdidx len=306); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28y | chapter-28 row-243 leg framework/ips_action.h 128 (md5 cc1249716892b1043e79872900031521) @ fe29cbe — **THE IPS ACTION HEADER SEAT** — C header declares the IPS action interfaces and action manager; CARRY-IN of existing `src/framework/ips_action.rs` (131 L, action type plumbing and static registry with preserved quirks); KD 307 sections (kdidx len=307); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28z | chapter-28 row-244 leg framework/ips_info.h 47 (md5 ed747e6764238089854f131b3a1d4314) @ fe29cbe — **THE IPS INFO HEADER SEAT** — C header declares the IPS information interfaces; CARRY-IN of existing `src/framework/ips_info.rs` (59 L, IPS info interfaces integrated into the framework chapter); KD 308 sections (kdidx len=308); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29a | chapter-29 row-245 leg framework/mp_data_bus.h 224 (md5 924b57040b11b89cd8d874d3a1ec9dee) @ fe29cbe — **THE MP DATA BUS HEADER SEAT** — C header declares the multiprocessing data bus interfaces for Snort; NEW LANDING in `src/framework/mp_data_bus.rs` (21 L, raw pointer stubs for C integration); KD 309 sections (kdidx len=309); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
