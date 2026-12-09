@@ -9441,3 +9441,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FlowCache` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowKey`, `ZHash`, `FlowUniList`, `snort::AnalyzerCommand` — folded as raw pointers or omitted per the KD sections. (c) The C constants (`max_protocols`, `allowlist_lru_index`, etc.) — the Rust landing integrates these into this module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/flow_config.h (row 232, the flow configuration header seat)
+
+**Ground:** `flow/flow_config.h` (49 L / 1649 B, md5 `2801413f229db5e296f61408d527e490` @ fe29cbe7403a). The C header declares the flow configuration interfaces for managing flow cache and timeout settings.
+
+**Landing:** `src/flow/flow_config.rs` — NEW LANDING (26 L). The flow configuration interfaces are integrated into this module.
+
+**Deviations:** (a) The C `FlowTypeConfig` and `FlowCacheConfig` structs — the Rust landing integrates these into this module. (b) `FlowTypeConfig proto[to_utype(PktType::MAX)]` array — the Rust landing integrates this into this module. (c) Conditional fields (`ALLOWLIST_MOVE_ON_EXCESS`, `REG_TEST`) — the Rust landing integrates these into this module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
