@@ -124,7 +124,7 @@ fn mod_rs_wiring()
     let lib = fs::read_to_string("/opt/data/snort3-rust/src/lib.rs").unwrap();
     assert!(lib.contains("pub mod mitigator;"));
     let arm_count = lib.matches("\npub mod ").count() + if lib.starts_with("pub mod ") { 1 } else { 0 };
-    assert_eq!(arm_count, 53); // row 225 added flow/ as the 35th arm
+    assert_eq!(arm_count, 55); // row 225 added flow/ as the 35th arm
 }
 
 #[test]

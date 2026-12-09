@@ -63,3 +63,5 @@ pub mod network_inspectors/rna;
 pub mod network_inspectors/snort_ml;
 pub mod payload_injector;
 pub mod protocols;
+pub mod search_engines;
+pub mod service_inspectors/cip;

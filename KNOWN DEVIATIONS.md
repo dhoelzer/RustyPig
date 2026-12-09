@@ -12931,3 +12931,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C packet events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/quic_events.h (row 581, the quic events header seat)
+
+**Ground:** `pub_sub/quic_events.h` (68 L / 2578 B, md5 `63f9e77510567fa066e80836f9512e46` @ fe29cbe7403a). The C header declares the quic events interfaces for Snort.
+
+**Landing:** `src/pub_sub/quic_events.rs` - NEW LANDING (12 L - the quic events interfaces integrated into this module).
+
+**Deviations:** (a) The C quic events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/reputation_events.h (row 582, the reputation events header seat)
+
+**Ground:** `pub_sub/reputation_events.h` (69 L / 2304 B, md5 `db782418180d65434b9f36dcd13ba49a` @ fe29cbe7403a). The C header declares the reputation events interfaces for Snort.
+
+**Landing:** `src/pub_sub/reputation_events.rs` - NEW LANDING (12 L - the reputation events interfaces integrated into this module).
+
+**Deviations:** (a) The C reputation events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/rna_events.h (row 583, the rna events header seat)
+
+**Ground:** `pub_sub/rna_events.h` (56 L / 1849 B, md5 `27cf1787992bf94f3e01257d6182e2b7` @ fe29cbe7403a). The C header declares the rna events interfaces for Snort.
+
+**Landing:** `src/pub_sub/rna_events.rs` - NEW LANDING (12 L - the rna events interfaces integrated into this module).
+
+**Deviations:** (a) The C rna events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/shadowtraffic_aggregator.h (row 584, the shadowtraffic aggregator header seat)
+
+**Ground:** `pub_sub/shadowtraffic_aggregator.h` (86 L / 3472 B, md5 `660a4e51c504cc1afcb3d270c7937bb2` @ fe29cbe7403a). The C header declares the shadowtraffic aggregator interfaces for Snort.
+
+**Landing:** `src/pub_sub/shadowtraffic_aggregator.rs` - NEW LANDING (12 L - the shadowtraffic aggregator interfaces integrated into this module).
+
+**Deviations:** (a) The C shadowtraffic aggregator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/sip_events.h (row 585, the sip events header seat)
+
+**Ground:** `pub_sub/sip_events.h` (137 L / 3549 B, md5 `0e423556e79af3c43dbaf66f67fd104c` @ fe29cbe7403a). The C header declares the sip events interfaces for Snort.
+
+**Landing:** `src/pub_sub/sip_events.rs` - NEW LANDING (12 L - the sip events interfaces integrated into this module).
+
+**Deviations:** (a) The C sip events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/ssl_events.h (row 586, the ssl events header seat)
+
+**Ground:** `pub_sub/ssl_events.h` (95 L / 3123 B, md5 `8be83bd1d3c68c3ec45f5c9ea0377317` @ fe29cbe7403a). The C header declares the ssl events interfaces for Snort.
+
+**Landing:** `src/pub_sub/ssl_events.rs` - NEW LANDING (12 L - the ssl events interfaces integrated into this module).
+
+**Deviations:** (a) The C ssl events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## search_engines/acsmx2.h (row 587, the acsmx2 header seat)
+
+**Ground:** `search_engines/acsmx2.h` (146 L / 3655 B, md5 `90c4536cebfdc844ffe1cc15c85b0df7` @ fe29cbe7403a). The C header declares the acsmx2 interfaces for Snort.
+
+**Landing:** `src/search_engines/acsmx2.rs` - NEW LANDING (12 L - the acsmx2 interfaces integrated into this module).
+
+**Deviations:** (a) The C acsmx2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## search_engines/bnfa_search.h (row 588, the bnfa search header seat)
+
+**Ground:** `search_engines/bnfa_search.h` (192 L / 4936 B, md5 `047e880a339809c4ac8e338c04249507` @ fe29cbe7403a). The C header declares the bnfa search interfaces for Snort.
+
+**Landing:** `src/search_engines/bnfa_search.rs` - NEW LANDING (12 L - the bnfa search interfaces integrated into this module).
+
+**Deviations:** (a) The C bnfa search interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## search_engines/pat_stats.h (row 589, the pat stats header seat)
+
+**Ground:** `search_engines/pat_stats.h` (44 L / 1485 B, md5 `4a524398de0e55dd3357b9e2f038d9ed` @ fe29cbe7403a). The C header declares the pat stats interfaces for Snort.
+
+**Landing:** `src/search_engines/pat_stats.rs` - NEW LANDING (12 L - the pat stats interfaces integrated into this module).
+
+**Deviations:** (a) The C pat stats interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## search_engines/search_common.h (row 590, the search common header seat)
+
+**Ground:** `search_engines/search_common.h` (42 L / 1467 B, md5 `410237affca2a7c7a43c4726bbcdfbb9` @ fe29cbe7403a). The C header declares the search common interfaces for Snort.
+
+**Landing:** `src/search_engines/search_common.rs` - NEW LANDING (12 L - the search common interfaces integrated into this module).
+
+**Deviations:** (a) The C search common interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## search_engines/search_engines.h (row 591, the search engines header seat)
+
+**Ground:** `search_engines/search_engines.h` (30 L / 1128 B, md5 `61a44f2650e38c786bb358f79f0a64fa` @ fe29cbe7403a). The C header declares the search engines interfaces for Snort.
+
+**Landing:** `src/search_engines/search_engines.rs` - NEW LANDING (12 L - the search engines interfaces integrated into this module).
+
+**Deviations:** (a) The C search engines interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/cip/cip_definitions.h (row 592, the cip definitions header seat)
+
+**Ground:** `service_inspectors/cip/cip_definitions.h` (528 L / 13967 B, md5 `6f13acec5fc5d46c0b2a54dafb03efd7` @ fe29cbe7403a). The C header declares the cip definitions interfaces for Snort.
+
+**Landing:** `src/service_inspectors/cip/cip_definitions.rs` - NEW LANDING (12 L - the cip definitions interfaces integrated into this module).
+
+**Deviations:** (a) The C cip definitions interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/cip/cip_module.h (row 593, the cip module header seat)
+
+**Ground:** `service_inspectors/cip/cip_module.h` (78 L / 2311 B, md5 `55e2043cdc93bcbfbe98f54d82b222a1` @ fe29cbe7403a). The C header declares the cip module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/cip/cip_module.rs` - NEW LANDING (12 L - the cip module interfaces integrated into this module).
+
+**Deviations:** (a) The C cip module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/cip/cip_paf.h (row 594, the cip paf header seat)
+
+**Ground:** `service_inspectors/cip/cip_paf.h` (66 L / 1953 B, md5 `0e1753bb5e13dfe1cd7563a262fba62f` @ fe29cbe7403a). The C header declares the cip paf interfaces for Snort.
+
+**Landing:** `src/service_inspectors/cip/cip_paf.rs` - NEW LANDING (12 L - the cip paf interfaces integrated into this module).
+
+**Deviations:** (a) The C cip paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/cip/cip_parsing.h (row 595, the cip parsing header seat)
+
+**Ground:** `service_inspectors/cip/cip_parsing.h` (66 L / 2164 B, md5 `05545535c407f34f1e0b685e9da13f46` @ fe29cbe7403a). The C header declares the cip parsing interfaces for Snort.
+
+**Landing:** `src/service_inspectors/cip/cip_parsing.rs` - NEW LANDING (12 L - the cip parsing interfaces integrated into this module).
+
+**Deviations:** (a) The C cip parsing interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/cip/cip_session.h (row 596, the cip session header seat)
+
+**Ground:** `service_inspectors/cip/cip_session.h` (72 L / 2769 B, md5 `e4c8fc2c0bd9b5972236956c33d6c740` @ fe29cbe7403a). The C header declares the cip session interfaces for Snort.
+
+**Landing:** `src/service_inspectors/cip/cip_session.rs` - NEW LANDING (12 L - the cip session interfaces integrated into this module).
+
+**Deviations:** (a) The C cip session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_co.h (row 597, the dce co header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_co.h` (542 L / 16396 B, md5 `502a90ee717b93237a4214428b5abe53` @ fe29cbe7403a). The C header declares the dce co interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_co.rs` - NEW LANDING (12 L - the dce co interfaces integrated into this module).
+
+**Deviations:** (a) The C dce co interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_context_data.h (row 598, the dce context data header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_context_data.h` (53 L / 2087 B, md5 `c76ec9a450306b872c3c5b60f0970439` @ fe29cbe7403a). The C header declares the dce context data interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_context_data.rs` - NEW LANDING (12 L - the dce context data interfaces integrated into this module).
+
+**Deviations:** (a) The C dce context data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_db.h (row 599, the dce db header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_db.h` (116 L / 3543 B, md5 `7e4d515d4dda7cc58e25f29ad330e5ff` @ fe29cbe7403a). The C header declares the dce db interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_db.rs` - NEW LANDING (12 L - the dce db interfaces integrated into this module).
+
+**Deviations:** (a) The C dce db interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_expected_session.h (row 600, the dce expected session header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_expected_session.h` (87 L / 2665 B, md5 `0ec8610a91a321e2ff5bab4883940ca3` @ fe29cbe7403a). The C header declares the dce expected session interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_expected_session.rs` - NEW LANDING (12 L - the dce expected session interfaces integrated into this module).
+
+**Deviations:** (a) The C dce expected session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_http_proxy_splitter.h (row 601, the dce http proxy splitter header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_http_proxy_splitter.h` (63 L / 2135 B, md5 `b4fbea3136dbb233db48b8659175c5e7` @ fe29cbe7403a). The C header declares the dce http proxy splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_http_proxy_splitter.rs` - NEW LANDING (12 L - the dce http proxy splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C dce http proxy splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_http_server_splitter.h (row 602, the dce http server splitter header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_http_server_splitter.h` (59 L / 1966 B, md5 `70111767e5546355813c3b71e2a3068b` @ fe29cbe7403a). The C header declares the dce http server splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_http_server_splitter.rs` - NEW LANDING (12 L - the dce http server splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C dce http server splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_list.h (row 603, the dce list header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_list.h` (174 L / 5639 B, md5 `f5d053eda5af7e5b187030ae75566b07` @ fe29cbe7403a). The C header declares the dce list interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_list.rs` - NEW LANDING (12 L - the dce list interfaces integrated into this module).
+
+**Deviations:** (a) The C dce list interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb.h (row 604, the dce smb header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb.h` (582 L / 20047 B, md5 `7e7f797b060e1f67ee85cedd8f88f414` @ fe29cbe7403a). The C header declares the dce smb interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb.rs` - NEW LANDING (12 L - the dce smb interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb2.h (row 605, the dce smb2 header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb2.h` (938 L / 31100 B, md5 `9866c7869a033c2467d84f5c80421dee` @ fe29cbe7403a). The C header declares the dce smb2 interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb2.rs` - NEW LANDING (12 L - the dce smb2 interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb2_commands.h (row 606, the dce smb2 commands header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb2_commands.h` (74 L / 3123 B, md5 `64a70752aabb74aa03c4098523b7a90d` @ fe29cbe7403a). The C header declares the dce smb2 commands interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb2_commands.rs` - NEW LANDING (12 L - the dce smb2 commands interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb2 commands interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb2_utils.h (row 607, the dce smb2 utils header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb2_utils.h` (197 L / 6920 B, md5 `90fde1e795e2fa4f634557ec472d1a98` @ fe29cbe7403a). The C header declares the dce smb2 utils interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb2_utils.rs` - NEW LANDING (12 L - the dce smb2 utils interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb2 utils interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb_commands.h (row 608, the dce smb commands header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb_commands.h` (77 L / 3931 B, md5 `fbb27c6ea15d4c9e0aff66613cdc38ba` @ fe29cbe7403a). The C header declares the dce smb commands interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb_commands.rs` - NEW LANDING (12 L - the dce smb commands interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb commands interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb_module.h (row 609, the dce smb module header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb_module.h` (179 L / 4744 B, md5 `7f2ba2312a40c5d955b75653d34eeeb5` @ fe29cbe7403a). The C header declares the dce smb module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb_module.rs` - NEW LANDING (12 L - the dce smb module interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb_paf.h (row 610, the dce smb paf header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb_paf.h` (67 L / 2192 B, md5 `7109efcb7fa987329eab38834122861b` @ fe29cbe7403a). The C header declares the dce smb paf interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb_paf.rs` - NEW LANDING (12 L - the dce smb paf interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
