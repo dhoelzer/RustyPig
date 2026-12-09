@@ -16,4 +16,5 @@ pub mod pp_ftp;
 pub mod pp_telnet;
 pub mod telnet_module;
 pub mod telnet_splitter;
+pub mod telnet;
 pub mod ftp_impl;
