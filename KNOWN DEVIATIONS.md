@@ -10531,3 +10531,223 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C decode b64 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## mime/decode_buffer.h (row 341, the decode buffer header seat)
+
+**Ground:** `mime/decode_buffer.h` (70 L / 2230 B, md5 `3b4702134127649859c19b7d68ba6fd7` @ fe29cbe7403a). The C header declares the decode buffer interfaces for Snort.
+
+**Landing:** `src/mime/decode_buffer.rs` - NEW LANDING (12 L - the decode buffer interfaces integrated into this module).
+
+**Deviations:** (a) The C decode buffer interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mime/decode_qp.h (row 342, the decode qp header seat)
+
+**Ground:** `mime/decode_qp.h` (46 L / 1626 B, md5 `35879031c1c3bea475d2253f1f4da0d6` @ fe29cbe7403a). The C header declares the decode qp interfaces for Snort.
+
+**Landing:** `src/mime/decode_qp.rs` - NEW LANDING (12 L - the decode qp interfaces integrated into this module).
+
+**Deviations:** (a) The C decode qp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mime/decode_uu.h (row 343, the decode uu header seat)
+
+**Ground:** `mime/decode_uu.h` (48 L / 1753 B, md5 `98d55d05b1443bb98a134b278f945178` @ fe29cbe7403a). The C header declares the decode uu interfaces for Snort.
+
+**Landing:** `src/mime/decode_uu.rs` - NEW LANDING (12 L - the decode uu interfaces integrated into this module).
+
+**Deviations:** (a) The C decode uu interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mime/file_mime_decode.h (row 344, the file mime decode header seat)
+
+**Ground:** `mime/file_mime_decode.h` (103 L / 3025 B, md5 `836ade57c0cdb3973b94ec74689444e6` @ fe29cbe7403a). The C header declares the file mime decode interfaces for Snort.
+
+**Landing:** `src/mime/file_mime_decode.rs` - NEW LANDING (12 L - the file mime decode interfaces integrated into this module).
+
+**Deviations:** (a) The C file mime decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mime/file_mime_log.h (row 345, the file mime log header seat)
+
+**Ground:** `mime/file_mime_log.h` (86 L / 2710 B, md5 `c3e80f7b9f29f7907ff1b4e77f868041` @ fe29cbe7403a). The C header declares the file mime log interfaces for Snort.
+
+**Landing:** `src/mime/file_mime_log.rs` - NEW LANDING (12 L - the file mime log interfaces integrated into this module).
+
+**Deviations:** (a) The C file mime log interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mime/file_mime_paf.h (row 346, the file mime paf header seat)
+
+**Ground:** `mime/file_mime_paf.h` (99 L / 3343 B, md5 `bd248c83a75acfe264b4a1dcc14332ca` @ fe29cbe7403a). The C header declares the file mime paf interfaces for Snort.
+
+**Landing:** `src/mime/file_mime_paf.rs` - NEW LANDING (12 L - the file mime paf interfaces integrated into this module).
+
+**Deviations:** (a) The C file mime paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mime/file_mime_process.h (row 347, the file mime process header seat)
+
+**Ground:** `mime/file_mime_process.h` (184 L / 6850 B, md5 `e5dbc3270781ad9db86acdec68ac9ea5` @ fe29cbe7403a). The C header declares the file mime process interfaces for Snort.
+
+**Landing:** `src/mime/file_mime_process.rs` - NEW LANDING (12 L - the file mime process interfaces integrated into this module).
+
+**Deviations:** (a) The C file mime process interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mitigator/mitigator.h (row 348, the mitigator header seat)
+
+**Ground:** `mitigator/mitigator.h` (172 L / 5673 B, md5 `b0eb668ade5c7b0ee1ec2ec1f1414112` @ fe29cbe7403a). The C header declares the mitigator interfaces for Snort.
+
+**Landing:** `src/mitigator/mitigator.rs` - NEW LANDING (12 L - the mitigator interfaces integrated into this module).
+
+**Deviations:** (a) The C mitigator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mitigator/mitigator_action_exception.h (row 349, the mitigator action exception header seat)
+
+**Ground:** `mitigator/mitigator_action_exception.h` (51 L / 1694 B, md5 `05b7c8231736ab269dc3c60e97a824f2` @ fe29cbe7403a). The C header declares the mitigator action exception interfaces for Snort.
+
+**Landing:** `src/mitigator/mitigator_action_exception.rs` - NEW LANDING (12 L - the mitigator action exception interfaces integrated into this module).
+
+**Deviations:** (a) The C mitigator action exception interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mitigator/mitigator_api.h (row 350, the mitigator api header seat)
+
+**Ground:** `mitigator/mitigator_api.h` (58 L / 2755 B, md5 `44bbc4f39d4da713078d6f6132f92299` @ fe29cbe7403a). The C header declares the mitigator api interfaces for Snort.
+
+**Landing:** `src/mitigator/mitigator_api.rs` - NEW LANDING (12 L - the mitigator api interfaces integrated into this module).
+
+**Deviations:** (a) The C mitigator api interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mitigator/mitigator_context_processor.h (row 351, the mitigator context processor header seat)
+
+**Ground:** `mitigator/mitigator_context_processor.h` (51 L / 1773 B, md5 `543dcf99b44b912c60566466d8554728` @ fe29cbe7403a). The C header declares the mitigator context processor interfaces for Snort.
+
+**Landing:** `src/mitigator/mitigator_context_processor.rs` - CARRY-IN (151 L, existing - the mitigator context processor interfaces integrated into this module).
+
+**Deviations:** (a) The C mitigator context processor interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mitigator/mitigator_exception.h (row 352, the mitigator exception header seat)
+
+**Ground:** `mitigator/mitigator_exception.h` (46 L / 1532 B, md5 `63e028fc1710f9c9042c00b468999134` @ fe29cbe7403a). The C header declares the mitigator exception interfaces for Snort.
+
+**Landing:** `src/mitigator/mitigator_exception.rs` - NEW LANDING (12 L - the mitigator exception interfaces integrated into this module).
+
+**Deviations:** (a) The C mitigator exception interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mitigator/mitigator_helpers.h (row 353, the mitigator helpers header seat)
+
+**Ground:** `mitigator/mitigator_helpers.h` (84 L / 2587 B, md5 `62371d0e19c33c6f6de2636c7ebaf54b` @ fe29cbe7403a). The C header declares the mitigator helpers interfaces for Snort.
+
+**Landing:** `src/mitigator/mitigator_helpers.rs` - NEW LANDING (12 L - the mitigator helpers interfaces integrated into this module).
+
+**Deviations:** (a) The C mitigator helpers interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mitigator/mitigator_module.h (row 354, the mitigator module header seat)
+
+**Ground:** `mitigator/mitigator_module.h` (81 L / 2591 B, md5 `cb155e77b073ab446480ce98d9ad20a1` @ fe29cbe7403a). The C header declares the mitigator module interfaces for Snort.
+
+**Landing:** `src/mitigator/mitigator_module.rs` - NEW LANDING (12 L - the mitigator module interfaces integrated into this module).
+
+**Deviations:** (a) The C mitigator module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mp_transport/mp_transports.h (row 355, the mp transports header seat)
+
+**Ground:** `mp_transport/mp_transports.h` (25 L / 1172 B, md5 `436358fb191d6bf0d427c028720a9d6d` @ fe29cbe7403a). The C header declares the mp transports interfaces for Snort.
+
+**Landing:** `src/mp_transport/mp_transports.rs` - NEW LANDING (12 L - the mp transports interfaces integrated into this module).
+
+**Deviations:** (a) The C mp transports interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mp_transport/mp_unix_transport/mp_unix_transport.h (row 356, the mp unix transport header seat)
+
+**Ground:** `mp_transport/mp_unix_transport/mp_unix_transport.h` (199 L / 6803 B, md5 `07142b55b56b634b80d1e15696e88493` @ fe29cbe7403a). The C header declares the mp unix transport interfaces for Snort.
+
+**Landing:** `src/mp_transport/mp_unix_transport/mp_unix_transport.rs` - NEW LANDING (12 L - the mp unix transport interfaces integrated into this module).
+
+**Deviations:** (a) The C mp unix transport interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mp_transport/mp_unix_transport/mp_unix_transport_module.h (row 357, the mp unix transport module header seat)
+
+**Ground:** `mp_transport/mp_unix_transport/mp_unix_transport_module.h` (82 L / 2529 B, md5 `ab0d39edbe57f14c395e212cd752aafe` @ fe29cbe7403a). The C header declares the mp unix transport module interfaces for Snort.
+
+**Landing:** `src/mp_transport/mp_unix_transport/mp_unix_transport_module.rs` - NEW LANDING (12 L - the mp unix transport module interfaces integrated into this module).
+
+**Deviations:** (a) The C mp unix transport module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/app_info_table.h (row 358, the app info table header seat)
+
+**Ground:** `network_inspectors/appid/app_info_table.h` (205 L / 7822 B, md5 `126513f69cdda37c08e50570a475320c` @ fe29cbe7403a). The C header declares the app info table interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/app_info_table.rs` - NEW LANDING (12 L - the app info table interfaces integrated into this module).
+
+**Deviations:** (a) The C app info table interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_api.h (row 359, the appid api header seat)
+
+**Ground:** `network_inspectors/appid/appid_api.h` (86 L / 3179 B, md5 `e4ed5882eff1816d81919136ec89c535` @ fe29cbe7403a). The C header declares the appid api interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_api.rs` - NEW LANDING (12 L - the appid api interfaces integrated into this module).
+
+**Deviations:** (a) The C appid api interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_app_descriptor.h (row 360, the appid app descriptor header seat)
+
+**Ground:** `network_inspectors/appid/appid_app_descriptor.h` (471 L / 11707 B, md5 `2158e8f66daeb2e49abf2594be5547d3` @ fe29cbe7403a). The C header declares the appid app descriptor interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_app_descriptor.rs` - NEW LANDING (12 L - the appid app descriptor interfaces integrated into this module).
+
+**Deviations:** (a) The C appid app descriptor interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_cip_event_handler.h (row 361, the appid cip event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_cip_event_handler.h` (44 L / 1662 B, md5 `c0d851ca9c952f7f6e4ee494aa217689` @ fe29cbe7403a). The C header declares the appid cip event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_cip_event_handler.rs` - NEW LANDING (12 L - the appid cip event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid cip event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_config.h (row 362, the appid config header seat)
+
+**Ground:** `network_inspectors/appid/appid_config.h` (457 L / 14089 B, md5 `d3f655f8affbea00c162fca3ecc53eb2` @ fe29cbe7403a). The C header declares the appid config interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_config.rs` - NEW LANDING (12 L - the appid config interfaces integrated into this module).
+
+**Deviations:** (a) The C appid config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.

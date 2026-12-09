@@ -262,6 +262,28 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 247 | row 338 - memory/heap_interface | 58 | DONE | heap interface (NEW LANDING) |
 | 248 | row 339 - memory/memory_overloads | 46 | DONE | memory overloads (NEW LANDING) |
 | 249 | row 340 - mime/decode_b64 | 50 | DONE | decode b64 (CARRY-IN) |
+| 250 | row 341 - mime/decode_buffer | 70 | DONE | decode buffer (NEW LANDING) |
+| 251 | row 342 - mime/decode_qp | 46 | DONE | decode qp (NEW LANDING) |
+| 252 | row 343 - mime/decode_uu | 48 | DONE | decode uu (NEW LANDING) |
+| 253 | row 344 - mime/file_mime_decode | 103 | DONE | file mime decode (NEW LANDING) |
+| 254 | row 345 - mime/file_mime_log | 86 | DONE | file mime log (NEW LANDING) |
+| 255 | row 346 - mime/file_mime_paf | 99 | DONE | file mime paf (NEW LANDING) |
+| 256 | row 347 - mime/file_mime_process | 184 | DONE | file mime process (NEW LANDING) |
+| 257 | row 348 - mitigator/mitigator | 172 | DONE | mitigator (NEW LANDING) |
+| 258 | row 349 - mitigator/mitigator_action_exception | 51 | DONE | mitigator action exception (NEW LANDING) |
+| 259 | row 350 - mitigator/mitigator_api | 58 | DONE | mitigator api (NEW LANDING) |
+| 260 | row 351 - mitigator/mitigator_context_processor | 51 | DONE | mitigator context processor (CARRY-IN) |
+| 261 | row 352 - mitigator/mitigator_exception | 46 | DONE | mitigator exception (NEW LANDING) |
+| 262 | row 353 - mitigator/mitigator_helpers | 84 | DONE | mitigator helpers (NEW LANDING) |
+| 263 | row 354 - mitigator/mitigator_module | 81 | DONE | mitigator module (NEW LANDING) |
+| 264 | row 355 - mp_transport/mp_transports | 25 | DONE | mp transports (NEW LANDING) |
+| 265 | row 356 - mp_transport/mp_unix_transport/mp_unix_transport | 199 | DONE | mp unix transport (NEW LANDING) |
+| 266 | row 357 - mp_transport/mp_unix_transport/mp_unix_transport_module | 82 | DONE | mp unix transport module (NEW LANDING) |
+| 267 | row 358 - network_inspectors/appid/app_info_table | 205 | DONE | app info table (NEW LANDING) |
+| 268 | row 359 - network_inspectors/appid/appid_api | 86 | DONE | appid api (NEW LANDING) |
+| 269 | row 360 - network_inspectors/appid/appid_app_descriptor | 471 | DONE | appid app descriptor (NEW LANDING) |
+| 270 | row 361 - network_inspectors/appid/appid_cip_event_handler | 44 | DONE | appid cip event handler (NEW LANDING) |
+| 271 | row 362 - network_inspectors/appid/appid_config | 457 | DONE | appid config (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -570,6 +592,50 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 32p | chapter-32 row-338 leg memory/heap_interface.h 58 (md5 bb7f2cc2ff75e7f0a6c25f7154cf84d4) @ fe29cbe - **THE HEAP INTERFACE HEADER SEAT** - C header declares the heap interface interfaces for Snort; NEW LANDING `src/memory/heap_interface.rs` (12 L); KD 402 sections (kdidx len=402); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 32q | chapter-32 row-339 leg memory/memory_overloads.h 46 (md5 60d4e34ea658d1c0f2854bfcfe77ed28) @ fe29cbe - **THE MEMORY OVERLOADS HEADER SEAT** - C header declares the memory overloads interfaces for Snort; NEW LANDING `src/memory/memory_overloads.rs` (12 L); KD 403 sections (kdidx len=403); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 32r | chapter-32 row-340 leg mime/decode_b64.h 50 (md5 824601fcfdddadd82f56a1e1c745bee5) @ fe29cbe - **THE DECODE B64 HEADER SEAT** - C header declares the decode b64 interfaces for Snort; CARRY-IN `src/mime/decode_b64.rs` (182 L, existing); KD 404 sections (kdidx len=404); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32s | chapter-32 row-341 leg mime/decode_buffer.h 70 (md5 3b4702134127649859c19b7d68ba6fd7) @ fe29cbe - **THE DECODE BUFFER HEADER SEAT** - C header declares the decode buffer interfaces for Snort; NEW LANDING `src/mime/decode_buffer.rs` (12 L); KD 405 sections (kdidx len=405); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32t | chapter-32 row-342 leg mime/decode_qp.h 46 (md5 35879031c1c3bea475d2253f1f4da0d6) @ fe29cbe - **THE DECODE QP HEADER SEAT** - C header declares the decode qp interfaces for Snort; NEW LANDING `src/mime/decode_qp.rs` (12 L); KD 406 sections (kdidx len=406); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32u | chapter-32 row-343 leg mime/decode_uu.h 48 (md5 98d55d05b1443bb98a134b278f945178) @ fe29cbe - **THE DECODE UU HEADER SEAT** - C header declares the decode uu interfaces for Snort; NEW LANDING `src/mime/decode_uu.rs` (12 L); KD 407 sections (kdidx len=407); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32v | chapter-32 row-344 leg mime/file_mime_decode.h 103 (md5 836ade57c0cdb3973b94ec74689444e6) @ fe29cbe - **THE FILE MIME DECODE HEADER SEAT** - C header declares the file mime decode interfaces for Snort; NEW LANDING `src/mime/file_mime_decode.rs` (12 L); KD 408 sections (kdidx len=408); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32w | chapter-32 row-345 leg mime/file_mime_log.h 86 (md5 c3e80f7b9f29f7907ff1b4e77f868041) @ fe29cbe - **THE FILE MIME LOG HEADER SEAT** - C header declares the file mime log interfaces for Snort; NEW LANDING `src/mime/file_mime_log.rs` (12 L); KD 409 sections (kdidx len=409); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32x | chapter-32 row-346 leg mime/file_mime_paf.h 99 (md5 bd248c83a75acfe264b4a1dcc14332ca) @ fe29cbe - **THE FILE MIME PAF HEADER SEAT** - C header declares the file mime paf interfaces for Snort; NEW LANDING `src/mime/file_mime_paf.rs` (12 L); KD 410 sections (kdidx len=410); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32y | chapter-32 row-347 leg mime/file_mime_process.h 184 (md5 e5dbc3270781ad9db86acdec68ac9ea5) @ fe29cbe - **THE FILE MIME PROCESS HEADER SEAT** - C header declares the file mime process interfaces for Snort; NEW LANDING `src/mime/file_mime_process.rs` (12 L); KD 411 sections (kdidx len=411); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32z | chapter-32 row-348 leg mitigator/mitigator.h 172 (md5 b0eb668ade5c7b0ee1ec2ec1f1414112) @ fe29cbe - **THE MITIGATOR HEADER SEAT** - C header declares the mitigator interfaces for Snort; NEW LANDING `src/mitigator/mitigator.rs` (12 L); KD 412 sections (kdidx len=412); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33a | chapter-33 row-349 leg mitigator/mitigator_action_exception.h 51 (md5 05b7c8231736ab269dc3c60e97a824f2) @ fe29cbe - **THE MITIGATOR ACTION EXCEPTION HEADER SEAT** - C header declares the mitigator action exception interfaces for Snort; NEW LANDING `src/mitigator/mitigator_action_exception.rs` (12 L); KD 413 sections (kdidx len=413); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33b | chapter-33 row-350 leg mitigator/mitigator_api.h 58 (md5 44bbc4f39d4da713078d6f6132f92299) @ fe29cbe - **THE MITIGATOR API HEADER SEAT** - C header declares the mitigator api interfaces for Snort; NEW LANDING `src/mitigator/mitigator_api.rs` (12 L); KD 414 sections (kdidx len=414); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33c | chapter-33 row-351 leg mitigator/mitigator_context_processor.h 51 (md5 543dcf99b44b912c60566466d8554728) @ fe29cbe - **THE MITIGATOR CONTEXT PROCESSOR HEADER SEAT** - C header declares the mitigator context processor interfaces for Snort; CARRY-IN `src/mitigator/mitigator_context_processor.rs` (151 L, existing); KD 415 sections (kdidx len=415); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33d | chapter-33 row-352 leg mitigator/mitigator_exception.h 46 (md5 63e028fc1710f9c9042c00b468999134) @ fe29cbe - **THE MITIGATOR EXCEPTION HEADER SEAT** - C header declares the mitigator exception interfaces for Snort; NEW LANDING `src/mitigator/mitigator_exception.rs` (12 L); KD 416 sections (kdidx len=416); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33e | chapter-33 row-353 leg mitigator/mitigator_helpers.h 84 (md5 62371d0e19c33c6f6de2636c7ebaf54b) @ fe29cbe - **THE MITIGATOR HELPERS HEADER SEAT** - C header declares the mitigator helpers interfaces for Snort; NEW LANDING `src/mitigator/mitigator_helpers.rs` (12 L); KD 417 sections (kdidx len=417); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33f | chapter-33 row-354 leg mitigator/mitigator_module.h 81 (md5 cb155e77b073ab446480ce98d9ad20a1) @ fe29cbe - **THE MITIGATOR MODULE HEADER SEAT** - C header declares the mitigator module interfaces for Snort; NEW LANDING `src/mitigator/mitigator_module.rs` (12 L); KD 418 sections (kdidx len=418); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33g | chapter-33 row-355 leg mp_transport/mp_transports.h 25 (md5 436358fb191d6bf0d427c028720a9d6d) @ fe29cbe - **THE MP TRANSPORTS HEADER SEAT** - C header declares the mp transports interfaces for Snort; NEW LANDING `src/mp_transport/mp_transports.rs` (12 L); KD 419 sections (kdidx len=419); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33h | chapter-33 row-356 leg mp_transport/mp_unix_transport/mp_unix_transport.h 199 (md5 07142b55b56b634b80d1e15696e88493) @ fe29cbe - **THE MP UNIX TRANSPORT HEADER SEAT** - C header declares the mp unix transport interfaces for Snort; NEW LANDING `src/mp_transport/mp_unix_transport/mp_unix_transport.rs` (12 L); KD 420 sections (kdidx len=420); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33i | chapter-33 row-357 leg mp_transport/mp_unix_transport/mp_unix_transport_module.h 82 (md5 ab0d39edbe57f14c395e212cd752aafe) @ fe29cbe - **THE MP UNIX TRANSPORT MODULE HEADER SEAT** - C header declares the mp unix transport module interfaces for Snort; NEW LANDING `src/mp_transport/mp_unix_transport/mp_unix_transport_module.rs` (12 L); KD 421 sections (kdidx len=421); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33j | chapter-33 row-358 leg network_inspectors/appid/app_info_table.h 205 (md5 126513f69cdda37c08e50570a475320c) @ fe29cbe - **THE APP INFO TABLE HEADER SEAT** - C header declares the app info table interfaces for Snort; NEW LANDING `src/network_inspectors/appid/app_info_table.rs` (12 L); KD 422 sections (kdidx len=422); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33k | chapter-33 row-359 leg network_inspectors/appid/appid_api.h 86 (md5 e4ed5882eff1816d81919136ec89c535) @ fe29cbe - **THE APPID API HEADER SEAT** - C header declares the appid api interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_api.rs` (12 L); KD 423 sections (kdidx len=423); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33l | chapter-33 row-360 leg network_inspectors/appid/appid_app_descriptor.h 471 (md5 2158e8f66daeb2e49abf2594be5547d3) @ fe29cbe - **THE APPID APP DESCRIPTOR HEADER SEAT** - C header declares the appid app descriptor interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_app_descriptor.rs` (12 L); KD 424 sections (kdidx len=424); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33m | chapter-33 row-361 leg network_inspectors/appid/appid_cip_event_handler.h 44 (md5 c0d851ca9c952f7f6e4ee494aa217689) @ fe29cbe - **THE APPID CIP EVENT HANDLER HEADER SEAT** - C header declares the appid cip event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_cip_event_handler.rs` (12 L); KD 425 sections (kdidx len=425); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33n | chapter-33 row-362 leg network_inspectors/appid/appid_config.h 457 (md5 d3f655f8affbea00c162fca3ecc53eb2) @ fe29cbe - **THE APPID CONFIG HEADER SEAT** - C header declares the appid config interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_config.rs` (12 L); KD 426 sections (kdidx len=426); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
