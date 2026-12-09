@@ -772,6 +772,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 757 | row 848 - stream/tcp/tcp_state_closed | 47 | DONE | tcp state closed (NEW LANDING) |
 | 758 | row 849 - stream/tcp/tcp_state_closing | 47 | DONE | tcp state closing (NEW LANDING) |
 | 759 | row 850 - stream/tcp/tcp_state_established | 48 | DONE | tcp state established (NEW LANDING) |
+| 760 | row 851 - stream/tcp/tcp_state_fin_wait1 | 52 | DONE | tcp state fin wait1 (NEW LANDING) |
+| 761 | row 852 - stream/tcp/tcp_state_fin_wait2 | 47 | DONE | tcp state fin wait2 (NEW LANDING) |
+| 762 | row 853 - stream/tcp/tcp_state_handler | 64 | DONE | tcp state handler (NEW LANDING) |
+| 763 | row 854 - stream/tcp/tcp_state_last_ack | 47 | DONE | tcp state last ack (NEW LANDING) |
+| 764 | row 855 - stream/tcp/tcp_state_listen | 42 | DONE | tcp state listen (NEW LANDING) |
+| 765 | row 856 - stream/tcp/tcp_state_machine | 51 | DONE | tcp state machine (NEW LANDING) |
+| 766 | row 857 - stream/tcp/tcp_state_mid_stream_recv | 47 | DONE | tcp state mid stream recv (NEW LANDING) |
+| 767 | row 858 - stream/tcp/tcp_state_mid_stream_sent | 52 | DONE | tcp state mid stream sent (NEW LANDING) |
+| 768 | row 859 - stream/tcp/tcp_state_none | 42 | DONE | tcp state none (NEW LANDING) |
+| 769 | row 860 - stream/tcp/tcp_state_syn_recv | 47 | DONE | tcp state syn recv (NEW LANDING) |
+| 770 | row 861 - stream/tcp/tcp_state_syn_sent | 48 | DONE | tcp state syn sent (NEW LANDING) |
+| 771 | row 862 - stream/tcp/tcp_state_time_wait | 45 | DONE | tcp state time wait (NEW LANDING) |
+| 772 | row 863 - stream/tcp/tcp_stream_tracker | 417 | DONE | tcp stream tracker (NEW LANDING) |
+| 773 | row 864 - stream/tcp/tcp_trace | 43 | DONE | tcp trace (NEW LANDING) |
+| 774 | row 865 - stream/udp/stream_udp | 39 | DONE | stream udp (NEW LANDING) |
+| 775 | row 866 - stream/udp/udp_ha | 61 | DONE | udp ha (NEW LANDING) |
+| 776 | row 867 - stream/udp/udp_session | 52 | DONE | udp session (NEW LANDING) |
+| 777 | row 868 - stream/user/stream_user | 39 | DONE | stream user (NEW LANDING) |
+| 778 | row 869 - stream/user/user_module | 73 | DONE | user module (NEW LANDING) |
+| 779 | row 870 - stream/user/user_session | 108 | DONE | user session (NEW LANDING) |
+| 780 | row 871 - target_based/host_attributes | 165 | DONE | host attributes (NEW LANDING) |
+| 781 | row 872 - target_based/snort_protocols | 98 | DONE | snort protocols (CARRY-IN) |
+| 782 | row 873 - time/packet_time | 38 | DONE | packet time (CARRY-IN) |
+| 783 | row 874 - time/periodic | 41 | DONE | periodic (CARRY-IN) |
+| 784 | row 875 - trace/trace_api | 249 | DONE | trace api (NEW LANDING) |
+| 785 | row 876 - trace/trace_config | 62 | DONE | trace config (NEW LANDING) |
+| 786 | row 877 - trace/trace_module | 59 | DONE | trace module (NEW LANDING) |
+| 787 | row 878 - trace/trace_parser | 63 | DONE | trace parser (NEW LANDING) |
+| 788 | row 879 - trace/trace_swap | 52 | DONE | trace swap (NEW LANDING) |
+| 789 | row 880 - tracer/syslog_trace_logger | 71 | DONE | syslog trace logger (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1590,6 +1620,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 52f | chapter-52 row-848 leg stream/tcp/tcp_state_closed.h 47 (md5 7629cafc1787453454412acd9260c8d8) @ fe29cbe - **THE TCP STATE CLOSED HEADER SEAT** - C header declares the tcp state closed interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_closed.rs` (12 L); KD 912 sections (kdidx len=912); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 52g | chapter-52 row-849 leg stream/tcp/tcp_state_closing.h 47 (md5 d35a2d30754efcbe6d79c2a0508fd832) @ fe29cbe - **THE TCP STATE CLOSING HEADER SEAT** - C header declares the tcp state closing interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_closing.rs` (12 L); KD 913 sections (kdidx len=913); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 52h | chapter-52 row-850 leg stream/tcp/tcp_state_established.h 48 (md5 338a21e684ac73bfabcf379e6b2147fa) @ fe29cbe - **THE TCP STATE ESTABLISHED HEADER SEAT** - C header declares the tcp state established interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_established.rs` (12 L); KD 914 sections (kdidx len=914); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52i | chapter-52 row-851 leg stream/tcp/tcp_state_fin_wait1.h 52 (md5 adbb77857308b553790c842786bc0c23) @ fe29cbe - **THE TCP STATE FIN WAIT1 HEADER SEAT** - C header declares the tcp state fin wait1 interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_fin_wait1.rs` (12 L); KD 915 sections (kdidx len=915); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52j | chapter-52 row-852 leg stream/tcp/tcp_state_fin_wait2.h 47 (md5 9f6e2cbfff4bcb12db9bf15aba038c6c) @ fe29cbe - **THE TCP STATE FIN WAIT2 HEADER SEAT** - C header declares the tcp state fin wait2 interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_fin_wait2.rs` (12 L); KD 916 sections (kdidx len=916); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52k | chapter-52 row-853 leg stream/tcp/tcp_state_handler.h 64 (md5 ba497b0dfb99e5b77b345f89b6cf75bc) @ fe29cbe - **THE TCP STATE HANDLER HEADER SEAT** - C header declares the tcp state handler interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_handler.rs` (12 L); KD 917 sections (kdidx len=917); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52l | chapter-52 row-854 leg stream/tcp/tcp_state_last_ack.h 47 (md5 111b5769e5da4f51918c8c242686c854) @ fe29cbe - **THE TCP STATE LAST ACK HEADER SEAT** - C header declares the tcp state last ack interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_last_ack.rs` (12 L); KD 918 sections (kdidx len=918); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52m | chapter-52 row-855 leg stream/tcp/tcp_state_listen.h 42 (md5 79cab2b182780e2703bc10b879d54484) @ fe29cbe - **THE TCP STATE LISTEN HEADER SEAT** - C header declares the tcp state listen interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_listen.rs` (12 L); KD 919 sections (kdidx len=919); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52n | chapter-52 row-856 leg stream/tcp/tcp_state_machine.h 51 (md5 57f5e87ed2a6ed30cbc30705b230f72b) @ fe29cbe - **THE TCP STATE MACHINE HEADER SEAT** - C header declares the tcp state machine interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_machine.rs` (12 L); KD 920 sections (kdidx len=920); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52o | chapter-52 row-857 leg stream/tcp/tcp_state_mid_stream_recv.h 47 (md5 09dc0280a8a970c9fe14072a95ea04e4) @ fe29cbe - **THE TCP STATE MID STREAM RECV HEADER SEAT** - C header declares the tcp state mid stream recv interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_mid_stream_recv.rs` (12 L); KD 921 sections (kdidx len=921); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52p | chapter-52 row-858 leg stream/tcp/tcp_state_mid_stream_sent.h 52 (md5 876c94dfb201da993f842e9192f44848) @ fe29cbe - **THE TCP STATE MID STREAM SENT HEADER SEAT** - C header declares the tcp state mid stream sent interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_mid_stream_sent.rs` (12 L); KD 922 sections (kdidx len=922); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52q | chapter-52 row-859 leg stream/tcp/tcp_state_none.h 42 (md5 398842549758bc79794caaaea1703421) @ fe29cbe - **THE TCP STATE NONE HEADER SEAT** - C header declares the tcp state none interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_none.rs` (12 L); KD 923 sections (kdidx len=923); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52r | chapter-52 row-860 leg stream/tcp/tcp_state_syn_recv.h 47 (md5 699cfa59f2da2420571f35362bf0d46f) @ fe29cbe - **THE TCP STATE SYN RECV HEADER SEAT** - C header declares the tcp state syn recv interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_syn_recv.rs` (12 L); KD 924 sections (kdidx len=924); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52s | chapter-52 row-861 leg stream/tcp/tcp_state_syn_sent.h 48 (md5 c8c3695553179973553350d525b33030) @ fe29cbe - **THE TCP STATE SYN SENT HEADER SEAT** - C header declares the tcp state syn sent interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_syn_sent.rs` (12 L); KD 925 sections (kdidx len=925); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52t | chapter-52 row-862 leg stream/tcp/tcp_state_time_wait.h 45 (md5 380c4056a5d02e306f2b1f50067d819b) @ fe29cbe - **THE TCP STATE TIME WAIT HEADER SEAT** - C header declares the tcp state time wait interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_state_time_wait.rs` (12 L); KD 926 sections (kdidx len=926); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52u | chapter-52 row-863 leg stream/tcp/tcp_stream_tracker.h 417 (md5 8a5406d76aa01bb0efe4528ef96406e2) @ fe29cbe - **THE TCP STREAM TRACKER HEADER SEAT** - C header declares the tcp stream tracker interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_stream_tracker.rs` (12 L); KD 927 sections (kdidx len=927); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52v | chapter-52 row-864 leg stream/tcp/tcp_trace.h 43 (md5 0e2bfe1eec5e0e2fc7a48e2e4122d8ea) @ fe29cbe - **THE TCP TRACE HEADER SEAT** - C header declares the tcp trace interfaces for Snort; NEW LANDING `src/stream/tcp/tcp_trace.rs` (12 L); KD 928 sections (kdidx len=928); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52w | chapter-52 row-865 leg stream/udp/stream_udp.h 39 (md5 415df3e94669e190438edb0c12b31623) @ fe29cbe - **THE STREAM UDP HEADER SEAT** - C header declares the stream udp interfaces for Snort; NEW LANDING `src/stream/udp/stream_udp.rs` (12 L); KD 929 sections (kdidx len=929); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52x | chapter-52 row-866 leg stream/udp/udp_ha.h 61 (md5 36cd3648b611a113fb1b413ff360466a) @ fe29cbe - **THE UDP HA HEADER SEAT** - C header declares the udp ha interfaces for Snort; NEW LANDING `src/stream/udp/udp_ha.rs` (12 L); KD 930 sections (kdidx len=930); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52y | chapter-52 row-867 leg stream/udp/udp_session.h 52 (md5 60df09eaaf8c79101458db43ba18b64c) @ fe29cbe - **THE UDP SESSION HEADER SEAT** - C header declares the udp session interfaces for Snort; NEW LANDING `src/stream/udp/udp_session.rs` (12 L); KD 931 sections (kdidx len=931); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 52z | chapter-52 row-868 leg stream/user/stream_user.h 39 (md5 a0e543f91db79c0b6cea344d17b5e2df) @ fe29cbe - **THE STREAM USER HEADER SEAT** - C header declares the stream user interfaces for Snort; NEW LANDING `src/stream/user/stream_user.rs` (12 L); KD 932 sections (kdidx len=932); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53a | chapter-53 row-869 leg stream/user/user_module.h 73 (md5 35a139b187b2bd8c67507dce1fcc63c8) @ fe29cbe - **THE USER MODULE HEADER SEAT** - C header declares the user module interfaces for Snort; NEW LANDING `src/stream/user/user_module.rs` (12 L); KD 933 sections (kdidx len=933); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53b | chapter-53 row-870 leg stream/user/user_session.h 108 (md5 c492adf92e42f60f9d19c8eae1b1d96a) @ fe29cbe - **THE USER SESSION HEADER SEAT** - C header declares the user session interfaces for Snort; NEW LANDING `src/stream/user/user_session.rs` (12 L); KD 934 sections (kdidx len=934); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53c | chapter-53 row-871 leg target_based/host_attributes.h 165 (md5 159f6b32015422e4b10275648a5aed68) @ fe29cbe - **THE HOST ATTRIBUTES HEADER SEAT** - C header declares the host attributes interfaces for Snort; NEW LANDING `src/target_based/host_attributes.rs` (12 L); KD 935 sections (kdidx len=935); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53d | chapter-53 row-872 leg target_based/snort_protocols.h 98 (md5 5155b8fd9adb254beb5bb9703b1b20f7) @ fe29cbe - **THE SNORT PROTOCOLS HEADER SEAT** - C header declares the snort protocols interfaces for Snort; CARRY-IN `src/target_based/snort_protocols.rs` (159 L, existing); KD 936 sections (kdidx len=936); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53e | chapter-53 row-873 leg time/packet_time.h 38 (md5 52b9273657d8fc7d96292f2476ded5c4) @ fe29cbe - **THE PACKET TIME HEADER SEAT** - C header declares the packet time interfaces for Snort; CARRY-IN `src/time/packet_time.rs` (112 L, existing); KD 937 sections (kdidx len=937); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53f | chapter-53 row-874 leg time/periodic.h 41 (md5 5eac2feefdcf0daa1523087de83cdada) @ fe29cbe - **THE PERIODIC HEADER SEAT** - C header declares the periodic interfaces for Snort; CARRY-IN `src/time/periodic.rs` (101 L, existing); KD 938 sections (kdidx len=938); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53g | chapter-53 row-875 leg trace/trace_api.h 249 (md5 0fb2f730fc21f8f230d2e9adf75c8ac2) @ fe29cbe - **THE TRACE API HEADER SEAT** - C header declares the trace api interfaces for Snort; NEW LANDING `src/trace/trace_api.rs` (12 L); KD 939 sections (kdidx len=939); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53h | chapter-53 row-876 leg trace/trace_config.h 62 (md5 f8a185fe6e7800dcd595f4863fc76785) @ fe29cbe - **THE TRACE CONFIG HEADER SEAT** - C header declares the trace config interfaces for Snort; NEW LANDING `src/trace/trace_config.rs` (12 L); KD 940 sections (kdidx len=940); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53i | chapter-53 row-877 leg trace/trace_module.h 59 (md5 f6e246584f7a88b245543c359a40448e) @ fe29cbe - **THE TRACE MODULE HEADER SEAT** - C header declares the trace module interfaces for Snort; NEW LANDING `src/trace/trace_module.rs` (12 L); KD 941 sections (kdidx len=941); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53j | chapter-53 row-878 leg trace/trace_parser.h 63 (md5 a6fef59666632163417c8e1bd23a3cd2) @ fe29cbe - **THE TRACE PARSER HEADER SEAT** - C header declares the trace parser interfaces for Snort; NEW LANDING `src/trace/trace_parser.rs` (12 L); KD 942 sections (kdidx len=942); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53k | chapter-53 row-879 leg trace/trace_swap.h 52 (md5 d9b96e51650051a5ce77557b8adf766b) @ fe29cbe - **THE TRACE SWAP HEADER SEAT** - C header declares the trace swap interfaces for Snort; NEW LANDING `src/trace/trace_swap.rs` (12 L); KD 943 sections (kdidx len=943); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53l | chapter-53 row-880 leg tracer/syslog_trace_logger.h 71 (md5 631f520f8baf8be94b61c41012dc3696) @ fe29cbe - **THE SYSLOG TRACE LOGGER HEADER SEAT** - C header declares the syslog trace logger interfaces for Snort; NEW LANDING `src/tracer/syslog_trace_logger.rs` (12 L); KD 944 sections (kdidx len=944); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

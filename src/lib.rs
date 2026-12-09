@@ -87,3 +87,5 @@ pub mod side_channel;
 pub mod stream/base;
 pub mod stream/icmp;
 pub mod stream/ip;
+pub mod stream/user;
+pub mod trace;
