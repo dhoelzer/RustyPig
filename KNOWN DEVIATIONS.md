@@ -9681,3 +9681,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C GHASH interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/hash_defs.h (row 256, the hash definitions header seat)
+
+**Ground:** `hash/hash_defs.h` (46 L / 1530 B, md5 `fb9ed0d8a4d05ab70978fae5b02b5ba7` @ fe29cbe7403a). The C header declares the hash definitions for Snort.
+
+**Landing:** `src/hash/hash_defs.rs` — CARRY-IN (45 L, existing). The hash definitions are integrated into the hash chapter.
+
+**Deviations:** (a) The C hash definitions — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
