@@ -24,3 +24,4 @@ pub mod utf;
 pub mod backtrace;
 pub mod challenge_response_auth;
 pub mod discovery_filter;
+pub mod hyper_scratch_allocator;
