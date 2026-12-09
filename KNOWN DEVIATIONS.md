@@ -9511,3 +9511,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `LRUPruneStats`, `PruneStats`, `FlowDeleteStats` structs — the Rust landing integrates these into this module. (b) `Counts` — folded as raw pointer or omitted per the KD sections. (c) `PruneReason`, `FlowDeleteState` — the Rust landing integrates these enums.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/stream_flow.h (row 239, the stream flow header seat)
+
+**Ground:** `flow/stream_flow.h` (51 L / 1884 B, md5 `79df3dbbee0c644ac6b919c44991d4bd` @ fe29cbe7403a). The C header declares the stream flow interfaces for handling munged services like http2.
+
+**Landing:** `src/flow/stream_flow.rs` — NEW LANDING (40 L). The stream flow interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `StreamFlowIntf` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowData`, `AppId` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
