@@ -168,6 +168,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 153 | row 244 — framework/ips_info | 47 | ✅ DONE | IPS info (CARRY-IN) |
 | 154 | row 245 — framework/mp_data_bus | 224 | ✅ DONE | MP data bus (NEW LANDING) |
 | 155 | row 246 — framework/mp_transport | 111 | ✅ DONE | MP transport (NEW LANDING) |
+| 156 | row 247 — framework/parameter | 113 | ✅ DONE | Parameter (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -382,6 +383,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28z | chapter-28 row-244 leg framework/ips_info.h 47 (md5 ed747e6764238089854f131b3a1d4314) @ fe29cbe — **THE IPS INFO HEADER SEAT** — C header declares the IPS information interfaces; CARRY-IN of existing `src/framework/ips_info.rs` (59 L, IPS info interfaces integrated into the framework chapter); KD 308 sections (kdidx len=308); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29a | chapter-29 row-245 leg framework/mp_data_bus.h 224 (md5 924b57040b11b89cd8d874d3a1ec9dee) @ fe29cbe — **THE MP DATA BUS HEADER SEAT** — C header declares the multiprocessing data bus interfaces for Snort; NEW LANDING in `src/framework/mp_data_bus.rs` (21 L, raw pointer stubs for C integration); KD 309 sections (kdidx len=309); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29b | chapter-29 row-246 leg framework/mp_transport.h 111 (md5 39774776c97587f0a594e9155d951e4d) @ fe29cbe — **THE MP TRANSPORT HEADER SEAT** — C header declares the multiprocessing transport interfaces for Snort; NEW LANDING in `src/framework/mp_transport.rs` (21 L, raw pointer stubs for C integration); KD 310 sections (kdidx len=310); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29c | chapter-29 row-247 leg framework/parameter.h 113 (md5 a6e3f8c3aec2b60138c4285fee718d43) @ fe29cbe — **THE PARAMETER HEADER SEAT** — C header declares the parameter interfaces for Snort; CARRY-IN of existing `src/framework/parameter.rs` (118 L, parameter interfaces integrated into the framework chapter); KD 311 sections (kdidx len=311); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
