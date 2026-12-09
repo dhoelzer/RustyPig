@@ -6,3 +6,4 @@ pub mod js_norm_module;
 pub mod js_normalizer;
 pub mod js_pdf_norm;
 pub mod js_tokenizer;
+pub mod pdf_tokenizer;
