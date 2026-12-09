@@ -216,6 +216,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 201 | row 292 - ips_options/ips_vba_data | 69 | DONE | ips vba data (CARRY-IN) |
 | 202 | row 293 - ips_options/sd_credit_card | 29 | DONE | sd credit card (CARRY-IN) |
 | 203 | row 294 - js_norm/js_config | 38 | DONE | js config (NEW LANDING) |
+| 204 | row 295 - js_norm/js_enum | 67 | DONE | js enum (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -478,6 +479,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30v | chapter-30 row-292 leg ips_options/ips_vba_data.h 69 (md5 6275797d13db24917624e01135a778e1) @ fe29cbe - **THE IPS VBA DATA HEADER SEAT** - C header declares the ips vba data interfaces for Snort; CARRY-IN `src/ips_options/ips_vba_data.rs` (368 L, existing); KD 356 sections (kdidx len=356); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30w | chapter-30 row-293 leg ips_options/sd_credit_card.h 29 (md5 52f8af9601eeaf82476eb68bdd85464c) @ fe29cbe - **THE SD CREDIT CARD HEADER SEAT** - C header declares the sd credit card interfaces for Snort; CARRY-IN `src/ips_options/sd_credit_card.rs` (176 L, existing); KD 357 sections (kdidx len=357); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30x | chapter-30 row-294 leg js_norm/js_config.h 38 (md5 68d21a8ff974a08e891f5a2a3cec1ccb) @ fe29cbe - **THE JS CONFIG HEADER SEAT** - C header declares the js config interfaces for Snort; NEW LANDING `src/js_norm/js_config.rs` (12 L); KD 358 sections (kdidx len=358); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30y | chapter-30 row-295 leg js_norm/js_enum.h 67 (md5 8c1ad144b0d07ca0220a8afea4eb1eca) @ fe29cbe - **THE JS ENUM HEADER SEAT** - C header declares the js enum interfaces for Snort; NEW LANDING `src/js_norm/js_enum.rs` (12 L); KD 359 sections (kdidx len=359); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

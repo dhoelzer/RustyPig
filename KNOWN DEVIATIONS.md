@@ -10071,3 +10071,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C js config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## js_norm/js_enum.h (row 295, the js enum header seat)
+
+**Ground:** `js_norm/js_enum.h` (67 L / 2033 B, md5 `8c1ad144b0d07ca0220a8afea4eb1eca` @ fe29cbe7403a). The C header declares the js enum interfaces for Snort.
+
+**Landing:** `src/js_norm/js_enum.rs` - NEW LANDING (12 L - the js enum interfaces integrated into this module).
+
+**Deviations:** (a) The C js enum interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
