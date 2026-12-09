@@ -139,6 +139,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 124 | row 215 — file_api/file_cache_share | 40 | ✅ DONE | File cache share |
 | 125 | row 216 — file_api/file_capture | 150 | ✅ DONE | File capture |
 | 126 | row 217 — file_api/file_config | 80 | ✅ DONE | File config |
+| 127 | row 218 — file_api/file_flows | 154 | ✅ DONE | File flows |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -324,6 +325,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27w | chapter-27 row-215 leg file_api/file_cache_share.h 40 (md5 aaab8ef88e7217ab170d08cfdc23d629) @ fe29cbe — **THE FILE CACHE SHARE HEADER SEAT** — C header declares file cache sharing interfaces; already landed in `src/file_api/file_cache_share.rs` (28737 B, Nov 21); KD 279 sections (kdidx len=279); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27x | chapter-27 row-216 leg file_api/file_capture.h 150 (md5 cb9c9059decd2401214d5687f118565e) @ fe29cbe — **THE FILE CAPTURE HEADER SEAT** — C header declares file capture interfaces; already landed in `src/file_api/file_capture.rs` (64838 B, Nov 21); KD 280 sections (kdidx len=280); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27y | chapter-27 row-217 leg file_api/file_config.h 80 (md5 87f59081be6896d91fdfcfd7ee12c3a3) @ fe29cbe — **THE FILE CONFIG HEADER SEAT** — C header declares file configuration interfaces; already landed in `src/file_api/file_config.rs` (13412 B, Nov 21); KD 281 sections (kdidx len=281); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27z | chapter-27 row-218 leg file_api/file_flows.h 154 (md5 891771b41d0f0ec3dfe201c389ecfc97) @ fe29cbe — **THE FILE FLOWS HEADER SEAT** — C header declares file flows interfaces; already landed in `src/file_api/file_flows.rs` (70344 B, Nov 21); KD 282 sections (kdidx len=282); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
