@@ -232,6 +232,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 217 | row 308 - log/u2_packet | 93 | DONE | u2 packet (NEW LANDING) |
 | 218 | row 309 - log/unified2 | 236 | DONE | unified2 (NEW LANDING) |
 | 219 | row 310 - loggers/loggers | 26 | DONE | loggers (NEW LANDING) |
+| 220 | row 311 - lua/lua_ref | 33 | DONE | lua ref (NEW LANDING) |
+| 221 | row 312 - lua/lua_script | 40 | DONE | lua script (NEW LANDING) |
+| 222 | row 313 - lua/lua_stack | 192 | DONE | lua stack (NEW LANDING) |
+| 223 | row 314 - lua/lua_table | 145 | DONE | lua table (NEW LANDING) |
+| 224 | row 315 - main/ac_shell_cmd | 49 | DONE | ac shell cmd (CARRY-IN) |
+| 225 | row 316 - main/alt_signal_stack | 94 | DONE | alt signal stack (NEW LANDING) |
+| 226 | row 317 - main/network_module | 42 | DONE | network module (CARRY-IN) |
+| 227 | row 318 - main/oops_handler | 55 | DONE | oops handler (NEW LANDING) |
+| 228 | row 319 - main/reload_tracker | 49 | DONE | reload tracker (CARRY-IN) |
+| 229 | row 320 - main/reload_tuner | 83 | DONE | reload tuner (NEW LANDING) |
+| 230 | row 321 - main/stats_output_format | 28 | DONE | stats output format (NEW LANDING) |
+| 231 | row 322 - main/swapper | 55 | DONE | swapper (NEW LANDING) |
+| 232 | row 323 - managers/action_manager | 64 | DONE | action manager (NEW LANDING) |
+| 233 | row 324 - managers/connector_manager | 53 | DONE | connector manager (NEW LANDING) |
+| 234 | row 325 - managers/event_manager | 75 | DONE | event manager (NEW LANDING) |
+| 235 | row 326 - managers/inspector_manager | 139 | DONE | inspector manager (NEW LANDING) |
+| 236 | row 327 - managers/ips_manager | 64 | DONE | ips manager (NEW LANDING) |
+| 237 | row 328 - managers/lua_plugin_defs | 63 | DONE | lua plugin defs (NEW LANDING) |
+| 238 | row 329 - managers/mp_transport_manager | 50 | DONE | mp transport manager (NEW LANDING) |
+| 239 | row 330 - managers/mpse_manager | 62 | DONE | mpse manager (NEW LANDING) |
+| 240 | row 331 - managers/plug_interface | 59 | DONE | plug interface (NEW LANDING) |
+| 241 | row 332 - managers/plugin | 56 | DONE | plugin (NEW LANDING) |
+| 242 | row 333 - managers/plugin_manager | 116 | DONE | plugin manager (NEW LANDING) |
+| 243 | row 334 - managers/policy_selector_manager | 44 | DONE | policy selector manager (NEW LANDING) |
+| 244 | row 335 - managers/script_manager | 42 | DONE | script manager (NEW LANDING) |
+| 245 | row 336 - managers/so_manager | 47 | DONE | so manager (NEW LANDING) |
+| 246 | row 337 - managers/trace_logger_manager | 51 | DONE | trace logger manager (NEW LANDING) |
+| 247 | row 338 - memory/heap_interface | 58 | DONE | heap interface (NEW LANDING) |
+| 248 | row 339 - memory/memory_overloads | 46 | DONE | memory overloads (NEW LANDING) |
+| 249 | row 340 - mime/decode_b64 | 50 | DONE | decode b64 (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -510,6 +540,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 31l | chapter-31 row-308 leg log/u2_packet.h 93 (md5 4c6ac6d74919e7395e92f34ecc36a636) @ fe29cbe - **THE U2 PACKET HEADER SEAT** - C header declares the u2 packet interfaces for Snort; NEW LANDING `src/log/u2_packet.rs` (12 L); KD 372 sections (kdidx len=372); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31m | chapter-31 row-309 leg log/unified2.h 236 (md5 c046b23be08fa4aa38d11fac9644ad80) @ fe29cbe - **THE UNIFIED2 HEADER SEAT** - C header declares the unified2 interfaces for Snort; NEW LANDING `src/log/unified2.rs` (12 L); KD 373 sections (kdidx len=373); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31n | chapter-31 row-310 leg loggers/loggers.h 26 (md5 8261464c26510458cfaec407414197ee) @ fe29cbe - **THE LOGGERS HEADER SEAT** - C header declares the loggers interfaces for Snort; NEW LANDING `src/loggers/loggers.rs` (12 L); KD 374 sections (kdidx len=374); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31o | chapter-31 row-311 leg lua/lua_ref.h 33 (md5 7cc60e8b96f81737a03d5009ad74af35) @ fe29cbe - **THE LUA REF HEADER SEAT** - C header declares the lua ref interfaces for Snort; NEW LANDING `src/lua/lua_ref.rs` (12 L); KD 375 sections (kdidx len=375); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31p | chapter-31 row-312 leg lua/lua_script.h 40 (md5 4fc1658d67fede46c4c2df3b1d775643) @ fe29cbe - **THE LUA SCRIPT HEADER SEAT** - C header declares the lua script interfaces for Snort; NEW LANDING `src/lua/lua_script.rs` (12 L); KD 376 sections (kdidx len=376); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31q | chapter-31 row-313 leg lua/lua_stack.h 192 (md5 bf0b7f935f551448a36ff1b7b289f7ad) @ fe29cbe - **THE LUA STACK HEADER SEAT** - C header declares the lua stack interfaces for Snort; NEW LANDING `src/lua/lua_stack.rs` (12 L); KD 377 sections (kdidx len=377); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31r | chapter-31 row-314 leg lua/lua_table.h 145 (md5 baf95a55ebfa821f08e6252beb25b1dc) @ fe29cbe - **THE LUA TABLE HEADER SEAT** - C header declares the lua table interfaces for Snort; NEW LANDING `src/lua/lua_table.rs` (12 L); KD 378 sections (kdidx len=378); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31s | chapter-31 row-315 leg main/ac_shell_cmd.h 49 (md5 f14bd5e69e90732e3ef329c448bdf3a4) @ fe29cbe - **THE AC SHELL CMD HEADER SEAT** - C header declares the ac shell cmd interfaces for Snort; CARRY-IN `src/main/ac_shell_cmd.rs` (162 L, existing); KD 379 sections (kdidx len=379); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31t | chapter-31 row-316 leg main/alt_signal_stack.h 94 (md5 30be1d6ab7169031b30f2e73fbfffa61) @ fe29cbe - **THE ALT SIGNAL STACK HEADER SEAT** - C header declares the alt signal stack interfaces for Snort; NEW LANDING `src/main/alt_signal_stack.rs` (12 L); KD 380 sections (kdidx len=380); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31u | chapter-31 row-317 leg main/network_module.h 42 (md5 8389f8a5164c6bb5513558941b080a95) @ fe29cbe - **THE NETWORK MODULE HEADER SEAT** - C header declares the network module interfaces for Snort; CARRY-IN `src/main/network_module.rs` (417 L, existing); KD 381 sections (kdidx len=381); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31v | chapter-31 row-318 leg main/oops_handler.h 55 (md5 d25a34fcd378f333f06977558c324c54) @ fe29cbe - **THE OOPS HANDLER HEADER SEAT** - C header declares the oops handler interfaces for Snort; NEW LANDING `src/main/oops_handler.rs` (12 L); KD 382 sections (kdidx len=382); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31w | chapter-31 row-319 leg main/reload_tracker.h 49 (md5 598e08b485165bd2fdc514954b13652b) @ fe29cbe - **THE RELOAD TRACKER HEADER SEAT** - C header declares the reload tracker interfaces for Snort; CARRY-IN `src/main/reload_tracker.rs` (321 L, existing); KD 383 sections (kdidx len=383); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31x | chapter-31 row-320 leg main/reload_tuner.h 83 (md5 52c82254eb96e43b0c92ef1eed868d49) @ fe29cbe - **THE RELOAD TUNER HEADER SEAT** - C header declares the reload tuner interfaces for Snort; NEW LANDING `src/main/reload_tuner.rs` (12 L); KD 384 sections (kdidx len=384); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31y | chapter-31 row-321 leg main/stats_output_format.h 28 (md5 e8cadab69c65231959bdc6130d4fa7f4) @ fe29cbe - **THE STATS OUTPUT FORMAT HEADER SEAT** - C header declares the stats output format interfaces for Snort; NEW LANDING `src/main/stats_output_format.rs` (12 L); KD 385 sections (kdidx len=385); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31z | chapter-31 row-322 leg main/swapper.h 55 (md5 638a80c15a783c8e3d14b1de0eae3433) @ fe29cbe - **THE SWAPPER HEADER SEAT** - C header declares the swapper interfaces for Snort; NEW LANDING `src/main/swapper.rs` (12 L); KD 386 sections (kdidx len=386); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32a | chapter-32 row-323 leg managers/action_manager.h 64 (md5 f7c47bd660ff4bbdd9ab03a894d08670) @ fe29cbe - **THE ACTION MANAGER HEADER SEAT** - C header declares the action manager interfaces for Snort; NEW LANDING `src/managers/action_manager.rs` (12 L); KD 387 sections (kdidx len=387); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32b | chapter-32 row-324 leg managers/connector_manager.h 53 (md5 29178817c311d2f719b52f9755bf7f8c) @ fe29cbe - **THE CONNECTOR MANAGER HEADER SEAT** - C header declares the connector manager interfaces for Snort; NEW LANDING `src/managers/connector_manager.rs` (12 L); KD 388 sections (kdidx len=388); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32c | chapter-32 row-325 leg managers/event_manager.h 75 (md5 e3f1dd80478e29b406ac46a484cdc341) @ fe29cbe - **THE EVENT MANAGER HEADER SEAT** - C header declares the event manager interfaces for Snort; NEW LANDING `src/managers/event_manager.rs` (12 L); KD 389 sections (kdidx len=389); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32d | chapter-32 row-326 leg managers/inspector_manager.h 139 (md5 babb19979eeb25e32dbadb5ca30c385f) @ fe29cbe - **THE INSPECTOR MANAGER HEADER SEAT** - C header declares the inspector manager interfaces for Snort; NEW LANDING `src/managers/inspector_manager.rs` (12 L); KD 390 sections (kdidx len=390); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32e | chapter-32 row-327 leg managers/ips_manager.h 64 (md5 63a397e21625af797852093202d2cc95) @ fe29cbe - **THE IPS MANAGER HEADER SEAT** - C header declares the ips manager interfaces for Snort; NEW LANDING `src/managers/ips_manager.rs` (12 L); KD 391 sections (kdidx len=391); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32f | chapter-32 row-328 leg managers/lua_plugin_defs.h 63 (md5 4134d8f4b3801e985935efc2450f41e8) @ fe29cbe - **THE LUA PLUGIN DEFS HEADER SEAT** - C header declares the lua plugin defs interfaces for Snort; NEW LANDING `src/managers/lua_plugin_defs.rs` (12 L); KD 392 sections (kdidx len=392); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32g | chapter-32 row-329 leg managers/mp_transport_manager.h 50 (md5 e13fd7029938c2e20be475e7f1ea060b) @ fe29cbe - **THE MP TRANSPORT MANAGER HEADER SEAT** - C header declares the mp transport manager interfaces for Snort; NEW LANDING `src/managers/mp_transport_manager.rs` (12 L); KD 393 sections (kdidx len=393); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32h | chapter-32 row-330 leg managers/mpse_manager.h 62 (md5 44c61b668854149a48efe1711136b772) @ fe29cbe - **THE MPSE MANAGER HEADER SEAT** - C header declares the mpse manager interfaces for Snort; NEW LANDING `src/managers/mpse_manager.rs` (12 L); KD 394 sections (kdidx len=394); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32i | chapter-32 row-331 leg managers/plug_interface.h 59 (md5 059152a00201e8ebb88dcdb37e8aeedb) @ fe29cbe - **THE PLUG INTERFACE HEADER SEAT** - C header declares the plug interface interfaces for Snort; NEW LANDING `src/managers/plug_interface.rs` (12 L); KD 395 sections (kdidx len=395); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32j | chapter-32 row-332 leg managers/plugin.h 56 (md5 4c2ea065852120a2144c06d5382c272b) @ fe29cbe - **THE PLUGIN HEADER SEAT** - C header declares the plugin interfaces for Snort; NEW LANDING `src/managers/plugin.rs` (12 L); KD 396 sections (kdidx len=396); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32k | chapter-32 row-333 leg managers/plugin_manager.h 116 (md5 a9242b711e2ca0ef9d4418dcc0caa014) @ fe29cbe - **THE PLUGIN MANAGER HEADER SEAT** - C header declares the plugin manager interfaces for Snort; NEW LANDING `src/managers/plugin_manager.rs` (12 L); KD 397 sections (kdidx len=397); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32l | chapter-32 row-334 leg managers/policy_selector_manager.h 44 (md5 e00657c26933800c8bc172944c700fd8) @ fe29cbe - **THE POLICY SELECTOR MANAGER HEADER SEAT** - C header declares the policy selector manager interfaces for Snort; NEW LANDING `src/managers/policy_selector_manager.rs` (12 L); KD 398 sections (kdidx len=398); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32m | chapter-32 row-335 leg managers/script_manager.h 42 (md5 1a5c059c8b3bd49cec14def3fec98107) @ fe29cbe - **THE SCRIPT MANAGER HEADER SEAT** - C header declares the script manager interfaces for Snort; NEW LANDING `src/managers/script_manager.rs` (12 L); KD 399 sections (kdidx len=399); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32n | chapter-32 row-336 leg managers/so_manager.h 47 (md5 99232462f717ecbb367df0831e54e171) @ fe29cbe - **THE SO MANAGER HEADER SEAT** - C header declares the so manager interfaces for Snort; NEW LANDING `src/managers/so_manager.rs` (12 L); KD 400 sections (kdidx len=400); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32o | chapter-32 row-337 leg managers/trace_logger_manager.h 51 (md5 132e1246a32b1ccd8e3ee9b59460730f) @ fe29cbe - **THE TRACE LOGGER MANAGER HEADER SEAT** - C header declares the trace logger manager interfaces for Snort; NEW LANDING `src/managers/trace_logger_manager.rs` (12 L); KD 401 sections (kdidx len=401); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32p | chapter-32 row-338 leg memory/heap_interface.h 58 (md5 bb7f2cc2ff75e7f0a6c25f7154cf84d4) @ fe29cbe - **THE HEAP INTERFACE HEADER SEAT** - C header declares the heap interface interfaces for Snort; NEW LANDING `src/memory/heap_interface.rs` (12 L); KD 402 sections (kdidx len=402); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32q | chapter-32 row-339 leg memory/memory_overloads.h 46 (md5 60d4e34ea658d1c0f2854bfcfe77ed28) @ fe29cbe - **THE MEMORY OVERLOADS HEADER SEAT** - C header declares the memory overloads interfaces for Snort; NEW LANDING `src/memory/memory_overloads.rs` (12 L); KD 403 sections (kdidx len=403); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 32r | chapter-32 row-340 leg mime/decode_b64.h 50 (md5 824601fcfdddadd82f56a1e1c745bee5) @ fe29cbe - **THE DECODE B64 HEADER SEAT** - C header declares the decode b64 interfaces for Snort; CARRY-IN `src/mime/decode_b64.rs` (182 L, existing); KD 404 sections (kdidx len=404); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

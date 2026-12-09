@@ -1,4 +1,4 @@
-//! OLE file decompression parity — ground `decompress/file_olefile.h` (row 310).
+//! OLE file decompression parity — ground `decompress/file_olefile.h` (row 340).
 //!
 //! The C header declares the class `FileProperty` (h:94-180) representing file properties in OLE containers.
 
