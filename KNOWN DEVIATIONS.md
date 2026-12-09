@@ -9921,3 +9921,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C sigsafe interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/streambuf.h (row 280, the streambuf header seat)
+
+**Ground:** `helpers/streambuf.h` (121 L / 4057 B, md5 `4918e8619422495a227709a9ba36ed43` @ fe29cbe7403a). The C header declares the streambuf interfaces for Snort.
+
+**Landing:** `src/helpers/streambuf.rs` - CARRY-IN (686 L, existing - the streambuf interfaces integrated into this module).
+
+**Deviations:** (a) The C streambuf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

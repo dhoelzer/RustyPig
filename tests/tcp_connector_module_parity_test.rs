@@ -1,4 +1,4 @@
-//! TCP connector module parity — ground `connectors/tcp_connector/tcp_connector_module.h` (row 279).
+//! TCP connector module parity — ground `connectors/tcp_connector/tcp_connector_module.h` (row 280).
 //!
 //! The C header declares the class `TcpConnectorModule` (h:29-55) managing TCP connector configuration.
 
