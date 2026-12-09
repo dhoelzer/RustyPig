@@ -16071,3 +16071,17 @@ Deviations (documented):
 - `is_print_char` (cc:709-:734) reproduces the C `isprint` behaviour on a US-locale host: true for 0x20-0x7e PLUS \t(9), \n(10), \v(13). The ground table was compiled on such a host; the port pins the ground values verbatim.
 - The VersionStrToEnum map (cc:736-:745) rides a `pub fn version_str_to_enum(&str) -> Option<VersionId>` face (the C std::map<string,VersionId> lookup rides a Rust match).
 - The other 9 definitions (method_list cc:31, header_list cc:84, content_code_list cc:154, content_type_list cc:175, charset_code_list cc:203, charset_code_opt_list cc:214, upgrade_list cc:221, transfer_encoding_list cc:229, http_events cc:236, peg_names cc:378) depend on the StrCode / RuleMap / PegInfo types declared in http_msg_header.h / http_msg_request.h — those seats are NOT YET ported, so those 10 definitions are DEFERRED to the http_msg_header / http_msg_request seats.
+
+## service_inspectors/http_inspect/http_field.h + .cc (row 895, the http field seat)
+
+Ground `http_field.h` (83 L, md5 1305b414349761d82a4cafc4a85cb578) + `http_field.cc` (116 L, md5 e4d4c96eea088fe27b4ca6d5ddbdbeab) — the `Field` class, the borrowed-pointer / status-code carrier for a single parsed piece of the HTTP message.
+
+Deviations (documented):
+- The C++ `Field` models a BORROWED pointer (const uint8_t* strt) with an optional owned-buffer flag (own_the_buffer). Rust has no borrowed raw pointer with lifetime elision that survives copy, so the port models the borrowed face as `start: Option<*const u8>` and the owned-buffer face as `owned: Option<Vec<u8>>` (the Drop law: the owned Vec frees its buffer when the Field drops, mirroring the C++ ~Field() at cc:48).
+- The C++ `Field& operator=(const Field&) = delete` (h:46) rides the Rust non-Copy + non-Clone derivation.
+- The C++ `set(...)` overloads (h:51-:54) ride Rust `set_borrowed` / `set_from` / `set_status` / `set_status_i32` methods (the Rust no-overload law).
+- The C++ `set_status_i32` uses an explicit match instead of a transmute (the safe-seat law: out-of-range values ride the STAT_NOT_COMPUTE fallback instead of UB).
+- The C++ `print()` (cc:80-:114, REG_TEST only) is DEFERRED (depends on HttpTestManager::get_print_amount() / get_print_hex(), not yet ported).
+- The `MimeBufs` struct (h:71-:79) and `MimeFormData` alias (h:81) ride Rust faces.
+
+Twin tests/http_field_parity_test.rs 12/0: ground-pair md5 identity + Field faces (new/new_borrowed/new_status, length/start, set_*, reset, accumulation, FIELD_NULL) + MimeBufs + MimeFormData.
