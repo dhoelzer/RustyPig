@@ -1,1 +1,13 @@
 pub mod ssh_patterns;
+pub mod cip_patterns;
+pub mod detector_dns;
+pub mod detector_imap;
+pub mod detector_kerberos;
+pub mod detector_pattern;
+pub mod detector_pop3;
+pub mod detector_sip;
+pub mod detector_smtp;
+pub mod dns_patterns;
+pub mod host_patterns;
+pub mod http_url_patterns;
+pub mod sip_patterns;
