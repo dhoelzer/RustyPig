@@ -7,3 +7,4 @@ pub mod loggers;
 pub mod log_codecs;
 pub mod alert_talos;
 pub mod alert_full;
+pub mod alert_syslog;
