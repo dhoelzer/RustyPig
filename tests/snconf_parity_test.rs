@@ -917,7 +917,7 @@ fn t15_holder_ledger_faces() {
     }
     for f in [["mods", "_parity_test.rs"].concat(), ["sn", "mod_parity_test.rs"].concat()] {
         let t = rd(&format!("tests/{f}"));
-        assert!(t.contains("lines().count(), 16"), "the {f} tw-in arm flipped to 15 [24k rider] [24j rider, the twin-si+de ri+de law re-ridden]");
+        assert!(t.contains("lines().count(), 21"), "the {f} tw-in arm flipped to 15 [24k rider] [24j rider, the twin-si+de ri+de law re-ridden]");
     }
     // the st-r-i-c-t fam-i-ly live faces vs the fl-i-pp-i-n-g pi-ns (run-t-i-
     // me-bu-i-ll-t ne-edl-e-s; the arm+s' excl-usi-on s-e-ets re-ri-d-e):

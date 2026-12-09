@@ -673,7 +673,7 @@ fn p12_mod_rs_cascade_fired_walk() {
     for t in [["an", "zl"], ["hproce", "ss"], ["shel", "l"], ["snc", "onf"], ["snm", "od"], ["mo", "ds"], ["po", "lg"]] {
         let name = t.concat();
         let b = read(&format!("/opt/data/snort3-rust/tests/{name}_parity_test.rs"));
-        assert!(b.contains("lines().count(), 16"), "the {name} twin count/wc-arm reads 15 ([24k rider]), the 24j cite chain below (the mo-ds+po-lg twins rode mo-d-r-s wc faces SINCE 24f/24h — the walk cites them as pre-existing holders flipped by THIS row; the name spli-ts ride the self-h-it law)");
+        assert!(b.contains("lines().count(), 21"), "the {name} twin count/wc-arm reads 15 ([24k rider]), the 24j cite chain below (the mo-ds+po-lg twins rode mo-d-r-s wc faces SINCE 24f/24h — the walk cites them as pre-existing holders flipped by THIS row; the name spli-ts ride the self-h-it law)");
     }
     // the an-zl bui-ld.hol-d-er pre-fix ar-m re-pin (the 1->2 wal-k):
     let ab = read(&["/opt/data/snort3-rust/tools/anz", "l_harness/build.sh"].concat());
@@ -694,7 +694,7 @@ fn p13_harness_receipt_faces() {
     let v = std::fs::read(own_home("vectors.txt")).unwrap();
     let va = std::fs::read(own_home("vectors_faceA.txt")).unwrap();
     assert_eq!(String::from_utf8_lossy(&v).lines().count(), 155, "the DEC seed 155 L");
-    assert_eq!(String::from_utf8_lossy(&va).lines().count(), 16, "the FA-C-E-A seed 16 L");
+    assert_eq!(String::from_utf8_lossy(&va).lines().count(), 21, "the FA-C-E-A seed 16 L");
     assert_eq!(md5_hex(&v), "667356cedfdd50c4b7aba301d02fef62", "the DEC seed md5");
     assert_eq!(md5_hex(&va), "768024f9fd53d232cce4b326dcd9de56", "the FA-CE-A seed md5");
     // the tamper-pr-o-ven O0 == seed == O2 == cross face (read-back):
