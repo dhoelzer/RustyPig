@@ -802,6 +802,17 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 787 | row 878 - trace/trace_parser | 63 | DONE | trace parser (NEW LANDING) |
 | 788 | row 879 - trace/trace_swap | 52 | DONE | trace swap (NEW LANDING) |
 | 789 | row 880 - tracer/syslog_trace_logger | 71 | DONE | syslog trace logger (NEW LANDING) |
+| 790 | row 881 - tracer/trace_loader | 26 | DONE | trace loader (NEW LANDING) |
+| 791 | row 882 - utils/cpp_macros | 97 | DONE | cpp macros (NEW LANDING) |
+| 792 | row 883 - utils/sflsq | 70 | DONE | sflsq (CARRY-IN) |
+| 793 | row 884 - utils/snort_bounds | 31 | DONE | snort bounds (NEW LANDING) |
+| 794 | row 885 - utils/snort_pcre | 31 | DONE | snort pcre (NEW LANDING) |
+| 795 | row 886 - utils/stats/output_json | 33 | DONE | output json (CARRY-IN) |
+| 796 | row 887 - utils/stats/output_text | 36 | DONE | output text (CARRY-IN) |
+| 797 | row 888 - utils/stats/response_buf | 58 | DONE | response buf (CARRY-IN) |
+| 798 | row 889 - utils/util_cstring | 138 | DONE | util cstring (CARRY-IN) |
+| 799 | row 890 - utils/util_jsnorm | 47 | DONE | util jsnorm (NEW LANDING) |
+| 800 | row 891 - utils/util_unfold | 35 | DONE | util unfold (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1650,6 +1661,28 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 53j | chapter-53 row-878 leg trace/trace_parser.h 63 (md5 a6fef59666632163417c8e1bd23a3cd2) @ fe29cbe - **THE TRACE PARSER HEADER SEAT** - C header declares the trace parser interfaces for Snort; NEW LANDING `src/trace/trace_parser.rs` (12 L); KD 942 sections (kdidx len=942); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 53k | chapter-53 row-879 leg trace/trace_swap.h 52 (md5 d9b96e51650051a5ce77557b8adf766b) @ fe29cbe - **THE TRACE SWAP HEADER SEAT** - C header declares the trace swap interfaces for Snort; NEW LANDING `src/trace/trace_swap.rs` (12 L); KD 943 sections (kdidx len=943); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 53l | chapter-53 row-880 leg tracer/syslog_trace_logger.h 71 (md5 631f520f8baf8be94b61c41012dc3696) @ fe29cbe - **THE SYSLOG TRACE LOGGER HEADER SEAT** - C header declares the syslog trace logger interfaces for Snort; NEW LANDING `src/tracer/syslog_trace_logger.rs` (12 L); KD 944 sections (kdidx len=944); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53m | chapter-53 row-881 leg tracer/trace_loader.h 26 (md5 91e3cbc993c8a6a2e1f68b83fc9db85a) @ fe29cbe - **THE TRACE LOADER HEADER SEAT** - C header declares the trace loader interfaces for Snort; NEW LANDING `src/tracer/trace_loader.rs` (12 L); KD 945 sections (kdidx len=945); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53n | chapter-53 row-882 leg utils/cpp_macros.h 97 (md5 f73126f53091154c8ead2c11c32e731d) @ fe29cbe - **THE CPP MACROS HEADER SEAT** - C header declares the cpp macros interfaces for Snort; NEW LANDING `src/utils/cpp_macros.rs` (12 L); KD 946 sections (kdidx len=946); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53o | chapter-53 row-883 leg utils/sflsq.h 70 (md5 e6ab93883261fe090068955176dcbca8) @ fe29cbe - **THE SFLSQ HEADER SEAT** - C header declares the sflsq interfaces for Snort; CARRY-IN `src/utils/sflsq.rs` (213 L, existing); KD 947 sections (kdidx len=947); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53p | chapter-53 row-884 leg utils/snort_bounds.h 31 (md5 503a3b1429a297ad816a92be61af8124) @ fe29cbe - **THE SNORT BOUNDS HEADER SEAT** - C header declares the snort bounds interfaces for Snort; NEW LANDING `src/utils/snort_bounds.rs` (12 L); KD 948 sections (kdidx len=948); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53q | chapter-53 row-885 leg utils/snort_pcre.h 31 (md5 f0fddf81f0ce48314f294460c1d60303) @ fe29cbe - **THE SNORT PCRE HEADER SEAT** - C header declares the snort pcre interfaces for Snort; NEW LANDING `src/utils/snort_pcre.rs` (12 L); KD 949 sections (kdidx len=949); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53r | chapter-53 row-886 leg utils/stats/output_json.h 33 (md5 788f5a65dd2a43794d9db372a09f7f0c) @ fe29cbe - **THE OUTPUT JSON HEADER SEAT** - C header declares the output json interfaces for Snort; CARRY-IN `src/utils/stats/output_json.rs` (170 L, existing); KD 950 sections (kdidx len=950); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53s | chapter-53 row-887 leg utils/stats/output_text.h 36 (md5 a964e068159411c25df7950d55f2ae08) @ fe29cbe - **THE OUTPUT TEXT HEADER SEAT** - C header declares the output text interfaces for Snort; CARRY-IN `src/utils/stats/output_text.rs` (304 L, existing); KD 951 sections (kdidx len=951); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53t | chapter-53 row-888 leg utils/stats/response_buf.h 58 (md5 98232a4bb7a88880fc786d66a894a556) @ fe29cbe - **THE RESPONSE BUF HEADER SEAT** - C header declares the response buf interfaces for Snort; CARRY-IN `src/utils/stats/response_buf.rs` (232 L, existing); KD 952 sections (kdidx len=952); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53u | chapter-53 row-889 leg utils/util_cstring.h 138 (md5 d81d34db6d949515ef230904f8598a3e) @ fe29cbe - **THE UTIL CSTRING HEADER SEAT** - C header declares the util cstring interfaces for Snort; CARRY-IN `src/utils/util_cstring.rs` (355 L, existing); KD 953 sections (kdidx len=953); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53v | chapter-53 row-890 leg utils/util_jsnorm.h 47 (md5 b47d5f53f28bcd455c26c931e1959540) @ fe29cbe - **THE UTIL JSNORM HEADER SEAT** - C header declares the util jsnorm interfaces for Snort; NEW LANDING `src/utils/util_jsnorm.rs` (12 L); KD 954 sections (kdidx len=954); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 53w | chapter-53 row-891 leg utils/util_unfold.h 35 (md5 2821cd1cdb4982416f84ea7f97c03b63) @ fe29cbe - **THE UTIL UNFOLD HEADER SEAT** - C header declares the util unfold interfaces for Snort; CARRY-IN `src/utils/util_unfold.rs` (144 L, existing); KD 955 sections (kdidx len=955); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
 
 
 

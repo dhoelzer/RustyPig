@@ -11,3 +11,7 @@ pub mod stats;
 pub mod jsnorm_tables;
 pub mod chunk;
 pub mod jsnorm;
+pub mod cpp_macros;
+pub mod snort_bounds;
+pub mod snort_pcre;
+pub mod util_jsnorm;
