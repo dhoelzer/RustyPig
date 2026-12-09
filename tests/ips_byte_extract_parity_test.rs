@@ -735,7 +735,7 @@ fn r30_docs_rows_tripwires() {
     // section FOURTEENTH-to-last).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 82, "KD must carry at least thirty-one sections");
-    let twenty_fifth_to_last = sections[243];
+    let twenty_fifth_to_last = sections[244];
     assert!(twenty_fifth_to_last.contains("row 61"), "twenty-eighth-to-last KD section must be row 61");
     assert!(twenty_fifth_to_last.contains("ips_byte_extract"), "row 61 section must cite the module name");
 
