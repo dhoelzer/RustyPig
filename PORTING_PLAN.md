@@ -198,6 +198,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 183 | row 274 - helpers/literal_search | 51 | DONE | literal search (NEW LANDING) |
 | 184 | row 275 - helpers/lockless_ring | 224 | DONE | lockless ring (CARRY-IN) |
 | 185 | row 276 - helpers/memcap_allocator | 107 | DONE | memcap allocator (CARRY-IN) |
+| 186 | row 277 - helpers/primed_allocator | 118 | DONE | primed allocator (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -442,6 +443,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30d | chapter-30 row-274 leg helpers/literal_search.h 51 (md5 ff68d951e47a5833870c436423ebbb81) @ fe29cbe - **THE LITERAL SEARCH HEADER SEAT** - C header declares the literal search interfaces for Snort; NEW LANDING `src/helpers/literal_search.rs` (12 L); KD 338 sections (kdidx len=338); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30e | chapter-30 row-275 leg helpers/lockless_ring.h 224 (md5 e6e79e9941c8bc87efa26d58f7c1cc6f) @ fe29cbe - **THE LOCKLESS RING HEADER SEAT** - C header declares the lockless ring interfaces for Snort; CARRY-IN `src/helpers/lockless_ring.rs` (193 L, existing); KD 339 sections (kdidx len=339); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30f | chapter-30 row-276 leg helpers/memcap_allocator.h 107 (md5 dd28af7f9e29fd76cfca4df91302a3be) @ fe29cbe - **THE MEMCAP ALLOCATOR HEADER SEAT** - C header declares the memcap allocator interfaces for Snort; CARRY-IN `src/helpers/memcap_allocator.rs` (85 L, existing); KD 340 sections (kdidx len=340); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30g | chapter-30 row-277 leg helpers/primed_allocator.h 118 (md5 4e66d04ee56eccf527c2ab9e9fcd719d) @ fe29cbe - **THE PRIMED ALLOCATOR HEADER SEAT** - C header declares the primed allocator interfaces for Snort; NEW LANDING `src/helpers/primed_allocator.rs` (12 L); KD 341 sections (kdidx len=341); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

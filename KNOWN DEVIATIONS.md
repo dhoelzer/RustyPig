@@ -9891,3 +9891,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C memcap allocator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/primed_allocator.h (row 277, the primed allocator header seat)
+
+**Ground:** `helpers/primed_allocator.h` (118 L / 3323 B, md5 `4e66d04ee56eccf527c2ab9e9fcd719d` @ fe29cbe7403a). The C header declares the primed allocator interfaces for Snort.
+
+**Landing:** `src/helpers/primed_allocator.rs` - NEW LANDING (12 L - the primed allocator interfaces integrated into this module).
+
+**Deviations:** (a) The C primed allocator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
