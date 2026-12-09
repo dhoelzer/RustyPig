@@ -9661,3 +9661,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C SO rule interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/fnv.h (row 254, the fnv hash header seat)
+
+**Ground:** `hash/fnv.h` (41 L / 1628 B, md5 `4bb69a1ad504b4b1cfc259ed7db8f1bf` @ fe29cbe7403a). The C header declares the FNV hash interfaces for Snort.
+
+**Landing:** `src/hash/fnv.rs` — CARRY-IN (33 L, existing). The FNV hash interfaces are integrated into the hash chapter.
+
+**Deviations:** (a) The C FNV hash interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
