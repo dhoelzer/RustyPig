@@ -961,7 +961,7 @@ fn r32_docs_rows_tripwires() {
     // The row-62 face rides the TWENTY-EIGHTH-to-last section (demoted at row 87).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 81, "KD must carry at least thirty sections");
-    let thirty_sixth_to_last = sections[203];
+    let thirty_sixth_to_last = sections[204];
     assert!(thirty_sixth_to_last.contains("row 62"), "twenty-eighth-to-last KD section must be row 62");
     assert!(thirty_sixth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 

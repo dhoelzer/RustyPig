@@ -21,3 +21,4 @@ pub mod sha512;  // row 57 — the hashes.cc sha512() EVP stand-in
 pub mod streambuf;
 pub mod ring;
 pub mod utf;
+pub mod backtrace;
