@@ -13,6 +13,7 @@ pub mod ips_info;
 pub mod module;
 pub mod lua_api;
 pub mod mp_data_bus;
+pub mod mp_transport;
 pub mod parameter;
 pub mod range;
 pub mod ips_option;
