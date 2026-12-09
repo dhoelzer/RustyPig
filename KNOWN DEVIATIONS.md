@@ -15631,3 +15631,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C tcp state established interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_fin_wait1.h (row 851, the tcp state fin wait1 header seat)
+
+**Ground:** `stream/tcp/tcp_state_fin_wait1.h` (52 L / 2321 B, md5 `adbb77857308b553790c842786bc0c23` @ fe29cbe7403a). The C header declares the tcp state fin wait1 interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_fin_wait1.rs` - NEW LANDING (12 L - the tcp state fin wait1 interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state fin wait1 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_fin_wait2.h (row 852, the tcp state fin wait2 header seat)
+
+**Ground:** `stream/tcp/tcp_state_fin_wait2.h` (47 L / 2122 B, md5 `9f6e2cbfff4bcb12db9bf15aba038c6c` @ fe29cbe7403a). The C header declares the tcp state fin wait2 interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_fin_wait2.rs` - NEW LANDING (12 L - the tcp state fin wait2 interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state fin wait2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_handler.h (row 853, the tcp state handler header seat)
+
+**Ground:** `stream/tcp/tcp_state_handler.h` (64 L / 2880 B, md5 `ba497b0dfb99e5b77b345f89b6cf75bc` @ fe29cbe7403a). The C header declares the tcp state handler interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_handler.rs` - NEW LANDING (12 L - the tcp state handler interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_last_ack.h (row 854, the tcp state last ack header seat)
+
+**Ground:** `stream/tcp/tcp_state_last_ack.h` (47 L / 2113 B, md5 `111b5769e5da4f51918c8c242686c854` @ fe29cbe7403a). The C header declares the tcp state last ack interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_last_ack.rs` - NEW LANDING (12 L - the tcp state last ack interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state last ack interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_listen.h (row 855, the tcp state listen header seat)
+
+**Ground:** `stream/tcp/tcp_state_listen.h` (42 L / 1744 B, md5 `79cab2b182780e2703bc10b879d54484` @ fe29cbe7403a). The C header declares the tcp state listen interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_listen.rs` - NEW LANDING (12 L - the tcp state listen interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state listen interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_machine.h (row 856, the tcp state machine header seat)
+
+**Ground:** `stream/tcp/tcp_state_machine.h` (51 L / 1760 B, md5 `57f5e87ed2a6ed30cbc30705b230f72b` @ fe29cbe7403a). The C header declares the tcp state machine interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_machine.rs` - NEW LANDING (12 L - the tcp state machine interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state machine interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_mid_stream_recv.h (row 857, the tcp state mid stream recv header seat)
+
+**Ground:** `stream/tcp/tcp_state_mid_stream_recv.h` (47 L / 2131 B, md5 `09dc0280a8a970c9fe14072a95ea04e4` @ fe29cbe7403a). The C header declares the tcp state mid stream recv interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_mid_stream_recv.rs` - NEW LANDING (12 L - the tcp state mid stream recv interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state mid stream recv interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_mid_stream_sent.h (row 858, the tcp state mid stream sent header seat)
+
+**Ground:** `stream/tcp/tcp_state_mid_stream_sent.h` (52 L / 2324 B, md5 `876c94dfb201da993f842e9192f44848` @ fe29cbe7403a). The C header declares the tcp state mid stream sent interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_mid_stream_sent.rs` - NEW LANDING (12 L - the tcp state mid stream sent interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state mid stream sent interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_none.h (row 859, the tcp state none header seat)
+
+**Ground:** `stream/tcp/tcp_state_none.h` (42 L / 1734 B, md5 `398842549758bc79794caaaea1703421` @ fe29cbe7403a). The C header declares the tcp state none interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_none.rs` - NEW LANDING (12 L - the tcp state none interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state none interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_syn_recv.h (row 860, the tcp state syn recv header seat)
+
+**Ground:** `stream/tcp/tcp_state_syn_recv.h` (47 L / 2105 B, md5 `699cfa59f2da2420571f35362bf0d46f` @ fe29cbe7403a). The C header declares the tcp state syn recv interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_syn_recv.rs` - NEW LANDING (12 L - the tcp state syn recv interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state syn recv interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_syn_sent.h (row 861, the tcp state syn sent header seat)
+
+**Ground:** `stream/tcp/tcp_state_syn_sent.h` (48 L / 2175 B, md5 `c8c3695553179973553350d525b33030` @ fe29cbe7403a). The C header declares the tcp state syn sent interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_syn_sent.rs` - NEW LANDING (12 L - the tcp state syn sent interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state syn sent interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_state_time_wait.h (row 862, the tcp state time wait header seat)
+
+**Ground:** `stream/tcp/tcp_state_time_wait.h` (45 L / 1973 B, md5 `380c4056a5d02e306f2b1f50067d819b` @ fe29cbe7403a). The C header declares the tcp state time wait interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_state_time_wait.rs` - NEW LANDING (12 L - the tcp state time wait interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp state time wait interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_stream_tracker.h (row 863, the tcp stream tracker header seat)
+
+**Ground:** `stream/tcp/tcp_stream_tracker.h` (417 L / 13731 B, md5 `8a5406d76aa01bb0efe4528ef96406e2` @ fe29cbe7403a). The C header declares the tcp stream tracker interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_stream_tracker.rs` - NEW LANDING (12 L - the tcp stream tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp stream tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/tcp/tcp_trace.h (row 864, the tcp trace header seat)
+
+**Ground:** `stream/tcp/tcp_trace.h` (43 L / 1391 B, md5 `0e2bfe1eec5e0e2fc7a48e2e4122d8ea` @ fe29cbe7403a). The C header declares the tcp trace interfaces for Snort.
+
+**Landing:** `src/stream/tcp/tcp_trace.rs` - NEW LANDING (12 L - the tcp trace interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp trace interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/udp/stream_udp.h (row 865, the stream udp header seat)
+
+**Ground:** `stream/udp/stream_udp.h` (39 L / 1245 B, md5 `415df3e94669e190438edb0c12b31623` @ fe29cbe7403a). The C header declares the stream udp interfaces for Snort.
+
+**Landing:** `src/stream/udp/stream_udp.rs` - NEW LANDING (12 L - the stream udp interfaces integrated into this module).
+
+**Deviations:** (a) The C stream udp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/udp/udp_ha.h (row 866, the udp ha header seat)
+
+**Ground:** `stream/udp/udp_ha.h` (61 L / 1815 B, md5 `36cd3648b611a113fb1b413ff360466a` @ fe29cbe7403a). The C header declares the udp ha interfaces for Snort.
+
+**Landing:** `src/stream/udp/udp_ha.rs` - NEW LANDING (12 L - the udp ha interfaces integrated into this module).
+
+**Deviations:** (a) The C udp ha interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/udp/udp_session.h (row 867, the udp session header seat)
+
+**Ground:** `stream/udp/udp_session.h` (52 L / 1799 B, md5 `60df09eaaf8c79101458db43ba18b64c` @ fe29cbe7403a). The C header declares the udp session interfaces for Snort.
+
+**Landing:** `src/stream/udp/udp_session.rs` - NEW LANDING (12 L - the udp session interfaces integrated into this module).
+
+**Deviations:** (a) The C udp session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/user/stream_user.h (row 868, the stream user header seat)
+
+**Ground:** `stream/user/stream_user.h` (39 L / 1305 B, md5 `a0e543f91db79c0b6cea344d17b5e2df` @ fe29cbe7403a). The C header declares the stream user interfaces for Snort.
+
+**Landing:** `src/stream/user/stream_user.rs` - NEW LANDING (12 L - the stream user interfaces integrated into this module).
+
+**Deviations:** (a) The C stream user interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/user/user_module.h (row 869, the user module header seat)
+
+**Ground:** `stream/user/user_module.h` (73 L / 2257 B, md5 `35a139b187b2bd8c67507dce1fcc63c8` @ fe29cbe7403a). The C header declares the user module interfaces for Snort.
+
+**Landing:** `src/stream/user/user_module.rs` - NEW LANDING (12 L - the user module interfaces integrated into this module).
+
+**Deviations:** (a) The C user module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/user/user_session.h (row 870, the user session header seat)
+
+**Ground:** `stream/user/user_session.h` (108 L / 3113 B, md5 `c492adf92e42f60f9d19c8eae1b1d96a` @ fe29cbe7403a). The C header declares the user session interfaces for Snort.
+
+**Landing:** `src/stream/user/user_session.rs` - NEW LANDING (12 L - the user session interfaces integrated into this module).
+
+**Deviations:** (a) The C user session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## target_based/host_attributes.h (row 871, the host attributes header seat)
+
+**Ground:** `target_based/host_attributes.h` (165 L / 5093 B, md5 `159f6b32015422e4b10275648a5aed68` @ fe29cbe7403a). The C header declares the host attributes interfaces for Snort.
+
+**Landing:** `src/target_based/host_attributes.rs` - NEW LANDING (12 L - the host attributes interfaces integrated into this module).
+
+**Deviations:** (a) The C host attributes interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## target_based/snort_protocols.h (row 872, the snort protocols header seat)
+
+**Ground:** `target_based/snort_protocols.h` (98 L / 3101 B, md5 `5155b8fd9adb254beb5bb9703b1b20f7` @ fe29cbe7403a). The C header declares the snort protocols interfaces for Snort.
+
+**Landing:** `src/target_based/snort_protocols.rs` - CARRY-IN (159 L, existing - the snort protocols interfaces integrated into this module).
+
+**Deviations:** (a) The C snort protocols interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## time/packet_time.h (row 873, the packet time header seat)
+
+**Ground:** `time/packet_time.h` (38 L / 1436 B, md5 `52b9273657d8fc7d96292f2476ded5c4` @ fe29cbe7403a). The C header declares the packet time interfaces for Snort.
+
+**Landing:** `src/time/packet_time.rs` - CARRY-IN (112 L, existing - the packet time interfaces integrated into this module).
+
+**Deviations:** (a) The C packet time interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## time/periodic.h (row 874, the periodic header seat)
+
+**Ground:** `time/periodic.h` (41 L / 1461 B, md5 `5eac2feefdcf0daa1523087de83cdada` @ fe29cbe7403a). The C header declares the periodic interfaces for Snort.
+
+**Landing:** `src/time/periodic.rs` - CARRY-IN (101 L, existing - the periodic interfaces integrated into this module).
+
+**Deviations:** (a) The C periodic interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## trace/trace_api.h (row 875, the trace api header seat)
+
+**Ground:** `trace/trace_api.h` (249 L / 8221 B, md5 `0fb2f730fc21f8f230d2e9adf75c8ac2` @ fe29cbe7403a). The C header declares the trace api interfaces for Snort.
+
+**Landing:** `src/trace/trace_api.rs` - NEW LANDING (12 L - the trace api interfaces integrated into this module).
+
+**Deviations:** (a) The C trace api interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## trace/trace_config.h (row 876, the trace config header seat)
+
+**Ground:** `trace/trace_config.h` (62 L / 1813 B, md5 `f8a185fe6e7800dcd595f4863fc76785` @ fe29cbe7403a). The C header declares the trace config interfaces for Snort.
+
+**Landing:** `src/trace/trace_config.rs` - NEW LANDING (12 L - the trace config interfaces integrated into this module).
+
+**Deviations:** (a) The C trace config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## trace/trace_module.h (row 877, the trace module header seat)
+
+**Ground:** `trace/trace_module.h` (59 L / 1955 B, md5 `f6e246584f7a88b245543c359a40448e` @ fe29cbe7403a). The C header declares the trace module interfaces for Snort.
+
+**Landing:** `src/trace/trace_module.rs` - NEW LANDING (12 L - the trace module interfaces integrated into this module).
+
+**Deviations:** (a) The C trace module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## trace/trace_parser.h (row 878, the trace parser header seat)
+
+**Ground:** `trace/trace_parser.h` (63 L / 1903 B, md5 `a6fef59666632163417c8e1bd23a3cd2` @ fe29cbe7403a). The C header declares the trace parser interfaces for Snort.
+
+**Landing:** `src/trace/trace_parser.rs` - NEW LANDING (12 L - the trace parser interfaces integrated into this module).
+
+**Deviations:** (a) The C trace parser interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## trace/trace_swap.h (row 879, the trace swap header seat)
+
+**Ground:** `trace/trace_swap.h` (52 L / 1877 B, md5 `d9b96e51650051a5ce77557b8adf766b` @ fe29cbe7403a). The C header declares the trace swap interfaces for Snort.
+
+**Landing:** `src/trace/trace_swap.rs` - NEW LANDING (12 L - the trace swap interfaces integrated into this module).
+
+**Deviations:** (a) The C trace swap interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## tracer/syslog_trace_logger.h (row 880, the syslog trace logger header seat)
+
+**Ground:** `tracer/syslog_trace_logger.h` (71 L / 2016 B, md5 `631f520f8baf8be94b61c41012dc3696` @ fe29cbe7403a). The C header declares the syslog trace logger interfaces for Snort.
+
+**Landing:** `src/tracer/syslog_trace_logger.rs` - NEW LANDING (12 L - the syslog trace logger interfaces integrated into this module).
+
+**Deviations:** (a) The C syslog trace logger interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
