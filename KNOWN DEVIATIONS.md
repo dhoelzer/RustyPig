@@ -9751,3 +9751,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C backtrace helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/base64_encoder.h (row 263, the base64 encoder helpers header seat)
+
+**Ground:** `helpers/base64_encoder.h` (54 L / 1694 B, md5 `fd5cde7080963c223528229a62a7d6d5` @ fe29cbe7403a). The C header declares the base64 encoder helpers interfaces for Snort.
+
+**Landing:** `src/helpers/base64_encoder.rs` — CARRY-IN (196 L, existing). The base64 encoder helpers interfaces are integrated into the helpers chapter.
+
+**Deviations:** (a) The C base64 encoder helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
