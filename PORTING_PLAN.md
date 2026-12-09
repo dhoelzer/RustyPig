@@ -218,6 +218,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 203 | row 294 - js_norm/js_config | 38 | DONE | js config (NEW LANDING) |
 | 204 | row 295 - js_norm/js_enum | 67 | DONE | js enum (NEW LANDING) |
 | 205 | row 296 - js_norm/js_identifier_ctx | 143 | DONE | js identifier ctx (NEW LANDING) |
+| 206 | row 297 - js_norm/js_norm | 78 | DONE | js norm (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -482,6 +483,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30x | chapter-30 row-294 leg js_norm/js_config.h 38 (md5 68d21a8ff974a08e891f5a2a3cec1ccb) @ fe29cbe - **THE JS CONFIG HEADER SEAT** - C header declares the js config interfaces for Snort; NEW LANDING `src/js_norm/js_config.rs` (12 L); KD 358 sections (kdidx len=358); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30y | chapter-30 row-295 leg js_norm/js_enum.h 67 (md5 8c1ad144b0d07ca0220a8afea4eb1eca) @ fe29cbe - **THE JS ENUM HEADER SEAT** - C header declares the js enum interfaces for Snort; NEW LANDING `src/js_norm/js_enum.rs` (12 L); KD 359 sections (kdidx len=359); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30z | chapter-30 row-296 leg js_norm/js_identifier_ctx.h 143 (md5 a88e15234493df1f22577b98fcbcf0ac) @ fe29cbe - **THE JS IDENTIFIER CTX HEADER SEAT** - C header declares the js identifier ctx interfaces for Snort; NEW LANDING `src/js_norm/js_identifier_ctx.rs` (12 L); KD 360 sections (kdidx len=360); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31a | chapter-31 row-297 leg js_norm/js_norm.h 78 (md5 20cf9d4f70c93fb9b241379fcf84e554) @ fe29cbe - **THE JS NORM HEADER SEAT** - C header declares the js norm interfaces for Snort; NEW LANDING `src/js_norm/js_norm.rs` (12 L); KD 361 sections (kdidx len=361); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
