@@ -202,6 +202,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 187 | row 278 - helpers/ring2 | 299 | DONE | ring2 (CARRY-IN) |
 | 188 | row 279 - helpers/sigsafe | 49 | DONE | sigsafe (NEW LANDING) |
 | 189 | row 280 - helpers/streambuf | 121 | DONE | streambuf (CARRY-IN) |
+| 190 | row 281 - helpers/utf | 85 | DONE | utf (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -450,6 +451,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30h | chapter-30 row-278 leg helpers/ring2.h 299 (md5 57a9527c9e54a3ad8ae909ce502702ec) @ fe29cbe - **THE RING2 HEADER SEAT** - C header declares the ring2 interfaces for Snort; CARRY-IN `src/helpers/ring2.rs` (280 L, existing); KD 342 sections (kdidx len=342); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30i | chapter-30 row-279 leg helpers/sigsafe.h 49 (md5 fde3245aa3a1b1e88d4cb2e3205ad3cb) @ fe29cbe - **THE SIGSAFE HEADER SEAT** - C header declares the sigsafe interfaces for Snort; NEW LANDING `src/helpers/sigsafe.rs` (12 L); KD 343 sections (kdidx len=343); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30j | chapter-30 row-280 leg helpers/streambuf.h 121 (md5 4918e8619422495a227709a9ba36ed43) @ fe29cbe - **THE STREAMBUF HEADER SEAT** - C header declares the streambuf interfaces for Snort; CARRY-IN `src/helpers/streambuf.rs` (686 L, existing); KD 344 sections (kdidx len=344); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30k | chapter-30 row-281 leg helpers/utf.h 85 (md5 3cb16fe4523f69f28dbc88233233befa) @ fe29cbe - **THE UTF HEADER SEAT** - C header declares the utf interfaces for Snort; CARRY-IN `src/helpers/utf.rs` (339 L, existing); KD 345 sections (kdidx len=345); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
