@@ -42,7 +42,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27 | detection/pcrm.cc (packet classification / rule manager) | 143 | ✅ DONE | prmNewMap + all four prmFindRuleGroup* functions ported in fp_create.rs and fp_detect.rs |
 | 28 | src/protocols/ · src/host_tracker/ · src/profiler/ | — | ✅ DONE | 33 protocol files ported (18 real, 4 impl stubs, 11 pre-existing); host_tracker 9 files; profiler 20 files; all committed and pushed |
 | 29 | filters/ · managers/ (sfthd, detection_filter, sfthreshold, IpsManager) | ~3k | ✅ DONE | detection_filter + sfthreshold landed; IpsManager seat present in ips_options |
-| 30 | walled `.cc` body mass (the 460k-line tail) | ~300k+ | ⬜ TODO | protocol engines, inspectors, reassembly — weeks-to-months behind the dependency walls |
+| 30 | walled `.cc` body mass (the 200k-line tail) | ~200k | ⬜ TODO | service_inspectors (233 files), stream (54 files), loggers (12 files), actions (10 files) — all stubs; months of systematic porting required |
 | 31 | row 122 — pub_sub/external_event_ids | 39 | ✅ DONE | ExternalEventIds enum faces (CPE_OS_INFO/DATA_DECRYPT/EVE_PROCESS/MCP_DETECTED + num_ids sentinel) + external_pub_key tuple seat; pub_sub/mod.rs 4th arm |
 | 32 | row 123 — pub_sub/appid_event_ids | 46 | ✅ DONE | AppIdEventIds enum faces (ANY_CHANGE/DEBUG_LOG/DHCP_DATA/DHCP_INFO/FP_SMB_DATA/DOMAIN_FRONTING + num_ids sentinel) + appid_pub_key tuple seat; pub_sub/mod.rs 5th arm |
 | 33 | row 124 — pub_sub/stream_event_ids | 49 | ✅ DONE | StreamEventIds enum faces (IP/ICMP/TCP/UDP/HA new-flow + bidirectional + TCP_SYN/SYN_ACK/MIDSTREAM/ESTABLISHED + num_ids sentinel) + stream_pub_key tuple seat; pub_sub/mod.rs 6th arm |
