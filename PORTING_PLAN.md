@@ -205,6 +205,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 190 | row 281 - helpers/utf | 85 | DONE | utf (CARRY-IN) |
 | 191 | row 282 - host_tracker/cache_allocator | 108 | DONE | cache allocator (NEW LANDING) |
 | 192 | row 283 - host_tracker/cache_interface | 50 | DONE | cache interface (NEW LANDING) |
+| 193 | row 284 - host_tracker/host_cache | 285 | DONE | host cache (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -456,6 +457,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30k | chapter-30 row-281 leg helpers/utf.h 85 (md5 3cb16fe4523f69f28dbc88233233befa) @ fe29cbe - **THE UTF HEADER SEAT** - C header declares the utf interfaces for Snort; CARRY-IN `src/helpers/utf.rs` (339 L, existing); KD 345 sections (kdidx len=345); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30l | chapter-30 row-282 leg host_tracker/cache_allocator.h 108 (md5 09cf8aaf772061a73fdc8f7a518ede7e) @ fe29cbe - **THE CACHE ALLOCATOR HEADER SEAT** - C header declares the cache allocator interfaces for Snort; NEW LANDING `src/host_tracker/cache_allocator.rs` (12 L); KD 346 sections (kdidx len=346); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30m | chapter-30 row-283 leg host_tracker/cache_interface.h 50 (md5 a55f9411bee9fe6381c614c7958a5a71) @ fe29cbe - **THE CACHE INTERFACE HEADER SEAT** - C header declares the cache interface interfaces for Snort; NEW LANDING `src/host_tracker/cache_interface.rs` (12 L); KD 347 sections (kdidx len=347); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30n | chapter-30 row-284 leg host_tracker/host_cache.h 285 (md5 c1cd01612aae1cc9eedc627fa42ed2ff) @ fe29cbe - **THE HOST CACHE HEADER SEAT** - C header declares the host cache interfaces for Snort; NEW LANDING `src/host_tracker/host_cache.rs` (12 L); KD 348 sections (kdidx len=348); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
