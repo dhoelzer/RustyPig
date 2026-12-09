@@ -14,3 +14,4 @@ pub mod log_hext;
 pub mod alert_csv;
 pub mod alert_json;
 pub mod alert_fast;
+pub mod alert_luajit;
