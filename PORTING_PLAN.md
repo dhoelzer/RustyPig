@@ -813,6 +813,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 798 | row 889 - utils/util_cstring | 138 | DONE | util cstring (CARRY-IN) |
 | 799 | row 890 - utils/util_jsnorm | 47 | DONE | util jsnorm (NEW LANDING) |
 | 800 | row 891 - utils/util_unfold | 35 | DONE | util unfold (CARRY-IN) |
+| 801 | row 892 - service_inspectors/http_inspect/http_common | 57 | DONE | http common (NEW LANDING) |
+| 802 | row 893 - service_inspectors/http_inspect/http_enum | 547 | DONE | http enum (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
