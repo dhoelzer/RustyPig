@@ -184,6 +184,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 169 | row 260 — hash/lru_cache_shared | 463 | ✅ DONE | LRU cache shared (CARRY-IN) |
 | 170 | row 261 — hash/lru_segmented_cache_shared | 193 | ✅ DONE | LRU segmented cache shared (CARRY-IN) |
 | 171 | row 262 — helpers/backtrace | 33 | ✅ DONE | Backtrace (NEW LANDING) |
+| 172 | row 263 — helpers/base64_encoder | 54 | ✅ DONE | Base64 encoder (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -414,6 +415,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29p | chapter-29 row-260 leg hash/lru_cache_shared.h 463 (md5 f989ab7c6244d4f7430aa8d2a5574b97) @ fe29cbe — **THE LRU CACHE SHARED HEADER SEAT** — C header declares the LRU cache shared interfaces for Snort; CARRY-IN of existing `src/hash/lru_cache_shared.rs` (295 L, LRU cache shared interfaces integrated into the hash chapter); KD 324 sections (kdidx len=324); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29q | chapter-29 row-261 leg hash/lru_segmented_cache_shared.h 193 (md5 c65678c6731a0fc0c1e6789e7c38295c) @ fe29cbe — **THE LRU SEGMENTED CACHE SHARED HEADER SEAT** — C header declares the LRU segmented cache shared interfaces for Snort; CARRY-IN of existing `src/hash/lru_segmented_cache_shared.rs` (184 L, LRU segmented cache shared interfaces integrated into the hash chapter); KD 325 sections (kdidx len=325); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29r | chapter-29 row-262 leg helpers/backtrace.h 33 (md5 40d03cf1055239381cef7a7d4dbe757c) @ fe29cbe — **THE BACKTRACE HELPERS HEADER SEAT** — C header declares the backtrace helpers interfaces for Snort; NEW LANDING `src/helpers/backtrace.rs` (13 L, stub with Backtrace struct and new() constructor); added `pub mod backtrace;` to helpers/mod.rs; KD 326 sections (kdidx len=326); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29s | chapter-29 row-263 leg helpers/base64_encoder.h 54 (md5 fd5cde7080963c223528229a62a7d6d5) @ fe29cbe — **THE BASE64 ENCODER HELPERS HEADER SEAT** — C header declares the base64 encoder helpers interfaces for Snort; CARRY-IN of existing `src/helpers/base64_encoder.rs` (196 L, base64 encoder helpers interfaces integrated into the helpers chapter); KD 327 sections (kdidx len=327); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
