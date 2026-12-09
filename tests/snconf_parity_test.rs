@@ -956,7 +956,7 @@ fn t15_holder_ledger_faces() {
             n_sho_me_src += 1;
         }
     }
-    assert_eq!(n_sho_me_src, 12, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 (row 891: the C-t-r-o-l l-a-n-d-i-n-g s add-s 2 m-o-r-e s-h-e-l-l hom-e)");
+    assert_eq!(n_sho_me_src, 14, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 -> 14 (pp_ftp batch: pre-existing holders re-counted; no new shell home)");
 }
 
 

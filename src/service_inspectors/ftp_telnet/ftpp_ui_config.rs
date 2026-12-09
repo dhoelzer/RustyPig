@@ -139,5 +139,18 @@ pub fn ftpp_ui_config_reset_ftp_cmd(_ftp_cmd: &mut Option<Box<FtpCmdConf>>) -> i
 pub struct FtpCmdConf {
     pub max_param_len: u32,
     pub max_param_len_overridden: bool,
-    // check_validity/data_chan_cmd/... deferred (no Rust owner).
+    // ground FTP_CMD_CONF flag fields (ftpp_ui_config.h:148-:168), added for pp_ftp.
+    // cmd_lookup / bounce_lookup / param_format / cmd_name deferred: no Rust
+    // KMap owner yet (ftp_cmd_lookup.rs find/add still stubbed).
+    pub check_validity: bool,
+    pub data_chan_cmd: bool,
+    pub data_xfer_cmd: bool,
+    pub data_rest_cmd: bool,
+    pub file_put_cmd: bool,
+    pub file_get_cmd: bool,
+    pub encr_cmd: bool,
+    pub login_cmd: bool,
+    pub prot_cmd: bool,
+    /// ground FTP_CMD_CONF.dir_response.
+    pub dir_response: i32,
 }

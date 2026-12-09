@@ -1,5 +1,5 @@
 // ftp_impl - ported from service_inspectors/ftp_telnet/ftp.cc (445 L)
-// Original: 445 lines, md5: [measured] @ fe29cbe7403a
+// Original: 445 lines, md5: ea0b2263737431989e5436ac7394741c @ fe29cbe7403a
 //
 // FTP service inspector - main inspection logic.
 //
@@ -38,6 +38,15 @@ pub struct FtpStats {
     pub bounce_attacks: u64,
     pub anonymous_logins: u64,
     pub failed_logins: u64,
+    // ground ftpp_si.h:311-:323 FtpStats peg fields (added for pp_ftp).
+    pub concurrent_sessions: u64,
+    pub max_concurrent_sessions: u64,
+    pub starttls: u64,
+    pub ssl_search_abandoned: u64,
+    pub ssl_search_abandoned_too_soon: u64,
+    pub total_packets_mss_changed: u64,
+    pub total_sessions_mss_changed: u64,
+    pub aborted_sessions: u64,
 }
 
 /// FTP command enum (simplified from ftp_cmd_lookup.cc)
