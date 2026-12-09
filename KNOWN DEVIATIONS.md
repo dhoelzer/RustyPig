@@ -9721,3 +9721,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C LRU cache local interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/lru_cache_shared.h (row 260, the LRU cache shared header seat)
+
+**Ground:** `hash/lru_cache_shared.h` (463 L / 15583 B, md5 `f989ab7c6244d4f7430aa8d2a5574b97` @ fe29cbe7403a). The C header declares the LRU cache shared interfaces for Snort.
+
+**Landing:** `src/hash/lru_cache_shared.rs` — CARRY-IN (295 L, existing). The LRU cache shared interfaces are integrated into the hash chapter.
+
+**Deviations:** (a) The C LRU cache shared interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
