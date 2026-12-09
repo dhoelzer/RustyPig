@@ -10191,3 +10191,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C log text interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## log/obfuscator.h (row 307, the obfuscator header seat)
+
+**Ground:** `log/obfuscator.h` (122 L / 3320 B, md5 `a62974b162690f219de30ea13b1f2452` @ fe29cbe7403a). The C header declares the obfuscator interfaces for Snort.
+
+**Landing:** `src/log/obfuscator.rs` - CARRY-IN (147 L, existing - the obfuscator interfaces integrated into this module).
+
+**Deviations:** (a) The C obfuscator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
