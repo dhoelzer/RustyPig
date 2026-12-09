@@ -9841,3 +9841,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C hyper scratch allocator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/hyper_search.h (row 272, the hyper search header seat)
+
+**Ground:** `helpers/hyper_search.h` (56 L / 2018 B, md5 `7c0c4a655c0588b8e0f81acbe9f05c8b` @ fe29cbe7403a). The C header declares the hyper search interfaces for Snort.
+
+**Landing:** `src/helpers/hyper_search.rs` - NEW LANDING (12 L - the hyper search interfaces integrated into this module).
+
+**Deviations:** (a) The C hyper search interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
