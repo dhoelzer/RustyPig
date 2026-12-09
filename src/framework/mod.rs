@@ -13,6 +13,7 @@ pub mod cursor;
 pub mod ips_info;
 pub mod module;
 pub mod lua_api;
+pub mod logger;
 pub mod mp_data_bus;
 pub mod mp_transport;
 pub mod parameter;
