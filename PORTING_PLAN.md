@@ -352,6 +352,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 337 | row 428 - network_inspectors/appid/service_plugins/service_lpr | 37 | DONE | service lpr (NEW LANDING) |
 | 338 | row 429 - network_inspectors/appid/service_plugins/service_mdns | 61 | DONE | service mdns (NEW LANDING) |
 | 339 | row 430 - network_inspectors/appid/service_plugins/service_mysql | 38 | DONE | service mysql (NEW LANDING) |
+| 340 | row 431 - network_inspectors/appid/service_plugins/service_netbios | 49 | DONE | service netbios (NEW LANDING) |
+| 341 | row 432 - network_inspectors/appid/service_plugins/service_nntp | 37 | DONE | service nntp (NEW LANDING) |
+| 342 | row 433 - network_inspectors/appid/service_plugins/service_ntp | 37 | DONE | service ntp (NEW LANDING) |
+| 343 | row 434 - network_inspectors/appid/service_plugins/service_radius | 45 | DONE | service radius (NEW LANDING) |
+| 344 | row 435 - network_inspectors/appid/service_plugins/service_regtest | 55 | DONE | service regtest (NEW LANDING) |
+| 345 | row 436 - network_inspectors/appid/service_plugins/service_rexec | 41 | DONE | service rexec (NEW LANDING) |
+| 346 | row 437 - network_inspectors/appid/service_plugins/service_rfb | 38 | DONE | service rfb (NEW LANDING) |
+| 347 | row 438 - network_inspectors/appid/service_plugins/service_rlogin | 37 | DONE | service rlogin (NEW LANDING) |
+| 348 | row 439 - network_inspectors/appid/service_plugins/service_rpc | 46 | DONE | service rpc (NEW LANDING) |
+| 349 | row 440 - network_inspectors/appid/service_plugins/service_rshell | 40 | DONE | service rshell (NEW LANDING) |
+| 350 | row 441 - network_inspectors/appid/service_plugins/service_rsync | 37 | DONE | service rsync (NEW LANDING) |
+| 351 | row 442 - network_inspectors/appid/service_plugins/service_rtmp | 37 | DONE | service rtmp (NEW LANDING) |
+| 352 | row 443 - network_inspectors/appid/service_plugins/service_snmp | 38 | DONE | service snmp (NEW LANDING) |
+| 353 | row 444 - network_inspectors/appid/service_plugins/service_ssl | 42 | DONE | service ssl (NEW LANDING) |
+| 354 | row 445 - network_inspectors/appid/service_plugins/service_telnet | 37 | DONE | service telnet (NEW LANDING) |
+| 355 | row 446 - network_inspectors/appid/service_plugins/service_tftp | 37 | DONE | service tftp (NEW LANDING) |
+| 356 | row 447 - network_inspectors/appid/service_plugins/service_timbuktu | 38 | DONE | service timbuktu (NEW LANDING) |
+| 357 | row 448 - network_inspectors/appid/service_plugins/service_tns | 38 | DONE | service tns (NEW LANDING) |
+| 358 | row 449 - network_inspectors/appid/service_state | 342 | DONE | service state (NEW LANDING) |
+| 359 | row 450 - network_inspectors/appid/tp_appid_module_api | 96 | DONE | tp appid module api (NEW LANDING) |
+| 360 | row 451 - network_inspectors/appid/tp_appid_session_api | 75 | DONE | tp appid session api (NEW LANDING) |
+| 361 | row 452 - network_inspectors/appid/tp_appid_types | 251 | DONE | tp appid types (NEW LANDING) |
+| 362 | row 453 - network_inspectors/appid/tp_appid_utils | 32 | DONE | tp appid utils (NEW LANDING) |
+| 363 | row 454 - network_inspectors/appid/tp_lib_handler | 78 | DONE | tp lib handler (NEW LANDING) |
+| 364 | row 455 - network_inspectors/appid/user_data_map | 54 | DONE | user data map (NEW LANDING) |
+| 365 | row 456 - network_inspectors/arp_spoof/arp_module | 84 | DONE | arp module (NEW LANDING) |
+| 366 | row 457 - network_inspectors/binder/bind_module | 86 | DONE | bind module (NEW LANDING) |
+| 367 | row 458 - network_inspectors/binder/binding | 157 | DONE | binding (NEW LANDING) |
+| 368 | row 459 - network_inspectors/extractor/extractor | 137 | DONE | extractor (NEW LANDING) |
+| 369 | row 460 - network_inspectors/extractor/extractor_conn | 44 | DONE | extractor conn (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -750,6 +780,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 36b | chapter-36 row-428 leg network_inspectors/appid/service_plugins/service_lpr.h 37 (md5 c39abd6a8bd426fbffc6de5d19d57400) @ fe29cbe - **THE SERVICE LPR HEADER SEAT** - C header declares the service lpr interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_lpr.rs` (12 L); KD 492 sections (kdidx len=492); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 36c | chapter-36 row-429 leg network_inspectors/appid/service_plugins/service_mdns.h 61 (md5 64e0dbf2d470d4080407d780567a18f3) @ fe29cbe - **THE SERVICE MDNS HEADER SEAT** - C header declares the service mdns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_mdns.rs` (12 L); KD 493 sections (kdidx len=493); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 36d | chapter-36 row-430 leg network_inspectors/appid/service_plugins/service_mysql.h 38 (md5 4d18d52d92552f8806277eab92b9932b) @ fe29cbe - **THE SERVICE MYSQL HEADER SEAT** - C header declares the service mysql interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_mysql.rs` (12 L); KD 494 sections (kdidx len=494); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36e | chapter-36 row-431 leg network_inspectors/appid/service_plugins/service_netbios.h 49 (md5 2e4cba74df81111d11a1349e9b0441c2) @ fe29cbe - **THE SERVICE NETBIOS HEADER SEAT** - C header declares the service netbios interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_netbios.rs` (12 L); KD 495 sections (kdidx len=495); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36f | chapter-36 row-432 leg network_inspectors/appid/service_plugins/service_nntp.h 37 (md5 2ae4e62d919ac18ce1d2ef0d095e3a8b) @ fe29cbe - **THE SERVICE NNTP HEADER SEAT** - C header declares the service nntp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_nntp.rs` (12 L); KD 496 sections (kdidx len=496); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36g | chapter-36 row-433 leg network_inspectors/appid/service_plugins/service_ntp.h 37 (md5 ebf4f70d9ee53722df456223e9b99e32) @ fe29cbe - **THE SERVICE NTP HEADER SEAT** - C header declares the service ntp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_ntp.rs` (12 L); KD 497 sections (kdidx len=497); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36h | chapter-36 row-434 leg network_inspectors/appid/service_plugins/service_radius.h 45 (md5 60c054ef104c5879585cb5a5605aa2fb) @ fe29cbe - **THE SERVICE RADIUS HEADER SEAT** - C header declares the service radius interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_radius.rs` (12 L); KD 498 sections (kdidx len=498); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36i | chapter-36 row-435 leg network_inspectors/appid/service_plugins/service_regtest.h 55 (md5 06f3fe2441186bc51ebf6f7aeb01aa7d) @ fe29cbe - **THE SERVICE REGTEST HEADER SEAT** - C header declares the service regtest interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_regtest.rs` (12 L); KD 499 sections (kdidx len=499); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36j | chapter-36 row-436 leg network_inspectors/appid/service_plugins/service_rexec.h 41 (md5 2f8f54551b1d1375766672971f0fb024) @ fe29cbe - **THE SERVICE REXEC HEADER SEAT** - C header declares the service rexec interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_rexec.rs` (12 L); KD 500 sections (kdidx len=500); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36k | chapter-36 row-437 leg network_inspectors/appid/service_plugins/service_rfb.h 38 (md5 c8b1948848938d42c300450c414802ab) @ fe29cbe - **THE SERVICE RFB HEADER SEAT** - C header declares the service rfb interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_rfb.rs` (12 L); KD 501 sections (kdidx len=501); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36l | chapter-36 row-438 leg network_inspectors/appid/service_plugins/service_rlogin.h 37 (md5 7ed59595c1b401832cd9b85918b4879c) @ fe29cbe - **THE SERVICE RLOGIN HEADER SEAT** - C header declares the service rlogin interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_rlogin.rs` (12 L); KD 502 sections (kdidx len=502); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36m | chapter-36 row-439 leg network_inspectors/appid/service_plugins/service_rpc.h 46 (md5 ac6b583ec9469fc5ac2184544edebf1d) @ fe29cbe - **THE SERVICE RPC HEADER SEAT** - C header declares the service rpc interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_rpc.rs` (12 L); KD 503 sections (kdidx len=503); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36n | chapter-36 row-440 leg network_inspectors/appid/service_plugins/service_rshell.h 40 (md5 a28bd88c7c5ef47d1174af1ad035ac68) @ fe29cbe - **THE SERVICE RSHELL HEADER SEAT** - C header declares the service rshell interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_rshell.rs` (12 L); KD 504 sections (kdidx len=504); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36o | chapter-36 row-441 leg network_inspectors/appid/service_plugins/service_rsync.h 37 (md5 8079f48fc752baeb6ac2486cc9cb0586) @ fe29cbe - **THE SERVICE RSYNC HEADER SEAT** - C header declares the service rsync interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_rsync.rs` (12 L); KD 505 sections (kdidx len=505); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36p | chapter-36 row-442 leg network_inspectors/appid/service_plugins/service_rtmp.h 37 (md5 3854d28ae47f99e30375e54297a781f3) @ fe29cbe - **THE SERVICE RTMP HEADER SEAT** - C header declares the service rtmp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_rtmp.rs` (12 L); KD 506 sections (kdidx len=506); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36q | chapter-36 row-443 leg network_inspectors/appid/service_plugins/service_snmp.h 38 (md5 4696e279dbcd68b8fae5e0e0e7acb89c) @ fe29cbe - **THE SERVICE SNMP HEADER SEAT** - C header declares the service snmp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_snmp.rs` (12 L); KD 507 sections (kdidx len=507); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36r | chapter-36 row-444 leg network_inspectors/appid/service_plugins/service_ssl.h 42 (md5 a04a771f9d0f7088e78694d86c5b3fee) @ fe29cbe - **THE SERVICE SSL HEADER SEAT** - C header declares the service ssl interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_ssl.rs` (12 L); KD 508 sections (kdidx len=508); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36s | chapter-36 row-445 leg network_inspectors/appid/service_plugins/service_telnet.h 37 (md5 bdcdfe65666df4d97e99b769da195cb5) @ fe29cbe - **THE SERVICE TELNET HEADER SEAT** - C header declares the service telnet interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_telnet.rs` (12 L); KD 509 sections (kdidx len=509); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36t | chapter-36 row-446 leg network_inspectors/appid/service_plugins/service_tftp.h 37 (md5 37c24108b68b2abf64e5de264f78686f) @ fe29cbe - **THE SERVICE TFTP HEADER SEAT** - C header declares the service tftp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_tftp.rs` (12 L); KD 510 sections (kdidx len=510); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36u | chapter-36 row-447 leg network_inspectors/appid/service_plugins/service_timbuktu.h 38 (md5 754bc5585a2d246b0f9e8a0fa9145b20) @ fe29cbe - **THE SERVICE TIMBUKTU HEADER SEAT** - C header declares the service timbuktu interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_timbuktu.rs` (12 L); KD 511 sections (kdidx len=511); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36v | chapter-36 row-448 leg network_inspectors/appid/service_plugins/service_tns.h 38 (md5 50ea701f96ed59cb126d7edb66298716) @ fe29cbe - **THE SERVICE TNS HEADER SEAT** - C header declares the service tns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_tns.rs` (12 L); KD 512 sections (kdidx len=512); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36w | chapter-36 row-449 leg network_inspectors/appid/service_state.h 342 (md5 b9f1e3af1d41292e49187eddbc893936) @ fe29cbe - **THE SERVICE STATE HEADER SEAT** - C header declares the service state interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_state.rs` (12 L); KD 513 sections (kdidx len=513); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36x | chapter-36 row-450 leg network_inspectors/appid/tp_appid_module_api.h 96 (md5 2ed513bdd310f33987956c23e389eaf7) @ fe29cbe - **THE TP APPID MODULE API HEADER SEAT** - C header declares the tp appid module api interfaces for Snort; NEW LANDING `src/network_inspectors/appid/tp_appid_module_api.rs` (12 L); KD 514 sections (kdidx len=514); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36y | chapter-36 row-451 leg network_inspectors/appid/tp_appid_session_api.h 75 (md5 4b596cb55c959fe92ee1d9134e22d39a) @ fe29cbe - **THE TP APPID SESSION API HEADER SEAT** - C header declares the tp appid session api interfaces for Snort; NEW LANDING `src/network_inspectors/appid/tp_appid_session_api.rs` (12 L); KD 515 sections (kdidx len=515); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36z | chapter-36 row-452 leg network_inspectors/appid/tp_appid_types.h 251 (md5 ef57f47d5e3915e42ba469ab6d83a64a) @ fe29cbe - **THE TP APPID TYPES HEADER SEAT** - C header declares the tp appid types interfaces for Snort; NEW LANDING `src/network_inspectors/appid/tp_appid_types.rs` (12 L); KD 516 sections (kdidx len=516); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37a | chapter-37 row-453 leg network_inspectors/appid/tp_appid_utils.h 32 (md5 2855f945dec928b6bf3a70a794e91b69) @ fe29cbe - **THE TP APPID UTILS HEADER SEAT** - C header declares the tp appid utils interfaces for Snort; NEW LANDING `src/network_inspectors/appid/tp_appid_utils.rs` (12 L); KD 517 sections (kdidx len=517); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37b | chapter-37 row-454 leg network_inspectors/appid/tp_lib_handler.h 78 (md5 7cdf62883cc1564cf55055ef7c80a5f5) @ fe29cbe - **THE TP LIB HANDLER HEADER SEAT** - C header declares the tp lib handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/tp_lib_handler.rs` (12 L); KD 518 sections (kdidx len=518); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37c | chapter-37 row-455 leg network_inspectors/appid/user_data_map.h 54 (md5 7295b56043d4291221415a8c06beb2be) @ fe29cbe - **THE USER DATA MAP HEADER SEAT** - C header declares the user data map interfaces for Snort; NEW LANDING `src/network_inspectors/appid/user_data_map.rs` (12 L); KD 519 sections (kdidx len=519); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37d | chapter-37 row-456 leg network_inspectors/arp_spoof/arp_module.h 84 (md5 3fdef3d647da33a2bcbe6efdb9a26288) @ fe29cbe - **THE ARP MODULE HEADER SEAT** - C header declares the arp module interfaces for Snort; NEW LANDING `src/network_inspectors/arp_spoof/arp_module.rs` (12 L); KD 520 sections (kdidx len=520); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37e | chapter-37 row-457 leg network_inspectors/binder/bind_module.h 86 (md5 7af7b999ce839a8649f8a5aaf5a85ed3) @ fe29cbe - **THE BIND MODULE HEADER SEAT** - C header declares the bind module interfaces for Snort; NEW LANDING `src/network_inspectors/binder/bind_module.rs` (12 L); KD 521 sections (kdidx len=521); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37f | chapter-37 row-458 leg network_inspectors/binder/binding.h 157 (md5 b83287c549e89162d3016f8ae75455a0) @ fe29cbe - **THE BINDING HEADER SEAT** - C header declares the binding interfaces for Snort; NEW LANDING `src/network_inspectors/binder/binding.rs` (12 L); KD 522 sections (kdidx len=522); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37g | chapter-37 row-459 leg network_inspectors/extractor/extractor.h 137 (md5 8679447f41e0905351f0e23ad124e3e3) @ fe29cbe - **THE EXTRACTOR HEADER SEAT** - C header declares the extractor interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor.rs` (12 L); KD 523 sections (kdidx len=523); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37h | chapter-37 row-460 leg network_inspectors/extractor/extractor_conn.h 44 (md5 435a6f1f9383ec732d954200a269a579) @ fe29cbe - **THE EXTRACTOR CONN HEADER SEAT** - C header declares the extractor conn interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_conn.rs` (12 L); KD 524 sections (kdidx len=524); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
