@@ -9541,3 +9541,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `Cursor` class — the Rust landing integrates this into this module. (b) `Packet`, `CursorData` — omitted per the C header deviations (see src/framework/cursor.rs doc block).
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/inspector.h (row 242, the inspector header seat)
+
+**Ground:** `framework/inspector.h` (289 L / 9347 B, md5 `df586e2ad090ab1bee96e7efdce26508` @ fe29cbe7403a). The C header declares the inspector interfaces — the workhorse between decoding a packet and detection.
+
+**Landing:** `src/framework/inspector.rs` — NEW LANDING (31 L). The inspector interfaces are integrated into the framework chapter with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `InspectionPolicy`, `NetworkPolicy`, `InspectionBuffer` classes — the Rust landing integrates these into this module. (b) `Session`, `DataHandler`, `ReloadSurvivorSubscriptions`, `SnortConfig`, `Packet`, `PubKey` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
