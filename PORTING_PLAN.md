@@ -231,6 +231,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 216 | row 307 - log/obfuscator | 122 | DONE | obfuscator (CARRY-IN) |
 | 217 | row 308 - log/u2_packet | 93 | DONE | u2 packet (NEW LANDING) |
 | 218 | row 309 - log/unified2 | 236 | DONE | unified2 (NEW LANDING) |
+| 219 | row 310 - loggers/loggers | 26 | DONE | loggers (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -508,6 +509,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 31k | chapter-31 row-307 leg log/obfuscator.h 122 (md5 a62974b162690f219de30ea13b1f2452) @ fe29cbe - **THE OBFUSCATOR HEADER SEAT** - C header declares the obfuscator interfaces for Snort; CARRY-IN `src/log/obfuscator.rs` (147 L, existing); KD 371 sections (kdidx len=371); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31l | chapter-31 row-308 leg log/u2_packet.h 93 (md5 4c6ac6d74919e7395e92f34ecc36a636) @ fe29cbe - **THE U2 PACKET HEADER SEAT** - C header declares the u2 packet interfaces for Snort; NEW LANDING `src/log/u2_packet.rs` (12 L); KD 372 sections (kdidx len=372); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31m | chapter-31 row-309 leg log/unified2.h 236 (md5 c046b23be08fa4aa38d11fac9644ad80) @ fe29cbe - **THE UNIFIED2 HEADER SEAT** - C header declares the unified2 interfaces for Snort; NEW LANDING `src/log/unified2.rs` (12 L); KD 373 sections (kdidx len=373); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31n | chapter-31 row-310 leg loggers/loggers.h 26 (md5 8261464c26510458cfaec407414197ee) @ fe29cbe - **THE LOGGERS HEADER SEAT** - C header declares the loggers interfaces for Snort; NEW LANDING `src/loggers/loggers.rs` (12 L); KD 374 sections (kdidx len=374); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

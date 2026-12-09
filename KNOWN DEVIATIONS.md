@@ -10221,3 +10221,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C unified2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## loggers/loggers.h (row 310, the loggers header seat)
+
+**Ground:** `loggers/loggers.h` (26 L / 1114 B, md5 `8261464c26510458cfaec407414197ee` @ fe29cbe7403a). The C header declares the loggers interfaces for Snort.
+
+**Landing:** `src/loggers/loggers.rs` - NEW LANDING (12 L - the loggers interfaces integrated into this module).
+
+**Deviations:** (a) The C loggers interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
