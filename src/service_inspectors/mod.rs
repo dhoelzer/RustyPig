@@ -12,3 +12,4 @@ pub mod ssl;
 pub mod http2_inspect;
 pub mod rpc_decode;
 pub mod wizard;
+pub mod service_inspectors;
