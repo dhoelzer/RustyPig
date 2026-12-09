@@ -162,6 +162,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 147 | row 238 — flow/prune_stats | 159 | ✅ DONE | Flow pruning statistics (NEW LANDING) |
 | 148 | row 239 — flow/stream_flow | 51 | ✅ DONE | Stream flow (NEW LANDING) |
 | 149 | row 240 — framework/act_info | 44 | ✅ DONE | Action info (NEW LANDING) |
+| 150 | row 241 — framework/cursor | 219 | ✅ DONE | Cursor (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -370,6 +371,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28t | chapter-28 row-238 leg flow/prune_stats.h 159 (md5 26f386d3e05de5fa2600ea92a7acd7fd) @ fe29cbe — **THE FLOW PRUNING STATISTICS HEADER SEAT** — C header declares flow pruning statistics interfaces for tracking flow eviction and deletion; NEW LANDING in `src/flow/prune_stats.rs` (48 L, raw pointer stubs for C integration); KD 302 sections (kdidx len=302); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28u | chapter-28 row-239 leg flow/stream_flow.h 51 (md5 79df3dbbee0c644ac6b919c44991d4bd) @ fe29cbe — **THE STREAM FLOW HEADER SEAT** — C header declares stream flow interfaces for handling munged services like http2; NEW LANDING in `src/flow/stream_flow.rs` (40 L, raw pointer stubs for C integration); KD 303 sections (kdidx len=303); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28v | chapter-28 row-240 leg framework/act_info.h 44 (md5 140b9558ee7b71c9c990bb81c2bac269) @ fe29cbe — **THE ACTION INFO HEADER SEAT** — C header declares the action info class that enables keeping OTN private; NEW LANDING in `src/framework/act_info.rs` (23 L, plain Rust struct); KD 304 sections (kdidx len=304); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28w | chapter-28 row-241 leg framework/cursor.h 219 (md5 e35df8f75d2695c4fc7a024b83effad1) @ fe29cbe — **THE CURSOR HEADER SEAT** — C header declares the cursor class for buffer/position tracking; CARRY-IN of existing `src/framework/cursor.rs` (147 L, Packet* wiring and CursorData side-table omitted per C header deviations); KD 305 sections (kdidx len=305); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

@@ -9531,3 +9531,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `ActInfo` class — folded to a plain Rust struct. (b) `OptTreeNode`, `IpsAction` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/cursor.h (row 241, the cursor header seat)
+
+**Ground:** `framework/cursor.h` (219 L / 5466 B, md5 `e35df8f75d2695c4fc7a024b83effad1` @ fe29cbe7403a). The C header declares the cursor class for buffer/position tracking.
+
+**Landing:** `src/framework/cursor.rs` — CARRY-IN (147 L, existing). The Rust landing integrates the cursor interfaces with omitted Packet* wiring and CursorData side-table per the C header deviations.
+
+**Deviations:** (a) The C `Cursor` class — the Rust landing integrates this into this module. (b) `Packet`, `CursorData` — omitted per the C header deviations (see src/framework/cursor.rs doc block).
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
