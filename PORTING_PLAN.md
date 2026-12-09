@@ -197,6 +197,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 182 | row 273 - helpers/json_stream | 68 | DONE | json stream (CARRY-IN) |
 | 183 | row 274 - helpers/literal_search | 51 | DONE | literal search (NEW LANDING) |
 | 184 | row 275 - helpers/lockless_ring | 224 | DONE | lockless ring (CARRY-IN) |
+| 185 | row 276 - helpers/memcap_allocator | 107 | DONE | memcap allocator (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -440,6 +441,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30c | chapter-30 row-273 leg helpers/json_stream.h 68 (md5 c3c4994f97cffb89aa54712890258c5e) @ fe29cbe - **THE JSON STREAM HEADER SEAT** - C header declares the json stream interfaces for Snort; CARRY-IN `src/helpers/json_stream.rs` (267 L, existing); KD 337 sections (kdidx len=337); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30d | chapter-30 row-274 leg helpers/literal_search.h 51 (md5 ff68d951e47a5833870c436423ebbb81) @ fe29cbe - **THE LITERAL SEARCH HEADER SEAT** - C header declares the literal search interfaces for Snort; NEW LANDING `src/helpers/literal_search.rs` (12 L); KD 338 sections (kdidx len=338); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30e | chapter-30 row-275 leg helpers/lockless_ring.h 224 (md5 e6e79e9941c8bc87efa26d58f7c1cc6f) @ fe29cbe - **THE LOCKLESS RING HEADER SEAT** - C header declares the lockless ring interfaces for Snort; CARRY-IN `src/helpers/lockless_ring.rs` (193 L, existing); KD 339 sections (kdidx len=339); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30f | chapter-30 row-276 leg helpers/memcap_allocator.h 107 (md5 dd28af7f9e29fd76cfca4df91302a3be) @ fe29cbe - **THE MEMCAP ALLOCATOR HEADER SEAT** - C header declares the memcap allocator interfaces for Snort; CARRY-IN `src/helpers/memcap_allocator.rs` (85 L, existing); KD 340 sections (kdidx len=340); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
