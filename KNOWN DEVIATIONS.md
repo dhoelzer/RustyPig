@@ -9421,3 +9421,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `ExpectCache` class — the Rust landing integrates this into this module. (b) `ExpectNode`, `ExpectFlow`, `Flow`, `FlowData`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/expect_flow.h (row 230, the expect flow header seat)
+
+**Ground:** `flow/expect_flow.h` (95 L / 4007 B, md5 `1a33cce235a58c8a9736ee32a41d63ee` @ fe29cbe7403a). The C header declares the expect flow data structures for tracking anticipated flows.
+
+**Landing:** `src/flow/expect_flow.rs` — NEW LANDING (36 L). The expect flow data structures are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C data structures (node, list, flow data) — the Rust landing integrates these into this module. (b) `snort::Flow`, `ExpectFlow`, `FlowData` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
