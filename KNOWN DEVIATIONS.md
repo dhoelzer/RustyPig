@@ -9591,3 +9591,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `MPTransport` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet`, `Pipe` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/parameter.h (row 247, the parameter header seat)
+
+**Ground:** `framework/parameter.h` (113 L / 4142 B, md5 `a6e3f8c3aec2b60138c4285fee718d43` @ fe29cbe7403a). The C header declares the parameter interfaces for Snort.
+
+**Landing:** `src/framework/parameter.rs` — CARRY-IN (118 L, existing). The parameter interfaces are integrated into the framework chapter.
+
+**Deviations:** (a) The C `Parameter` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
