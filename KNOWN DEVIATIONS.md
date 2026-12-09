@@ -9641,3 +9641,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `Range` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/reload_survivor_subscriptions_impl.h (row 252, the reload-survivor subscriptions impl header seat)
+
+**Ground:** `framework/reload_survivor_subscriptions_impl.h` (156 L / 4823 B, md5 `b437ba1cff967338b48b1b354743d64a` @ fe29cbe7403a). The C header declares the reload-survivor subscriptions implementation interfaces for Snort.
+
+**Landing:** `src/framework/reload_survivor_subscriptions_impl.rs` — NEW LANDING (24 L). The reload-survivor subscriptions implementation interfaces are integrated into the framework chapter with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C implementation interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
