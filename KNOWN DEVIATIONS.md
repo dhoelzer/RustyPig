@@ -10061,3 +10061,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C sd credit card interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## js_norm/js_config.h (row 294, the js config header seat)
+
+**Ground:** `js_norm/js_config.h` (38 L / 1505 B, md5 `68d21a8ff974a08e891f5a2a3cec1ccb` @ fe29cbe7403a). The C header declares the js config interfaces for Snort.
+
+**Landing:** `src/js_norm/js_config.rs` - NEW LANDING (12 L - the js config interfaces integrated into this module).
+
+**Deviations:** (a) The C js config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
