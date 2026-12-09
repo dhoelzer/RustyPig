@@ -3,3 +3,4 @@
 
 pub mod deferred_trust;
 pub mod dump_flows;
+pub mod dump_flows_descriptor;
