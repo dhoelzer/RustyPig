@@ -9651,3 +9651,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C implementation interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/so_rule.h (row 253, the SO rule header seat)
+
+**Ground:** `framework/so_rule.h` (75 L / 2681 B, md5 `6c34d91615a29bf00acbd86448435978` @ fe29cbe7403a). The C header declares the SO rule interfaces for Snort.
+
+**Landing:** `src/framework/so_rule.rs` — NEW LANDING (20 L). The SO rule interfaces are integrated into the framework chapter with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C SO rule interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

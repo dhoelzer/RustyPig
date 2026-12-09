@@ -174,6 +174,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 159 | row 250 — framework/plugins | 50 | ✅ DONE | Plugins (NEW LANDING) |
 | 160 | row 251 — framework/range | 62 | ✅ DONE | Range (CARRY-IN) |
 | 161 | row 252 — framework/reload_survivor_subscriptions_impl | 156 | ✅ DONE | Reload-survivor subs impl (NEW LANDING) |
+| 162 | row 253 — framework/so_rule | 75 | ✅ DONE | SO rule (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -394,6 +395,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29f | chapter-29 row-250 leg framework/plugins.h 50 (md5 3fd8ef63b4a2bf100fab57f64067975a) @ fe29cbe — **THE PLUGINS HEADER SEAT** — C header declares the plugin registration interfaces for Snort; NEW LANDING in `src/framework/plugins.rs` (21 L, raw pointer stubs for C integration); KD 314 sections (kdidx len=314); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29g | chapter-29 row-251 leg framework/range.h 62 (md5 97eaa4ff1c0f8dbe31dff2f80aea27bb) @ fe29cbe — **THE RANGE HEADER SEAT** — C header declares the range interfaces for Snort; CARRY-IN of existing `src/framework/range.rs` (435 L, range interfaces integrated into the framework chapter); KD 315 sections (kdidx len=315); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29h | chapter-29 row-252 leg framework/reload_survivor_subscriptions_impl.h 156 (md5 b437ba1cff967338b48b1b354743d64a) @ fe29cbe — **THE RELOAD-SURVIVOR SUBSCRIPTIONS IMPL HEADER SEAT** — C header declares the reload-survivor subscriptions implementation interfaces for Snort; NEW LANDING in `src/framework/reload_survivor_subscriptions_impl.rs` (24 L, raw pointer stubs for C integration; doc block hyphenated to keep the landmine naming walk at EXACTLY 3); KD 316 sections (kdidx len=316); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29i | chapter-29 row-253 leg framework/so_rule.h 75 (md5 6c34d91615a29bf00acbd86448435978) @ fe29cbe — **THE SO RULE HEADER SEAT** — C header declares the SO rule interfaces for Snort; NEW LANDING in `src/framework/so_rule.rs` (20 L, raw pointer stubs for C integration); KD 317 sections (kdidx len=317); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
