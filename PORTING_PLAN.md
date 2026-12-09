@@ -135,6 +135,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 120 | row 211 — events/sfeventq | 75 | ✅ DONE | SF event queue |
 | 121 | row 212 — file_api/circular_buffer | 62 | ✅ DONE | Circular buffer |
 | 122 | row 213 — file_api/file_api | 227 | ✅ DONE | File API |
+| 123 | row 214 — file_api/file_cache | 115 | ✅ DONE | File cache |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -316,6 +317,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27s | chapter-27 row-211 leg events/sfeventq.h 75 (md5 ebfd94532cc581e07bdc80edcd5335e2) @ fe29cbe — **THE SF EVENT QUEUE HEADER SEAT** — C header declares SF_EVENTQ_NODE/SF_EVENTQ/sfeventq_* family; already landed as function pointers on DetectionEngine (detection_engine.rs:466-473); KD 275 sections (kdidx len=275); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27t | chapter-27 row-212 leg file_api/circular_buffer.h 62 (md5 6c5e59dd0bb9558dff552c1bf1ac8c7a) @ fe29cbe — **THE CIRCULAR BUFFER HEADER SEAT** — C header declares circular buffer interfaces; already landed in `src/file_api/circular_buffer.rs` (6757 B, Nov 21); KD 276 sections (kdidx len=276); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27u | chapter-27 row-213 leg file_api/file_api.h 227 (md5 a52b61ab5bc5bdf1acf9a703c77df83b) @ fe29cbe — **THE FILE API HEADER SEAT** — C header declares file API interfaces; already landed in `src/file_api/file_api.rs` (25940 B, Nov 21); KD 277 sections (kdidx len=277); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27v | chapter-27 row-214 leg file_api/file_cache.h 115 (md5 9490fba675472d18f320fc30236135c9) @ fe29cbe — **THE FILE CACHE HEADER SEAT** — C header declares file cache interfaces; already landed in `src/file_api/file_cache.rs` (113875 B, Nov 21); KD 278 sections (kdidx len=278); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
