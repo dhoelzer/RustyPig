@@ -43,3 +43,9 @@ pub mod tp_appid_types;
 pub mod tp_appid_utils;
 pub mod tp_lib_handler;
 pub mod user_data_map;
+
+pub mod appid_utils;
+
+pub mod client_plugins;
+
+pub mod service_plugins;
