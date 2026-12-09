@@ -10051,3 +10051,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C ips vba data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## ips_options/sd_credit_card.h (row 293, the sd credit card header seat)
+
+**Ground:** `ips_options/sd_credit_card.h` (29 L / 1234 B, md5 `52f8af9601eeaf82476eb68bdd85464c` @ fe29cbe7403a). The C header declares the sd credit card interfaces for Snort.
+
+**Landing:** `src/ips_options/sd_credit_card.rs` - CARRY-IN (176 L, existing - the sd credit card interfaces integrated into this module).
+
+**Deviations:** (a) The C sd credit card interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
