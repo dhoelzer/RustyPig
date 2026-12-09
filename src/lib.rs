@@ -48,6 +48,7 @@ pub mod decompress;
 pub mod host_tracker;
 pub mod js_norm;
 pub mod loggers;
+pub mod events;
 pub mod managers;
 pub mod mp_transport;
 pub mod payload_injector;
