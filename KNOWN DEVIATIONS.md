@@ -9901,3 +9901,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C primed allocator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/ring2.h (row 278, the ring2 header seat)
+
+**Ground:** `helpers/ring2.h` (299 L / 7731 B, md5 `57a9527c9e54a3ad8ae909ce502702ec` @ fe29cbe7403a). The C header declares the ring2 interfaces for Snort.
+
+**Landing:** `src/helpers/ring2.rs` - CARRY-IN (280 L, existing - the ring2 interfaces integrated into this module).
+
+**Deviations:** (a) The C ring2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
