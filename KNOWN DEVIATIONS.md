@@ -9321,3 +9321,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file identifier structures — the Rust landing integrates identifier structures into the dedicated file identifier module. (b) The C file identifier functions — the Rust landing integrates identifier operations into the dedicated file identifier module. (c) The C file identifier configuration — the Rust landing integrates identifier configuration into the dedicated file identifier module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_mempool.h (row 220, the file mempool header seat)
+
+**Ground:** `file_api/file_mempool.h` (84 L / 2913 B, md5 `f2a6df145bfc2d0a6efe78807993c9d5` @ fe29cbe7403a). The C header declares the file memory pool interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_mempool.rs` — the C symbols are already landed. The file memory pool interfaces are integrated into the dedicated file mempool module (13601 B, Nov 21).
+
+**Deviations:** (a) The C file mempool structures — the Rust landing integrates mempool structures into the dedicated file mempool module. (b) The C file mempool functions — the Rust landing integrates mempool operations into the dedicated file mempool module. (c) The C file mempool configuration — the Rust landing integrates mempool configuration into the dedicated file mempool module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
