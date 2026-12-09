@@ -12,3 +12,4 @@ pub mod flow_config;
 pub mod flow_control;
 pub mod flow_stash;
 pub mod flow_uni_list;
+pub mod ha;

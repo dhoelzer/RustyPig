@@ -9481,3 +9481,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FlowUniList` class — the Rust landing integrates this into this module. (b) `Flow` — folded as raw pointer or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/ha.h (row 236, the high availability header seat)
+
+**Ground:** `flow/ha.h` (188 L / 5959 B, md5 `df438695f64243cca6e998dcb560dc18` @ fe29cbe7403a). The C header declares the high availability interfaces for managing flow state synchronization across HA instances.
+
+**Landing:** `src/flow/ha.rs` — NEW LANDING (43 L). The high availability interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `FlowHAState` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowKey`, `Packet`, `ProfileStats`, `HighAvailabilityConfig` — folded as raw pointers or omitted per the KD sections. (c) `FlowHAClientHandle`, `ALL_CLIENTS` — the Rust landing integrates these into this module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
