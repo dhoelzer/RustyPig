@@ -9291,3 +9291,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file capture structures — the Rust landing integrates capture structures into the dedicated file capture module. (b) The C file capture functions — the Rust landing integrates capture operations into the dedicated file capture module. (c) The C file capture configuration — the Rust landing integrates capture configuration into the dedicated file capture module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_config.h (row 217, the file config header seat)
+
+**Ground:** `file_api/file_config.h` (80 L / 3454 B, md5 `87f59081be6896d91fdfcfd7ee12c3a3` @ fe29cbe7403a). The C header declares the file configuration interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_config.rs` — the C symbols are already landed. The file configuration interfaces are integrated into the dedicated file config module (13412 B, Nov 21).
+
+**Deviations:** (a) The C file config structures — the Rust landing integrates config structures into the dedicated file config module. (b) The C file config functions — the Rust landing integrates config operations into the dedicated file config module. (c) The C file config constants — the Rust landing integrates config constants into the dedicated file config module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
