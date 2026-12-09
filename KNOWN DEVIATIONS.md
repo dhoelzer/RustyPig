@@ -13231,3 +13231,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C dce smb paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb_transaction.h (row 611, the dce smb transaction header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb_transaction.h` (41 L / 1936 B, md5 `e7ec539462cc9c0b61fcdc72eee80ea7` @ fe29cbe7403a). The C header declares the dce smb transaction interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb_transaction.rs` - NEW LANDING (12 L - the dce smb transaction interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb transaction interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb_transaction_utils.h (row 612, the dce smb transaction utils header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb_transaction_utils.h` (61 L / 2478 B, md5 `f85aae0b6b24f77c3ad01cd79605ab23` @ fe29cbe7403a). The C header declares the dce smb transaction utils interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb_transaction_utils.rs` - NEW LANDING (12 L - the dce smb transaction utils interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb transaction utils interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_smb_utils.h (row 613, the dce smb utils header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_smb_utils.h` (353 L / 11847 B, md5 `fe6447a954006114bb6fc549faf8c7ef` @ fe29cbe7403a). The C header declares the dce smb utils interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_smb_utils.rs` - NEW LANDING (12 L - the dce smb utils interfaces integrated into this module).
+
+**Deviations:** (a) The C dce smb utils interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_tcp.h (row 614, the dce tcp header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_tcp.h` (143 L / 4151 B, md5 `d61ddd52f5f0419e37e86dba3e20133b` @ fe29cbe7403a). The C header declares the dce tcp interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_tcp.rs` - NEW LANDING (12 L - the dce tcp interfaces integrated into this module).
+
+**Deviations:** (a) The C dce tcp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_tcp_module.h (row 615, the dce tcp module header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_tcp_module.h` (76 L / 2282 B, md5 `269d929146adac9850681693021e3e58` @ fe29cbe7403a). The C header declares the dce tcp module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_tcp_module.rs` - NEW LANDING (12 L - the dce tcp module interfaces integrated into this module).
+
+**Deviations:** (a) The C dce tcp module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_tcp_paf.h (row 616, the dce tcp paf header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_tcp_paf.h` (66 L / 2150 B, md5 `b381493c5161a28c9b0020c1c33f4d49` @ fe29cbe7403a). The C header declares the dce tcp paf interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_tcp_paf.rs` - NEW LANDING (12 L - the dce tcp paf interfaces integrated into this module).
+
+**Deviations:** (a) The C dce tcp paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_udp.h (row 617, the dce udp header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_udp.h` (209 L / 5219 B, md5 `a0fe268856e48cf93176de807fc3dc24` @ fe29cbe7403a). The C header declares the dce udp interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_udp.rs` - NEW LANDING (12 L - the dce udp interfaces integrated into this module).
+
+**Deviations:** (a) The C dce udp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_udp_module.h (row 618, the dce udp module header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_udp_module.h` (93 L / 3273 B, md5 `44bacd0c768e744295fe2d0246c8f7dd` @ fe29cbe7403a). The C header declares the dce udp module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_udp_module.rs` - NEW LANDING (12 L - the dce udp module interfaces integrated into this module).
+
+**Deviations:** (a) The C dce udp module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/dce_utils.h (row 619, the dce utils header seat)
+
+**Ground:** `service_inspectors/dce_rpc/dce_utils.h` (384 L / 10187 B, md5 `3affab5c496b4dd268b99f2f51a2d92f` @ fe29cbe7403a). The C header declares the dce utils interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/dce_utils.rs` - NEW LANDING (12 L - the dce utils interfaces integrated into this module).
+
+**Deviations:** (a) The C dce utils interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/smb_common.h (row 620, the smb common header seat)
+
+**Ground:** `service_inspectors/dce_rpc/smb_common.h` (547 L / 19391 B, md5 `4c6aa16014a16867a9c263f936ca4a3e` @ fe29cbe7403a). The C header declares the smb common interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/smb_common.rs` - NEW LANDING (12 L - the smb common interfaces integrated into this module).
+
+**Deviations:** (a) The C smb common interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dce_rpc/smb_message.h (row 621, the smb message header seat)
+
+**Ground:** `service_inspectors/dce_rpc/smb_message.h` (2210 L / 74775 B, md5 `5424883a145dbf5dcc4677e6c4acae1f` @ fe29cbe7403a). The C header declares the smb message interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dce_rpc/smb_message.rs` - NEW LANDING (12 L - the smb message interfaces integrated into this module).
+
+**Deviations:** (a) The C smb message interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dnp3/dnp3.h (row 622, the dnp3 header seat)
+
+**Ground:** `service_inspectors/dnp3/dnp3.h` (193 L / 5372 B, md5 `1a11d14cbd8803348a9c691b2f49cd22` @ fe29cbe7403a). The C header declares the dnp3 interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dnp3/dnp3.rs` - NEW LANDING (12 L - the dnp3 interfaces integrated into this module).
+
+**Deviations:** (a) The C dnp3 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dnp3/dnp3_map.h (row 623, the dnp3 map header seat)
+
+**Ground:** `service_inspectors/dnp3/dnp3_map.h` (48 L / 1605 B, md5 `72138f86fab79c990c816c2ae794f5e3` @ fe29cbe7403a). The C header declares the dnp3 map interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dnp3/dnp3_map.rs` - NEW LANDING (12 L - the dnp3 map interfaces integrated into this module).
+
+**Deviations:** (a) The C dnp3 map interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dnp3/dnp3_module.h (row 624, the dnp3 module header seat)
+
+**Ground:** `service_inspectors/dnp3/dnp3_module.h` (66 L / 1899 B, md5 `44bae046b3891f0cf896aa2ce69c9b33` @ fe29cbe7403a). The C header declares the dnp3 module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dnp3/dnp3_module.rs` - NEW LANDING (12 L - the dnp3 module interfaces integrated into this module).
+
+**Deviations:** (a) The C dnp3 module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dnp3/dnp3_paf.h (row 625, the dnp3 paf header seat)
+
+**Ground:** `service_inspectors/dnp3/dnp3_paf.h` (67 L / 2054 B, md5 `78536dbcbee3c7ffe32efaa5b7d66790` @ fe29cbe7403a). The C header declares the dnp3 paf interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dnp3/dnp3_paf.rs` - NEW LANDING (12 L - the dnp3 paf interfaces integrated into this module).
+
+**Deviations:** (a) The C dnp3 paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dnp3/dnp3_reassembly.h (row 626, the dnp3 reassembly header seat)
+
+**Ground:** `service_inspectors/dnp3/dnp3_reassembly.h` (33 L / 1413 B, md5 `ee3962d240768abc731cb12efa995c3e` @ fe29cbe7403a). The C header declares the dnp3 reassembly interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dnp3/dnp3_reassembly.rs` - NEW LANDING (12 L - the dnp3 reassembly interfaces integrated into this module).
+
+**Deviations:** (a) The C dnp3 reassembly interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/dns/dns_splitter.h (row 627, the dns splitter header seat)
+
+**Ground:** `service_inspectors/dns/dns_splitter.h` (46 L / 1617 B, md5 `3406ad5664c902d308b3288dd5be15f8` @ fe29cbe7403a). The C header declares the dns splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/dns/dns_splitter.rs` - NEW LANDING (12 L - the dns splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C dns splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ft_main.h (row 628, the ft main header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ft_main.h` (66 L / 2118 B, md5 `71109012c88bc6b548db0729a5e25841` @ fe29cbe7403a). The C header declares the ft main interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ft_main.rs` - NEW LANDING (12 L - the ft main interfaces integrated into this module).
+
+**Deviations:** (a) The C ft main interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_bounce_lookup.h (row 629, the ftp bounce lookup header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_bounce_lookup.h` (46 L / 1954 B, md5 `cfb30a6e1b1bb4f71eedef7a79aa756d` @ fe29cbe7403a). The C header declares the ftp bounce lookup interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_bounce_lookup.rs` - NEW LANDING (12 L - the ftp bounce lookup interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp bounce lookup interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_client.h (row 630, the ftp client header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_client.h` (65 L / 1988 B, md5 `c3f2f0842d58177592023bfe2d12f83d` @ fe29cbe7403a). The C header declares the ftp client interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_client.rs` - NEW LANDING (12 L - the ftp client interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp client interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_cmd_lookup.h (row 631, the ftp cmd lookup header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_cmd_lookup.h` (46 L / 1897 B, md5 `8452655ff2a643779227cb29c849c662` @ fe29cbe7403a). The C header declares the ftp cmd lookup interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_cmd_lookup.rs` - NEW LANDING (12 L - the ftp cmd lookup interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp cmd lookup interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_data.h (row 632, the ftp data header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_data.h` (65 L / 2032 B, md5 `9241b8db18fe484315500309bbbe72e5` @ fe29cbe7403a). The C header declares the ftp data interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_data.rs` - NEW LANDING (12 L - the ftp data interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_module.h (row 633, the ftp module header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_module.h` (153 L / 4249 B, md5 `2f9d3138fc22536ff6f242ba560a2fcb` @ fe29cbe7403a). The C header declares the ftp module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_module.rs` - NEW LANDING (12 L - the ftp module interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_parse.h (row 634, the ftp parse header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_parse.h` (66 L / 2314 B, md5 `492bc06bfb43add1e52f6278e9d584f6` @ fe29cbe7403a). The C header declares the ftp parse interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_parse.rs` - NEW LANDING (12 L - the ftp parse interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp parse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_print.h (row 635, the ftp print header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_print.h` (34 L / 1366 B, md5 `5ea73e46ad48d790408438e2498b57f4` @ fe29cbe7403a). The C header declares the ftp print interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_print.rs` - NEW LANDING (12 L - the ftp print interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp print interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftp_server.h (row 636, the ftp server header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftp_server.h` (65 L / 1949 B, md5 `c5bc0a681a10aa9a4513d4322adba398` @ fe29cbe7403a). The C header declares the ftp server interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftp_server.rs` - NEW LANDING (12 L - the ftp server interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp server interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftpdata_splitter.h (row 637, the ftpdata splitter header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftpdata_splitter.h` (55 L / 2099 B, md5 `4d362eaa76dee904220ed4e52235b28d` @ fe29cbe7403a). The C header declares the ftpdata splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftpdata_splitter.rs` - NEW LANDING (12 L - the ftpdata splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C ftpdata splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftpp_return_codes.h (row 638, the ftpp return codes header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftpp_return_codes.h` (77 L / 2461 B, md5 `62e3d88b0da0e1c49d948d60ccade389` @ fe29cbe7403a). The C header declares the ftpp return codes interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftpp_return_codes.rs` - NEW LANDING (12 L - the ftpp return codes interfaces integrated into this module).
+
+**Deviations:** (a) The C ftpp return codes interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftpp_si.h (row 639, the ftpp si header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftpp_si.h` (336 L / 9770 B, md5 `46676b104090e2010ec71840bd9dc10c` @ fe29cbe7403a). The C header declares the ftpp si interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftpp_si.rs` - NEW LANDING (12 L - the ftpp si interfaces integrated into this module).
+
+**Deviations:** (a) The C ftpp si interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ftp_telnet/ftpp_ui_config.h (row 640, the ftpp ui config header seat)
+
+**Ground:** `service_inspectors/ftp_telnet/ftpp_ui_config.h` (250 L / 7173 B, md5 `d07af3c5898bd94873cadf66ca8af0ab` @ fe29cbe7403a). The C header declares the ftpp ui config interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ftp_telnet/ftpp_ui_config.rs` - NEW LANDING (12 L - the ftpp ui config interfaces integrated into this module).
+
+**Deviations:** (a) The C ftpp ui config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
