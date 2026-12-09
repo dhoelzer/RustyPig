@@ -9331,3 +9331,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file mempool structures — the Rust landing integrates mempool structures into the dedicated file mempool module. (b) The C file mempool functions — the Rust landing integrates mempool operations into the dedicated file mempool module. (c) The C file mempool configuration — the Rust landing integrates mempool configuration into the dedicated file mempool module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_policy.h (row 221, the file policy header seat)
+
+**Ground:** `file_api/file_policy.h` (94 L / 2759 B, md5 `2b50e2a7ba604d1a1b102b2c990a4deb` @ fe29cbe7403a). The C header declares the file policy interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_policy.rs` — the C symbols are already landed. The file policy interfaces are integrated into the dedicated file policy module (30941 B, Nov 21).
+
+**Deviations:** (a) The C file policy structures — the Rust landing integrates policy structures into the dedicated file policy module. (b) The C file policy functions — the Rust landing integrates policy operations into the dedicated file policy module. (c) The C file policy configuration — the Rust landing integrates policy configuration into the dedicated file policy module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

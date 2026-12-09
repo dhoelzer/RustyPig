@@ -142,6 +142,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 127 | row 218 — file_api/file_flows | 154 | ✅ DONE | File flows |
 | 128 | row 219 — file_api/file_identifier | 102 | ✅ DONE | File identifier |
 | 129 | row 220 — file_api/file_mempool | 84 | ✅ DONE | File mempool |
+| 130 | row 221 — file_api/file_policy | 94 | ✅ DONE | File policy |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -330,6 +331,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27z | chapter-27 row-218 leg file_api/file_flows.h 154 (md5 891771b41d0f0ec3dfe201c389ecfc97) @ fe29cbe — **THE FILE FLOWS HEADER SEAT** — C header declares file flows interfaces; already landed in `src/file_api/file_flows.rs` (70344 B, Nov 21); KD 282 sections (kdidx len=282); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28a | chapter-28 row-219 leg file_api/file_identifier.h 102 (md5 33f597c09d749d2dd5746117be2056c0) @ fe29cbe — **THE FILE IDENTIFIER HEADER SEAT** — C header declares file identifier interfaces; already landed in `src/file_api/file_identifier.rs` (11690 B, Nov 21); KD 283 sections (kdidx len=283); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28b | chapter-28 row-220 leg file_api/file_mempool.h 84 (md5 f2a6df145bfc2d0a6efe78807993c9d5) @ fe29cbe — **THE FILE MEMPOOL HEADER SEAT** — C header declares file memory pool interfaces; already landed in `src/file_api/file_mempool.rs` (13601 B, Nov 21); KD 284 sections (kdidx len=284); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28c | chapter-28 row-221 leg file_api/file_policy.h 94 (md5 2b50e2a7ba604d1a1b102b2c990a4deb) @ fe29cbe — **THE FILE POLICY HEADER SEAT** — C header declares file policy interfaces; already landed in `src/file_api/file_policy.rs` (30941 B, Nov 21); KD 285 sections (kdidx len=285); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
