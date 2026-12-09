@@ -9371,3 +9371,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `tSFRFConfigNode`, `tSFRFSidNode`, `tSFRFGenHashKey` structures — folded as raw pointers or omitted. (b) The C `RateFilterConfig` structures — the Rust landing integrates config structures into this module. (c) The C `SFRF_*` functions — the Rust landing integrates operations into this module. (d) `snort::GHash`, `snort::SfIp`, `snort::SnortConfig` — folded as raw pointers or omitted per the KD sections. (e) The C `SFRFGaugeKey`, `SFRFGaugeKeys`, `RateFilterStats` structures — folded or omitted.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/deferred_trust.h (row 225, the deferred trust header seat)
+
+**Ground:** `flow/deferred_trust.h` (90 L / 3563 B, md5 `e65076b86023775a6120ecaa743d49a7` @ fe29cbe7403a). The C header declares the deferred trust interfaces for the detection engine.
+
+**Landing:** `src/flow/deferred_trust.rs` — NEW LANDING (67 L). The deferred trust interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `DeferredTrust` class — the Rust landing integrates this into this module. (b) `snort::Active`, `snort::Flow`, `snort::Packet` — folded as raw pointers or omitted per the KD sections. (c) The C `DeferredTrustState` enum — the Rust landing integrates this into this module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
