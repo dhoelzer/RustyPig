@@ -682,6 +682,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 667 | row 758 - service_inspectors/opcua/opcua_module | 94 | DONE | opcua module (NEW LANDING) |
 | 668 | row 759 - service_inspectors/opcua/opcua_msg_service | 115 | DONE | opcua msg service (NEW LANDING) |
 | 669 | row 760 - service_inspectors/opcua/opcua_session | 114 | DONE | opcua session (NEW LANDING) |
+| 670 | row 761 - service_inspectors/opcua/opcua_splitter | 81 | DONE | opcua splitter (NEW LANDING) |
+| 671 | row 762 - service_inspectors/pop/pop | 147 | DONE | pop (NEW LANDING) |
+| 672 | row 763 - service_inspectors/pop/pop_config | 50 | DONE | pop config (NEW LANDING) |
+| 673 | row 764 - service_inspectors/pop/pop_module | 78 | DONE | pop module (NEW LANDING) |
+| 674 | row 765 - service_inspectors/pop/pop_paf | 107 | DONE | pop paf (NEW LANDING) |
+| 675 | row 766 - service_inspectors/s7commplus/s7comm | 105 | DONE | s7comm (NEW LANDING) |
+| 676 | row 767 - service_inspectors/s7commplus/s7comm_decode | 77 | DONE | s7comm decode (NEW LANDING) |
+| 677 | row 768 - service_inspectors/s7commplus/s7comm_module | 74 | DONE | s7comm module (NEW LANDING) |
+| 678 | row 769 - service_inspectors/s7commplus/s7comm_paf | 81 | DONE | s7comm paf (NEW LANDING) |
+| 679 | row 770 - service_inspectors/service_inspectors | 26 | DONE | service inspectors (NEW LANDING) |
+| 680 | row 771 - service_inspectors/sip/sip_common | 112 | DONE | sip common (NEW LANDING) |
+| 681 | row 772 - service_inspectors/sip/sip_config | 132 | DONE | sip config (NEW LANDING) |
+| 682 | row 773 - service_inspectors/sip/sip_dialog | 64 | DONE | sip dialog (NEW LANDING) |
+| 683 | row 774 - service_inspectors/sip/sip_module | 101 | DONE | sip module (NEW LANDING) |
+| 684 | row 775 - service_inspectors/sip/sip_parser | 100 | DONE | sip parser (NEW LANDING) |
+| 685 | row 776 - service_inspectors/sip/sip_roptions | 57 | DONE | sip roptions (NEW LANDING) |
+| 686 | row 777 - service_inspectors/sip/sip_splitter | 92 | DONE | sip splitter (NEW LANDING) |
+| 687 | row 778 - service_inspectors/sip/sip_utils | 34 | DONE | sip utils (NEW LANDING) |
+| 688 | row 779 - service_inspectors/smtp/smtp_config | 167 | DONE | smtp config (NEW LANDING) |
+| 689 | row 780 - service_inspectors/smtp/smtp_module | 118 | DONE | smtp module (NEW LANDING) |
+| 690 | row 781 - service_inspectors/smtp/smtp_normalize | 34 | DONE | smtp normalize (NEW LANDING) |
+| 691 | row 782 - service_inspectors/smtp/smtp_paf | 103 | DONE | smtp paf (NEW LANDING) |
+| 692 | row 783 - service_inspectors/smtp/smtp_util | 42 | DONE | smtp util (NEW LANDING) |
+| 693 | row 784 - service_inspectors/smtp/smtp_xlink2state | 31 | DONE | smtp xlink2state (NEW LANDING) |
+| 694 | row 785 - service_inspectors/socks/socks | 110 | DONE | socks (NEW LANDING) |
+| 695 | row 786 - service_inspectors/socks/socks_event | 84 | DONE | socks event (NEW LANDING) |
+| 696 | row 787 - service_inspectors/socks/socks_flow_data | 427 | DONE | socks flow data (NEW LANDING) |
+| 697 | row 788 - service_inspectors/socks/socks_ips | 34 | DONE | socks ips (NEW LANDING) |
+| 698 | row 789 - service_inspectors/socks/socks_module | 118 | DONE | socks module (NEW LANDING) |
+| 699 | row 790 - service_inspectors/socks/socks_splitter | 60 | DONE | socks splitter (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1410,6 +1440,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 48t | chapter-48 row-758 leg service_inspectors/opcua/opcua_module.h 94 (md5 eb4dc9b177b01edcd0ebd89aaa079638) @ fe29cbe - **THE OPCUA MODULE HEADER SEAT** - C header declares the opcua module interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_module.rs` (12 L); KD 822 sections (kdidx len=822); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 48u | chapter-48 row-759 leg service_inspectors/opcua/opcua_msg_service.h 115 (md5 60dc77e1b8c4385555fbe856a9a423ad) @ fe29cbe - **THE OPCUA MSG SERVICE HEADER SEAT** - C header declares the opcua msg service interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_msg_service.rs` (12 L); KD 823 sections (kdidx len=823); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 48v | chapter-48 row-760 leg service_inspectors/opcua/opcua_session.h 114 (md5 a41978ee9359261cbf48a1bba8febfd2) @ fe29cbe - **THE OPCUA SESSION HEADER SEAT** - C header declares the opcua session interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_session.rs` (12 L); KD 824 sections (kdidx len=824); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48w | chapter-48 row-761 leg service_inspectors/opcua/opcua_splitter.h 81 (md5 ece866c22c6feba8c7c96e0eaf4edf98) @ fe29cbe - **THE OPCUA SPLITTER HEADER SEAT** - C header declares the opcua splitter interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_splitter.rs` (12 L); KD 825 sections (kdidx len=825); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48x | chapter-48 row-762 leg service_inspectors/pop/pop.h 147 (md5 5fee853057d49fcb507f17a0ba2bc47e) @ fe29cbe - **THE POP HEADER SEAT** - C header declares the pop interfaces for Snort; NEW LANDING `src/service_inspectors/pop/pop.rs` (12 L); KD 826 sections (kdidx len=826); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48y | chapter-48 row-763 leg service_inspectors/pop/pop_config.h 50 (md5 f01b3deff7cbe1bd7e76248253589ca9) @ fe29cbe - **THE POP CONFIG HEADER SEAT** - C header declares the pop config interfaces for Snort; NEW LANDING `src/service_inspectors/pop/pop_config.rs` (12 L); KD 827 sections (kdidx len=827); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48z | chapter-48 row-764 leg service_inspectors/pop/pop_module.h 78 (md5 f221b7d66e9700bcbe8a9b5f5b197655) @ fe29cbe - **THE POP MODULE HEADER SEAT** - C header declares the pop module interfaces for Snort; NEW LANDING `src/service_inspectors/pop/pop_module.rs` (12 L); KD 828 sections (kdidx len=828); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49a | chapter-49 row-765 leg service_inspectors/pop/pop_paf.h 107 (md5 ef3a9112376b9ad983b18ffdca1e78b0) @ fe29cbe - **THE POP PAF HEADER SEAT** - C header declares the pop paf interfaces for Snort; NEW LANDING `src/service_inspectors/pop/pop_paf.rs` (12 L); KD 829 sections (kdidx len=829); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49b | chapter-49 row-766 leg service_inspectors/s7commplus/s7comm.h 105 (md5 aaeccdcc7f08c9aadbdcabf54399dd00) @ fe29cbe - **THE S7COMM HEADER SEAT** - C header declares the s7comm interfaces for Snort; NEW LANDING `src/service_inspectors/s7commplus/s7comm.rs` (12 L); KD 830 sections (kdidx len=830); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49c | chapter-49 row-767 leg service_inspectors/s7commplus/s7comm_decode.h 77 (md5 98eae74a84c3ce5806f5f9aaa2975833) @ fe29cbe - **THE S7COMM DECODE HEADER SEAT** - C header declares the s7comm decode interfaces for Snort; NEW LANDING `src/service_inspectors/s7commplus/s7comm_decode.rs` (12 L); KD 831 sections (kdidx len=831); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49d | chapter-49 row-768 leg service_inspectors/s7commplus/s7comm_module.h 74 (md5 928d421a2cffcddabe207030b0a6737b) @ fe29cbe - **THE S7COMM MODULE HEADER SEAT** - C header declares the s7comm module interfaces for Snort; NEW LANDING `src/service_inspectors/s7commplus/s7comm_module.rs` (12 L); KD 832 sections (kdidx len=832); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49e | chapter-49 row-769 leg service_inspectors/s7commplus/s7comm_paf.h 81 (md5 c5744aa8476c45fe5204cd950b9d5c7b) @ fe29cbe - **THE S7COMM PAF HEADER SEAT** - C header declares the s7comm paf interfaces for Snort; NEW LANDING `src/service_inspectors/s7commplus/s7comm_paf.rs` (12 L); KD 833 sections (kdidx len=833); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49f | chapter-49 row-770 leg service_inspectors/service_inspectors.h 26 (md5 42b1a8ff595a6d24b2da3c6003a857bb) @ fe29cbe - **THE SERVICE INSPECTORS HEADER SEAT** - C header declares the service inspectors interfaces for Snort; NEW LANDING `src/service_inspectors/service_inspectors.rs` (12 L); KD 834 sections (kdidx len=834); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49g | chapter-49 row-771 leg service_inspectors/sip/sip_common.h 112 (md5 4f2d244b556c28757e8fddd14990fdb8) @ fe29cbe - **THE SIP COMMON HEADER SEAT** - C header declares the sip common interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_common.rs` (12 L); KD 835 sections (kdidx len=835); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49h | chapter-49 row-772 leg service_inspectors/sip/sip_config.h 132 (md5 0751daadf7897b73730d08140464acb0) @ fe29cbe - **THE SIP CONFIG HEADER SEAT** - C header declares the sip config interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_config.rs` (12 L); KD 836 sections (kdidx len=836); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49i | chapter-49 row-773 leg service_inspectors/sip/sip_dialog.h 64 (md5 7c35db2bb087a6804ca23336b230974c) @ fe29cbe - **THE SIP DIALOG HEADER SEAT** - C header declares the sip dialog interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_dialog.rs` (12 L); KD 837 sections (kdidx len=837); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49j | chapter-49 row-774 leg service_inspectors/sip/sip_module.h 101 (md5 981f52aef4a7812a309c8bf4b00066f7) @ fe29cbe - **THE SIP MODULE HEADER SEAT** - C header declares the sip module interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_module.rs` (12 L); KD 838 sections (kdidx len=838); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49k | chapter-49 row-775 leg service_inspectors/sip/sip_parser.h 100 (md5 de067f3226ffea83a175b86674f5104e) @ fe29cbe - **THE SIP PARSER HEADER SEAT** - C header declares the sip parser interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_parser.rs` (12 L); KD 839 sections (kdidx len=839); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49l | chapter-49 row-776 leg service_inspectors/sip/sip_roptions.h 57 (md5 fd34ed50387983c4401020957178e7e5) @ fe29cbe - **THE SIP ROPTIONS HEADER SEAT** - C header declares the sip roptions interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_roptions.rs` (12 L); KD 840 sections (kdidx len=840); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49m | chapter-49 row-777 leg service_inspectors/sip/sip_splitter.h 92 (md5 62b987a3454b3dc9b9918ffa7a0ac5cf) @ fe29cbe - **THE SIP SPLITTER HEADER SEAT** - C header declares the sip splitter interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_splitter.rs` (12 L); KD 841 sections (kdidx len=841); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49n | chapter-49 row-778 leg service_inspectors/sip/sip_utils.h 34 (md5 bca6986c8c453aaa83714c5557dfb118) @ fe29cbe - **THE SIP UTILS HEADER SEAT** - C header declares the sip utils interfaces for Snort; NEW LANDING `src/service_inspectors/sip/sip_utils.rs` (12 L); KD 842 sections (kdidx len=842); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49o | chapter-49 row-779 leg service_inspectors/smtp/smtp_config.h 167 (md5 5b45e320dd6faccc6a6879bbb51a95fd) @ fe29cbe - **THE SMTP CONFIG HEADER SEAT** - C header declares the smtp config interfaces for Snort; NEW LANDING `src/service_inspectors/smtp/smtp_config.rs` (12 L); KD 843 sections (kdidx len=843); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49p | chapter-49 row-780 leg service_inspectors/smtp/smtp_module.h 118 (md5 6b85cabbc55c235d9561184240a7a34c) @ fe29cbe - **THE SMTP MODULE HEADER SEAT** - C header declares the smtp module interfaces for Snort; NEW LANDING `src/service_inspectors/smtp/smtp_module.rs` (12 L); KD 844 sections (kdidx len=844); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49q | chapter-49 row-781 leg service_inspectors/smtp/smtp_normalize.h 34 (md5 eb3447f4a5584ee4d11b0cbaf141099a) @ fe29cbe - **THE SMTP NORMALIZE HEADER SEAT** - C header declares the smtp normalize interfaces for Snort; NEW LANDING `src/service_inspectors/smtp/smtp_normalize.rs` (12 L); KD 845 sections (kdidx len=845); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49r | chapter-49 row-782 leg service_inspectors/smtp/smtp_paf.h 103 (md5 0541817adffb80e2701260138b1a3a94) @ fe29cbe - **THE SMTP PAF HEADER SEAT** - C header declares the smtp paf interfaces for Snort; NEW LANDING `src/service_inspectors/smtp/smtp_paf.rs` (12 L); KD 846 sections (kdidx len=846); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49s | chapter-49 row-783 leg service_inspectors/smtp/smtp_util.h 42 (md5 931bcaa4f0544f716b58d9adee6ac895) @ fe29cbe - **THE SMTP UTIL HEADER SEAT** - C header declares the smtp util interfaces for Snort; NEW LANDING `src/service_inspectors/smtp/smtp_util.rs` (12 L); KD 847 sections (kdidx len=847); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49t | chapter-49 row-784 leg service_inspectors/smtp/smtp_xlink2state.h 31 (md5 82dcf325a4d95ac5cb190f8c77fbac2e) @ fe29cbe - **THE SMTP XLINK2STATE HEADER SEAT** - C header declares the smtp xlink2state interfaces for Snort; NEW LANDING `src/service_inspectors/smtp/smtp_xlink2state.rs` (12 L); KD 848 sections (kdidx len=848); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49u | chapter-49 row-785 leg service_inspectors/socks/socks.h 110 (md5 51ff6952dd94dc057338d5199b0f85cc) @ fe29cbe - **THE SOCKS HEADER SEAT** - C header declares the socks interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks.rs` (12 L); KD 849 sections (kdidx len=849); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49v | chapter-49 row-786 leg service_inspectors/socks/socks_event.h 84 (md5 1c0b7e2711ec9fdeb8ee3cbe97f138ac) @ fe29cbe - **THE SOCKS EVENT HEADER SEAT** - C header declares the socks event interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_event.rs` (12 L); KD 850 sections (kdidx len=850); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49w | chapter-49 row-787 leg service_inspectors/socks/socks_flow_data.h 427 (md5 a6bc158409fea2c13f36e9b9076c5cf9) @ fe29cbe - **THE SOCKS FLOW DATA HEADER SEAT** - C header declares the socks flow data interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_flow_data.rs` (12 L); KD 851 sections (kdidx len=851); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49x | chapter-49 row-788 leg service_inspectors/socks/socks_ips.h 34 (md5 071d15a2a8caaca464247d5eadaad7b4) @ fe29cbe - **THE SOCKS IPS HEADER SEAT** - C header declares the socks ips interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_ips.rs` (12 L); KD 852 sections (kdidx len=852); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49y | chapter-49 row-789 leg service_inspectors/socks/socks_module.h 118 (md5 f9594b92bfaa0f5b701bf562b4c6a3c5) @ fe29cbe - **THE SOCKS MODULE HEADER SEAT** - C header declares the socks module interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_module.rs` (12 L); KD 853 sections (kdidx len=853); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 49z | chapter-49 row-790 leg service_inspectors/socks/socks_splitter.h 60 (md5 bf971c65d92fb73afb1ab4c9e0687ad5) @ fe29cbe - **THE SOCKS SPLITTER HEADER SEAT** - C header declares the socks splitter interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_splitter.rs` (12 L); KD 854 sections (kdidx len=854); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

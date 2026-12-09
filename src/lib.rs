@@ -75,3 +75,8 @@ pub mod service_inspectors/mms/tpkt;
 pub mod service_inspectors/modbus;
 pub mod service_inspectors/netflow;
 pub mod service_inspectors/opcua;
+pub mod service_inspectors/pop;
+pub mod service_inspectors/s7commplus;
+pub mod service_inspectors/sip;
+pub mod service_inspectors/smtp;
+pub mod service_inspectors/socks;
