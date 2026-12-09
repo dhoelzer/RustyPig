@@ -9621,3 +9621,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `PigPen` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/plugins.h (row 250, the plugins header seat)
+
+**Ground:** `framework/plugins.h` (50 L / 1894 B, md5 `3fd8ef63b4a2bf100fab57f64067975a` @ fe29cbe7403a). The C header declares the plugin registration interfaces for Snort.
+
+**Landing:** `src/framework/plugins.rs` — NEW LANDING (21 L). The plugin registration interfaces are integrated into the framework chapter with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C plugin interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
