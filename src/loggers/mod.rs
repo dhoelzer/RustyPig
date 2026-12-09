@@ -12,3 +12,4 @@ pub mod alert_unixsock;
 pub mod log_pcap;
 pub mod log_hext;
 pub mod alert_csv;
+pub mod alert_json;
