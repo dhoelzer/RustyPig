@@ -68,3 +68,4 @@ pub mod service_inspectors/cip;
 pub mod service_inspectors/dnp3;
 pub mod service_inspectors/ftp_telnet;
 pub mod service_inspectors/gtp;
+pub mod service_inspectors/iec104;

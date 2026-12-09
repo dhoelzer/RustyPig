@@ -622,6 +622,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 607 | row 698 - service_inspectors/http_inspect/http_module | 240 | DONE | http module (NEW LANDING) |
 | 608 | row 699 - service_inspectors/http_inspect/http_msg_body | 111 | DONE | http msg body (NEW LANDING) |
 | 609 | row 700 - service_inspectors/http_inspect/http_msg_body_chunk | 45 | DONE | http msg body chunk (NEW LANDING) |
+| 610 | row 701 - service_inspectors/http_inspect/http_msg_body_cl | 47 | DONE | http msg body cl (NEW LANDING) |
+| 611 | row 702 - service_inspectors/http_inspect/http_msg_body_hx | 45 | DONE | http msg body hx (NEW LANDING) |
+| 612 | row 703 - service_inspectors/http_inspect/http_msg_body_old | 47 | DONE | http msg body old (NEW LANDING) |
+| 613 | row 704 - service_inspectors/http_inspect/http_msg_head_shared | 149 | DONE | http msg head shared (NEW LANDING) |
+| 614 | row 705 - service_inspectors/http_inspect/http_msg_header | 93 | DONE | http msg header (NEW LANDING) |
+| 615 | row 706 - service_inspectors/http_inspect/http_msg_request | 92 | DONE | http msg request (NEW LANDING) |
+| 616 | row 707 - service_inspectors/http_inspect/http_msg_section | 151 | DONE | http msg section (NEW LANDING) |
+| 617 | row 708 - service_inspectors/http_inspect/http_msg_start | 65 | DONE | http msg start (NEW LANDING) |
+| 618 | row 709 - service_inspectors/http_inspect/http_msg_status | 65 | DONE | http msg status (NEW LANDING) |
+| 619 | row 710 - service_inspectors/http_inspect/http_msg_trailer | 49 | DONE | http msg trailer (NEW LANDING) |
+| 620 | row 711 - service_inspectors/http_inspect/http_normalized_header | 71 | DONE | http normalized header (NEW LANDING) |
+| 621 | row 712 - service_inspectors/http_inspect/http_normalizers | 44 | DONE | http normalizers (NEW LANDING) |
+| 622 | row 713 - service_inspectors/http_inspect/http_param | 88 | DONE | http param (NEW LANDING) |
+| 623 | row 714 - service_inspectors/http_inspect/http_query_parser | 107 | DONE | http query parser (NEW LANDING) |
+| 624 | row 715 - service_inspectors/http_inspect/http_stream_splitter | 94 | DONE | http stream splitter (NEW LANDING) |
+| 625 | row 716 - service_inspectors/http_inspect/http_stream_splitter_base | 42 | DONE | http stream splitter base (NEW LANDING) |
+| 626 | row 717 - service_inspectors/http_inspect/http_test_input | 88 | DONE | http test input (NEW LANDING) |
+| 627 | row 718 - service_inspectors/http_inspect/http_test_manager | 78 | DONE | http test manager (NEW LANDING) |
+| 628 | row 719 - service_inspectors/http_inspect/http_transaction | 211 | DONE | http transaction (NEW LANDING) |
+| 629 | row 720 - service_inspectors/http_inspect/http_uri | 98 | DONE | http uri (NEW LANDING) |
+| 630 | row 721 - service_inspectors/http_inspect/http_uri_norm | 119 | DONE | http uri norm (NEW LANDING) |
+| 631 | row 722 - service_inspectors/http_inspect/ips_http | 94 | DONE | ips http (NEW LANDING) |
+| 632 | row 723 - service_inspectors/http_inspect/ips_http_buffer | 92 | DONE | ips http buffer (NEW LANDING) |
+| 633 | row 724 - service_inspectors/http_inspect/ips_http_num_hdrs | 111 | DONE | ips http num hdrs (NEW LANDING) |
+| 634 | row 725 - service_inspectors/http_inspect/ips_http_param | 84 | DONE | ips http param (NEW LANDING) |
+| 635 | row 726 - service_inspectors/http_inspect/ips_http_test | 85 | DONE | ips http test (NEW LANDING) |
+| 636 | row 727 - service_inspectors/http_inspect/ips_http_version | 71 | DONE | ips http version (NEW LANDING) |
+| 637 | row 728 - service_inspectors/iec104/iec104 | 74 | DONE | iec104 (NEW LANDING) |
+| 638 | row 729 - service_inspectors/iec104/iec104_decode | 42 | DONE | iec104 decode (NEW LANDING) |
+| 639 | row 730 - service_inspectors/iec104/iec104_module | 180 | DONE | iec104 module (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1290,6 +1320,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 46l | chapter-46 row-698 leg service_inspectors/http_inspect/http_module.h 240 (md5 56f0e0d42508e919727e7732f71cc5c3) @ fe29cbe - **THE HTTP MODULE HEADER SEAT** - C header declares the http module interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_module.rs` (12 L); KD 762 sections (kdidx len=762); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 46m | chapter-46 row-699 leg service_inspectors/http_inspect/http_msg_body.h 111 (md5 c8c6a62f28ccb4ae9a83d2c0b33a51d0) @ fe29cbe - **THE HTTP MSG BODY HEADER SEAT** - C header declares the http msg body interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_body.rs` (12 L); KD 763 sections (kdidx len=763); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 46n | chapter-46 row-700 leg service_inspectors/http_inspect/http_msg_body_chunk.h 45 (md5 b92506dbda72e556d6a005c318bfd7de) @ fe29cbe - **THE HTTP MSG BODY CHUNK HEADER SEAT** - C header declares the http msg body chunk interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_body_chunk.rs` (12 L); KD 764 sections (kdidx len=764); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46o | chapter-46 row-701 leg service_inspectors/http_inspect/http_msg_body_cl.h 47 (md5 c42978b3d0cb8c63e4bb8bea10d238f9) @ fe29cbe - **THE HTTP MSG BODY CL HEADER SEAT** - C header declares the http msg body cl interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_body_cl.rs` (12 L); KD 765 sections (kdidx len=765); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46p | chapter-46 row-702 leg service_inspectors/http_inspect/http_msg_body_hx.h 45 (md5 0120b651fdb04ea1de5654804ac8273d) @ fe29cbe - **THE HTTP MSG BODY HX HEADER SEAT** - C header declares the http msg body hx interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_body_hx.rs` (12 L); KD 766 sections (kdidx len=766); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46q | chapter-46 row-703 leg service_inspectors/http_inspect/http_msg_body_old.h 47 (md5 780c0a06075bb0b171bd72bc40a85d5c) @ fe29cbe - **THE HTTP MSG BODY OLD HEADER SEAT** - C header declares the http msg body old interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_body_old.rs` (12 L); KD 767 sections (kdidx len=767); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46r | chapter-46 row-704 leg service_inspectors/http_inspect/http_msg_head_shared.h 149 (md5 3547209cacd350557db62687d4ed9ed7) @ fe29cbe - **THE HTTP MSG HEAD SHARED HEADER SEAT** - C header declares the http msg head shared interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_head_shared.rs` (12 L); KD 768 sections (kdidx len=768); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46s | chapter-46 row-705 leg service_inspectors/http_inspect/http_msg_header.h 93 (md5 d49da9f4e828a9e20635ecb43152b5a4) @ fe29cbe - **THE HTTP MSG HEADER HEADER SEAT** - C header declares the http msg header interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_header.rs` (12 L); KD 769 sections (kdidx len=769); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46t | chapter-46 row-706 leg service_inspectors/http_inspect/http_msg_request.h 92 (md5 bfe86a6a68206574c91399e9f2ac1d30) @ fe29cbe - **THE HTTP MSG REQUEST HEADER SEAT** - C header declares the http msg request interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_request.rs` (12 L); KD 770 sections (kdidx len=770); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46u | chapter-46 row-707 leg service_inspectors/http_inspect/http_msg_section.h 151 (md5 5d2009f1740a53485a818f7b3a79152f) @ fe29cbe - **THE HTTP MSG SECTION HEADER SEAT** - C header declares the http msg section interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_section.rs` (12 L); KD 771 sections (kdidx len=771); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46v | chapter-46 row-708 leg service_inspectors/http_inspect/http_msg_start.h 65 (md5 fc5d7a47e9b2c0525442edab4cb16d74) @ fe29cbe - **THE HTTP MSG START HEADER SEAT** - C header declares the http msg start interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_start.rs` (12 L); KD 772 sections (kdidx len=772); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46w | chapter-46 row-709 leg service_inspectors/http_inspect/http_msg_status.h 65 (md5 5f03a0191cf3004d611f189e1e123b14) @ fe29cbe - **THE HTTP MSG STATUS HEADER SEAT** - C header declares the http msg status interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_status.rs` (12 L); KD 773 sections (kdidx len=773); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46x | chapter-46 row-710 leg service_inspectors/http_inspect/http_msg_trailer.h 49 (md5 0c171e1f937dfa0692dacc7f478b2da7) @ fe29cbe - **THE HTTP MSG TRAILER HEADER SEAT** - C header declares the http msg trailer interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_msg_trailer.rs` (12 L); KD 774 sections (kdidx len=774); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46y | chapter-46 row-711 leg service_inspectors/http_inspect/http_normalized_header.h 71 (md5 ef5d186115073be6ad5e019ff65acac1) @ fe29cbe - **THE HTTP NORMALIZED HEADER HEADER SEAT** - C header declares the http normalized header interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_normalized_header.rs` (12 L); KD 775 sections (kdidx len=775); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 46z | chapter-46 row-712 leg service_inspectors/http_inspect/http_normalizers.h 44 (md5 5808ee3313bb60197f2192947660572e) @ fe29cbe - **THE HTTP NORMALIZERS HEADER SEAT** - C header declares the http normalizers interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_normalizers.rs` (12 L); KD 776 sections (kdidx len=776); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47a | chapter-47 row-713 leg service_inspectors/http_inspect/http_param.h 88 (md5 be9e31087c5fc4249b69822d2fe4ef2c) @ fe29cbe - **THE HTTP PARAM HEADER SEAT** - C header declares the http param interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_param.rs` (12 L); KD 777 sections (kdidx len=777); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47b | chapter-47 row-714 leg service_inspectors/http_inspect/http_query_parser.h 107 (md5 b048ea317e6001513c351b963697c885) @ fe29cbe - **THE HTTP QUERY PARSER HEADER SEAT** - C header declares the http query parser interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_query_parser.rs` (12 L); KD 778 sections (kdidx len=778); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47c | chapter-47 row-715 leg service_inspectors/http_inspect/http_stream_splitter.h 94 (md5 7c417156aebc66f7e1749726b2d2f464) @ fe29cbe - **THE HTTP STREAM SPLITTER HEADER SEAT** - C header declares the http stream splitter interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_stream_splitter.rs` (12 L); KD 779 sections (kdidx len=779); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47d | chapter-47 row-716 leg service_inspectors/http_inspect/http_stream_splitter_base.h 42 (md5 e558a88d37ea5a7661e82b688a5fdf14) @ fe29cbe - **THE HTTP STREAM SPLITTER BASE HEADER SEAT** - C header declares the http stream splitter base interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_stream_splitter_base.rs` (12 L); KD 780 sections (kdidx len=780); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47e | chapter-47 row-717 leg service_inspectors/http_inspect/http_test_input.h 88 (md5 c8644fd708f92013d575591e8bb04c62) @ fe29cbe - **THE HTTP TEST INPUT HEADER SEAT** - C header declares the http test input interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_test_input.rs` (12 L); KD 781 sections (kdidx len=781); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47f | chapter-47 row-718 leg service_inspectors/http_inspect/http_test_manager.h 78 (md5 1f0ac066b8f5c1a0ca97a64527109983) @ fe29cbe - **THE HTTP TEST MANAGER HEADER SEAT** - C header declares the http test manager interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_test_manager.rs` (12 L); KD 782 sections (kdidx len=782); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47g | chapter-47 row-719 leg service_inspectors/http_inspect/http_transaction.h 211 (md5 a700e09c7dc7f0bf245167a9853e32e1) @ fe29cbe - **THE HTTP TRANSACTION HEADER SEAT** - C header declares the http transaction interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_transaction.rs` (12 L); KD 783 sections (kdidx len=783); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47h | chapter-47 row-720 leg service_inspectors/http_inspect/http_uri.h 98 (md5 82567fa2c5199a0bca9b974534d187ab) @ fe29cbe - **THE HTTP URI HEADER SEAT** - C header declares the http uri interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_uri.rs` (12 L); KD 784 sections (kdidx len=784); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47i | chapter-47 row-721 leg service_inspectors/http_inspect/http_uri_norm.h 119 (md5 a32173f6662637e092d946da325f59b0) @ fe29cbe - **THE HTTP URI NORM HEADER SEAT** - C header declares the http uri norm interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/http_uri_norm.rs` (12 L); KD 785 sections (kdidx len=785); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47j | chapter-47 row-722 leg service_inspectors/http_inspect/ips_http.h 94 (md5 f49d3ab6cc1f1a6afaeec2223483b7eb) @ fe29cbe - **THE IPS HTTP HEADER SEAT** - C header declares the ips http interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/ips_http.rs` (12 L); KD 786 sections (kdidx len=786); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47k | chapter-47 row-723 leg service_inspectors/http_inspect/ips_http_buffer.h 92 (md5 4d2a8164bf5070c57b3e05bb4758971e) @ fe29cbe - **THE IPS HTTP BUFFER HEADER SEAT** - C header declares the ips http buffer interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/ips_http_buffer.rs` (12 L); KD 787 sections (kdidx len=787); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47l | chapter-47 row-724 leg service_inspectors/http_inspect/ips_http_num_hdrs.h 111 (md5 8a77a54e975feecd78dc2ceaaa72082c) @ fe29cbe - **THE IPS HTTP NUM HDRS HEADER SEAT** - C header declares the ips http num hdrs interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/ips_http_num_hdrs.rs` (12 L); KD 788 sections (kdidx len=788); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47m | chapter-47 row-725 leg service_inspectors/http_inspect/ips_http_param.h 84 (md5 b1f771383754948d139d0c843b6866cf) @ fe29cbe - **THE IPS HTTP PARAM HEADER SEAT** - C header declares the ips http param interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/ips_http_param.rs` (12 L); KD 789 sections (kdidx len=789); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47n | chapter-47 row-726 leg service_inspectors/http_inspect/ips_http_test.h 85 (md5 51f2f02e59078822f74d10b3a6382df6) @ fe29cbe - **THE IPS HTTP TEST HEADER SEAT** - C header declares the ips http test interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/ips_http_test.rs` (12 L); KD 790 sections (kdidx len=790); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47o | chapter-47 row-727 leg service_inspectors/http_inspect/ips_http_version.h 71 (md5 52e48caf384968bcad0d700b9eb020a6) @ fe29cbe - **THE IPS HTTP VERSION HEADER SEAT** - C header declares the ips http version interfaces for Snort; NEW LANDING `src/service_inspectors/http_inspect/ips_http_version.rs` (12 L); KD 791 sections (kdidx len=791); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47p | chapter-47 row-728 leg service_inspectors/iec104/iec104.h 74 (md5 e06c0b60828be5966b8727f37fce2de8) @ fe29cbe - **THE IEC104 HEADER SEAT** - C header declares the iec104 interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104.rs` (12 L); KD 792 sections (kdidx len=792); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47q | chapter-47 row-729 leg service_inspectors/iec104/iec104_decode.h 42 (md5 87c10d6290119a1fc161ea47beeb5859) @ fe29cbe - **THE IEC104 DECODE HEADER SEAT** - C header declares the iec104 decode interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_decode.rs` (12 L); KD 793 sections (kdidx len=793); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47r | chapter-47 row-730 leg service_inspectors/iec104/iec104_module.h 180 (md5 f227ff0fdcfd4246bf228ff18eff8557) @ fe29cbe - **THE IEC104 MODULE HEADER SEAT** - C header declares the iec104 module interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_module.rs` (12 L); KD 794 sections (kdidx len=794); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
