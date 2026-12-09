@@ -6,6 +6,8 @@ pub mod udp;  // row 100 — stream/udp/udp_module.{cc,h} (99 L + 88 L), md5 e6b
 pub mod flush_bucket;
 pub mod paf_stats;
 pub mod pafng;
+pub mod stream_splitter;
+pub mod stream_splitter_impl;
 pub mod stream_inspectors;
 
 pub mod base;
