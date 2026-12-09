@@ -4,3 +4,4 @@
 //! `address_space_selector.h` (40 L).
 
 pub mod address_space_selection;
+pub mod address_space_selector_module;
