@@ -9931,3 +9931,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C streambuf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/utf.h (row 281, the utf header seat)
+
+**Ground:** `helpers/utf.h` (85 L / 3213 B, md5 `3cb16fe4523f69f28dbc88233233befa` @ fe29cbe7403a). The C header declares the utf interfaces for Snort.
+
+**Landing:** `src/helpers/utf.rs` - CARRY-IN (339 L, existing - the utf interfaces integrated into this module).
+
+**Deviations:** (a) The C utf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
