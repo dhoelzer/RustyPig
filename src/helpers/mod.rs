@@ -27,3 +27,4 @@ pub mod discovery_filter;
 pub mod hyper_scratch_allocator;
 pub mod hyper_search;
 pub mod literal_search;
+pub mod primed_allocator;
