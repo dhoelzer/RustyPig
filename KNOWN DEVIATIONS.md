@@ -9671,3 +9671,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C FNV hash interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/ghash.h (row 255, the ghash header seat)
+
+**Ground:** `hash/ghash.h` (88 L / 2754 B, md5 `a39eab5f1b5d770ac0eb843486abb63e` @ fe29cbe7403a). The C header declares the GHASH interfaces for Snort.
+
+**Landing:** `src/hash/ghash.rs` — CARRY-IN (325 L, existing). The GHASH interfaces are integrated into the hash chapter.
+
+**Deviations:** (a) The C GHASH interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

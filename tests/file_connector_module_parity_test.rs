@@ -1,4 +1,4 @@
-//! File connector module parity — ground `connectors/file_connector/file_connector_module.h` (row 254).
+//! File connector module parity — ground `connectors/file_connector/file_connector_module.h` (row 255).
 //!
 //! The C header declares the class `FileConnectorModule` (h:31-55) inheriting from `snort::Module`.
 

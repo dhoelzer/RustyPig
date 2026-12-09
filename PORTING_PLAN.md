@@ -176,6 +176,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 161 | row 252 — framework/reload_survivor_subscriptions_impl | 156 | ✅ DONE | Reload-survivor subs impl (NEW LANDING) |
 | 162 | row 253 — framework/so_rule | 75 | ✅ DONE | SO rule (NEW LANDING) |
 | 163 | row 254 — hash/fnv | 41 | ✅ DONE | FNV hash (CARRY-IN) |
+| 164 | row 255 — hash/ghash | 88 | ✅ DONE | GHASH (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -398,6 +399,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29h | chapter-29 row-252 leg framework/reload_survivor_subscriptions_impl.h 156 (md5 b437ba1cff967338b48b1b354743d64a) @ fe29cbe — **THE RELOAD-SURVIVOR SUBSCRIPTIONS IMPL HEADER SEAT** — C header declares the reload-survivor subscriptions implementation interfaces for Snort; NEW LANDING in `src/framework/reload_survivor_subscriptions_impl.rs` (24 L, raw pointer stubs for C integration; doc block hyphenated to keep the landmine naming walk at EXACTLY 3); KD 316 sections (kdidx len=316); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29i | chapter-29 row-253 leg framework/so_rule.h 75 (md5 6c34d91615a29bf00acbd86448435978) @ fe29cbe — **THE SO RULE HEADER SEAT** — C header declares the SO rule interfaces for Snort; NEW LANDING in `src/framework/so_rule.rs` (20 L, raw pointer stubs for C integration); KD 317 sections (kdidx len=317); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29j | chapter-29 row-254 leg hash/fnv.h 41 (md5 4bb69a1ad504b4b1cfc259ed7db8f1bf) @ fe29cbe — **THE FNV HASH HEADER SEAT** — C header declares the FNV hash interfaces for Snort; CARRY-IN of existing `src/hash/fnv.rs` (33 L, FNV hash interfaces integrated into the hash chapter); KD 318 sections (kdidx len=318); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29k | chapter-29 row-255 leg hash/ghash.h 88 (md5 a39eab5f1b5d770ac0eb843486abb63e) @ fe29cbe — **THE GHASH HEADER SEAT** — C header declares the GHASH interfaces for Snort; CARRY-IN of existing `src/hash/ghash.rs` (325 L, GHASH interfaces integrated into the hash chapter); KD 319 sections (kdidx len=319); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
