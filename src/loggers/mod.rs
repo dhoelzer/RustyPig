@@ -10,3 +10,4 @@ pub mod alert_full;
 pub mod alert_syslog;
 pub mod alert_unixsock;
 pub mod log_pcap;
+pub mod log_hext;
