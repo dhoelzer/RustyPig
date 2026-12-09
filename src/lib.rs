@@ -53,3 +53,4 @@ pub mod mp_transport;
 pub mod mp_transport/mp_unix_transport;
 pub mod network_inspectors/appid/appid_utils;
 pub mod network_inspectors/appid/client_plugins;
+pub mod network_inspectors/appid/service_plugins;

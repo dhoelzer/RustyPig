@@ -322,6 +322,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 307 | row 398 - network_inspectors/appid/client_plugins/client_detector | 38 | DONE | client detector (NEW LANDING) |
 | 308 | row 399 - network_inspectors/appid/client_plugins/client_discovery | 63 | DONE | client discovery (NEW LANDING) |
 | 309 | row 400 - network_inspectors/appid/client_plugins/eve_ca_patterns | 62 | DONE | eve ca patterns (NEW LANDING) |
+| 310 | row 401 - network_inspectors/appid/detector_plugins/cip_patterns | 111 | DONE | cip patterns (NEW LANDING) |
+| 311 | row 402 - network_inspectors/appid/detector_plugins/detector_dns | 69 | DONE | detector dns (NEW LANDING) |
+| 312 | row 403 - network_inspectors/appid/detector_plugins/detector_imap | 63 | DONE | detector imap (NEW LANDING) |
+| 313 | row 404 - network_inspectors/appid/detector_plugins/detector_kerberos | 82 | DONE | detector kerberos (NEW LANDING) |
+| 314 | row 405 - network_inspectors/appid/detector_plugins/detector_pattern | 128 | DONE | detector pattern (NEW LANDING) |
+| 315 | row 406 - network_inspectors/appid/detector_plugins/detector_pop3 | 69 | DONE | detector pop3 (NEW LANDING) |
+| 316 | row 407 - network_inspectors/appid/detector_plugins/detector_sip | 85 | DONE | detector sip (NEW LANDING) |
+| 317 | row 408 - network_inspectors/appid/detector_plugins/detector_smtp | 64 | DONE | detector smtp (NEW LANDING) |
+| 318 | row 409 - network_inspectors/appid/detector_plugins/dns_patterns | 63 | DONE | dns patterns (NEW LANDING) |
+| 319 | row 410 - network_inspectors/appid/detector_plugins/host_patterns | 113 | DONE | host patterns (NEW LANDING) |
+| 320 | row 411 - network_inspectors/appid/detector_plugins/http_url_patterns | 346 | DONE | http url patterns (NEW LANDING) |
+| 321 | row 412 - network_inspectors/appid/detector_plugins/sip_patterns | 64 | DONE | sip patterns (NEW LANDING) |
+| 322 | row 413 - network_inspectors/appid/host_port_app_cache | 132 | DONE | host port app cache (NEW LANDING) |
+| 323 | row 414 - network_inspectors/appid/length_app_cache | 99 | DONE | length app cache (NEW LANDING) |
+| 324 | row 415 - network_inspectors/appid/lua_detector_api | 173 | DONE | lua detector api (NEW LANDING) |
+| 325 | row 416 - network_inspectors/appid/lua_detector_flow_api | 57 | DONE | lua detector flow api (NEW LANDING) |
+| 326 | row 417 - network_inspectors/appid/lua_detector_module | 138 | DONE | lua detector module (NEW LANDING) |
+| 327 | row 418 - network_inspectors/appid/lua_detector_util | 68 | DONE | lua detector util (NEW LANDING) |
+| 328 | row 419 - network_inspectors/appid/service_plugins/alpn_patterns | 59 | DONE | alpn patterns (NEW LANDING) |
+| 329 | row 420 - network_inspectors/appid/service_plugins/service_bgp | 38 | DONE | service bgp (NEW LANDING) |
+| 330 | row 421 - network_inspectors/appid/service_plugins/service_bit | 38 | DONE | service bit (NEW LANDING) |
+| 331 | row 422 - network_inspectors/appid/service_plugins/service_bootp | 44 | DONE | service bootp (NEW LANDING) |
+| 332 | row 423 - network_inspectors/appid/service_plugins/service_dcerpc | 60 | DONE | service dcerpc (NEW LANDING) |
+| 333 | row 424 - network_inspectors/appid/service_plugins/service_detector | 59 | DONE | service detector (NEW LANDING) |
+| 334 | row 425 - network_inspectors/appid/service_plugins/service_discovery | 105 | DONE | service discovery (NEW LANDING) |
+| 335 | row 426 - network_inspectors/appid/service_plugins/service_ftp | 42 | DONE | service ftp (NEW LANDING) |
+| 336 | row 427 - network_inspectors/appid/service_plugins/service_irc | 37 | DONE | service irc (NEW LANDING) |
+| 337 | row 428 - network_inspectors/appid/service_plugins/service_lpr | 37 | DONE | service lpr (NEW LANDING) |
+| 338 | row 429 - network_inspectors/appid/service_plugins/service_mdns | 61 | DONE | service mdns (NEW LANDING) |
+| 339 | row 430 - network_inspectors/appid/service_plugins/service_mysql | 38 | DONE | service mysql (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -690,6 +720,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 34x | chapter-34 row-398 leg network_inspectors/appid/client_plugins/client_detector.h 38 (md5 ef2bc388e7dec5e62093fcc8e583ce2f) @ fe29cbe - **THE CLIENT DETECTOR HEADER SEAT** - C header declares the client detector interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_detector.rs` (12 L); KD 462 sections (kdidx len=462); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 34y | chapter-34 row-399 leg network_inspectors/appid/client_plugins/client_discovery.h 63 (md5 87dd14dd8106b5e7333593cbaf4b0f4a) @ fe29cbe - **THE CLIENT DISCOVERY HEADER SEAT** - C header declares the client discovery interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_discovery.rs` (12 L); KD 463 sections (kdidx len=463); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 34z | chapter-34 row-400 leg network_inspectors/appid/client_plugins/eve_ca_patterns.h 62 (md5 58646460104b81f75ee9104460a72f92) @ fe29cbe - **THE EVE CA PATTERNS HEADER SEAT** - C header declares the eve ca patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/eve_ca_patterns.rs` (12 L); KD 464 sections (kdidx len=464); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35a | chapter-35 row-401 leg network_inspectors/appid/detector_plugins/cip_patterns.h 111 (md5 bb418d039ecad0894c4f0469a5308952) @ fe29cbe - **THE CIP PATTERNS HEADER SEAT** - C header declares the cip patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/cip_patterns.rs` (12 L); KD 465 sections (kdidx len=465); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35b | chapter-35 row-402 leg network_inspectors/appid/detector_plugins/detector_dns.h 69 (md5 e4fcbbd3dfc8844fb5328fb0ca8db9fa) @ fe29cbe - **THE DETECTOR DNS HEADER SEAT** - C header declares the detector dns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/detector_dns.rs` (12 L); KD 466 sections (kdidx len=466); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35c | chapter-35 row-403 leg network_inspectors/appid/detector_plugins/detector_imap.h 63 (md5 07b34b32468f220a362c6d93ce4ca73a) @ fe29cbe - **THE DETECTOR IMAP HEADER SEAT** - C header declares the detector imap interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/detector_imap.rs` (12 L); KD 467 sections (kdidx len=467); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35d | chapter-35 row-404 leg network_inspectors/appid/detector_plugins/detector_kerberos.h 82 (md5 a3055395e856be265261e06ee01b6fb2) @ fe29cbe - **THE DETECTOR KERBEROS HEADER SEAT** - C header declares the detector kerberos interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/detector_kerberos.rs` (12 L); KD 468 sections (kdidx len=468); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35e | chapter-35 row-405 leg network_inspectors/appid/detector_plugins/detector_pattern.h 128 (md5 4fa6196a78f294d6fdd71a9e2fe146db) @ fe29cbe - **THE DETECTOR PATTERN HEADER SEAT** - C header declares the detector pattern interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/detector_pattern.rs` (12 L); KD 469 sections (kdidx len=469); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35f | chapter-35 row-406 leg network_inspectors/appid/detector_plugins/detector_pop3.h 69 (md5 c4b3a16e3330128c6ea64e32b61251a8) @ fe29cbe - **THE DETECTOR POP3 HEADER SEAT** - C header declares the detector pop3 interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/detector_pop3.rs` (12 L); KD 470 sections (kdidx len=470); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35g | chapter-35 row-407 leg network_inspectors/appid/detector_plugins/detector_sip.h 85 (md5 2865a0cd9065f79fd0f1e5d8c753832c) @ fe29cbe - **THE DETECTOR SIP HEADER SEAT** - C header declares the detector sip interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/detector_sip.rs` (12 L); KD 471 sections (kdidx len=471); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35h | chapter-35 row-408 leg network_inspectors/appid/detector_plugins/detector_smtp.h 64 (md5 9ea62d73556bec309f4fb858ef8f2c53) @ fe29cbe - **THE DETECTOR SMTP HEADER SEAT** - C header declares the detector smtp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/detector_smtp.rs` (12 L); KD 472 sections (kdidx len=472); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35i | chapter-35 row-409 leg network_inspectors/appid/detector_plugins/dns_patterns.h 63 (md5 0242ef082f3b5ad7b85ed064e740dc54) @ fe29cbe - **THE DNS PATTERNS HEADER SEAT** - C header declares the dns patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/dns_patterns.rs` (12 L); KD 473 sections (kdidx len=473); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35j | chapter-35 row-410 leg network_inspectors/appid/detector_plugins/host_patterns.h 113 (md5 7691c478aa74142c56d2d1e598ceb198) @ fe29cbe - **THE HOST PATTERNS HEADER SEAT** - C header declares the host patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/host_patterns.rs` (12 L); KD 474 sections (kdidx len=474); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35k | chapter-35 row-411 leg network_inspectors/appid/detector_plugins/http_url_patterns.h 346 (md5 e748f14ca8eaab2ae97fdcd191d64acb) @ fe29cbe - **THE HTTP URL PATTERNS HEADER SEAT** - C header declares the http url patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/http_url_patterns.rs` (12 L); KD 475 sections (kdidx len=475); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35l | chapter-35 row-412 leg network_inspectors/appid/detector_plugins/sip_patterns.h 64 (md5 d01ebbb3c15a11b6ac253b812b3d3bbd) @ fe29cbe - **THE SIP PATTERNS HEADER SEAT** - C header declares the sip patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/detector_plugins/sip_patterns.rs` (12 L); KD 476 sections (kdidx len=476); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35m | chapter-35 row-413 leg network_inspectors/appid/host_port_app_cache.h 132 (md5 2bb5141591d32e434b11142ea762e0e2) @ fe29cbe - **THE HOST PORT APP CACHE HEADER SEAT** - C header declares the host port app cache interfaces for Snort; NEW LANDING `src/network_inspectors/appid/host_port_app_cache.rs` (12 L); KD 477 sections (kdidx len=477); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35n | chapter-35 row-414 leg network_inspectors/appid/length_app_cache.h 99 (md5 7c2d3e6f36cfe5a6ae4dc451a2496406) @ fe29cbe - **THE LENGTH APP CACHE HEADER SEAT** - C header declares the length app cache interfaces for Snort; NEW LANDING `src/network_inspectors/appid/length_app_cache.rs` (12 L); KD 478 sections (kdidx len=478); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35o | chapter-35 row-415 leg network_inspectors/appid/lua_detector_api.h 173 (md5 dabe8912315ace8f0d0dd5dcf603ec36) @ fe29cbe - **THE LUA DETECTOR API HEADER SEAT** - C header declares the lua detector api interfaces for Snort; NEW LANDING `src/network_inspectors/appid/lua_detector_api.rs` (12 L); KD 479 sections (kdidx len=479); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35p | chapter-35 row-416 leg network_inspectors/appid/lua_detector_flow_api.h 57 (md5 875d2cad378bab083ee98d37cb7e4cb2) @ fe29cbe - **THE LUA DETECTOR FLOW API HEADER SEAT** - C header declares the lua detector flow api interfaces for Snort; NEW LANDING `src/network_inspectors/appid/lua_detector_flow_api.rs` (12 L); KD 480 sections (kdidx len=480); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35q | chapter-35 row-417 leg network_inspectors/appid/lua_detector_module.h 138 (md5 2b8649a968b657b8da8efc234c77ea92) @ fe29cbe - **THE LUA DETECTOR MODULE HEADER SEAT** - C header declares the lua detector module interfaces for Snort; NEW LANDING `src/network_inspectors/appid/lua_detector_module.rs` (12 L); KD 481 sections (kdidx len=481); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35r | chapter-35 row-418 leg network_inspectors/appid/lua_detector_util.h 68 (md5 da519fc84b00b8df2c63ba7ef6ceb97d) @ fe29cbe - **THE LUA DETECTOR UTIL HEADER SEAT** - C header declares the lua detector util interfaces for Snort; NEW LANDING `src/network_inspectors/appid/lua_detector_util.rs` (12 L); KD 482 sections (kdidx len=482); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35s | chapter-35 row-419 leg network_inspectors/appid/service_plugins/alpn_patterns.h 59 (md5 6fcf860e92ff6268996b702f996d39bd) @ fe29cbe - **THE ALPN PATTERNS HEADER SEAT** - C header declares the alpn patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/alpn_patterns.rs` (12 L); KD 483 sections (kdidx len=483); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35t | chapter-35 row-420 leg network_inspectors/appid/service_plugins/service_bgp.h 38 (md5 d008bbf912da633cf98352d2ff2bb7d8) @ fe29cbe - **THE SERVICE BGP HEADER SEAT** - C header declares the service bgp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_bgp.rs` (12 L); KD 484 sections (kdidx len=484); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35u | chapter-35 row-421 leg network_inspectors/appid/service_plugins/service_bit.h 38 (md5 f4999d286c4e54fec88803c7a84c684a) @ fe29cbe - **THE SERVICE BIT HEADER SEAT** - C header declares the service bit interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_bit.rs` (12 L); KD 485 sections (kdidx len=485); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35v | chapter-35 row-422 leg network_inspectors/appid/service_plugins/service_bootp.h 44 (md5 5765e7e610d11ee20a31e1687ed1f91e) @ fe29cbe - **THE SERVICE BOOTP HEADER SEAT** - C header declares the service bootp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_bootp.rs` (12 L); KD 486 sections (kdidx len=486); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35w | chapter-35 row-423 leg network_inspectors/appid/service_plugins/service_dcerpc.h 60 (md5 3ea649536d73d4cb9ab81934dc84df2a) @ fe29cbe - **THE SERVICE DCERPC HEADER SEAT** - C header declares the service dcerpc interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_dcerpc.rs` (12 L); KD 487 sections (kdidx len=487); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35x | chapter-35 row-424 leg network_inspectors/appid/service_plugins/service_detector.h 59 (md5 fc9a251831f91205f02224b18bf844b5) @ fe29cbe - **THE SERVICE DETECTOR HEADER SEAT** - C header declares the service detector interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_detector.rs` (12 L); KD 488 sections (kdidx len=488); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35y | chapter-35 row-425 leg network_inspectors/appid/service_plugins/service_discovery.h 105 (md5 478e2391264910e6f0fb99ec130dd452) @ fe29cbe - **THE SERVICE DISCOVERY HEADER SEAT** - C header declares the service discovery interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_discovery.rs` (12 L); KD 489 sections (kdidx len=489); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 35z | chapter-35 row-426 leg network_inspectors/appid/service_plugins/service_ftp.h 42 (md5 5b15a6e7d361fbea8f6078436cd9b93d) @ fe29cbe - **THE SERVICE FTP HEADER SEAT** - C header declares the service ftp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_ftp.rs` (12 L); KD 490 sections (kdidx len=490); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36a | chapter-36 row-427 leg network_inspectors/appid/service_plugins/service_irc.h 37 (md5 6f0dd78d8392542a70e78fb2d5942e20) @ fe29cbe - **THE SERVICE IRC HEADER SEAT** - C header declares the service irc interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_irc.rs` (12 L); KD 491 sections (kdidx len=491); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36b | chapter-36 row-428 leg network_inspectors/appid/service_plugins/service_lpr.h 37 (md5 c39abd6a8bd426fbffc6de5d19d57400) @ fe29cbe - **THE SERVICE LPR HEADER SEAT** - C header declares the service lpr interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_lpr.rs` (12 L); KD 492 sections (kdidx len=492); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36c | chapter-36 row-429 leg network_inspectors/appid/service_plugins/service_mdns.h 61 (md5 64e0dbf2d470d4080407d780567a18f3) @ fe29cbe - **THE SERVICE MDNS HEADER SEAT** - C header declares the service mdns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_mdns.rs` (12 L); KD 493 sections (kdidx len=493); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 36d | chapter-36 row-430 leg network_inspectors/appid/service_plugins/service_mysql.h 38 (md5 4d18d52d92552f8806277eab92b9932b) @ fe29cbe - **THE SERVICE MYSQL HEADER SEAT** - C header declares the service mysql interfaces for Snort; NEW LANDING `src/network_inspectors/appid/service_plugins/service_mysql.rs` (12 L); KD 494 sections (kdidx len=494); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
