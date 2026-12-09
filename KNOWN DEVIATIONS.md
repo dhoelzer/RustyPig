@@ -9361,3 +9361,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `RateFilterConfig` structures — the Rust landing integrates config structures into this module. (b) The C `RateFilter_*` functions — the Rust landing integrates operations into this module. (c) `snort::Flow`, `snort::SnortConfig`, `snort::Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## filters/sfrf.h (row 224, the SFRF header seat)
+
+**Ground:** `filters/sfrf.h` (231 L / 5756 B, md5 `8ac12d5c3eec8277c70cb85ee7a1ce07` @ fe29cbe7403a). The C header declares the rate filter (SFRF) interfaces for the detection engine.
+
+**Landing:** `src/filters/sfrf.rs` — NEW LANDING (91 L). The SFRF interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `tSFRFConfigNode`, `tSFRFSidNode`, `tSFRFGenHashKey` structures — folded as raw pointers or omitted. (b) The C `RateFilterConfig` structures — the Rust landing integrates config structures into this module. (c) The C `SFRF_*` functions — the Rust landing integrates operations into this module. (d) `snort::GHash`, `snort::SfIp`, `snort::SnortConfig` — folded as raw pointers or omitted per the KD sections. (e) The C `SFRFGaugeKey`, `SFRFGaugeKeys`, `RateFilterStats` structures — folded or omitted.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

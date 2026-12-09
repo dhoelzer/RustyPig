@@ -1,4 +1,4 @@
-//! ZIP file decompression parity — ground `decompress/file_decomp_zip.h` (row 223).
+//! ZIP file decompression parity — ground `decompress/file_decomp_zip.h` (row 224).
 //!
 //! The C header declares the struct `fd_ZIP_t` (h:80-104) representing the ZIP file decompressor.
 
