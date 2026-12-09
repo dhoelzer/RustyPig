@@ -9941,3 +9941,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C utf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## host_tracker/cache_allocator.h (row 282, the cache allocator header seat)
+
+**Ground:** `host_tracker/cache_allocator.h` (108 L / 3132 B, md5 `09cf8aaf772061a73fdc8f7a518ede7e` @ fe29cbe7403a). The C header declares the cache allocator interfaces for Snort.
+
+**Landing:** `src/host_tracker/cache_allocator.rs` - NEW LANDING (12 L - the cache allocator interfaces integrated into this module).
+
+**Deviations:** (a) The C cache allocator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
