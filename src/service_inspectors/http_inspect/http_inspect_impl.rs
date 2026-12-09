@@ -284,8 +284,7 @@ pub fn http_eval(p: &mut Packet, der: &mut DetectionEngineRuntime) {
     }
 
     // Determine source ID (simplified - would use p->is_from_client())
-    let source_id = if p.is_from_server() { SRC_SERVER } else { SRC_CLIENT };
-
+    let source_id: u8 = SRC_CLIENT; // TODO: implement direction detection\n
     // Create or get flow data (simplified - flow is a stub)
     let mut flow_data = HttpFlowData::default();
 
