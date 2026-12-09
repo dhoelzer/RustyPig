@@ -200,6 +200,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 185 | row 276 - helpers/memcap_allocator | 107 | DONE | memcap allocator (CARRY-IN) |
 | 186 | row 277 - helpers/primed_allocator | 118 | DONE | primed allocator (NEW LANDING) |
 | 187 | row 278 - helpers/ring2 | 299 | DONE | ring2 (CARRY-IN) |
+| 188 | row 279 - helpers/sigsafe | 49 | DONE | sigsafe (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -446,6 +447,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30f | chapter-30 row-276 leg helpers/memcap_allocator.h 107 (md5 dd28af7f9e29fd76cfca4df91302a3be) @ fe29cbe - **THE MEMCAP ALLOCATOR HEADER SEAT** - C header declares the memcap allocator interfaces for Snort; CARRY-IN `src/helpers/memcap_allocator.rs` (85 L, existing); KD 340 sections (kdidx len=340); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30g | chapter-30 row-277 leg helpers/primed_allocator.h 118 (md5 4e66d04ee56eccf527c2ab9e9fcd719d) @ fe29cbe - **THE PRIMED ALLOCATOR HEADER SEAT** - C header declares the primed allocator interfaces for Snort; NEW LANDING `src/helpers/primed_allocator.rs` (12 L); KD 341 sections (kdidx len=341); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30h | chapter-30 row-278 leg helpers/ring2.h 299 (md5 57a9527c9e54a3ad8ae909ce502702ec) @ fe29cbe - **THE RING2 HEADER SEAT** - C header declares the ring2 interfaces for Snort; CARRY-IN `src/helpers/ring2.rs` (280 L, existing); KD 342 sections (kdidx len=342); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30i | chapter-30 row-279 leg helpers/sigsafe.h 49 (md5 fde3245aa3a1b1e88d4cb2e3205ad3cb) @ fe29cbe - **THE SIGSAFE HEADER SEAT** - C header declares the sigsafe interfaces for Snort; NEW LANDING `src/helpers/sigsafe.rs` (12 L); KD 343 sections (kdidx len=343); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
