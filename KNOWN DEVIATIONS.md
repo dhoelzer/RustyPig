@@ -9261,3 +9261,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file API structures — the Rust landing integrates file API structures into the dedicated file API module. (b) The C file API functions — the Rust landing integrates file API operations into the dedicated file API module. (c) The C file API configuration — the Rust landing integrates file API configuration into the dedicated file API module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_cache.h (row 214, the file cache header seat)
+
+**Ground:** `file_api/file_cache.h` (115 L / 4679 B, md5 `9490fba675472d18f320fc30236135c9` @ fe29cbe7403a). The C header declares the file cache interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_cache.rs` — the C symbols are already landed. The file cache interfaces are integrated into the dedicated file cache module (113875 B, Nov 21).
+
+**Deviations:** (a) The C file cache structures — the Rust landing integrates cache structures into the dedicated file cache module. (b) The C file cache functions — the Rust landing integrates cache operations into the dedicated file cache module. (c) The C file cache configuration — the Rust landing integrates cache configuration into the dedicated file cache module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
