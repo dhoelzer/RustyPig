@@ -9851,3 +9851,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C hyper search interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/json_stream.h (row 273, the json stream header seat)
+
+**Ground:** `helpers/json_stream.h` (68 L / 2140 B, md5 `c3c4994f97cffb89aa54712890258c5e` @ fe29cbe7403a). The C header declares the json stream interfaces for Snort.
+
+**Landing:** `src/helpers/json_stream.rs` - CARRY-IN (267 L, existing - the json stream interfaces integrated into this module).
+
+**Deviations:** (a) The C json stream interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
