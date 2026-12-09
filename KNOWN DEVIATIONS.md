@@ -10151,3 +10151,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C pdf tokenizer interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## latency/latency_module.h (row 303, the latency module header seat)
+
+**Ground:** `latency/latency_module.h` (48 L / 1840 B, md5 `7334efc4fdfcefd0492ffb77fbbe8eb7` @ fe29cbe7403a). The C header declares the latency module interfaces for Snort.
+
+**Landing:** `src/latency/latency_module.rs` - NEW LANDING (12 L - the latency module interfaces integrated into this module).
+
+**Deviations:** (a) The C latency module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
