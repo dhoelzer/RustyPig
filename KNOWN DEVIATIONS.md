@@ -15931,3 +15931,113 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C syslog trace logger interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## tracer/trace_loader.h (row 881, the trace loader header seat)
+
+**Ground:** `tracer/trace_loader.h` (26 L / 1144 B, md5 `91e3cbc993c8a6a2e1f68b83fc9db85a` @ fe29cbe7403a). The C header declares the trace loader interfaces for Snort.
+
+**Landing:** `src/tracer/trace_loader.rs` - NEW LANDING (12 L - the trace loader interfaces integrated into this module).
+
+**Deviations:** (a) The C trace loader interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/cpp_macros.h (row 882, the cpp macros header seat)
+
+**Ground:** `utils/cpp_macros.h` (97 L / 3578 B, md5 `f73126f53091154c8ead2c11c32e731d` @ fe29cbe7403a). The C header declares the cpp macros interfaces for Snort.
+
+**Landing:** `src/utils/cpp_macros.rs` - NEW LANDING (12 L - the cpp macros interfaces integrated into this module).
+
+**Deviations:** (a) The C cpp macros interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/sflsq.h (row 883, the sflsq header seat)
+
+**Ground:** `utils/sflsq.h` (70 L / 2391 B, md5 `e6ab93883261fe090068955176dcbca8` @ fe29cbe7403a). The C header declares the sflsq interfaces for Snort.
+
+**Landing:** `src/utils/sflsq.rs` - CARRY-IN (213 L, existing - the sflsq interfaces integrated into this module).
+
+**Deviations:** (a) The C sflsq interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/snort_bounds.h (row 884, the snort bounds header seat)
+
+**Ground:** `utils/snort_bounds.h` (31 L / 1325 B, md5 `503a3b1429a297ad816a92be61af8124` @ fe29cbe7403a). The C header declares the snort bounds interfaces for Snort.
+
+**Landing:** `src/utils/snort_bounds.rs` - NEW LANDING (12 L - the snort bounds interfaces integrated into this module).
+
+**Deviations:** (a) The C snort bounds interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/snort_pcre.h (row 885, the snort pcre header seat)
+
+**Ground:** `utils/snort_pcre.h` (31 L / 1359 B, md5 `f0fddf81f0ce48314f294460c1d60303` @ fe29cbe7403a). The C header declares the snort pcre interfaces for Snort.
+
+**Landing:** `src/utils/snort_pcre.rs` - NEW LANDING (12 L - the snort pcre interfaces integrated into this module).
+
+**Deviations:** (a) The C snort pcre interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/stats/output_json.h (row 886, the output json header seat)
+
+**Ground:** `utils/stats/output_json.h` (33 L / 1255 B, md5 `788f5a65dd2a43794d9db372a09f7f0c` @ fe29cbe7403a). The C header declares the output json interfaces for Snort.
+
+**Landing:** `src/utils/stats/output_json.rs` - CARRY-IN (170 L, existing - the output json interfaces integrated into this module).
+
+**Deviations:** (a) The C output json interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/stats/output_text.h (row 887, the output text header seat)
+
+**Ground:** `utils/stats/output_text.h` (36 L / 1272 B, md5 `a964e068159411c25df7950d55f2ae08` @ fe29cbe7403a). The C header declares the output text interfaces for Snort.
+
+**Landing:** `src/utils/stats/output_text.rs` - CARRY-IN (304 L, existing - the output text interfaces integrated into this module).
+
+**Deviations:** (a) The C output text interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/stats/response_buf.h (row 888, the response buf header seat)
+
+**Ground:** `utils/stats/response_buf.h` (58 L / 1849 B, md5 `98232a4bb7a88880fc786d66a894a556` @ fe29cbe7403a). The C header declares the response buf interfaces for Snort.
+
+**Landing:** `src/utils/stats/response_buf.rs` - CARRY-IN (232 L, existing - the response buf interfaces integrated into this module).
+
+**Deviations:** (a) The C response buf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/util_cstring.h (row 889, the util cstring header seat)
+
+**Ground:** `utils/util_cstring.h` (138 L / 4664 B, md5 `d81d34db6d949515ef230904f8598a3e` @ fe29cbe7403a). The C header declares the util cstring interfaces for Snort.
+
+**Landing:** `src/utils/util_cstring.rs` - CARRY-IN (355 L, existing - the util cstring interfaces integrated into this module).
+
+**Deviations:** (a) The C util cstring interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/util_jsnorm.h (row 890, the util jsnorm header seat)
+
+**Ground:** `utils/util_jsnorm.h` (47 L / 1600 B, md5 `b47d5f53f28bcd455c26c931e1959540` @ fe29cbe7403a). The C header declares the util jsnorm interfaces for Snort.
+
+**Landing:** `src/utils/util_jsnorm.rs` - NEW LANDING (12 L - the util jsnorm interfaces integrated into this module).
+
+**Deviations:** (a) The C util jsnorm interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## utils/util_unfold.h (row 891, the util unfold header seat)
+
+**Ground:** `utils/util_unfold.h` (35 L / 1577 B, md5 `2821cd1cdb4982416f84ea7f97c03b63` @ fe29cbe7403a). The C header declares the util unfold interfaces for Snort.
+
+**Landing:** `src/utils/util_unfold.rs` - CARRY-IN (144 L, existing - the util unfold interfaces integrated into this module).
+
+**Deviations:** (a) The C util unfold interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.

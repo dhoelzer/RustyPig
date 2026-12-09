@@ -13,3 +13,4 @@
 pub mod file_trace_logger;
 pub mod stdout_trace_logger;
 pub mod syslog_trace_logger;
+pub mod trace_loader;
