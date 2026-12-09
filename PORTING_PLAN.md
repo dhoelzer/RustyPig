@@ -155,6 +155,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 140 | row 231 — flow/flow_cache | 237 | ✅ DONE | Flow cache (NEW LANDING) |
 | 141 | row 232 — flow/flow_config | 49 | ✅ DONE | Flow configuration (NEW LANDING) |
 | 142 | row 233 — flow/flow_control | 134 | ✅ DONE | Flow control (NEW LANDING) |
+| 143 | row 234 — flow/flow_stash | 182 | ✅ DONE | Flow stash (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -356,6 +357,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28m | chapter-28 row-231 leg flow/flow_cache.h 237 (md5 65116add620bb976cc83e5e7f5cd478a) @ fe29cbe — **THE FLOW CACHE HEADER SEAT** — C header declares flow cache interfaces for managing flow lifecycle and LRU eviction; NEW LANDING in `src/flow/flow_cache.rs` (64 L, raw pointer stubs for C integration); KD 295 sections (kdidx len=295); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28n | chapter-28 row-232 leg flow/flow_config.h 49 (md5 2801413f229db5e296f61408d527e490) @ fe29cbe — **THE FLOW CONFIGURATION HEADER SEAT** — C header declares flow configuration interfaces for managing flow cache and timeout settings; NEW LANDING in `src/flow/flow_config.rs` (26 L); KD 296 sections (kdidx len=296); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28o | chapter-28 row-233 leg flow/flow_control.h 134 (md5 e7b7b7cd98c9da886518c86406410d22) @ fe29cbe — **THE FLOW CONTROL HEADER SEAT** — C header declares flow control interfaces for managing flow caches and processing flows; NEW LANDING in `src/flow/flow_control.rs` (49 L, raw pointer stubs for C integration); KD 297 sections (kdidx len=297); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28p | chapter-28 row-234 leg flow/flow_stash.h 182 (md5 0bde2734de39b1c017df836f4046f7a4) @ fe29cbe — **THE FLOW STASH HEADER SEAT** — C header declares flow stash interfaces for managing shared flow data; NEW LANDING in `src/flow/flow_stash.rs` (63 L, raw pointer stubs for C integration); KD 298 sections (kdidx len=298); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
