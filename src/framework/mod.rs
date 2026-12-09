@@ -6,6 +6,7 @@ pub mod codec;
 pub mod connector;
 pub mod counts;
 pub mod endianness;
+pub mod inspector;
 pub mod ips_action;
 pub mod cursor;
 pub mod ips_info;

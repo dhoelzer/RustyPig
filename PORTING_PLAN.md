@@ -163,6 +163,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 148 | row 239 — flow/stream_flow | 51 | ✅ DONE | Stream flow (NEW LANDING) |
 | 149 | row 240 — framework/act_info | 44 | ✅ DONE | Action info (NEW LANDING) |
 | 150 | row 241 — framework/cursor | 219 | ✅ DONE | Cursor (CARRY-IN) |
+| 151 | row 242 — framework/inspector | 289 | ✅ DONE | Inspector (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -372,6 +373,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28u | chapter-28 row-239 leg flow/stream_flow.h 51 (md5 79df3dbbee0c644ac6b919c44991d4bd) @ fe29cbe — **THE STREAM FLOW HEADER SEAT** — C header declares stream flow interfaces for handling munged services like http2; NEW LANDING in `src/flow/stream_flow.rs` (40 L, raw pointer stubs for C integration); KD 303 sections (kdidx len=303); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28v | chapter-28 row-240 leg framework/act_info.h 44 (md5 140b9558ee7b71c9c990bb81c2bac269) @ fe29cbe — **THE ACTION INFO HEADER SEAT** — C header declares the action info class that enables keeping OTN private; NEW LANDING in `src/framework/act_info.rs` (23 L, plain Rust struct); KD 304 sections (kdidx len=304); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28w | chapter-28 row-241 leg framework/cursor.h 219 (md5 e35df8f75d2695c4fc7a024b83effad1) @ fe29cbe — **THE CURSOR HEADER SEAT** — C header declares the cursor class for buffer/position tracking; CARRY-IN of existing `src/framework/cursor.rs` (147 L, Packet* wiring and CursorData side-table omitted per C header deviations); KD 305 sections (kdidx len=305); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28x | chapter-28 row-242 leg framework/inspector.h 289 (md5 df586e2ad090ab1bee96e7efdce26508) @ fe29cbe — **THE INSPECTOR HEADER SEAT** — C header declares the inspector interfaces (the workhorse between decoding and detection); NEW LANDING in `src/framework/inspector.rs` (31 L, raw pointer stubs for C integration); KD 306 sections (kdidx len=306); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
