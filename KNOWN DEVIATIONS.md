@@ -14431,3 +14431,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C iec104 module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/iec104/iec104_paf.h (row 731, the iec104 paf header seat)
+
+**Ground:** `service_inspectors/iec104/iec104_paf.h` (55 L / 1872 B, md5 `a103f48de561672a6ce9e86c75abb337` @ fe29cbe7403a). The C header declares the iec104 paf interfaces for Snort.
+
+**Landing:** `src/service_inspectors/iec104/iec104_paf.rs` - NEW LANDING (12 L - the iec104 paf interfaces integrated into this module).
+
+**Deviations:** (a) The C iec104 paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/iec104/iec104_parse_apdu.h (row 732, the iec104 parse apdu header seat)
+
+**Ground:** `service_inspectors/iec104/iec104_parse_apdu.h` (2032 L / 53237 B, md5 `fc85ae36182d2ae1d61fec7755d1cb32` @ fe29cbe7403a). The C header declares the iec104 parse apdu interfaces for Snort.
+
+**Landing:** `src/service_inspectors/iec104/iec104_parse_apdu.rs` - NEW LANDING (12 L - the iec104 parse apdu interfaces integrated into this module).
+
+**Deviations:** (a) The C iec104 parse apdu interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/iec104/iec104_parse_information_object_elements.h (row 733, the iec104 parse information object elements header seat)
+
+**Ground:** `service_inspectors/iec104/iec104_parse_information_object_elements.h` (2163 L / 67333 B, md5 `7a27de003112d7c3aa2dda7535eb109b` @ fe29cbe7403a). The C header declares the iec104 parse information object elements interfaces for Snort.
+
+**Landing:** `src/service_inspectors/iec104/iec104_parse_information_object_elements.rs` - NEW LANDING (12 L - the iec104 parse information object elements interfaces integrated into this module).
+
+**Deviations:** (a) The C iec104 parse information object elements interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/iec104/iec104_trace.h (row 734, the iec104 trace header seat)
+
+**Ground:** `service_inspectors/iec104/iec104_trace.h` (49 L / 1576 B, md5 `f2f50631dba9e8bc1e3386309790adda` @ fe29cbe7403a). The C header declares the iec104 trace interfaces for Snort.
+
+**Landing:** `src/service_inspectors/iec104/iec104_trace.rs` - NEW LANDING (12 L - the iec104 trace interfaces integrated into this module).
+
+**Deviations:** (a) The C iec104 trace interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/imap/imap_config.h (row 735, the imap config header seat)
+
+**Ground:** `service_inspectors/imap/imap_config.h` (48 L / 1621 B, md5 `319df2f69ad049358849a751d15f10d3` @ fe29cbe7403a). The C header declares the imap config interfaces for Snort.
+
+**Landing:** `src/service_inspectors/imap/imap_config.rs` - NEW LANDING (12 L - the imap config interfaces integrated into this module).
+
+**Deviations:** (a) The C imap config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/imap/imap_module.h (row 736, the imap module header seat)
+
+**Ground:** `service_inspectors/imap/imap_module.h` (78 L / 2388 B, md5 `ab7d76deca8a66929bc128ad5923f37a` @ fe29cbe7403a). The C header declares the imap module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/imap/imap_module.rs` - NEW LANDING (12 L - the imap module interfaces integrated into this module).
+
+**Deviations:** (a) The C imap module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/imap/imap_paf.h (row 737, the imap paf header seat)
+
+**Ground:** `service_inspectors/imap/imap_paf.h` (109 L / 3690 B, md5 `af7785cb04214081180b6401abda1a9b` @ fe29cbe7403a). The C header declares the imap paf interfaces for Snort.
+
+**Landing:** `src/service_inspectors/imap/imap_paf.rs` - NEW LANDING (12 L - the imap paf interfaces integrated into this module).
+
+**Deviations:** (a) The C imap paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/mms.h (row 738, the mms header seat)
+
+**Ground:** `service_inspectors/mms/mms.h` (115 L / 3207 B, md5 `a8185535d8f6a39db9fa9953bc3a9e39` @ fe29cbe7403a). The C header declares the mms interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/mms.rs` - NEW LANDING (12 L - the mms interfaces integrated into this module).
+
+**Deviations:** (a) The C mms interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/mms_decode.h (row 739, the mms decode header seat)
+
+**Ground:** `service_inspectors/mms/mms_decode.h` (44 L / 1614 B, md5 `8220d1db6c8a20fc3c2597bdc959f003` @ fe29cbe7403a). The C header declares the mms decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/mms_decode.rs` - NEW LANDING (12 L - the mms decode interfaces integrated into this module).
+
+**Deviations:** (a) The C mms decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/mms_module.h (row 740, the mms module header seat)
+
+**Ground:** `service_inspectors/mms/mms_module.h` (70 L / 2073 B, md5 `70d676859727bcf50193dff7c9ff8bf5` @ fe29cbe7403a). The C header declares the mms module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/mms_module.rs` - NEW LANDING (12 L - the mms module interfaces integrated into this module).
+
+**Deviations:** (a) The C mms module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/mms_splitter.h (row 741, the mms splitter header seat)
+
+**Ground:** `service_inspectors/mms/mms_splitter.h` (54 L / 1963 B, md5 `6b2b614e8a4c65f4a5e7f7cc9d4b5769` @ fe29cbe7403a). The C header declares the mms splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/mms_splitter.rs` - NEW LANDING (12 L - the mms splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C mms splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/tpkt/cotp_decode.h (row 742, the cotp decode header seat)
+
+**Ground:** `service_inspectors/mms/tpkt/cotp_decode.h` (50 L / 1708 B, md5 `d8e679fde2584bf27fe84957835d6815` @ fe29cbe7403a). The C header declares the cotp decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/tpkt/cotp_decode.rs` - NEW LANDING (12 L - the cotp decode interfaces integrated into this module).
+
+**Deviations:** (a) The C cotp decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/tpkt/osi_acse_decode.h (row 743, the osi acse decode header seat)
+
+**Ground:** `service_inspectors/mms/tpkt/osi_acse_decode.h` (40 L / 1471 B, md5 `a02eac6a4a1af8ac62361ec348fd13b8` @ fe29cbe7403a). The C header declares the osi acse decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/tpkt/osi_acse_decode.rs` - NEW LANDING (12 L - the osi acse decode interfaces integrated into this module).
+
+**Deviations:** (a) The C osi acse decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/tpkt/osi_pres_decode.h (row 744, the osi pres decode header seat)
+
+**Ground:** `service_inspectors/mms/tpkt/osi_pres_decode.h` (58 L / 2019 B, md5 `cb1676d3d82b115272df536032bda1b5` @ fe29cbe7403a). The C header declares the osi pres decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/tpkt/osi_pres_decode.rs` - NEW LANDING (12 L - the osi pres decode interfaces integrated into this module).
+
+**Deviations:** (a) The C osi pres decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/tpkt/osi_session_decode.h (row 745, the osi session decode header seat)
+
+**Ground:** `service_inspectors/mms/tpkt/osi_session_decode.h` (58 L / 2054 B, md5 `edc8e18da8cb08f31c20e5dc3d8b9929` @ fe29cbe7403a). The C header declares the osi session decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/tpkt/osi_session_decode.rs` - NEW LANDING (12 L - the osi session decode interfaces integrated into this module).
+
+**Deviations:** (a) The C osi session decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/tpkt/tpkt_decode.h (row 746, the tpkt decode header seat)
+
+**Ground:** `service_inspectors/mms/tpkt/tpkt_decode.h` (55 L / 1767 B, md5 `7ddee21716f3bef368d788d5e7b64759` @ fe29cbe7403a). The C header declares the tpkt decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/tpkt/tpkt_decode.rs` - NEW LANDING (12 L - the tpkt decode interfaces integrated into this module).
+
+**Deviations:** (a) The C tpkt decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/mms/util_tpkt.h (row 747, the util tpkt header seat)
+
+**Ground:** `service_inspectors/mms/util_tpkt.h` (189 L / 5862 B, md5 `3f30321b89c99c043390f1de55625cb0` @ fe29cbe7403a). The C header declares the util tpkt interfaces for Snort.
+
+**Landing:** `src/service_inspectors/mms/util_tpkt.rs` - NEW LANDING (12 L - the util tpkt interfaces integrated into this module).
+
+**Deviations:** (a) The C util tpkt interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/modbus/modbus.h (row 748, the modbus header seat)
+
+**Ground:** `service_inspectors/modbus/modbus.h` (95 L / 2782 B, md5 `fd71b58d52128c9a2f99422c81f528a6` @ fe29cbe7403a). The C header declares the modbus interfaces for Snort.
+
+**Landing:** `src/service_inspectors/modbus/modbus.rs` - NEW LANDING (12 L - the modbus interfaces integrated into this module).
+
+**Deviations:** (a) The C modbus interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/modbus/modbus_decode.h (row 749, the modbus decode header seat)
+
+**Ground:** `service_inspectors/modbus/modbus_decode.h` (38 L / 1342 B, md5 `412acac28a671ef6d72c3d77f3bd06c7` @ fe29cbe7403a). The C header declares the modbus decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/modbus/modbus_decode.rs` - NEW LANDING (12 L - the modbus decode interfaces integrated into this module).
+
+**Deviations:** (a) The C modbus decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/modbus/modbus_module.h (row 750, the modbus module header seat)
+
+**Ground:** `service_inspectors/modbus/modbus_module.h` (73 L / 2185 B, md5 `0500401caec389ba483964260c575f49` @ fe29cbe7403a). The C header declares the modbus module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/modbus/modbus_module.rs` - NEW LANDING (12 L - the modbus module interfaces integrated into this module).
+
+**Deviations:** (a) The C modbus module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/modbus/modbus_paf.h (row 751, the modbus paf header seat)
+
+**Ground:** `service_inspectors/modbus/modbus_paf.h` (67 L / 2141 B, md5 `f715f67965aab6ef67248214abbf9189` @ fe29cbe7403a). The C header declares the modbus paf interfaces for Snort.
+
+**Landing:** `src/service_inspectors/modbus/modbus_paf.rs` - NEW LANDING (12 L - the modbus paf interfaces integrated into this module).
+
+**Deviations:** (a) The C modbus paf interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/netflow/netflow.h (row 752, the netflow header seat)
+
+**Ground:** `service_inspectors/netflow/netflow.h` (65 L / 2173 B, md5 `77bdf93adc2c9e3c57ca17ba6f508830` @ fe29cbe7403a). The C header declares the netflow interfaces for Snort.
+
+**Landing:** `src/service_inspectors/netflow/netflow.rs` - NEW LANDING (12 L - the netflow interfaces integrated into this module).
+
+**Deviations:** (a) The C netflow interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/netflow/netflow_cache.h (row 753, the netflow cache header seat)
+
+**Ground:** `service_inspectors/netflow/netflow_cache.h` (149 L / 4777 B, md5 `99b6ea852bc1a8fe2bee1279e9c842a0` @ fe29cbe7403a). The C header declares the netflow cache interfaces for Snort.
+
+**Landing:** `src/service_inspectors/netflow/netflow_cache.rs` - NEW LANDING (12 L - the netflow cache interfaces integrated into this module).
+
+**Deviations:** (a) The C netflow cache interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/netflow/netflow_headers.h (row 754, the netflow headers header seat)
+
+**Ground:** `service_inspectors/netflow/netflow_headers.h` (127 L / 5312 B, md5 `823f9e55bc4c261c4bba62b1501cd96e` @ fe29cbe7403a). The C header declares the netflow headers interfaces for Snort.
+
+**Landing:** `src/service_inspectors/netflow/netflow_headers.rs` - NEW LANDING (12 L - the netflow headers interfaces integrated into this module).
+
+**Deviations:** (a) The C netflow headers interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/netflow/netflow_module.h (row 755, the netflow module header seat)
+
+**Ground:** `service_inspectors/netflow/netflow_module.h` (170 L / 4923 B, md5 `e0f8590cd1de15e15de281cbac693017` @ fe29cbe7403a). The C header declares the netflow module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/netflow/netflow_module.rs` - NEW LANDING (12 L - the netflow module interfaces integrated into this module).
+
+**Deviations:** (a) The C netflow module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/netflow/netflow_record.h (row 756, the netflow record header seat)
+
+**Ground:** `service_inspectors/netflow/netflow_record.h` (53 L / 1790 B, md5 `23dfbd3c936d52e3668bb0cd78ac690f` @ fe29cbe7403a). The C header declares the netflow record interfaces for Snort.
+
+**Landing:** `src/service_inspectors/netflow/netflow_record.rs` - NEW LANDING (12 L - the netflow record interfaces integrated into this module).
+
+**Deviations:** (a) The C netflow record interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/opcua/opcua_decode.h (row 757, the opcua decode header seat)
+
+**Ground:** `service_inspectors/opcua/opcua_decode.h` (171 L / 4433 B, md5 `f39f7578721e10bf6a4458f1ef0aa5bc` @ fe29cbe7403a). The C header declares the opcua decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/opcua/opcua_decode.rs` - NEW LANDING (12 L - the opcua decode interfaces integrated into this module).
+
+**Deviations:** (a) The C opcua decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/opcua/opcua_module.h (row 758, the opcua module header seat)
+
+**Ground:** `service_inspectors/opcua/opcua_module.h` (94 L / 2768 B, md5 `eb4dc9b177b01edcd0ebd89aaa079638` @ fe29cbe7403a). The C header declares the opcua module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/opcua/opcua_module.rs` - NEW LANDING (12 L - the opcua module interfaces integrated into this module).
+
+**Deviations:** (a) The C opcua module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/opcua/opcua_msg_service.h (row 759, the opcua msg service header seat)
+
+**Ground:** `service_inspectors/opcua/opcua_msg_service.h` (115 L / 5820 B, md5 `60dc77e1b8c4385555fbe856a9a423ad` @ fe29cbe7403a). The C header declares the opcua msg service interfaces for Snort.
+
+**Landing:** `src/service_inspectors/opcua/opcua_msg_service.rs` - NEW LANDING (12 L - the opcua msg service interfaces integrated into this module).
+
+**Deviations:** (a) The C opcua msg service interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/opcua/opcua_session.h (row 760, the opcua session header seat)
+
+**Ground:** `service_inspectors/opcua/opcua_session.h` (114 L / 3154 B, md5 `a41978ee9359261cbf48a1bba8febfd2` @ fe29cbe7403a). The C header declares the opcua session interfaces for Snort.
+
+**Landing:** `src/service_inspectors/opcua/opcua_session.rs` - NEW LANDING (12 L - the opcua session interfaces integrated into this module).
+
+**Deviations:** (a) The C opcua session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.

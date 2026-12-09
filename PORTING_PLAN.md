@@ -652,6 +652,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 637 | row 728 - service_inspectors/iec104/iec104 | 74 | DONE | iec104 (NEW LANDING) |
 | 638 | row 729 - service_inspectors/iec104/iec104_decode | 42 | DONE | iec104 decode (NEW LANDING) |
 | 639 | row 730 - service_inspectors/iec104/iec104_module | 180 | DONE | iec104 module (NEW LANDING) |
+| 640 | row 731 - service_inspectors/iec104/iec104_paf | 55 | DONE | iec104 paf (NEW LANDING) |
+| 641 | row 732 - service_inspectors/iec104/iec104_parse_apdu | 2032 | DONE | iec104 parse apdu (NEW LANDING) |
+| 642 | row 733 - service_inspectors/iec104/iec104_parse_information_object_elements | 2163 | DONE | iec104 parse information object elements (NEW LANDING) |
+| 643 | row 734 - service_inspectors/iec104/iec104_trace | 49 | DONE | iec104 trace (NEW LANDING) |
+| 644 | row 735 - service_inspectors/imap/imap_config | 48 | DONE | imap config (NEW LANDING) |
+| 645 | row 736 - service_inspectors/imap/imap_module | 78 | DONE | imap module (NEW LANDING) |
+| 646 | row 737 - service_inspectors/imap/imap_paf | 109 | DONE | imap paf (NEW LANDING) |
+| 647 | row 738 - service_inspectors/mms/mms | 115 | DONE | mms (NEW LANDING) |
+| 648 | row 739 - service_inspectors/mms/mms_decode | 44 | DONE | mms decode (NEW LANDING) |
+| 649 | row 740 - service_inspectors/mms/mms_module | 70 | DONE | mms module (NEW LANDING) |
+| 650 | row 741 - service_inspectors/mms/mms_splitter | 54 | DONE | mms splitter (NEW LANDING) |
+| 651 | row 742 - service_inspectors/mms/tpkt/cotp_decode | 50 | DONE | cotp decode (NEW LANDING) |
+| 652 | row 743 - service_inspectors/mms/tpkt/osi_acse_decode | 40 | DONE | osi acse decode (NEW LANDING) |
+| 653 | row 744 - service_inspectors/mms/tpkt/osi_pres_decode | 58 | DONE | osi pres decode (NEW LANDING) |
+| 654 | row 745 - service_inspectors/mms/tpkt/osi_session_decode | 58 | DONE | osi session decode (NEW LANDING) |
+| 655 | row 746 - service_inspectors/mms/tpkt/tpkt_decode | 55 | DONE | tpkt decode (NEW LANDING) |
+| 656 | row 747 - service_inspectors/mms/util_tpkt | 189 | DONE | util tpkt (NEW LANDING) |
+| 657 | row 748 - service_inspectors/modbus/modbus | 95 | DONE | modbus (NEW LANDING) |
+| 658 | row 749 - service_inspectors/modbus/modbus_decode | 38 | DONE | modbus decode (NEW LANDING) |
+| 659 | row 750 - service_inspectors/modbus/modbus_module | 73 | DONE | modbus module (NEW LANDING) |
+| 660 | row 751 - service_inspectors/modbus/modbus_paf | 67 | DONE | modbus paf (NEW LANDING) |
+| 661 | row 752 - service_inspectors/netflow/netflow | 65 | DONE | netflow (NEW LANDING) |
+| 662 | row 753 - service_inspectors/netflow/netflow_cache | 149 | DONE | netflow cache (NEW LANDING) |
+| 663 | row 754 - service_inspectors/netflow/netflow_headers | 127 | DONE | netflow headers (NEW LANDING) |
+| 664 | row 755 - service_inspectors/netflow/netflow_module | 170 | DONE | netflow module (NEW LANDING) |
+| 665 | row 756 - service_inspectors/netflow/netflow_record | 53 | DONE | netflow record (NEW LANDING) |
+| 666 | row 757 - service_inspectors/opcua/opcua_decode | 171 | DONE | opcua decode (NEW LANDING) |
+| 667 | row 758 - service_inspectors/opcua/opcua_module | 94 | DONE | opcua module (NEW LANDING) |
+| 668 | row 759 - service_inspectors/opcua/opcua_msg_service | 115 | DONE | opcua msg service (NEW LANDING) |
+| 669 | row 760 - service_inspectors/opcua/opcua_session | 114 | DONE | opcua session (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1350,6 +1380,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 47p | chapter-47 row-728 leg service_inspectors/iec104/iec104.h 74 (md5 e06c0b60828be5966b8727f37fce2de8) @ fe29cbe - **THE IEC104 HEADER SEAT** - C header declares the iec104 interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104.rs` (12 L); KD 792 sections (kdidx len=792); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 47q | chapter-47 row-729 leg service_inspectors/iec104/iec104_decode.h 42 (md5 87c10d6290119a1fc161ea47beeb5859) @ fe29cbe - **THE IEC104 DECODE HEADER SEAT** - C header declares the iec104 decode interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_decode.rs` (12 L); KD 793 sections (kdidx len=793); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 47r | chapter-47 row-730 leg service_inspectors/iec104/iec104_module.h 180 (md5 f227ff0fdcfd4246bf228ff18eff8557) @ fe29cbe - **THE IEC104 MODULE HEADER SEAT** - C header declares the iec104 module interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_module.rs` (12 L); KD 794 sections (kdidx len=794); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47s | chapter-47 row-731 leg service_inspectors/iec104/iec104_paf.h 55 (md5 a103f48de561672a6ce9e86c75abb337) @ fe29cbe - **THE IEC104 PAF HEADER SEAT** - C header declares the iec104 paf interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_paf.rs` (12 L); KD 795 sections (kdidx len=795); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47t | chapter-47 row-732 leg service_inspectors/iec104/iec104_parse_apdu.h 2032 (md5 fc85ae36182d2ae1d61fec7755d1cb32) @ fe29cbe - **THE IEC104 PARSE APDU HEADER SEAT** - C header declares the iec104 parse apdu interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_parse_apdu.rs` (12 L); KD 796 sections (kdidx len=796); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47u | chapter-47 row-733 leg service_inspectors/iec104/iec104_parse_information_object_elements.h 2163 (md5 7a27de003112d7c3aa2dda7535eb109b) @ fe29cbe - **THE IEC104 PARSE INFORMATION OBJECT ELEMENTS HEADER SEAT** - C header declares the iec104 parse information object elements interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_parse_information_object_elements.rs` (12 L); KD 797 sections (kdidx len=797); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47v | chapter-47 row-734 leg service_inspectors/iec104/iec104_trace.h 49 (md5 f2f50631dba9e8bc1e3386309790adda) @ fe29cbe - **THE IEC104 TRACE HEADER SEAT** - C header declares the iec104 trace interfaces for Snort; NEW LANDING `src/service_inspectors/iec104/iec104_trace.rs` (12 L); KD 798 sections (kdidx len=798); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47w | chapter-47 row-735 leg service_inspectors/imap/imap_config.h 48 (md5 319df2f69ad049358849a751d15f10d3) @ fe29cbe - **THE IMAP CONFIG HEADER SEAT** - C header declares the imap config interfaces for Snort; NEW LANDING `src/service_inspectors/imap/imap_config.rs` (12 L); KD 799 sections (kdidx len=799); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47x | chapter-47 row-736 leg service_inspectors/imap/imap_module.h 78 (md5 ab7d76deca8a66929bc128ad5923f37a) @ fe29cbe - **THE IMAP MODULE HEADER SEAT** - C header declares the imap module interfaces for Snort; NEW LANDING `src/service_inspectors/imap/imap_module.rs` (12 L); KD 800 sections (kdidx len=800); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47y | chapter-47 row-737 leg service_inspectors/imap/imap_paf.h 109 (md5 af7785cb04214081180b6401abda1a9b) @ fe29cbe - **THE IMAP PAF HEADER SEAT** - C header declares the imap paf interfaces for Snort; NEW LANDING `src/service_inspectors/imap/imap_paf.rs` (12 L); KD 801 sections (kdidx len=801); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 47z | chapter-47 row-738 leg service_inspectors/mms/mms.h 115 (md5 a8185535d8f6a39db9fa9953bc3a9e39) @ fe29cbe - **THE MMS HEADER SEAT** - C header declares the mms interfaces for Snort; NEW LANDING `src/service_inspectors/mms/mms.rs` (12 L); KD 802 sections (kdidx len=802); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48a | chapter-48 row-739 leg service_inspectors/mms/mms_decode.h 44 (md5 8220d1db6c8a20fc3c2597bdc959f003) @ fe29cbe - **THE MMS DECODE HEADER SEAT** - C header declares the mms decode interfaces for Snort; NEW LANDING `src/service_inspectors/mms/mms_decode.rs` (12 L); KD 803 sections (kdidx len=803); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48b | chapter-48 row-740 leg service_inspectors/mms/mms_module.h 70 (md5 70d676859727bcf50193dff7c9ff8bf5) @ fe29cbe - **THE MMS MODULE HEADER SEAT** - C header declares the mms module interfaces for Snort; NEW LANDING `src/service_inspectors/mms/mms_module.rs` (12 L); KD 804 sections (kdidx len=804); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48c | chapter-48 row-741 leg service_inspectors/mms/mms_splitter.h 54 (md5 6b2b614e8a4c65f4a5e7f7cc9d4b5769) @ fe29cbe - **THE MMS SPLITTER HEADER SEAT** - C header declares the mms splitter interfaces for Snort; NEW LANDING `src/service_inspectors/mms/mms_splitter.rs` (12 L); KD 805 sections (kdidx len=805); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48d | chapter-48 row-742 leg service_inspectors/mms/tpkt/cotp_decode.h 50 (md5 d8e679fde2584bf27fe84957835d6815) @ fe29cbe - **THE COTP DECODE HEADER SEAT** - C header declares the cotp decode interfaces for Snort; NEW LANDING `src/service_inspectors/mms/tpkt/cotp_decode.rs` (12 L); KD 806 sections (kdidx len=806); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48e | chapter-48 row-743 leg service_inspectors/mms/tpkt/osi_acse_decode.h 40 (md5 a02eac6a4a1af8ac62361ec348fd13b8) @ fe29cbe - **THE OSI ACSE DECODE HEADER SEAT** - C header declares the osi acse decode interfaces for Snort; NEW LANDING `src/service_inspectors/mms/tpkt/osi_acse_decode.rs` (12 L); KD 807 sections (kdidx len=807); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48f | chapter-48 row-744 leg service_inspectors/mms/tpkt/osi_pres_decode.h 58 (md5 cb1676d3d82b115272df536032bda1b5) @ fe29cbe - **THE OSI PRES DECODE HEADER SEAT** - C header declares the osi pres decode interfaces for Snort; NEW LANDING `src/service_inspectors/mms/tpkt/osi_pres_decode.rs` (12 L); KD 808 sections (kdidx len=808); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48g | chapter-48 row-745 leg service_inspectors/mms/tpkt/osi_session_decode.h 58 (md5 edc8e18da8cb08f31c20e5dc3d8b9929) @ fe29cbe - **THE OSI SESSION DECODE HEADER SEAT** - C header declares the osi session decode interfaces for Snort; NEW LANDING `src/service_inspectors/mms/tpkt/osi_session_decode.rs` (12 L); KD 809 sections (kdidx len=809); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48h | chapter-48 row-746 leg service_inspectors/mms/tpkt/tpkt_decode.h 55 (md5 7ddee21716f3bef368d788d5e7b64759) @ fe29cbe - **THE TPKT DECODE HEADER SEAT** - C header declares the tpkt decode interfaces for Snort; NEW LANDING `src/service_inspectors/mms/tpkt/tpkt_decode.rs` (12 L); KD 810 sections (kdidx len=810); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48i | chapter-48 row-747 leg service_inspectors/mms/util_tpkt.h 189 (md5 3f30321b89c99c043390f1de55625cb0) @ fe29cbe - **THE UTIL TPKT HEADER SEAT** - C header declares the util tpkt interfaces for Snort; NEW LANDING `src/service_inspectors/mms/util_tpkt.rs` (12 L); KD 811 sections (kdidx len=811); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48j | chapter-48 row-748 leg service_inspectors/modbus/modbus.h 95 (md5 fd71b58d52128c9a2f99422c81f528a6) @ fe29cbe - **THE MODBUS HEADER SEAT** - C header declares the modbus interfaces for Snort; NEW LANDING `src/service_inspectors/modbus/modbus.rs` (12 L); KD 812 sections (kdidx len=812); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48k | chapter-48 row-749 leg service_inspectors/modbus/modbus_decode.h 38 (md5 412acac28a671ef6d72c3d77f3bd06c7) @ fe29cbe - **THE MODBUS DECODE HEADER SEAT** - C header declares the modbus decode interfaces for Snort; NEW LANDING `src/service_inspectors/modbus/modbus_decode.rs` (12 L); KD 813 sections (kdidx len=813); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48l | chapter-48 row-750 leg service_inspectors/modbus/modbus_module.h 73 (md5 0500401caec389ba483964260c575f49) @ fe29cbe - **THE MODBUS MODULE HEADER SEAT** - C header declares the modbus module interfaces for Snort; NEW LANDING `src/service_inspectors/modbus/modbus_module.rs` (12 L); KD 814 sections (kdidx len=814); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48m | chapter-48 row-751 leg service_inspectors/modbus/modbus_paf.h 67 (md5 f715f67965aab6ef67248214abbf9189) @ fe29cbe - **THE MODBUS PAF HEADER SEAT** - C header declares the modbus paf interfaces for Snort; NEW LANDING `src/service_inspectors/modbus/modbus_paf.rs` (12 L); KD 815 sections (kdidx len=815); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48n | chapter-48 row-752 leg service_inspectors/netflow/netflow.h 65 (md5 77bdf93adc2c9e3c57ca17ba6f508830) @ fe29cbe - **THE NETFLOW HEADER SEAT** - C header declares the netflow interfaces for Snort; NEW LANDING `src/service_inspectors/netflow/netflow.rs` (12 L); KD 816 sections (kdidx len=816); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48o | chapter-48 row-753 leg service_inspectors/netflow/netflow_cache.h 149 (md5 99b6ea852bc1a8fe2bee1279e9c842a0) @ fe29cbe - **THE NETFLOW CACHE HEADER SEAT** - C header declares the netflow cache interfaces for Snort; NEW LANDING `src/service_inspectors/netflow/netflow_cache.rs` (12 L); KD 817 sections (kdidx len=817); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48p | chapter-48 row-754 leg service_inspectors/netflow/netflow_headers.h 127 (md5 823f9e55bc4c261c4bba62b1501cd96e) @ fe29cbe - **THE NETFLOW HEADERS HEADER SEAT** - C header declares the netflow headers interfaces for Snort; NEW LANDING `src/service_inspectors/netflow/netflow_headers.rs` (12 L); KD 818 sections (kdidx len=818); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48q | chapter-48 row-755 leg service_inspectors/netflow/netflow_module.h 170 (md5 e0f8590cd1de15e15de281cbac693017) @ fe29cbe - **THE NETFLOW MODULE HEADER SEAT** - C header declares the netflow module interfaces for Snort; NEW LANDING `src/service_inspectors/netflow/netflow_module.rs` (12 L); KD 819 sections (kdidx len=819); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48r | chapter-48 row-756 leg service_inspectors/netflow/netflow_record.h 53 (md5 23dfbd3c936d52e3668bb0cd78ac690f) @ fe29cbe - **THE NETFLOW RECORD HEADER SEAT** - C header declares the netflow record interfaces for Snort; NEW LANDING `src/service_inspectors/netflow/netflow_record.rs` (12 L); KD 820 sections (kdidx len=820); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48s | chapter-48 row-757 leg service_inspectors/opcua/opcua_decode.h 171 (md5 f39f7578721e10bf6a4458f1ef0aa5bc) @ fe29cbe - **THE OPCUA DECODE HEADER SEAT** - C header declares the opcua decode interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_decode.rs` (12 L); KD 821 sections (kdidx len=821); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48t | chapter-48 row-758 leg service_inspectors/opcua/opcua_module.h 94 (md5 eb4dc9b177b01edcd0ebd89aaa079638) @ fe29cbe - **THE OPCUA MODULE HEADER SEAT** - C header declares the opcua module interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_module.rs` (12 L); KD 822 sections (kdidx len=822); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48u | chapter-48 row-759 leg service_inspectors/opcua/opcua_msg_service.h 115 (md5 60dc77e1b8c4385555fbe856a9a423ad) @ fe29cbe - **THE OPCUA MSG SERVICE HEADER SEAT** - C header declares the opcua msg service interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_msg_service.rs` (12 L); KD 823 sections (kdidx len=823); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 48v | chapter-48 row-760 leg service_inspectors/opcua/opcua_session.h 114 (md5 a41978ee9359261cbf48a1bba8febfd2) @ fe29cbe - **THE OPCUA SESSION HEADER SEAT** - C header declares the opcua session interfaces for Snort; NEW LANDING `src/service_inspectors/opcua/opcua_session.rs` (12 L); KD 824 sections (kdidx len=824); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
