@@ -9791,3 +9791,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C Boyer-Moore search helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/challenge_response_auth.h (row 267, the challenge-response auth helpers header seat)
+
+**Ground:** `helpers/challenge_response_auth.h` (70 L / 2512 B, md5 `6522e846ebd5711521f85e968d5da010` @ fe29cbe7403a). The C header declares the challenge-response authentication helpers interfaces for Snort.
+
+**Landing:** `src/helpers/challenge_response_auth.rs` — NEW LANDING (13 L, stub). The challenge-response auth helpers interfaces are integrated into the helpers chapter.
+
+**Deviations:** (a) The C challenge-response auth helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

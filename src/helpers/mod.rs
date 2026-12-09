@@ -22,3 +22,4 @@ pub mod streambuf;
 pub mod ring;
 pub mod utf;
 pub mod backtrace;
+pub mod challenge_response_auth;
