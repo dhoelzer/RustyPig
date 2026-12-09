@@ -457,6 +457,7 @@ pub mod ips_msg;
 pub mod ips_metadata;
 pub mod ips_options_registry;
 pub mod ips_dce_iface;
+pub mod ips_dce_opnum;
 pub mod ips_dce_stub_data;
 pub mod ips_pkt_data;
 pub mod ips_priority;
