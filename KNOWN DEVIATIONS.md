@@ -9761,3 +9761,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C base64 encoder helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/ber.h (row 264, the BER helpers header seat)
+
+**Ground:** `helpers/ber.h` (78 L / 2089 B, md5 `6af5e31391b0e964eefe127013b77b3c` @ fe29cbe7403a). The C header declares the BER (Basic Encoding Rules) helpers interfaces for Snort.
+
+**Landing:** `src/helpers/ber.rs` — CARRY-IN (272 L, existing). The BER helpers interfaces are integrated into the helpers chapter.
+
+**Deviations:** (a) The C BER helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
