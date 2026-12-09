@@ -10041,3 +10041,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C ips options interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## ips_options/ips_vba_data.h (row 292, the ips vba data header seat)
+
+**Ground:** `ips_options/ips_vba_data.h` (69 L / 2470 B, md5 `6275797d13db24917624e01135a778e1` @ fe29cbe7403a). The C header declares the ips vba data interfaces for Snort.
+
+**Landing:** `src/ips_options/ips_vba_data.rs` - CARRY-IN (368 L, existing - the ips vba data interfaces integrated into this module).
+
+**Deviations:** (a) The C ips vba data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
