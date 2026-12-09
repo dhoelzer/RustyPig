@@ -187,6 +187,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 172 | row 263 — helpers/base64_encoder | 54 | ✅ DONE | Base64 encoder (CARRY-IN) |
 | 173 | row 264 — helpers/ber | 78 | ✅ DONE | BER (CARRY-IN) |
 | 174 | row 265 — helpers/boyer_moore | 50 | ✅ DONE | Boyer-Moore (CARRY-IN) |
+| 175 | row 266 — helpers/boyer_moore_search | 73 | ✅ DONE | Boyer-Moore search (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -420,6 +421,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29s | chapter-29 row-263 leg helpers/base64_encoder.h 54 (md5 fd5cde7080963c223528229a62a7d6d5) @ fe29cbe — **THE BASE64 ENCODER HELPERS HEADER SEAT** — C header declares the base64 encoder helpers interfaces for Snort; CARRY-IN of existing `src/helpers/base64_encoder.rs` (196 L, base64 encoder helpers interfaces integrated into the helpers chapter); KD 327 sections (kdidx len=327); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29t | chapter-29 row-264 leg helpers/ber.h 78 (md5 6af5e31391b0e964eefe127013b77b3c) @ fe29cbe — **THE BER HELPERS HEADER SEAT** — C header declares the BER (Basic Encoding Rules) helpers interfaces for Snort; CARRY-IN of existing `src/helpers/ber.rs` (272 L, BER helpers interfaces integrated into the helpers chapter); KD 328 sections (kdidx len=328); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29u | chapter-29 row-265 leg helpers/boyer_moore.h 50 (md5 b6ae43d24c9bb41b8a5dbb52408b3122) @ fe29cbe — **THE BOYER-MOORE HELPERS HEADER SEAT** — C header declares the Boyer-Moore string search helpers interfaces for Snort; CARRY-IN of existing `src/helpers/boyer_moore.rs` (189 L, Boyer-Moore helpers interfaces integrated into the helpers chapter); KD 329 sections (kdidx len=329); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29v | chapter-29 row-266 leg helpers/boyer_moore_search.h 73 (md5 01773848d073f89bdab896f5a1e7c491) @ fe29cbe — **THE BOYER-MOORE SEARCH HELPERS HEADER SEAT** — C header declares the Boyer-Moore search helpers interfaces for Snort; CARRY-IN of existing `src/helpers/boyer_moore_search.rs` (161 L, Boyer-Moore search helpers interfaces integrated into the helpers chapter); KD 330 sections (kdidx len=330); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
