@@ -1,4 +1,4 @@
-//! File decompression parity — ground `decompress/file_decomp.h` (row 220).
+//! File decompression parity — ground `decompress/file_decomp.h` (row 221).
 //!
 //! The C header declares the struct `fd_session_t` (h:104-153) representing the primary file decompression session state context.
 
