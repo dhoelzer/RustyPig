@@ -9831,3 +9831,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C grouped list helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/hyper_scratch_allocator.h (row 271, the hyper scratch allocator header seat)
+
+**Ground:** `helpers/hyper_scratch_allocator.h` (70 L / 2289 B, md5 `d45ffc5923d72b5eb093fc5ed29fa574` @ fe29cbe7403a). The C header declares the hyper scratch allocator interfaces for Snort.
+
+**Landing:** `src/helpers/hyper_scratch_allocator.rs` - NEW LANDING (12 L - the hyper scratch allocator interfaces integrated into this module).
+
+**Deviations:** (a) The C hyper scratch allocator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
