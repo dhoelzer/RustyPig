@@ -10181,3 +10181,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C rule latency interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## log/log_text.h (row 306, the log text header seat)
+
+**Ground:** `log/log_text.h` (64 L / 2340 B, md5 `b28ac28f90d40fa95c6590b2e609affd` @ fe29cbe7403a). The C header declares the log text interfaces for Snort.
+
+**Landing:** `src/log/log_text.rs` - NEW LANDING (12 L - the log text interfaces integrated into this module).
+
+**Deviations:** (a) The C log text interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

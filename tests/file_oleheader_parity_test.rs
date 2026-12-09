@@ -1,4 +1,4 @@
-//! OLE header parsing parity — ground `decompress/file_oleheader.h` (row 305).
+//! OLE header parsing parity — ground `decompress/file_oleheader.h` (row 306).
 //!
 //! The C header declares the class `OleHeader` (h:59-109) representing OLE file headers.
 
