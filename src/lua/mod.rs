@@ -1,4 +1,8 @@
 //! Faithful Rust port of the `lua/lua.{h,cc}` RAII wrappers (row
+pub mod lua_ref;
+pub mod lua_script;
+pub mod lua_stack;
+pub mod lua_table;
 //! 17k: pulled in verbatim by the utils/chunk harness closure).
 //!
 //! C side: `State` owns a LuaJIT `lua_State*` (luaL_newstate +

@@ -284,6 +284,14 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 269 | row 360 - network_inspectors/appid/appid_app_descriptor | 471 | DONE | appid app descriptor (NEW LANDING) |
 | 270 | row 361 - network_inspectors/appid/appid_cip_event_handler | 44 | DONE | appid cip event handler (NEW LANDING) |
 | 271 | row 362 - network_inspectors/appid/appid_config | 457 | DONE | appid config (NEW LANDING) |
+| 272 | row 363 - network_inspectors/appid/appid_cpu_profile_table | 93 | DONE | appid cpu profile table (NEW LANDING) |
+| 273 | row 364 - network_inspectors/appid/appid_data_decrypt_event_handler | 41 | DONE | appid data decrypt event handler (NEW LANDING) |
+| 274 | row 365 - network_inspectors/appid/appid_dcerpc_event_handler | 72 | DONE | appid dcerpc event handler (NEW LANDING) |
+| 275 | row 366 - network_inspectors/appid/appid_debug | 128 | DONE | appid debug (NEW LANDING) |
+| 276 | row 367 - network_inspectors/appid/appid_detector | 182 | DONE | appid detector (NEW LANDING) |
+| 277 | row 368 - network_inspectors/appid/appid_discovery | 165 | DONE | appid discovery (NEW LANDING) |
+| 278 | row 369 - network_inspectors/appid/appid_dns_payload_event_handler | 58 | DONE | appid dns payload event handler (NEW LANDING) |
+| 279 | row 370 - network_inspectors/appid/appid_dns_session | 146 | DONE | appid dns session (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -614,6 +622,22 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 33l | chapter-33 row-360 leg network_inspectors/appid/appid_app_descriptor.h 471 (md5 2158e8f66daeb2e49abf2594be5547d3) @ fe29cbe - **THE APPID APP DESCRIPTOR HEADER SEAT** - C header declares the appid app descriptor interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_app_descriptor.rs` (12 L); KD 424 sections (kdidx len=424); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 33m | chapter-33 row-361 leg network_inspectors/appid/appid_cip_event_handler.h 44 (md5 c0d851ca9c952f7f6e4ee494aa217689) @ fe29cbe - **THE APPID CIP EVENT HANDLER HEADER SEAT** - C header declares the appid cip event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_cip_event_handler.rs` (12 L); KD 425 sections (kdidx len=425); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 33n | chapter-33 row-362 leg network_inspectors/appid/appid_config.h 457 (md5 d3f655f8affbea00c162fca3ecc53eb2) @ fe29cbe - **THE APPID CONFIG HEADER SEAT** - C header declares the appid config interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_config.rs` (12 L); KD 426 sections (kdidx len=426); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33o | chapter-33 row-363 leg network_inspectors/appid/appid_cpu_profile_table.h 93 (md5 e66839497ac43753f41f313faba25c9a) @ fe29cbe - **THE APPID CPU PROFILE TABLE HEADER SEAT** - C header declares the appid cpu profile table interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_cpu_profile_table.rs` (12 L); KD 427 sections (kdidx len=427); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33p | chapter-33 row-364 leg network_inspectors/appid/appid_data_decrypt_event_handler.h 41 (md5 210e6ddb08769c6a9309e18ed0249dda) @ fe29cbe - **THE APPID DATA DECRYPT EVENT HANDLER HEADER SEAT** - C header declares the appid data decrypt event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_data_decrypt_event_handler.rs` (12 L); KD 428 sections (kdidx len=428); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33q | chapter-33 row-365 leg network_inspectors/appid/appid_dcerpc_event_handler.h 72 (md5 22439c85cbeaef576a6e2b5c1327b888) @ fe29cbe - **THE APPID DCERPC EVENT HANDLER HEADER SEAT** - C header declares the appid dcerpc event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_dcerpc_event_handler.rs` (12 L); KD 429 sections (kdidx len=429); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33r | chapter-33 row-366 leg network_inspectors/appid/appid_debug.h 128 (md5 25fd695f728016cac7aaef719db5f65e) @ fe29cbe - **THE APPID DEBUG HEADER SEAT** - C header declares the appid debug interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_debug.rs` (12 L); KD 430 sections (kdidx len=430); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33s | chapter-33 row-367 leg network_inspectors/appid/appid_detector.h 182 (md5 af5f8834e92987323ac6e0d9d823838c) @ fe29cbe - **THE APPID DETECTOR HEADER SEAT** - C header declares the appid detector interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_detector.rs` (12 L); KD 431 sections (kdidx len=431); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33t | chapter-33 row-368 leg network_inspectors/appid/appid_discovery.h 165 (md5 814390ba1da17f81ecb284c11702809a) @ fe29cbe - **THE APPID DISCOVERY HEADER SEAT** - C header declares the appid discovery interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_discovery.rs` (12 L); KD 432 sections (kdidx len=432); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33u | chapter-33 row-369 leg network_inspectors/appid/appid_dns_payload_event_handler.h 58 (md5 804ae6c85fdc0c98c7422bba8b014a65) @ fe29cbe - **THE APPID DNS PAYLOAD EVENT HANDLER HEADER SEAT** - C header declares the appid dns payload event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_dns_payload_event_handler.rs` (12 L); KD 433 sections (kdidx len=433); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33v | chapter-33 row-370 leg network_inspectors/appid/appid_dns_session.h 146 (md5 9018430928ab030f5a9feadd8137a175) @ fe29cbe - **THE APPID DNS SESSION HEADER SEAT** - C header declares the appid dns session interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_dns_session.rs` (12 L); KD 434 sections (kdidx len=434); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
 
 
 

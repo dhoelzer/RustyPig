@@ -14,3 +14,8 @@ pub mod analyzer_command;
 pub mod help;
 pub mod network_module;
 pub mod ac_shell_cmd;
+pub mod alt_signal_stack;
+pub mod oops_handler;
+pub mod reload_tuner;
+pub mod stats_output_format;
+pub mod swapper;
