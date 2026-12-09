@@ -13831,3 +13831,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C http2 push promise frame interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_request_line.h (row 671, the http2 request line header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_request_line.h` (71 L / 2753 B, md5 `d862b21c179a6299ba5af8555029ab7b` @ fe29cbe7403a). The C header declares the http2 request line interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_request_line.rs` - NEW LANDING (12 L - the http2 request line interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 request line interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_rst_stream_frame.h (row 672, the http2 rst stream frame header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_rst_stream_frame.h` (46 L / 1959 B, md5 `3584a81541316cce14baa87a836030c2` @ fe29cbe7403a). The C header declares the http2 rst stream frame interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_rst_stream_frame.rs` - NEW LANDING (12 L - the http2 rst stream frame interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 rst stream frame interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_settings_frame.h (row 673, the http2 settings frame header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_settings_frame.h` (94 L / 3234 B, md5 `953789b1300d93de7ff525f8412560a9` @ fe29cbe7403a). The C header declares the http2 settings frame interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_settings_frame.rs` - NEW LANDING (12 L - the http2 settings frame interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 settings frame interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_start_line.h (row 674, the http2 start line header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_start_line.h` (66 L / 2338 B, md5 `5da30b93e7261ef5c8dc37f0ac59f02f` @ fe29cbe7403a). The C header declares the http2 start line interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_start_line.rs` - NEW LANDING (12 L - the http2 start line interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 start line interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_status_line.h (row 675, the http2 status line header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_status_line.h` (47 L / 1841 B, md5 `52b52791e66482594870f7879d6205c9` @ fe29cbe7403a). The C header declares the http2 status line interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_status_line.rs` - NEW LANDING (12 L - the http2 status line interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 status line interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_stream.h (row 676, the http2 stream header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_stream.h` (80 L / 3306 B, md5 `db58dbd8c8b9a325a771a1e53da32d4f` @ fe29cbe7403a). The C header declares the http2 stream interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_stream.rs` - NEW LANDING (12 L - the http2 stream interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 stream interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_stream_splitter.h (row 677, the http2 stream splitter header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_stream_splitter.h` (74 L / 3455 B, md5 `9cc9e7baf7cea2a771acd6fc8011d540` @ fe29cbe7403a). The C header declares the http2 stream splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_stream_splitter.rs` - NEW LANDING (12 L - the http2 stream splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 stream splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_varlen_int_decode.h (row 678, the http2 varlen int decode header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_varlen_int_decode.h` (39 L / 1534 B, md5 `cd3f9b549d809065be8a9bf99ee9b952` @ fe29cbe7403a). The C header declares the http2 varlen int decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_varlen_int_decode.rs` - NEW LANDING (12 L - the http2 varlen int decode interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 varlen int decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_varlen_int_decode_impl.h (row 679, the http2 varlen int decode impl header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_varlen_int_decode_impl.h` (104 L / 3309 B, md5 `c094d54e9b81887361403924d0191605` @ fe29cbe7403a). The C header declares the http2 varlen int decode impl interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_varlen_int_decode_impl.rs` - NEW LANDING (12 L - the http2 varlen int decode impl interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 varlen int decode impl interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_varlen_string_decode.h (row 680, the http2 varlen string decode header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_varlen_string_decode.h` (49 L / 2338 B, md5 `28fd408d29ca14f0bf1790133a2bd3fb` @ fe29cbe7403a). The C header declares the http2 varlen string decode interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_varlen_string_decode.rs` - NEW LANDING (12 L - the http2 varlen string decode interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 varlen string decode interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_varlen_string_decode_impl.h (row 681, the http2 varlen string decode impl header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_varlen_string_decode_impl.h` (244 L / 7690 B, md5 `3ebd36e60f79313ad8808857576051e2` @ fe29cbe7403a). The C header declares the http2 varlen string decode impl interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_varlen_string_decode_impl.rs` - NEW LANDING (12 L - the http2 varlen string decode impl interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 varlen string decode impl interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/http2_window_update_frame.h (row 682, the http2 window update frame header seat)
+
+**Ground:** `service_inspectors/http2_inspect/http2_window_update_frame.h` (45 L / 1909 B, md5 `82c426d11c91154e802a9c6c04fa7bfb` @ fe29cbe7403a). The C header declares the http2 window update frame interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/http2_window_update_frame.rs` - NEW LANDING (12 L - the http2 window update frame interfaces integrated into this module).
+
+**Deviations:** (a) The C http2 window update frame interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http2_inspect/ips_http2.h (row 683, the ips http2 header seat)
+
+**Ground:** `service_inspectors/http2_inspect/ips_http2.h` (82 L / 3077 B, md5 `05a1a1dd160ec11354bb0e8b627befda` @ fe29cbe7403a). The C header declares the ips http2 interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http2_inspect/ips_http2.rs` - NEW LANDING (12 L - the ips http2 interfaces integrated into this module).
+
+**Deviations:** (a) The C ips http2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_api.h (row 684, the http api header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_api.h` (89 L / 3185 B, md5 `c79310a3f6026f5a709efa1249f527b3` @ fe29cbe7403a). The C header declares the http api interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_api.rs` - NEW LANDING (12 L - the http api interfaces integrated into this module).
+
+**Deviations:** (a) The C http api interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_buffer_info.h (row 685, the http buffer info header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_buffer_info.h` (43 L / 1527 B, md5 `44f8668b228dd6d93b9f2e3ae0a74be3` @ fe29cbe7403a). The C header declares the http buffer info interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_buffer_info.rs` - CARRY-IN (100 L, existing - the http buffer info interfaces integrated into this module).
+
+**Deviations:** (a) The C http buffer info interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_cache_data.h (row 686, the http cache data header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_cache_data.h` (89 L / 2715 B, md5 `57af70d0e2156776f2bd18b48bbaa07f` @ fe29cbe7403a). The C header declares the http cache data interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_cache_data.rs` - NEW LANDING (12 L - the http cache data interfaces integrated into this module).
+
+**Deviations:** (a) The C http cache data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_compress_stream.h (row 687, the http compress stream header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_compress_stream.h` (148 L / 5635 B, md5 `82bb642ebd63b0b1530bdbb7862b678b` @ fe29cbe7403a). The C header declares the http compress stream interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_compress_stream.rs` - NEW LANDING (12 L - the http compress stream interfaces integrated into this module).
+
+**Deviations:** (a) The C http compress stream interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_context_data.h (row 688, the http context data header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_context_data.h` (120 L / 4482 B, md5 `97029e23641a72f0ef8253143b78496d` @ fe29cbe7403a). The C header declares the http context data interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_context_data.rs` - NEW LANDING (12 L - the http context data interfaces integrated into this module).
+
+**Deviations:** (a) The C http context data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_cursor_data.h (row 689, the http cursor data header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_cursor_data.h` (51 L / 1694 B, md5 `b2840d1f9c70a9ce9203b685e21a148f` @ fe29cbe7403a). The C header declares the http cursor data interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_cursor_data.rs` - NEW LANDING (12 L - the http cursor data interfaces integrated into this module).
+
+**Deviations:** (a) The C http cursor data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_cutter.h (row 690, the http cutter header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_cutter.h` (275 L / 10047 B, md5 `bf4f96dbb8b96542a51c1cece2014d63` @ fe29cbe7403a). The C header declares the http cutter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_cutter.rs` - NEW LANDING (12 L - the http cutter interfaces integrated into this module).
+
+**Deviations:** (a) The C http cutter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_event.h (row 691, the http event header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_event.h` (73 L / 2504 B, md5 `f1d378c7927144402788389fcb9c584c` @ fe29cbe7403a). The C header declares the http event interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_event.rs` - NEW LANDING (12 L - the http event interfaces integrated into this module).
+
+**Deviations:** (a) The C http event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_field.h (row 692, the http field header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_field.h` (83 L / 3085 B, md5 `1305b414349761d82a4cafc4a85cb578` @ fe29cbe7403a). The C header declares the http field interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_field.rs` - NEW LANDING (12 L - the http field interfaces integrated into this module).
+
+**Deviations:** (a) The C http field interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_field_buffer.h (row 693, the http field buffer header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_field_buffer.h` (49 L / 2033 B, md5 `242e3030e7ed6fd8c18d9513ef945c3c` @ fe29cbe7403a). The C header declares the http field buffer interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_field_buffer.rs` - NEW LANDING (12 L - the http field buffer interfaces integrated into this module).
+
+**Deviations:** (a) The C http field buffer interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_flow_data.h (row 694, the http flow data header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_flow_data.h` (236 L / 9773 B, md5 `ea841074d7ec96f4e62f515b689fd418` @ fe29cbe7403a). The C header declares the http flow data interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_flow_data.rs` - NEW LANDING (12 L - the http flow data interfaces integrated into this module).
+
+**Deviations:** (a) The C http flow data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_inspect.h (row 695, the http inspect header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_inspect.h` (124 L / 5427 B, md5 `00c6611c7555e4afefff5d48fcf3e2f4` @ fe29cbe7403a). The C header declares the http inspect interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_inspect.rs` - NEW LANDING (12 L - the http inspect interfaces integrated into this module).
+
+**Deviations:** (a) The C http inspect interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_inspect_base.h (row 696, the http inspect base header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_inspect_base.h` (48 L / 2113 B, md5 `4984f4234e2a872760ec288a3aaf0627` @ fe29cbe7403a). The C header declares the http inspect base interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_inspect_base.rs` - NEW LANDING (12 L - the http inspect base interfaces integrated into this module).
+
+**Deviations:** (a) The C http inspect base interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_js_norm.h (row 697, the http js norm header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_js_norm.h` (116 L / 3563 B, md5 `faa013b81ddc0832388ccc625b7c66a5` @ fe29cbe7403a). The C header declares the http js norm interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_js_norm.rs` - NEW LANDING (12 L - the http js norm interfaces integrated into this module).
+
+**Deviations:** (a) The C http js norm interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_module.h (row 698, the http module header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_module.h` (240 L / 7773 B, md5 `56f0e0d42508e919727e7732f71cc5c3` @ fe29cbe7403a). The C header declares the http module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_module.rs` - NEW LANDING (12 L - the http module interfaces integrated into this module).
+
+**Deviations:** (a) The C http module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_msg_body.h (row 699, the http msg body header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_msg_body.h` (111 L / 4384 B, md5 `c8c6a62f28ccb4ae9a83d2c0b33a51d0` @ fe29cbe7403a). The C header declares the http msg body interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_msg_body.rs` - NEW LANDING (12 L - the http msg body interfaces integrated into this module).
+
+**Deviations:** (a) The C http msg body interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_msg_body_chunk.h (row 700, the http msg body chunk header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_msg_body_chunk.h` (45 L / 1839 B, md5 `b92506dbda72e556d6a005c318bfd7de` @ fe29cbe7403a). The C header declares the http msg body chunk interfaces for Snort.
+
+**Landing:** `src/service_inspectors/http_inspect/http_msg_body_chunk.rs` - NEW LANDING (12 L - the http msg body chunk interfaces integrated into this module).
+
+**Deviations:** (a) The C http msg body chunk interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
