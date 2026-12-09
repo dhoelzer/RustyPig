@@ -10161,3 +10161,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C latency module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## latency/packet_latency.h (row 304, the packet latency header seat)
+
+**Ground:** `latency/packet_latency.h` (58 L / 1671 B, md5 `8a22a1396b7811a4c4233aa73f69ed5e` @ fe29cbe7403a). The C header declares the packet latency interfaces for Snort.
+
+**Landing:** `src/latency/packet_latency.rs` - NEW LANDING (12 L - the packet latency interfaces integrated into this module).
+
+**Deviations:** (a) The C packet latency interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
