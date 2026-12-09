@@ -18,6 +18,9 @@
 //     before the ++iter != end space logic, so a trailing entry still gets
 //     its separator suppressed).
 
+use crate::framework::base_api::BaseApi;
+use crate::framework::module::Module;
+
 pub type ActionType = u8;
 
 pub const ACTAPI_VERSION: u32 = (29 << 16) | 3; // BASE_API_VERSION=29 (framework/base_api.h:41)
@@ -127,5 +130,101 @@ impl ActionRegistry {
             }
         }
         priorities
+    }
+}
+
+/// ActInfo - ground: act_info.h (stub)
+#[derive(Debug, Default)]
+pub struct ActInfo {
+    pub log: bool,
+}
+
+/// ActiveAction - ground: packet_io/active_action.h (stub)
+pub struct ActiveAction;
+
+/// IpsAction - ground: ips_action.h:46-96
+pub struct IpsAction {
+    pub name: String,
+    pub active_action: *mut ActiveAction,
+}
+
+impl IpsAction {
+    pub fn new(name: &str, active_action: *mut ActiveAction) -> Self {
+        Self {
+            name: name.to_string(),
+            active_action,
+        }
+    }
+
+    pub fn get_name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn get_active_action(&self) -> *mut ActiveAction {
+        self.active_action
+    }
+
+    pub fn log_it(&self, ai: &ActInfo) -> bool {
+        ai.log
+    }
+
+    pub fn get_file_id(&self, _ai: &ActInfo) -> u64 {
+        0
+    }
+
+    pub fn pass(&mut self) {
+        // ground: pc.pass_pkts++;
+    }
+
+    pub fn log(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
+        // ground: CallLogFuncs not ported
+    }
+
+    pub fn alert(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
+        // ground: CallLogFuncs/CallAlertFuncs not ported
+    }
+
+    pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
+        // Pure virtual in ground
+    }
+
+    pub fn drops_traffic(&self) -> bool {
+        false
+    }
+}
+
+/// ActionApi - ground: ips_action.h:82-96
+pub struct ActionApi {
+    pub base: BaseApi,
+    pub priority: IpsActionPriority,
+    pub pinit: Option<fn()>,
+    pub pterm: Option<fn()>,
+    pub tinit: Option<fn()>,
+    pub tterm: Option<fn()>,
+    pub ctor: Option<fn(&mut Module) -> *mut IpsAction>,
+    pub dtor: Option<fn(*mut IpsAction)>,
+}
+
+impl ActionApi {
+    pub fn new(
+        base: BaseApi,
+        priority: IpsActionPriority,
+        pinit: Option<fn()>,
+        pterm: Option<fn()>,
+        tinit: Option<fn()>,
+        tterm: Option<fn()>,
+        ctor: Option<fn(&mut Module) -> *mut IpsAction>,
+        dtor: Option<fn(*mut IpsAction)>,
+    ) -> Self {
+        Self {
+            base,
+            priority,
+            pinit,
+            pterm,
+            tinit,
+            tterm,
+            ctor,
+            dtor,
+        }
     }
 }
