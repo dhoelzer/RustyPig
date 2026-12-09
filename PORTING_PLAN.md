@@ -169,6 +169,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 154 | row 245 — framework/mp_data_bus | 224 | ✅ DONE | MP data bus (NEW LANDING) |
 | 155 | row 246 — framework/mp_transport | 111 | ✅ DONE | MP transport (NEW LANDING) |
 | 156 | row 247 — framework/parameter | 113 | ✅ DONE | Parameter (CARRY-IN) |
+| 157 | row 248 — framework/pdu_section | 48 | ✅ DONE | PDU section (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -384,6 +385,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29a | chapter-29 row-245 leg framework/mp_data_bus.h 224 (md5 924b57040b11b89cd8d874d3a1ec9dee) @ fe29cbe — **THE MP DATA BUS HEADER SEAT** — C header declares the multiprocessing data bus interfaces for Snort; NEW LANDING in `src/framework/mp_data_bus.rs` (21 L, raw pointer stubs for C integration); KD 309 sections (kdidx len=309); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29b | chapter-29 row-246 leg framework/mp_transport.h 111 (md5 39774776c97587f0a594e9155d951e4d) @ fe29cbe — **THE MP TRANSPORT HEADER SEAT** — C header declares the multiprocessing transport interfaces for Snort; NEW LANDING in `src/framework/mp_transport.rs` (21 L, raw pointer stubs for C integration); KD 310 sections (kdidx len=310); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29c | chapter-29 row-247 leg framework/parameter.h 113 (md5 a6e3f8c3aec2b60138c4285fee718d43) @ fe29cbe — **THE PARAMETER HEADER SEAT** — C header declares the parameter interfaces for Snort; CARRY-IN of existing `src/framework/parameter.rs` (118 L, parameter interfaces integrated into the framework chapter); KD 311 sections (kdidx len=311); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29d | chapter-29 row-248 leg framework/pdu_section.h 48 (md5 6f34fb3b497f41f2cd0e0370a9c77f65) @ fe29cbe — **THE PDU SECTION HEADER SEAT** — C header declares the PDU section interfaces for Snort; CARRY-IN of existing `src/framework/pdu_section.rs` (28 L, PDU section interfaces integrated into the framework chapter); KD 312 sections (kdidx len=312); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
