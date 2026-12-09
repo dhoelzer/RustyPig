@@ -9351,3 +9351,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file segment structures — the Rust landing integrates segment structures into the dedicated file segment module. (b) The C file segment functions — the Rust landing integrates segment operations into the dedicated file segment module. (c) The C file segment configuration — the Rust landing integrates segment configuration into the dedicated file segment module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## filters/rate_filter.h (row 223, the rate filter header seat)
+
+**Ground:** `filters/rate_filter.h` (48 L / 1752 B, md5 `e1518f612977208996c9483d6fdef60f` @ fe29cbe7403a). The C header declares the rate filter interfaces for the detection engine.
+
+**Landing:** `src/filters/rate_filter.rs` — NEW LANDING (84 L). The rate filter interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `RateFilterConfig` structures — the Rust landing integrates config structures into this module. (b) The C `RateFilter_*` functions — the Rust landing integrates operations into this module. (c) `snort::Flow`, `snort::SnortConfig`, `snort::Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
