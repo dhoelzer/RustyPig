@@ -12031,3 +12031,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C ps module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/port_scan/ps_pegs.h (row 491, the ps pegs header seat)
+
+**Ground:** `network_inspectors/port_scan/ps_pegs.h` (46 L / 1848 B, md5 `e62775c89ec7db3fbca67768db5e43e4` @ fe29cbe7403a). The C header declares the ps pegs interfaces for Snort.
+
+**Landing:** `src/network_inspectors/port_scan/ps_pegs.rs` - NEW LANDING (12 L - the ps pegs interfaces integrated into this module).
+
+**Deviations:** (a) The C ps pegs interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/reputation/reputation_commands.h (row 492, the reputation commands header seat)
+
+**Ground:** `network_inspectors/reputation/reputation_commands.h` (28 L / 1217 B, md5 `0dc36f94ffa25b081e1766a380f1192e` @ fe29cbe7403a). The C header declares the reputation commands interfaces for Snort.
+
+**Landing:** `src/network_inspectors/reputation/reputation_commands.rs` - NEW LANDING (12 L - the reputation commands interfaces integrated into this module).
+
+**Deviations:** (a) The C reputation commands interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/reputation/reputation_common.h (row 493, the reputation common header seat)
+
+**Ground:** `network_inspectors/reputation/reputation_common.h` (25 L / 1139 B, md5 `b00597da741e92581c59b0e9dd83a7bf` @ fe29cbe7403a). The C header declares the reputation common interfaces for Snort.
+
+**Landing:** `src/network_inspectors/reputation/reputation_common.rs` - NEW LANDING (12 L - the reputation common interfaces integrated into this module).
+
+**Deviations:** (a) The C reputation common interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/reputation/reputation_config.h (row 494, the reputation config header seat)
+
+**Ground:** `network_inspectors/reputation/reputation_config.h` (115 L / 2774 B, md5 `bb5a4ec6179fc3da4e645bbba5a9975f` @ fe29cbe7403a). The C header declares the reputation config interfaces for Snort.
+
+**Landing:** `src/network_inspectors/reputation/reputation_config.rs` - NEW LANDING (12 L - the reputation config interfaces integrated into this module).
+
+**Deviations:** (a) The C reputation config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/reputation/reputation_inspect.h (row 495, the reputation inspect header seat)
+
+**Ground:** `network_inspectors/reputation/reputation_inspect.h` (70 L / 2120 B, md5 `00b84484fbe960147af0dd229515b79c` @ fe29cbe7403a). The C header declares the reputation inspect interfaces for Snort.
+
+**Landing:** `src/network_inspectors/reputation/reputation_inspect.rs` - NEW LANDING (12 L - the reputation inspect interfaces integrated into this module).
+
+**Deviations:** (a) The C reputation inspect interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/reputation/reputation_module.h (row 496, the reputation module header seat)
+
+**Ground:** `network_inspectors/reputation/reputation_module.h` (92 L / 2841 B, md5 `4b385d0a4a2de6edad121da347c22cf5` @ fe29cbe7403a). The C header declares the reputation module interfaces for Snort.
+
+**Landing:** `src/network_inspectors/reputation/reputation_module.rs` - NEW LANDING (12 L - the reputation module interfaces integrated into this module).
+
+**Deviations:** (a) The C reputation module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/reputation/reputation_parse.h (row 497, the reputation parse header seat)
+
+**Ground:** `network_inspectors/reputation/reputation_parse.h` (57 L / 2288 B, md5 `e588516a8d5e715e2f889b7f2659255e` @ fe29cbe7403a). The C header declares the reputation parse interfaces for Snort.
+
+**Landing:** `src/network_inspectors/reputation/reputation_parse.rs` - NEW LANDING (12 L - the reputation parse interfaces integrated into this module).
+
+**Deviations:** (a) The C reputation parse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/data_purge_cmd.h (row 498, the data purge cmd header seat)
+
+**Ground:** `network_inspectors/rna/data_purge_cmd.h` (44 L / 1489 B, md5 `e821f2dcf53b34edc5b428881eac06dc` @ fe29cbe7403a). The C header declares the data purge cmd interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/data_purge_cmd.rs` - NEW LANDING (12 L - the data purge cmd interfaces integrated into this module).
+
+**Deviations:** (a) The C data purge cmd interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/deviceinfo_stash.h (row 499, the deviceinfo stash header seat)
+
+**Ground:** `network_inspectors/rna/deviceinfo_stash.h` (19 L / 356 B, md5 `3f66f6a0fafea0f895655ebfbaa84b76` @ fe29cbe7403a). The C header declares the deviceinfo stash interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/deviceinfo_stash.rs` - NEW LANDING (12 L - the deviceinfo stash interfaces integrated into this module).
+
+**Deviations:** (a) The C deviceinfo stash interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_app_discovery.h (row 500, the rna app discovery header seat)
+
+**Ground:** `network_inspectors/rna/rna_app_discovery.h` (62 L / 2792 B, md5 `9ab5653a9cff46a9174c11a8211890ca` @ fe29cbe7403a). The C header declares the rna app discovery interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_app_discovery.rs` - NEW LANDING (12 L - the rna app discovery interfaces integrated into this module).
+
+**Deviations:** (a) The C rna app discovery interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_config.h (row 501, the rna config header seat)
+
+**Ground:** `network_inspectors/rna/rna_config.h` (61 L / 2066 B, md5 `91bb1cd7889d0f0f637cac9b38496783` @ fe29cbe7403a). The C header declares the rna config interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_config.rs` - NEW LANDING (12 L - the rna config interfaces integrated into this module).
+
+**Deviations:** (a) The C rna config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_cpe_os.h (row 502, the rna cpe os header seat)
+
+**Ground:** `network_inspectors/rna/rna_cpe_os.h` (57 L / 1749 B, md5 `abbaf8cbce054576e4327f318280b004` @ fe29cbe7403a). The C header declares the rna cpe os interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_cpe_os.rs` - NEW LANDING (12 L - the rna cpe os interfaces integrated into this module).
+
+**Deviations:** (a) The C rna cpe os interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_event_handler.h (row 503, the rna event handler header seat)
+
+**Ground:** `network_inspectors/rna/rna_event_handler.h` (194 L / 5525 B, md5 `41cb95b46a4fa7de664e64f7b1b9db1c` @ fe29cbe7403a). The C header declares the rna event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_event_handler.rs` - NEW LANDING (12 L - the rna event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C rna event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_fingerprint.h (row 504, the rna fingerprint header seat)
+
+**Ground:** `network_inspectors/rna/rna_fingerprint.h` (181 L / 3930 B, md5 `450a9bd3b207c168fbb030e2a56e83b6` @ fe29cbe7403a). The C header declares the rna fingerprint interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_fingerprint.rs` - NEW LANDING (12 L - the rna fingerprint interfaces integrated into this module).
+
+**Deviations:** (a) The C rna fingerprint interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_fingerprint_deviceinfo.h (row 505, the rna fingerprint deviceinfo header seat)
+
+**Ground:** `network_inspectors/rna/rna_fingerprint_deviceinfo.h` (138 L / 4180 B, md5 `38bb09e8cd0a695ee7d71485a2298f23` @ fe29cbe7403a). The C header declares the rna fingerprint deviceinfo interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_fingerprint_deviceinfo.rs` - NEW LANDING (12 L - the rna fingerprint deviceinfo interfaces integrated into this module).
+
+**Deviations:** (a) The C rna fingerprint deviceinfo interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_fingerprint_smb.h (row 506, the rna fingerprint smb header seat)
+
+**Ground:** `network_inspectors/rna/rna_fingerprint_smb.h` (93 L / 2728 B, md5 `f8fc87035573cb6e102e31b1cb1aa4c2` @ fe29cbe7403a). The C header declares the rna fingerprint smb interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_fingerprint_smb.rs` - NEW LANDING (12 L - the rna fingerprint smb interfaces integrated into this module).
+
+**Deviations:** (a) The C rna fingerprint smb interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_fingerprint_tcp.h (row 507, the rna fingerprint tcp header seat)
+
+**Ground:** `network_inspectors/rna/rna_fingerprint_tcp.h` (142 L / 3683 B, md5 `e5df91ac9a9f240fedaf10d797856593` @ fe29cbe7403a). The C header declares the rna fingerprint tcp interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_fingerprint_tcp.rs` - NEW LANDING (12 L - the rna fingerprint tcp interfaces integrated into this module).
+
+**Deviations:** (a) The C rna fingerprint tcp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_fingerprint_ua.h (row 508, the rna fingerprint ua header seat)
+
+**Ground:** `network_inspectors/rna/rna_fingerprint_ua.h` (89 L / 2672 B, md5 `0482ec1228182422d5dd972a4482c869` @ fe29cbe7403a). The C header declares the rna fingerprint ua interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_fingerprint_ua.rs` - NEW LANDING (12 L - the rna fingerprint ua interfaces integrated into this module).
+
+**Deviations:** (a) The C rna fingerprint ua interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_fingerprint_udp.h (row 509, the rna fingerprint udp header seat)
+
+**Ground:** `network_inspectors/rna/rna_fingerprint_udp.h` (66 L / 2004 B, md5 `775437f68d4f6ad5a373ee3d2b0c7265` @ fe29cbe7403a). The C header declares the rna fingerprint udp interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_fingerprint_udp.rs` - NEW LANDING (12 L - the rna fingerprint udp interfaces integrated into this module).
+
+**Deviations:** (a) The C rna fingerprint udp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_flow.h (row 510, the rna flow header seat)
+
+**Ground:** `network_inspectors/rna/rna_flow.h` (69 L / 1991 B, md5 `a52360777a766aa932859dfae9634138` @ fe29cbe7403a). The C header declares the rna flow interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_flow.rs` - NEW LANDING (12 L - the rna flow interfaces integrated into this module).
+
+**Deviations:** (a) The C rna flow interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_inspector.h (row 511, the rna inspector header seat)
+
+**Ground:** `network_inspectors/rna/rna_inspector.h` (71 L / 2416 B, md5 `4638566007733604d519abe3ab06d495` @ fe29cbe7403a). The C header declares the rna inspector interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_inspector.rs` - NEW LANDING (12 L - the rna inspector interfaces integrated into this module).
+
+**Deviations:** (a) The C rna inspector interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_logger.h (row 512, the rna logger header seat)
+
+**Ground:** `network_inspectors/rna/rna_logger.h` (104 L / 4736 B, md5 `86841abef32852d03ca8de865387fb69` @ fe29cbe7403a). The C header declares the rna logger interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_logger.rs` - NEW LANDING (12 L - the rna logger interfaces integrated into this module).
+
+**Deviations:** (a) The C rna logger interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_logger_common.h (row 513, the rna logger common header seat)
+
+**Ground:** `network_inspectors/rna/rna_logger_common.h` (51 L / 2080 B, md5 `c5827733d08e2ba8adc27335119e88aa` @ fe29cbe7403a). The C header declares the rna logger common interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_logger_common.rs` - NEW LANDING (12 L - the rna logger common interfaces integrated into this module).
+
+**Deviations:** (a) The C rna logger common interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_logger_event.h (row 514, the rna logger event header seat)
+
+**Ground:** `network_inspectors/rna/rna_logger_event.h` (72 L / 2720 B, md5 `2301a09eeb0b8bc2a71c3f2f7a67581c` @ fe29cbe7403a). The C header declares the rna logger event interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_logger_event.rs` - NEW LANDING (12 L - the rna logger event interfaces integrated into this module).
+
+**Deviations:** (a) The C rna logger event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_mac_cache.h (row 515, the rna mac cache header seat)
+
+**Ground:** `network_inspectors/rna/rna_mac_cache.h` (153 L / 4288 B, md5 `c54f3bce366f58e4c3947b0fd60ed326` @ fe29cbe7403a). The C header declares the rna mac cache interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_mac_cache.rs` - NEW LANDING (12 L - the rna mac cache interfaces integrated into this module).
+
+**Deviations:** (a) The C rna mac cache interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_module.h (row 516, the rna module header seat)
+
+**Ground:** `network_inspectors/rna/rna_module.h` (130 L / 3854 B, md5 `722799f9bf8c1c5ecb1ff78ff2bd2419` @ fe29cbe7403a). The C header declares the rna module interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_module.rs` - NEW LANDING (12 L - the rna module interfaces integrated into this module).
+
+**Deviations:** (a) The C rna module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_name.h (row 517, the rna name header seat)
+
+**Ground:** `network_inspectors/rna/rna_name.h` (28 L / 1244 B, md5 `10c1235dc6d835f284e9a5b48f9beb7d` @ fe29cbe7403a). The C header declares the rna name interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_name.rs` - NEW LANDING (12 L - the rna name interfaces integrated into this module).
+
+**Deviations:** (a) The C rna name interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_pnd.h (row 518, the rna pnd header seat)
+
+**Ground:** `network_inspectors/rna/rna_pnd.h` (193 L / 6695 B, md5 `09adad6772cfbbac950de72374482759` @ fe29cbe7403a). The C header declares the rna pnd interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_pnd.rs` - NEW LANDING (12 L - the rna pnd interfaces integrated into this module).
+
+**Deviations:** (a) The C rna pnd interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/rna/rna_tracker.h (row 519, the rna tracker header seat)
+
+**Ground:** `network_inspectors/rna/rna_tracker.h` (29 L / 1210 B, md5 `6882963942b1c9c3a2674d9d44e2af61` @ fe29cbe7403a). The C header declares the rna tracker interfaces for Snort.
+
+**Landing:** `src/network_inspectors/rna/rna_tracker.rs` - NEW LANDING (12 L - the rna tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C rna tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/snort_ml/snort_ml_engine.h (row 520, the snort ml engine header seat)
+
+**Ground:** `network_inspectors/snort_ml/snort_ml_engine.h` (154 L / 4058 B, md5 `f329cefa15a9f142d9a0f7a97404445b` @ fe29cbe7403a). The C header declares the snort ml engine interfaces for Snort.
+
+**Landing:** `src/network_inspectors/snort_ml/snort_ml_engine.rs` - NEW LANDING (12 L - the snort ml engine interfaces integrated into this module).
+
+**Deviations:** (a) The C snort ml engine interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
