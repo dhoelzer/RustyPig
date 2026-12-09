@@ -9521,3 +9521,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `StreamFlowIntf` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowData`, `AppId` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/act_info.h (row 240, the action info header seat)
+
+**Ground:** `framework/act_info.h` (44 L / 1375 B, md5 `140b9558ee7b71c9c990bb81c2bac269` @ fe29cbe7403a). The C header declares the action info class that enables keeping OTN private.
+
+**Landing:** `src/framework/act_info.rs` — NEW LANDING (23 L). The action info interfaces are integrated into the framework chapter with a plain Rust struct.
+
+**Deviations:** (a) The C `ActInfo` class — folded to a plain Rust struct. (b) `OptTreeNode`, `IpsAction` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
