@@ -9871,3 +9871,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C literal search interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/lockless_ring.h (row 275, the lockless ring header seat)
+
+**Ground:** `helpers/lockless_ring.h` (224 L / 7141 B, md5 `e6e79e9941c8bc87efa26d58f7c1cc6f` @ fe29cbe7403a). The C header declares the lockless ring interfaces for Snort.
+
+**Landing:** `src/helpers/lockless_ring.rs` - CARRY-IN (193 L, existing - the lockless ring interfaces integrated into this module).
+
+**Deviations:** (a) The C lockless ring interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
