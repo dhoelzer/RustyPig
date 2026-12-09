@@ -10201,3 +10201,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C obfuscator interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## log/u2_packet.h (row 308, the u2 packet header seat)
+
+**Ground:** `log/u2_packet.h` (93 L / 2588 B, md5 `4c6ac6d74919e7395e92f34ecc36a636` @ fe29cbe7403a). The C header declares the u2 packet interfaces for Snort.
+
+**Landing:** `src/log/u2_packet.rs` - NEW LANDING (12 L - the u2 packet interfaces integrated into this module).
+
+**Deviations:** (a) The C u2 packet interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

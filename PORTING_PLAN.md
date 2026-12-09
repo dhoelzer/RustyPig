@@ -229,6 +229,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 214 | row 305 - latency/rule_latency | 58 | DONE | rule latency (NEW LANDING) |
 | 215 | row 306 - log/log_text | 64 | DONE | log text (NEW LANDING) |
 | 216 | row 307 - log/obfuscator | 122 | DONE | obfuscator (CARRY-IN) |
+| 217 | row 308 - log/u2_packet | 93 | DONE | u2 packet (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -504,6 +505,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 31i | chapter-31 row-305 leg latency/rule_latency.h 58 (md5 18f3f75176d636f96f23ca5d4c8d2cd8) @ fe29cbe - **THE RULE LATENCY HEADER SEAT** - C header declares the rule latency interfaces for Snort; NEW LANDING `src/latency/rule_latency.rs` (12 L); KD 369 sections (kdidx len=369); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31j | chapter-31 row-306 leg log/log_text.h 64 (md5 b28ac28f90d40fa95c6590b2e609affd) @ fe29cbe - **THE LOG TEXT HEADER SEAT** - C header declares the log text interfaces for Snort; NEW LANDING `src/log/log_text.rs` (12 L); KD 370 sections (kdidx len=370); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31k | chapter-31 row-307 leg log/obfuscator.h 122 (md5 a62974b162690f219de30ea13b1f2452) @ fe29cbe - **THE OBFUSCATOR HEADER SEAT** - C header declares the obfuscator interfaces for Snort; CARRY-IN `src/log/obfuscator.rs` (147 L, existing); KD 371 sections (kdidx len=371); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31l | chapter-31 row-308 leg log/u2_packet.h 93 (md5 4c6ac6d74919e7395e92f34ecc36a636) @ fe29cbe - **THE U2 PACKET HEADER SEAT** - C header declares the u2 packet interfaces for Snort; NEW LANDING `src/log/u2_packet.rs` (12 L); KD 372 sections (kdidx len=372); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
