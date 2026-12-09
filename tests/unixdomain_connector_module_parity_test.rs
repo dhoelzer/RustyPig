@@ -1,4 +1,4 @@
-//! Unix domain connector module parity — ground `connectors/unixdomain_connector/unixdomain_connector_module.h` (row 288).
+//! Unix domain connector module parity — ground `connectors/unixdomain_connector/unixdomain_connector_module.h` (row 289).
 //!
 //! The C header declares the class `UnixDomainConnectorModule` (h:29-55) managing Unix domain connector configuration.
 

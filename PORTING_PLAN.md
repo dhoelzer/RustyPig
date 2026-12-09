@@ -210,6 +210,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 195 | row 286 - host_tracker/host_cache_segmented | 408 | DONE | host cache segmented (NEW LANDING) |
 | 196 | row 287 - host_tracker/host_tracker | 524 | DONE | host tracker (NEW LANDING) |
 | 197 | row 288 - host_tracker/host_tracker_module | 69 | DONE | host tracker module (NEW LANDING) |
+| 198 | row 289 - host_tracker/host_tracker_stats | 37 | DONE | host tracker stats (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -466,6 +467,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30p | chapter-30 row-286 leg host_tracker/host_cache_segmented.h 408 (md5 11cd9ac08b201a675699f137f690ad8e) @ fe29cbe - **THE HOST CACHE SEGMENTED HEADER SEAT** - C header declares the host cache segmented interfaces for Snort; NEW LANDING `src/host_tracker/host_cache_segmented.rs` (12 L); KD 350 sections (kdidx len=350); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30q | chapter-30 row-287 leg host_tracker/host_tracker.h 524 (md5 559a68565f43275b79b17cf10366971c) @ fe29cbe - **THE HOST TRACKER HEADER SEAT** - C header declares the host tracker interfaces for Snort; NEW LANDING `src/host_tracker/host_tracker.rs` (12 L); KD 351 sections (kdidx len=351); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30r | chapter-30 row-288 leg host_tracker/host_tracker_module.h 69 (md5 dd48a12028198679701954ad44d487fa) @ fe29cbe - **THE HOST TRACKER MODULE HEADER SEAT** - C header declares the host tracker module interfaces for Snort; NEW LANDING `src/host_tracker/host_tracker_module.rs` (12 L); KD 352 sections (kdidx len=352); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30s | chapter-30 row-289 leg host_tracker/host_tracker_stats.h 37 (md5 6d6c14b2dd6a9ecbbd26821aa10580cb) @ fe29cbe - **THE HOST TRACKER STATS HEADER SEAT** - C header declares the host tracker stats interfaces for Snort; NEW LANDING `src/host_tracker/host_tracker_stats.rs` (12 L); KD 353 sections (kdidx len=353); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

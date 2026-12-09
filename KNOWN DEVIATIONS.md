@@ -10011,3 +10011,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C host tracker module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## host_tracker/host_tracker_stats.h (row 289, the host tracker stats header seat)
+
+**Ground:** `host_tracker/host_tracker_stats.h` (37 L / 1359 B, md5 `6d6c14b2dd6a9ecbbd26821aa10580cb` @ fe29cbe7403a). The C header declares the host tracker stats interfaces for Snort.
+
+**Landing:** `src/host_tracker/host_tracker_stats.rs` - NEW LANDING (12 L - the host tracker stats interfaces integrated into this module).
+
+**Deviations:** (a) The C host tracker stats interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
