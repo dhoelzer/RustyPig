@@ -9781,3 +9781,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C Boyer-Moore helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/boyer_moore_search.h (row 266, the Boyer-Moore search helpers header seat)
+
+**Ground:** `helpers/boyer_moore_search.h` (73 L / 2388 B, md5 `01773848d073f89bdab896f5a1e7c491` @ fe29cbe7403a). The C header declares the Boyer-Moore search helpers interfaces for Snort.
+
+**Landing:** `src/helpers/boyer_moore_search.rs` — CARRY-IN (161 L, existing). The Boyer-Moore search helpers interfaces are integrated into the helpers chapter.
+
+**Deviations:** (a) The C Boyer-Moore search helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

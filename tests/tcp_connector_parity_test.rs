@@ -1,4 +1,4 @@
-//! TCP connector parity — ground `connectors/tcp_connector/tcp_connector.h` (row 265).
+//! TCP connector parity — ground `connectors/tcp_connector/tcp_connector.h` (row 266).
 //!
 //! The C header declares the class `TcpConnector` (h:46-77) managing TCP socket communication.
 
