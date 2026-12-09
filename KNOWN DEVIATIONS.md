@@ -9561,3 +9561,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `IpsAction` class and action manager interfaces — the Rust landing integrates these into this module. (b) `OptTreeNode`, `Rule`, and plugin registration — omitted per the C header deviations (see src/framework/ips_action.rs doc block).
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/ips_info.h (row 244, the IPS info header seat)
+
+**Ground:** `framework/ips_info.h` (47 L / 1423 B, md5 `ed747e6764238089854f131b3a1d4314` @ fe29cbe7403a). The C header declares the IPS information interfaces.
+
+**Landing:** `src/framework/ips_info.rs` — CARRY-IN (59 L, existing). The Rust landing integrates the IPS info interfaces into the framework chapter.
+
+**Deviations:** (a) The C `IpsInfo` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet`, and plugin registration — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

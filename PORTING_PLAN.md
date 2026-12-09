@@ -165,6 +165,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 150 | row 241 — framework/cursor | 219 | ✅ DONE | Cursor (CARRY-IN) |
 | 151 | row 242 — framework/inspector | 289 | ✅ DONE | Inspector (NEW LANDING) |
 | 152 | row 243 — framework/ips_action | 128 | ✅ DONE | IPS action (CARRY-IN) |
+| 153 | row 244 — framework/ips_info | 47 | ✅ DONE | IPS info (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -376,6 +377,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28w | chapter-28 row-241 leg framework/cursor.h 219 (md5 e35df8f75d2695c4fc7a024b83effad1) @ fe29cbe — **THE CURSOR HEADER SEAT** — C header declares the cursor class for buffer/position tracking; CARRY-IN of existing `src/framework/cursor.rs` (147 L, Packet* wiring and CursorData side-table omitted per C header deviations); KD 305 sections (kdidx len=305); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28x | chapter-28 row-242 leg framework/inspector.h 289 (md5 df586e2ad090ab1bee96e7efdce26508) @ fe29cbe — **THE INSPECTOR HEADER SEAT** — C header declares the inspector interfaces (the workhorse between decoding and detection); NEW LANDING in `src/framework/inspector.rs` (31 L, raw pointer stubs for C integration); KD 306 sections (kdidx len=306); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28y | chapter-28 row-243 leg framework/ips_action.h 128 (md5 cc1249716892b1043e79872900031521) @ fe29cbe — **THE IPS ACTION HEADER SEAT** — C header declares the IPS action interfaces and action manager; CARRY-IN of existing `src/framework/ips_action.rs` (131 L, action type plumbing and static registry with preserved quirks); KD 307 sections (kdidx len=307); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28z | chapter-28 row-244 leg framework/ips_info.h 47 (md5 ed747e6764238089854f131b3a1d4314) @ fe29cbe — **THE IPS INFO HEADER SEAT** — C header declares the IPS information interfaces; CARRY-IN of existing `src/framework/ips_info.rs` (59 L, IPS info interfaces integrated into the framework chapter); KD 308 sections (kdidx len=308); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
