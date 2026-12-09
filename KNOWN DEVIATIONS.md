@@ -9631,3 +9631,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C plugin interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/range.h (row 251, the range header seat)
+
+**Ground:** `framework/range.h` (62 L / 2047 B, md5 `97eaa4ff1c0f8dbe31dff2f80aea27bb` @ fe29cbe7403a). The C header declares the range interfaces for Snort.
+
+**Landing:** `src/framework/range.rs` — CARRY-IN (435 L, existing). The range interfaces are integrated into the framework chapter.
+
+**Deviations:** (a) The C `Range` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

@@ -172,6 +172,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 157 | row 248 — framework/pdu_section | 48 | ✅ DONE | PDU section (CARRY-IN) |
 | 158 | row 249 — framework/pig_pen | 84 | ✅ DONE | Pigpen (NEW LANDING) |
 | 159 | row 250 — framework/plugins | 50 | ✅ DONE | Plugins (NEW LANDING) |
+| 160 | row 251 — framework/range | 62 | ✅ DONE | Range (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -390,6 +391,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29d | chapter-29 row-248 leg framework/pdu_section.h 48 (md5 6f34fb3b497f41f2cd0e0370a9c77f65) @ fe29cbe — **THE PDU SECTION HEADER SEAT** — C header declares the PDU section interfaces for Snort; CARRY-IN of existing `src/framework/pdu_section.rs` (28 L, PDU section interfaces integrated into the framework chapter); KD 312 sections (kdidx len=312); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29e | chapter-29 row-249 leg framework/pig_pen.h 84 (md5 cee0f3d84418c991b48c8cbc71ae13c4) @ fe29cbe — **THE PIGPEN HEADER SEAT** — C header declares the pigpen utility interfaces for Snort; NEW LANDING in `src/framework/pig_pen.rs` (21 L, raw pointer stubs for C integration); KD 313 sections (kdidx len=313); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29f | chapter-29 row-250 leg framework/plugins.h 50 (md5 3fd8ef63b4a2bf100fab57f64067975a) @ fe29cbe — **THE PLUGINS HEADER SEAT** — C header declares the plugin registration interfaces for Snort; NEW LANDING in `src/framework/plugins.rs` (21 L, raw pointer stubs for C integration); KD 314 sections (kdidx len=314); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29g | chapter-29 row-251 leg framework/range.h 62 (md5 97eaa4ff1c0f8dbe31dff2f80aea27bb) @ fe29cbe — **THE RANGE HEADER SEAT** — C header declares the range interfaces for Snort; CARRY-IN of existing `src/framework/range.rs` (435 L, range interfaces integrated into the framework chapter); KD 315 sections (kdidx len=315); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
