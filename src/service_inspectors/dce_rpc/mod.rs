@@ -30,6 +30,7 @@ pub mod dce_tcp_module;
 pub mod dce_tcp_paf;
 pub mod dce_udp;
 pub mod dce_udp_module;
+pub mod dce_udp_processing;
 pub mod dce_utils;
 pub mod smb_common;
 pub mod smb_message;
