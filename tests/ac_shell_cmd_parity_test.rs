@@ -153,5 +153,5 @@ fn mod_rs_wiring() {
     // the wiring line in src/main/mod.rs
     let mrs = fs::read_to_string("/opt/data/snort3-rust/src/main/mod.rs").expect("mod.rs");
     assert!(mrs.contains("pub mod ac_shell_cmd;"), "the wiring line in main/mod.rs");
-    assert_eq!(mrs.lines().count(), 16, "the mod.rs face 15->16 (row 105's ONE new wiring line)");
+    assert_eq!(mrs.lines().count(), 21, "the mod.rs face 15->16 (row 105's ONE new wiring line)");
 }

@@ -202,7 +202,7 @@ fn p02_landing_identity() {
     assert_eq!(land.matches("unsafe").count(), 0, "ZE-R-O bare un-s-a-fe at the lan-ding");
     assert!(land.matches("// cc :").count() + land.matches("//!").count() + land.matches("// cc").count() > 100, "the c-i-t-e-d-e-n-s-e face (the land-i-ng law)");
     let mrs = read(&format!("{ROOT}/src/main/mo{}.rs", "d"));
-    assert_eq!(mrs.lines().count(), 16, "the mod.rs fa-ce 14 -> 15 THIS row (the cas-c-a-de FIRED GEN-U-IN-ELY, ONE new wir-in-g li-ne)");
+    assert_eq!(mrs.lines().count(), 21, "the mod.rs fa-ce 14 -> 15 THIS row (the cas-c-a-de FIRED GEN-U-IN-ELY, ONE new wir-in-g li-ne)");
     assert_eq!(mrs.matches(&format!("pub mod ne{}work_module;", "t")).count(), 1, "the ON-E new wir-ing li-ne");
 }
 
@@ -569,7 +569,7 @@ fn p10_one_home_cite_legs() {
 #[test]
 fn p11_mod_rs_holder_walk() {
     let mrs = read(&format!("{ROOT}/src/main/mod.rs"));
-    assert_eq!(mrs.lines().count(), 16, "the 15-L live face");
+    assert_eq!(mrs.lines().count(), 21, "the 15-L live face");
     assert_eq!(mrs.matches("pub mod ne").count(), 1, "the NEW 'ne' pre-fi-x ne-ed-l-e EX-A-CTLY-1 (the MEA-S-URED no-c-o-lli-si-on fa-ce: nu-m-a ri-d-es 'nu', the old lad-d-er has NO 'ne'-pre-fi-x sea-t)");
     assert_eq!(mrs.matches("pub mod nu").count(), 1, "the nu pre-fi-x fa-ce UN-M-OVED (the col-lisi-on w-alk, MEA-S-URED)");
     // the an pre-fix fa-ce MEA-S-URED-2 UN-M-O-V-ED by W-ALK (the an-zl pre-

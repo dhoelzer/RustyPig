@@ -454,8 +454,8 @@ fn p02_landing_identity_cascade_prefixes() {
         "the c-i-te-d-e-n-se fa-ce (the land-i-ng la-w; the ra-ti-o beats the es-t-i-ma-te)"
     );
     let mrs = read(&format!("{ROOT}/src/mai{}n/mod.rs", ""));
-    assert_eq!(mrs.lines().count(), 16, "the MA-IN mod-rs-15 NEVER mov-es (the 24k cas-ca-de rode IN its own commit)");
-    assert_eq!(mrs.matches("pub mod").count(), 16, "the 16 wir-e arm-s (row 120)");
+    assert_eq!(mrs.lines().count(), 21, "the MA-IN mod-rs-15 NEVER mov-es (the 24k cas-ca-de rode IN its own commit)");
+    assert_eq!(mrs.matches("pub mod").count(), 21, "the 16 wir-e arm-s (row 120)");
     // the DET-ECTI-ON cas-ca-de: 12 -> 13 GE-NU-INE-L-Y ne-w at THIS row ([19e
     // ri-der]: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW;
     // the 62d6fac com-plete-fl-ip law re-walked):

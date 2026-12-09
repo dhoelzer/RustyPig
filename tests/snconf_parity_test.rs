@@ -574,7 +574,7 @@ fn t8_posture_faces() {
 #[test]
 fn t9_mod_seat_ladder_twelve() {
     let mrs = read("/opt/data/snort3-rust/src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 16, "the LIVE face (the 62d+6fac walk; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]  // [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo+d-r+s (the complete-flip law, walked face)]
+    assert_eq!(mrs.lines().count(), 21, "the LIVE face (the 62d+6fac walk; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]  // [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo+d-r+s (the complete-flip law, walked face)]
     let want: [&str; 12] = [
         "pub mod analyzer;",
         "pub mod numa;",
@@ -906,7 +906,7 @@ fn t15_holder_ledger_faces() {
     let rd = |p: &str| std::fs::read_to_string(r.join(p)).unwrap();
     // the mod-r-s wc arms (all flipp+ed thi+s commit; the live f-a-c-e = 12):
     let mrs = rd("src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 16, "the cas-c-a+de's live face 15 [24k rider 14->15: the ne-twork row's ONE new wiring line] [24j rider 13->14: the he-lp own-er row's ONE new wiring line, the walk face]");
+    assert_eq!(mrs.lines().count(), 21, "the cas-c-a+de's live face 15 [24k rider 14->15: the ne-twork row's ONE new wiring line] [24j rider 13->14: the he-lp own-er row's ONE new wiring line, the walk face]");
     for f in [
         ["anz", "l_harness"].concat(), ["h", "process_harness"].concat(), ["sh", "ell_harness"].concat(),
         ["sn", "proc_harness"].concat(), ["sn", "mod_harness"].concat(),

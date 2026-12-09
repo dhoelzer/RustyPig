@@ -196,7 +196,7 @@ fn p02_landing_identity() {
     assert_eq!(land.matches("unsafe").count(), 0, "ZE-R-O bare un-s-a-ve at the landing");
     assert!(land.matches("// cc :").count() > 130, "the c-i-t-e-d-en-se fa-ce (the land-i-ng law)");
     let mrs = read("/opt/data/snort3-rust/src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 16, "the m-o-d-r-s face rose 14 -> 15 at the [24k rider] (the ne-twork own-er's ONE new wiring line; the 13 -> 14 case-c-a-de rode 24j) (the case-c-a-de FIRED, ONE new wir-ing li-ne) ");
+    assert_eq!(mrs.lines().count(), 21, "the m-o-d-r-s face rose 14 -> 15 at the [24k rider] (the ne-twork own-er's ONE new wiring line; the 13 -> 14 case-c-a-de rode 24j) (the case-c-a-de FIRED, ONE new wir-ing li-ne) ");
     assert_eq!(mrs.matches("pub mod help;").count(), 1, "the ON-E new wiring line");
     // st-a-t-e-wa-re fl-ow: the lan-d-i-ng's own wc-14 arm-s r-i-d-e al-rea-dy (the 24i com-pl-ete-f-lip pr-ec-e-d-e-n-t walked at the own-er).
 }

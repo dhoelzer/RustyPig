@@ -12,4 +12,37 @@ pub mod ssl;
 pub mod http2_inspect;
 pub mod rpc_decode;
 pub mod wizard;
-pub mod service_inspectors;
+
+pub mod cip;
+
+pub mod dnp3;
+
+pub mod ftp_telnet;
+
+pub mod gtp;
+
+pub mod iec104;
+
+pub mod imap;
+
+pub mod mms;
+
+pub mod modbus;
+
+pub mod netflow;
+
+pub mod opcua;
+
+pub mod pop;
+
+pub mod s7commplus;
+
+pub mod sip;
+
+pub mod smtp;
+
+pub mod socks;
+
+pub mod ssh;
+
+pub mod tlv_pdu;
