@@ -150,6 +150,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 135 | row 226 — flow/dump_flows | 216 | ✅ DONE | Dump flows (NEW LANDING) |
 | 136 | row 227 — flow/dump_flows_descriptor | 434 | ✅ DONE | Dump flows descriptor (NEW LANDING) |
 | 137 | row 228 — flow/dump_flows_serializer | 55 | ✅ DONE | Dump flows serializer (NEW LANDING) |
+| 138 | row 229 — flow/expect_cache | 95 | ✅ DONE | Expect cache (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -346,6 +347,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28h | chapter-28 row-226 leg flow/dump_flows.h 216 (md5 1899a2eb487f837fd2fa877179930edd) @ fe29cbe — **THE DUMP FLOWS HEADER SEAT** — C header declares dump flows interfaces; NEW LANDING in `src/flow/dump_flows.rs` (75 L, raw pointer stubs for C integration); KD 290 sections (kdidx len=290); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28i | chapter-28 row-227 leg flow/dump_flows_descriptor.h 434 (md5 394891e178190fdfcd707f0edc2b7136) @ fe29cbe — **THE DUMP FLOWS DESCRIPTOR HEADER SEAT** — C header declares dump flows descriptor interfaces; NEW LANDING in `src/flow/dump_flows_descriptor.rs` (89 L, raw pointer stubs for C integration); KD 291 sections (kdidx len=291); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28j | chapter-28 row-228 leg flow/dump_flows_serializer.h 55 (md5 46c2cb596d4757dee702d920cd68ab17) @ fe29cbe — **THE DUMP FLOWS SERIALIZER HEADER SEAT** — C header declares dump flows serializer interfaces; NEW LANDING in `src/flow/dump_flows_serializer.rs` (33 L, raw pointer stubs for C integration); KD 292 sections (kdidx len=292); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28k | chapter-28 row-229 leg flow/expect_cache.h 95 (md5 d08a87ac298dc6b87a4d3b1f30e317b3) @ fe29cbe — **THE EXPECT CACHE HEADER SEAT** — C header declares expect cache interfaces for tracking anticipated flows; NEW LANDING in `src/flow/expect_cache.rs` (44 L, raw pointer stubs for C integration); KD 293 sections (kdidx len=293); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
