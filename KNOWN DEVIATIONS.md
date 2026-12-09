@@ -10831,3 +10831,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C appid dns session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_eve_process_event_handler.h (row 371, the appid eve process event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_eve_process_event_handler.h` (39 L / 1543 B, md5 `f1192f9fa40ba0713548296e924a419d` @ fe29cbe7403a). The C header declares the appid eve process event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_eve_process_event_handler.rs` - NEW LANDING (12 L - the appid eve process event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid eve process event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_flow_data.h (row 372, the appid flow data header seat)
+
+**Ground:** `network_inspectors/appid/appid_flow_data.h` (31 L / 1231 B, md5 `ba1468b0531a38c2f7451f01b646a1aa` @ fe29cbe7403a). The C header declares the appid flow data interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_flow_data.rs` - NEW LANDING (12 L - the appid flow data interfaces integrated into this module).
+
+**Deviations:** (a) The C appid flow data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_ha.h (row 373, the appid ha header seat)
+
+**Ground:** `network_inspectors/appid/appid_ha.h` (146 L / 4517 B, md5 `efe849cb1d05438502885957f26e1d13` @ fe29cbe7403a). The C header declares the appid ha interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_ha.rs` - NEW LANDING (12 L - the appid ha interfaces integrated into this module).
+
+**Deviations:** (a) The C appid ha interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_http_end_of_transaction_event_handler.h (row 374, the appid http end of transaction event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_http_end_of_transaction_event_handler.h` (53 L / 2352 B, md5 `253ce7cc8067998a4cd6c3aa4a201cae` @ fe29cbe7403a). The C header declares the appid http end of transaction event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_http_end_of_transaction_event_handler.rs` - NEW LANDING (12 L - the appid http end of transaction event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid http end of transaction event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_http_event_handler.h (row 375, the appid http event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_http_event_handler.h` (59 L / 1801 B, md5 `c8aca14c60d43ea2db19c4582ffd0b67` @ fe29cbe7403a). The C header declares the appid http event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_http_event_handler.rs` - NEW LANDING (12 L - the appid http event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid http event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_http_session.h (row 376, the appid http session header seat)
+
+**Ground:** `network_inspectors/appid/appid_http_session.h` (216 L / 6846 B, md5 `6d1c7410af4aad873bba5a8085fb9642` @ fe29cbe7403a). The C header declares the appid http session interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_http_session.rs` - NEW LANDING (12 L - the appid http session interfaces integrated into this module).
+
+**Deviations:** (a) The C appid http session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_httpx_req_body_event_handler.h (row 377, the appid httpx req body event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_httpx_req_body_event_handler.h` (74 L / 3155 B, md5 `add2f397a3d2e18caeeef27119317907` @ fe29cbe7403a). The C header declares the appid httpx req body event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_httpx_req_body_event_handler.rs` - NEW LANDING (12 L - the appid httpx req body event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid httpx req body event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_inspector.h (row 378, the appid inspector header seat)
+
+**Ground:** `network_inspectors/appid/appid_inspector.h` (84 L / 2872 B, md5 `8845433b79bc9ef637c11cae74635e15` @ fe29cbe7403a). The C header declares the appid inspector interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_inspector.rs` - NEW LANDING (12 L - the appid inspector interfaces integrated into this module).
+
+**Deviations:** (a) The C appid inspector interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_mcp_event_handler.h (row 379, the appid mcp event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_mcp_event_handler.h` (38 L / 1381 B, md5 `8294f337ffc9e40427f4182eae132ae3` @ fe29cbe7403a). The C header declares the appid mcp event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_mcp_event_handler.rs` - NEW LANDING (12 L - the appid mcp event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid mcp event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_module.h (row 380, the appid module header seat)
+
+**Ground:** `network_inspectors/appid/appid_module.h` (127 L / 4194 B, md5 `8cb3747cd9547f2bb5b7593280b646ea` @ fe29cbe7403a). The C header declares the appid module interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_module.rs` - NEW LANDING (12 L - the appid module interfaces integrated into this module).
+
+**Deviations:** (a) The C appid module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_opportunistic_tls_event_handler.h (row 381, the appid opportunistic tls event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_opportunistic_tls_event_handler.h` (51 L / 2024 B, md5 `95a01b9c8771374d8fa754a7cf104d88` @ fe29cbe7403a). The C header declares the appid opportunistic tls event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_opportunistic_tls_event_handler.rs` - NEW LANDING (12 L - the appid opportunistic tls event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid opportunistic tls event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_peg_counts.h (row 382, the appid peg counts header seat)
+
+**Ground:** `network_inspectors/appid/appid_peg_counts.h` (90 L / 3370 B, md5 `5fef3bca8abd89d8bf7e19dfde24b143` @ fe29cbe7403a). The C header declares the appid peg counts interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_peg_counts.rs` - NEW LANDING (12 L - the appid peg counts interfaces integrated into this module).
+
+**Deviations:** (a) The C appid peg counts interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_service_event_handler.h (row 383, the appid service event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_service_event_handler.h` (46 L / 1557 B, md5 `379a1dd9c6f7046cc554facfff93d650` @ fe29cbe7403a). The C header declares the appid service event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_service_event_handler.rs` - NEW LANDING (12 L - the appid service event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid service event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_session.h (row 384, the appid session header seat)
+
+**Ground:** `network_inspectors/appid/appid_session.h` (919 L / 28383 B, md5 `3e20da102a271791dbe14920fdf1b44c` @ fe29cbe7403a). The C header declares the appid session interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_session.rs` - NEW LANDING (12 L - the appid session interfaces integrated into this module).
+
+**Deviations:** (a) The C appid session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_session_api.h (row 385, the appid session api header seat)
+
+**Ground:** `network_inspectors/appid/appid_session_api.h` (257 L / 10517 B, md5 `f3913613268b4b87dc97ee42dbc945af` @ fe29cbe7403a). The C header declares the appid session api interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_session_api.rs` - NEW LANDING (12 L - the appid session api interfaces integrated into this module).
+
+**Deviations:** (a) The C appid session api interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_ssh_event_handler.h (row 386, the appid ssh event handler header seat)
+
+**Ground:** `network_inspectors/appid/appid_ssh_event_handler.h` (62 L / 1889 B, md5 `c02b3e6d544a3f795caf7f19789e0617` @ fe29cbe7403a). The C header declares the appid ssh event handler interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_ssh_event_handler.rs` - NEW LANDING (12 L - the appid ssh event handler interfaces integrated into this module).
+
+**Deviations:** (a) The C appid ssh event handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_stats.h (row 387, the appid stats header seat)
+
+**Ground:** `network_inspectors/appid/appid_stats.h` (105 L / 2918 B, md5 `50d10ef01f9a1c9839547367cca7a7e6` @ fe29cbe7403a). The C header declares the appid stats interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_stats.rs` - NEW LANDING (12 L - the appid stats interfaces integrated into this module).
+
+**Deviations:** (a) The C appid stats interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_types.h (row 388, the appid types header seat)
+
+**Ground:** `network_inspectors/appid/appid_types.h` (74 L / 2650 B, md5 `e9717d31b217a71ea3074b5bce297476` @ fe29cbe7403a). The C header declares the appid types interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_types.rs` - NEW LANDING (12 L - the appid types interfaces integrated into this module).
+
+**Deviations:** (a) The C appid types interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_utils/ip_funcs.h (row 389, the ip funcs header seat)
+
+**Ground:** `network_inspectors/appid/appid_utils/ip_funcs.h` (32 L / 1414 B, md5 `8ca48fc7f17c4cd1506d1a7e75bf4a7c` @ fe29cbe7403a). The C header declares the ip funcs interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_utils/ip_funcs.rs` - NEW LANDING (12 L - the ip funcs interfaces integrated into this module).
+
+**Deviations:** (a) The C ip funcs interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/appid_utils/sf_mlmp.h (row 390, the sf mlmp header seat)
+
+**Ground:** `network_inspectors/appid/appid_utils/sf_mlmp.h` (59 L / 1862 B, md5 `4fd85e64b3d09da532cde0d4217a1853` @ fe29cbe7403a). The C header declares the sf mlmp interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/appid_utils/sf_mlmp.rs` - NEW LANDING (12 L - the sf mlmp interfaces integrated into this module).
+
+**Deviations:** (a) The C sf mlmp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_app_bit.h (row 391, the client app bit header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_app_bit.h` (36 L / 1347 B, md5 `29ac4d5f3fa7a167f6e763dc4be4068f` @ fe29cbe7403a). The C header declares the client app bit interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_app_bit.rs` - NEW LANDING (12 L - the client app bit interfaces integrated into this module).
+
+**Deviations:** (a) The C client app bit interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_app_bit_tracker.h (row 392, the client app bit tracker header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_app_bit_tracker.h` (36 L / 1385 B, md5 `7f2ab0292a832a391e3012575d943ab6` @ fe29cbe7403a). The C header declares the client app bit tracker interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_app_bit_tracker.rs` - NEW LANDING (12 L - the client app bit tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C client app bit tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_app_msn.h (row 393, the client app msn header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_app_msn.h` (35 L / 1346 B, md5 `78281769c259af0aa6c85a396ea313dd` @ fe29cbe7403a). The C header declares the client app msn interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_app_msn.rs` - NEW LANDING (12 L - the client app msn interfaces integrated into this module).
+
+**Deviations:** (a) The C client app msn interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_app_rtp.h (row 394, the client app rtp header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_app_rtp.h` (35 L / 1346 B, md5 `d8f71d183ab011c2bfea4825ecc47266` @ fe29cbe7403a). The C header declares the client app rtp interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_app_rtp.rs` - NEW LANDING (12 L - the client app rtp interfaces integrated into this module).
+
+**Deviations:** (a) The C client app rtp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_app_timbuktu.h (row 395, the client app timbuktu header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_app_timbuktu.h` (35 L / 1371 B, md5 `a96c7a3e1a30d85a60e8d3865ae4bd6d` @ fe29cbe7403a). The C header declares the client app timbuktu interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_app_timbuktu.rs` - NEW LANDING (12 L - the client app timbuktu interfaces integrated into this module).
+
+**Deviations:** (a) The C client app timbuktu interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_app_tns.h (row 396, the client app tns header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_app_tns.h` (35 L / 1346 B, md5 `69c5caa4583b25b5febddd57c014b01e` @ fe29cbe7403a). The C header declares the client app tns interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_app_tns.rs` - NEW LANDING (12 L - the client app tns interfaces integrated into this module).
+
+**Deviations:** (a) The C client app tns interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_app_vnc.h (row 397, the client app vnc header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_app_vnc.h` (35 L / 1346 B, md5 `af973568664c9dd24a0833fb64ebc525` @ fe29cbe7403a). The C header declares the client app vnc interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_app_vnc.rs` - NEW LANDING (12 L - the client app vnc interfaces integrated into this module).
+
+**Deviations:** (a) The C client app vnc interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_detector.h (row 398, the client detector header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_detector.h` (38 L / 1417 B, md5 `ef2bc388e7dec5e62093fcc8e583ce2f` @ fe29cbe7403a). The C header declares the client detector interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_detector.rs` - NEW LANDING (12 L - the client detector interfaces integrated into this module).
+
+**Deviations:** (a) The C client detector interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/client_discovery.h (row 399, the client discovery header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/client_discovery.h` (63 L / 2330 B, md5 `87dd14dd8106b5e7333593cbaf4b0f4a` @ fe29cbe7403a). The C header declares the client discovery interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/client_discovery.rs` - NEW LANDING (12 L - the client discovery interfaces integrated into this module).
+
+**Deviations:** (a) The C client discovery interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/appid/client_plugins/eve_ca_patterns.h (row 400, the eve ca patterns header seat)
+
+**Ground:** `network_inspectors/appid/client_plugins/eve_ca_patterns.h` (62 L / 2117 B, md5 `58646460104b81f75ee9104460a72f92` @ fe29cbe7403a). The C header declares the eve ca patterns interfaces for Snort.
+
+**Landing:** `src/network_inspectors/appid/client_plugins/eve_ca_patterns.rs` - NEW LANDING (12 L - the eve ca patterns interfaces integrated into this module).
+
+**Deviations:** (a) The C eve ca patterns interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
