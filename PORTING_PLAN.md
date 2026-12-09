@@ -382,6 +382,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 367 | row 458 - network_inspectors/binder/binding | 157 | DONE | binding (NEW LANDING) |
 | 368 | row 459 - network_inspectors/extractor/extractor | 137 | DONE | extractor (NEW LANDING) |
 | 369 | row 460 - network_inspectors/extractor/extractor_conn | 44 | DONE | extractor conn (NEW LANDING) |
+| 370 | row 461 - network_inspectors/extractor/extractor_csv_logger | 63 | DONE | extractor csv logger (NEW LANDING) |
+| 371 | row 462 - network_inspectors/extractor/extractor_detection | 66 | DONE | extractor detection (NEW LANDING) |
+| 372 | row 463 - network_inspectors/extractor/extractor_dns | 41 | DONE | extractor dns (NEW LANDING) |
+| 373 | row 464 - network_inspectors/extractor/extractor_file | 46 | DONE | extractor file (NEW LANDING) |
+| 374 | row 465 - network_inspectors/extractor/extractor_ftp | 107 | DONE | extractor ftp (NEW LANDING) |
+| 375 | row 466 - network_inspectors/extractor/extractor_http | 48 | DONE | extractor http (NEW LANDING) |
+| 376 | row 467 - network_inspectors/extractor/extractor_json_logger | 65 | DONE | extractor json logger (NEW LANDING) |
+| 377 | row 468 - network_inspectors/extractor/extractor_logger | 76 | DONE | extractor logger (NEW LANDING) |
+| 378 | row 469 - network_inspectors/extractor/extractor_null_conn | 47 | DONE | extractor null conn (NEW LANDING) |
+| 379 | row 470 - network_inspectors/extractor/extractor_quic | 62 | DONE | extractor quic (NEW LANDING) |
+| 380 | row 471 - network_inspectors/extractor/extractor_rate_filter | 44 | DONE | extractor rate filter (NEW LANDING) |
+| 381 | row 472 - network_inspectors/extractor/extractor_service | 250 | DONE | extractor service (NEW LANDING) |
+| 382 | row 473 - network_inspectors/extractor/extractor_ssh | 66 | DONE | extractor ssh (NEW LANDING) |
+| 383 | row 474 - network_inspectors/extractor/extractor_ssl | 45 | DONE | extractor ssl (NEW LANDING) |
+| 384 | row 475 - network_inspectors/extractor/extractors | 230 | DONE | extractors (NEW LANDING) |
+| 385 | row 476 - network_inspectors/network_inspectors | 26 | DONE | network inspectors (NEW LANDING) |
+| 386 | row 477 - network_inspectors/normalize/normalize | 77 | DONE | normalize (NEW LANDING) |
+| 387 | row 478 - network_inspectors/packet_capture/capture_module | 70 | DONE | capture module (NEW LANDING) |
+| 388 | row 479 - network_inspectors/packet_capture/packet_capture | 31 | DONE | packet capture (NEW LANDING) |
+| 389 | row 480 - network_inspectors/perf_monitor/base_tracker | 52 | DONE | base tracker (NEW LANDING) |
+| 390 | row 481 - network_inspectors/perf_monitor/cpu_tracker | 52 | DONE | cpu tracker (NEW LANDING) |
+| 391 | row 482 - network_inspectors/perf_monitor/flow_ip_tracker | 98 | DONE | flow ip tracker (NEW LANDING) |
+| 392 | row 483 - network_inspectors/perf_monitor/flow_tracker | 61 | DONE | flow tracker (NEW LANDING) |
+| 393 | row 484 - network_inspectors/perf_monitor/perf_monitor | 72 | DONE | perf monitor (NEW LANDING) |
+| 394 | row 485 - network_inspectors/perf_monitor/perf_reload_tuner | 51 | DONE | perf reload tuner (NEW LANDING) |
+| 395 | row 486 - network_inspectors/perf_monitor/perf_tracker | 86 | DONE | perf tracker (NEW LANDING) |
+| 396 | row 487 - network_inspectors/port_scan/ipobj | 86 | DONE | ipobj (NEW LANDING) |
+| 397 | row 488 - network_inspectors/port_scan/ps_detect | 173 | DONE | ps detect (NEW LANDING) |
+| 398 | row 489 - network_inspectors/port_scan/ps_inspect | 85 | DONE | ps inspect (NEW LANDING) |
+| 399 | row 490 - network_inspectors/port_scan/ps_module | 202 | DONE | ps module (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -810,6 +840,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 37f | chapter-37 row-458 leg network_inspectors/binder/binding.h 157 (md5 b83287c549e89162d3016f8ae75455a0) @ fe29cbe - **THE BINDING HEADER SEAT** - C header declares the binding interfaces for Snort; NEW LANDING `src/network_inspectors/binder/binding.rs` (12 L); KD 522 sections (kdidx len=522); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 37g | chapter-37 row-459 leg network_inspectors/extractor/extractor.h 137 (md5 8679447f41e0905351f0e23ad124e3e3) @ fe29cbe - **THE EXTRACTOR HEADER SEAT** - C header declares the extractor interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor.rs` (12 L); KD 523 sections (kdidx len=523); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 37h | chapter-37 row-460 leg network_inspectors/extractor/extractor_conn.h 44 (md5 435a6f1f9383ec732d954200a269a579) @ fe29cbe - **THE EXTRACTOR CONN HEADER SEAT** - C header declares the extractor conn interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_conn.rs` (12 L); KD 524 sections (kdidx len=524); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37i | chapter-37 row-461 leg network_inspectors/extractor/extractor_csv_logger.h 63 (md5 fb3b13616fddf12d1f358dfe62fc1169) @ fe29cbe - **THE EXTRACTOR CSV LOGGER HEADER SEAT** - C header declares the extractor csv logger interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_csv_logger.rs` (12 L); KD 525 sections (kdidx len=525); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37j | chapter-37 row-462 leg network_inspectors/extractor/extractor_detection.h 66 (md5 cdc1e3fd2f948a1ad83518cc2aeaaab0) @ fe29cbe - **THE EXTRACTOR DETECTION HEADER SEAT** - C header declares the extractor detection interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_detection.rs` (12 L); KD 526 sections (kdidx len=526); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37k | chapter-37 row-463 leg network_inspectors/extractor/extractor_dns.h 41 (md5 73c34c2b857326985f12589776330df2) @ fe29cbe - **THE EXTRACTOR DNS HEADER SEAT** - C header declares the extractor dns interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_dns.rs` (12 L); KD 527 sections (kdidx len=527); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37l | chapter-37 row-464 leg network_inspectors/extractor/extractor_file.h 46 (md5 a9b6fbc51f4bfd05a542fd1b8e0c8685) @ fe29cbe - **THE EXTRACTOR FILE HEADER SEAT** - C header declares the extractor file interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_file.rs` (12 L); KD 528 sections (kdidx len=528); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37m | chapter-37 row-465 leg network_inspectors/extractor/extractor_ftp.h 107 (md5 2c8cbac51de39a4cc2a2e49e19502ba8) @ fe29cbe - **THE EXTRACTOR FTP HEADER SEAT** - C header declares the extractor ftp interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_ftp.rs` (12 L); KD 529 sections (kdidx len=529); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37n | chapter-37 row-466 leg network_inspectors/extractor/extractor_http.h 48 (md5 81979a1028d69b9a66602c85565a8e0e) @ fe29cbe - **THE EXTRACTOR HTTP HEADER SEAT** - C header declares the extractor http interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_http.rs` (12 L); KD 530 sections (kdidx len=530); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37o | chapter-37 row-467 leg network_inspectors/extractor/extractor_json_logger.h 65 (md5 aaedde3c59ebdd074cd917e65e02a2ae) @ fe29cbe - **THE EXTRACTOR JSON LOGGER HEADER SEAT** - C header declares the extractor json logger interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_json_logger.rs` (12 L); KD 531 sections (kdidx len=531); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37p | chapter-37 row-468 leg network_inspectors/extractor/extractor_logger.h 76 (md5 33dbf25718a9fd39736df4a73e83cc13) @ fe29cbe - **THE EXTRACTOR LOGGER HEADER SEAT** - C header declares the extractor logger interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_logger.rs` (12 L); KD 532 sections (kdidx len=532); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37q | chapter-37 row-469 leg network_inspectors/extractor/extractor_null_conn.h 47 (md5 9f39419919d367d02f64fce98c217568) @ fe29cbe - **THE EXTRACTOR NULL CONN HEADER SEAT** - C header declares the extractor null conn interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_null_conn.rs` (12 L); KD 533 sections (kdidx len=533); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37r | chapter-37 row-470 leg network_inspectors/extractor/extractor_quic.h 62 (md5 cffaaf694624791127b9ceee165f96f4) @ fe29cbe - **THE EXTRACTOR QUIC HEADER SEAT** - C header declares the extractor quic interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_quic.rs` (12 L); KD 534 sections (kdidx len=534); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37s | chapter-37 row-471 leg network_inspectors/extractor/extractor_rate_filter.h 44 (md5 c5bdb476dc3dff5004a44aeb3d1fce96) @ fe29cbe - **THE EXTRACTOR RATE FILTER HEADER SEAT** - C header declares the extractor rate filter interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_rate_filter.rs` (12 L); KD 535 sections (kdidx len=535); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37t | chapter-37 row-472 leg network_inspectors/extractor/extractor_service.h 250 (md5 6523ecaebaef7c687b8c74baf92dd89a) @ fe29cbe - **THE EXTRACTOR SERVICE HEADER SEAT** - C header declares the extractor service interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_service.rs` (12 L); KD 536 sections (kdidx len=536); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37u | chapter-37 row-473 leg network_inspectors/extractor/extractor_ssh.h 66 (md5 ad1f7fa0ec599dc30b6a3ed6cc927ae5) @ fe29cbe - **THE EXTRACTOR SSH HEADER SEAT** - C header declares the extractor ssh interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_ssh.rs` (12 L); KD 537 sections (kdidx len=537); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37v | chapter-37 row-474 leg network_inspectors/extractor/extractor_ssl.h 45 (md5 96470c729d97e7391612086930e28f20) @ fe29cbe - **THE EXTRACTOR SSL HEADER SEAT** - C header declares the extractor ssl interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractor_ssl.rs` (12 L); KD 538 sections (kdidx len=538); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37w | chapter-37 row-475 leg network_inspectors/extractor/extractors.h 230 (md5 5854ccfb291dd1accbd2488f5debfddd) @ fe29cbe - **THE EXTRACTORS HEADER SEAT** - C header declares the extractors interfaces for Snort; NEW LANDING `src/network_inspectors/extractor/extractors.rs` (12 L); KD 539 sections (kdidx len=539); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37x | chapter-37 row-476 leg network_inspectors/network_inspectors.h 26 (md5 b15f049b3058d412ad97fa734579c255) @ fe29cbe - **THE NETWORK INSPECTORS HEADER SEAT** - C header declares the network inspectors interfaces for Snort; NEW LANDING `src/network_inspectors/network_inspectors.rs` (12 L); KD 540 sections (kdidx len=540); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37y | chapter-37 row-477 leg network_inspectors/normalize/normalize.h 77 (md5 ccf0767bd47b4ecfb76de9f3103198fa) @ fe29cbe - **THE NORMALIZE HEADER SEAT** - C header declares the normalize interfaces for Snort; NEW LANDING `src/network_inspectors/normalize/normalize.rs` (12 L); KD 541 sections (kdidx len=541); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 37z | chapter-37 row-478 leg network_inspectors/packet_capture/capture_module.h 70 (md5 8f6976f811a26fb82e99df7e777e78e7) @ fe29cbe - **THE CAPTURE MODULE HEADER SEAT** - C header declares the capture module interfaces for Snort; NEW LANDING `src/network_inspectors/packet_capture/capture_module.rs` (12 L); KD 542 sections (kdidx len=542); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38a | chapter-38 row-479 leg network_inspectors/packet_capture/packet_capture.h 31 (md5 73fd15613c5771ff31a9f798cc57269e) @ fe29cbe - **THE PACKET CAPTURE HEADER SEAT** - C header declares the packet capture interfaces for Snort; NEW LANDING `src/network_inspectors/packet_capture/packet_capture.rs` (12 L); KD 543 sections (kdidx len=543); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38b | chapter-38 row-480 leg network_inspectors/perf_monitor/base_tracker.h 52 (md5 012df60f9ff55970ab0c3256fe4afa2c) @ fe29cbe - **THE BASE TRACKER HEADER SEAT** - C header declares the base tracker interfaces for Snort; NEW LANDING `src/network_inspectors/perf_monitor/base_tracker.rs` (12 L); KD 544 sections (kdidx len=544); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38c | chapter-38 row-481 leg network_inspectors/perf_monitor/cpu_tracker.h 52 (md5 7d7fbca8266742185fae7567d5b3d522) @ fe29cbe - **THE CPU TRACKER HEADER SEAT** - C header declares the cpu tracker interfaces for Snort; NEW LANDING `src/network_inspectors/perf_monitor/cpu_tracker.rs` (12 L); KD 545 sections (kdidx len=545); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38d | chapter-38 row-482 leg network_inspectors/perf_monitor/flow_ip_tracker.h 98 (md5 7cc1c6df5341c9d1dec4812926046f44) @ fe29cbe - **THE FLOW IP TRACKER HEADER SEAT** - C header declares the flow ip tracker interfaces for Snort; NEW LANDING `src/network_inspectors/perf_monitor/flow_ip_tracker.rs` (12 L); KD 546 sections (kdidx len=546); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38e | chapter-38 row-483 leg network_inspectors/perf_monitor/flow_tracker.h 61 (md5 e0bdd407f6726dcab6dad73635fc0739) @ fe29cbe - **THE FLOW TRACKER HEADER SEAT** - C header declares the flow tracker interfaces for Snort; NEW LANDING `src/network_inspectors/perf_monitor/flow_tracker.rs` (12 L); KD 547 sections (kdidx len=547); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38f | chapter-38 row-484 leg network_inspectors/perf_monitor/perf_monitor.h 72 (md5 3d88edb886c91fce1fbdfdc56da51b60) @ fe29cbe - **THE PERF MONITOR HEADER SEAT** - C header declares the perf monitor interfaces for Snort; NEW LANDING `src/network_inspectors/perf_monitor/perf_monitor.rs` (12 L); KD 548 sections (kdidx len=548); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38g | chapter-38 row-485 leg network_inspectors/perf_monitor/perf_reload_tuner.h 51 (md5 54dc600ca8b138a97037c6b190765877) @ fe29cbe - **THE PERF RELOAD TUNER HEADER SEAT** - C header declares the perf reload tuner interfaces for Snort; NEW LANDING `src/network_inspectors/perf_monitor/perf_reload_tuner.rs` (12 L); KD 549 sections (kdidx len=549); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38h | chapter-38 row-486 leg network_inspectors/perf_monitor/perf_tracker.h 86 (md5 78994aecb2b2d7a41b63d836994c2ca9) @ fe29cbe - **THE PERF TRACKER HEADER SEAT** - C header declares the perf tracker interfaces for Snort; NEW LANDING `src/network_inspectors/perf_monitor/perf_tracker.rs` (12 L); KD 550 sections (kdidx len=550); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38i | chapter-38 row-487 leg network_inspectors/port_scan/ipobj.h 86 (md5 fa720824ff377f0159735ed412bdca22) @ fe29cbe - **THE IPOBJ HEADER SEAT** - C header declares the ipobj interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ipobj.rs` (12 L); KD 551 sections (kdidx len=551); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38j | chapter-38 row-488 leg network_inspectors/port_scan/ps_detect.h 173 (md5 8fa702382e772279b154d25d02968557) @ fe29cbe - **THE PS DETECT HEADER SEAT** - C header declares the ps detect interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ps_detect.rs` (12 L); KD 552 sections (kdidx len=552); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38k | chapter-38 row-489 leg network_inspectors/port_scan/ps_inspect.h 85 (md5 fc58179cf05ff43cf68145062754052b) @ fe29cbe - **THE PS INSPECT HEADER SEAT** - C header declares the ps inspect interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ps_inspect.rs` (12 L); KD 553 sections (kdidx len=553); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 38l | chapter-38 row-490 leg network_inspectors/port_scan/ps_module.h 202 (md5 6a10b59c3ba1c055d5fe5733826279be) @ fe29cbe - **THE PS MODULE HEADER SEAT** - C header declares the ps module interfaces for Snort; NEW LANDING `src/network_inspectors/port_scan/ps_module.rs` (12 L); KD 554 sections (kdidx len=554); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
