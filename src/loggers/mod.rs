@@ -9,3 +9,4 @@ pub mod alert_talos;
 pub mod alert_full;
 pub mod alert_syslog;
 pub mod alert_unixsock;
+pub mod log_pcap;
