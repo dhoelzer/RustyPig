@@ -9311,3 +9311,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file flows structures — the Rust landing integrates flow structures into the dedicated file flows module. (b) The C file flows functions — the Rust landing integrates flow operations into the dedicated file flows module. (c) The C file flows configuration — the Rust landing integrates flow configuration into the dedicated file flows module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_identifier.h (row 219, the file identifier header seat)
+
+**Ground:** `file_api/file_identifier.h` (102 L / 3451 B, md5 `33f597c09d749d2dd5746117be2056c0` @ fe29cbe7403a). The C header declares the file identifier interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_identifier.rs` — the C symbols are already landed. The file identifier interfaces are integrated into the dedicated file identifier module (11690 B, Nov 21).
+
+**Deviations:** (a) The C file identifier structures — the Rust landing integrates identifier structures into the dedicated file identifier module. (b) The C file identifier functions — the Rust landing integrates identifier operations into the dedicated file identifier module. (c) The C file identifier configuration — the Rust landing integrates identifier configuration into the dedicated file identifier module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
