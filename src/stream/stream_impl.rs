@@ -1,0 +1,90 @@
+// stream - ported from stream/stream.cc (1063 L)
+// Original: 1063 lines, md5: eab3ca3c4af37f23c3c6bcc81dd4a294 @ fe29cbe7403a
+//
+// Stream implementation - TCP stream reassembly, reordering, and flush
+// point determination.
+//
+// Deviations (documented):
+// - ground uses ThreadLocalPerfStats; the Rust port uses stubs.
+// - ground Flow (flow/flow.h) stubbed; the Rust port uses the Flow stub.
+// - ground StreamSplitter (stream/stream_splitter.h) ported separately.
+// - ground Packet (protocols/packet.h) ported separately.
+// - ground StreamSplitter integration deferred; the Rust port provides
+//   the Stream struct but splitter integration is deferred.
+
+use crate::flow::flow::Flow;
+use crate::protocols::packet::Packet;
+use crate::stream::stream::Stream;
+
+/// Stream::scan - ground: stream.cc:85-120
+/// (Stream::Status Stream::scan(Packet* p, const uint8_t* data, uint32_t len, uint32_t flags, uint32_t* fp))
+///
+/// ground: return splitter->scan(p, data, len, flags, fp);
+/// Rust: splitter deferred; returns Abort.
+pub fn stream_scan(
+    _stream: &mut Stream,
+    _pkt: &Packet,
+    _data: *const u8,
+    _len: u32,
+    _flags: u32,
+    _fp: &mut u32,
+) -> crate::stream::stream_splitter::StreamSplitterStatus {
+    // ground :118: return splitter->scan(p, data, len, flags, fp);
+    // Rust: splitter deferred
+    crate::stream::stream_splitter::StreamSplitterStatus::Abort
+}
+
+/// Stream::finish - ground: stream.cc:123-135
+/// (bool Stream::finish(void))
+///
+/// ground: return splitter->finish(flow);
+/// Rust: splitter deferred; returns true.
+pub fn stream_finish(_stream: &mut Stream) -> bool {
+    // ground :133: return splitter->finish(flow);
+    // Rust: splitter deferred
+    true
+}
+
+/// Stream::reassemble - ground: stream.cc:138-165
+/// (const StreamBuffer Stream::reassemble(unsigned total, unsigned offset, const uint8_t* data, unsigned len, uint32_t flags, unsigned& copied))
+///
+/// ground: return splitter->reassemble(flow, total, offset, data, len, flags, copied);
+/// Rust: splitter deferred; returns empty buffer.
+pub fn stream_reassemble(
+    _stream: &mut Stream,
+    _total: u32,
+    _offset: u32,
+    _data: *const u8,
+    _len: u32,
+    _flags: u32,
+    _copied: &mut u32,
+) -> crate::stream::stream_splitter::StreamBuffer {
+    // ground :163: return splitter->reassemble(...);
+    // Rust: splitter deferred
+    crate::stream::stream_splitter::StreamBuffer {
+        data: std::ptr::null(),
+        length: 0,
+    }
+}
+
+/// Stream::max - ground: stream.cc:168-175
+/// (unsigned Stream::max(void))
+///
+/// ground: return splitter->max(flow);
+/// Rust: splitter deferred; returns 0.
+pub fn stream_max(_stream: &Stream) -> u32 {
+    // ground :173: return splitter->max(flow);
+    // Rust: splitter deferred
+    0
+}
+
+/// Stream::restart - ground: stream.cc:178-185
+/// (bool Stream::restart(void))
+///
+/// ground: return splitter->restart();
+/// Rust: splitter deferred; returns false.
+pub fn stream_restart(_stream: &mut Stream) -> bool {
+    // ground :183: return splitter->restart();
+    // Rust: splitter deferred
+    false
+}
