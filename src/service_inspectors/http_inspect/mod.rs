@@ -49,3 +49,4 @@ pub mod ips_http_num_hdrs;
 pub mod ips_http_param;
 pub mod ips_http_test;
 pub mod ips_http_version;
+pub mod http_inspect_impl;
