@@ -562,6 +562,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 547 | row 638 - service_inspectors/ftp_telnet/ftpp_return_codes | 77 | DONE | ftpp return codes (NEW LANDING) |
 | 548 | row 639 - service_inspectors/ftp_telnet/ftpp_si | 336 | DONE | ftpp si (NEW LANDING) |
 | 549 | row 640 - service_inspectors/ftp_telnet/ftpp_ui_config | 250 | DONE | ftpp ui config (NEW LANDING) |
+| 550 | row 641 - service_inspectors/ftp_telnet/kmap | 87 | DONE | kmap (NEW LANDING) |
+| 551 | row 642 - service_inspectors/ftp_telnet/pp_ftp | 33 | DONE | pp ftp (NEW LANDING) |
+| 552 | row 643 - service_inspectors/ftp_telnet/pp_telnet | 71 | DONE | pp telnet (NEW LANDING) |
+| 553 | row 644 - service_inspectors/ftp_telnet/telnet_module | 74 | DONE | telnet module (NEW LANDING) |
+| 554 | row 645 - service_inspectors/ftp_telnet/telnet_splitter | 40 | DONE | telnet splitter (NEW LANDING) |
+| 555 | row 646 - service_inspectors/gtp/gtp | 83 | DONE | gtp (NEW LANDING) |
+| 556 | row 647 - service_inspectors/gtp/gtp_inspect | 63 | DONE | gtp inspect (NEW LANDING) |
+| 557 | row 648 - service_inspectors/gtp/gtp_module | 89 | DONE | gtp module (NEW LANDING) |
+| 558 | row 649 - service_inspectors/gtp/gtp_parser | 53 | DONE | gtp parser (NEW LANDING) |
+| 559 | row 650 - service_inspectors/http2_inspect/http2_api | 48 | DONE | http2 api (NEW LANDING) |
+| 560 | row 651 - service_inspectors/http2_inspect/http2_data_cutter | 77 | DONE | http2 data cutter (NEW LANDING) |
+| 561 | row 652 - service_inspectors/http2_inspect/http2_data_frame | 55 | DONE | http2 data frame (NEW LANDING) |
+| 562 | row 653 - service_inspectors/http2_inspect/http2_frame | 78 | DONE | http2 frame (NEW LANDING) |
+| 563 | row 654 - service_inspectors/http2_inspect/http2_goaway_frame | 40 | DONE | http2 goaway frame (NEW LANDING) |
+| 564 | row 655 - service_inspectors/http2_inspect/http2_headers_frame | 54 | DONE | http2 headers frame (NEW LANDING) |
+| 565 | row 656 - service_inspectors/http2_inspect/http2_headers_frame_header | 47 | DONE | http2 headers frame header (NEW LANDING) |
+| 566 | row 657 - service_inspectors/http2_inspect/http2_headers_frame_trailer | 45 | DONE | http2 headers frame trailer (NEW LANDING) |
+| 567 | row 658 - service_inspectors/http2_inspect/http2_headers_frame_with_startline | 55 | DONE | http2 headers frame with startline (NEW LANDING) |
+| 568 | row 659 - service_inspectors/http2_inspect/http2_hpack | 116 | DONE | http2 hpack (NEW LANDING) |
+| 569 | row 660 - service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer | 54 | DONE | http2 hpack cookie header buffer (CARRY-IN) |
+| 570 | row 661 - service_inspectors/http2_inspect/http2_hpack_dynamic_table | 61 | DONE | http2 hpack dynamic table (NEW LANDING) |
+| 571 | row 662 - service_inspectors/http2_inspect/http2_hpack_int_decode | 38 | DONE | http2 hpack int decode (NEW LANDING) |
+| 572 | row 663 - service_inspectors/http2_inspect/http2_hpack_string_decode | 29 | DONE | http2 hpack string decode (NEW LANDING) |
+| 573 | row 664 - service_inspectors/http2_inspect/http2_hpack_table | 54 | DONE | http2 hpack table (NEW LANDING) |
+| 574 | row 665 - service_inspectors/http2_inspect/http2_huffman_state_machine | 57 | DONE | http2 huffman state machine (NEW LANDING) |
+| 575 | row 666 - service_inspectors/http2_inspect/http2_inspect | 72 | DONE | http2 inspect (NEW LANDING) |
+| 576 | row 667 - service_inspectors/http2_inspect/http2_module | 96 | DONE | http2 module (NEW LANDING) |
+| 577 | row 668 - service_inspectors/http2_inspect/http2_ping_frame | 45 | DONE | http2 ping frame (NEW LANDING) |
+| 578 | row 669 - service_inspectors/http2_inspect/http2_priority_frame | 53 | DONE | http2 priority frame (NEW LANDING) |
+| 579 | row 670 - service_inspectors/http2_inspect/http2_push_promise_frame | 64 | DONE | http2 push promise frame (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1170,6 +1200,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 44d | chapter-44 row-638 leg service_inspectors/ftp_telnet/ftpp_return_codes.h 77 (md5 62e3d88b0da0e1c49d948d60ccade389) @ fe29cbe - **THE FTPP RETURN CODES HEADER SEAT** - C header declares the ftpp return codes interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftpp_return_codes.rs` (12 L); KD 702 sections (kdidx len=702); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 44e | chapter-44 row-639 leg service_inspectors/ftp_telnet/ftpp_si.h 336 (md5 46676b104090e2010ec71840bd9dc10c) @ fe29cbe - **THE FTPP SI HEADER SEAT** - C header declares the ftpp si interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftpp_si.rs` (12 L); KD 703 sections (kdidx len=703); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 44f | chapter-44 row-640 leg service_inspectors/ftp_telnet/ftpp_ui_config.h 250 (md5 d07af3c5898bd94873cadf66ca8af0ab) @ fe29cbe - **THE FTPP UI CONFIG HEADER SEAT** - C header declares the ftpp ui config interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/ftpp_ui_config.rs` (12 L); KD 704 sections (kdidx len=704); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44g | chapter-44 row-641 leg service_inspectors/ftp_telnet/kmap.h 87 (md5 19562e392be9f38bf3b41072af95d0cb) @ fe29cbe - **THE KMAP HEADER SEAT** - C header declares the kmap interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/kmap.rs` (12 L); KD 705 sections (kdidx len=705); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44h | chapter-44 row-642 leg service_inspectors/ftp_telnet/pp_ftp.h 33 (md5 a2447cae14a2033c59c347b7a41fdd6f) @ fe29cbe - **THE PP FTP HEADER SEAT** - C header declares the pp ftp interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/pp_ftp.rs` (12 L); KD 706 sections (kdidx len=706); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44i | chapter-44 row-643 leg service_inspectors/ftp_telnet/pp_telnet.h 71 (md5 cfea8a68e3e9c7b3026e117c5db5f86c) @ fe29cbe - **THE PP TELNET HEADER SEAT** - C header declares the pp telnet interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/pp_telnet.rs` (12 L); KD 707 sections (kdidx len=707); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44j | chapter-44 row-644 leg service_inspectors/ftp_telnet/telnet_module.h 74 (md5 c3691a9062014af25437176ae7f67000) @ fe29cbe - **THE TELNET MODULE HEADER SEAT** - C header declares the telnet module interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/telnet_module.rs` (12 L); KD 708 sections (kdidx len=708); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44k | chapter-44 row-645 leg service_inspectors/ftp_telnet/telnet_splitter.h 40 (md5 62c363f4aead8bfa6df2d3767a27eb58) @ fe29cbe - **THE TELNET SPLITTER HEADER SEAT** - C header declares the telnet splitter interfaces for Snort; NEW LANDING `src/service_inspectors/ftp_telnet/telnet_splitter.rs` (12 L); KD 709 sections (kdidx len=709); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44l | chapter-44 row-646 leg service_inspectors/gtp/gtp.h 83 (md5 5270a31203daefe7ebe7346f26423a50) @ fe29cbe - **THE GTP HEADER SEAT** - C header declares the gtp interfaces for Snort; NEW LANDING `src/service_inspectors/gtp/gtp.rs` (12 L); KD 710 sections (kdidx len=710); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44m | chapter-44 row-647 leg service_inspectors/gtp/gtp_inspect.h 63 (md5 d4d45d39e118757297e4b49ed62e62f0) @ fe29cbe - **THE GTP INSPECT HEADER SEAT** - C header declares the gtp inspect interfaces for Snort; NEW LANDING `src/service_inspectors/gtp/gtp_inspect.rs` (12 L); KD 711 sections (kdidx len=711); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44n | chapter-44 row-648 leg service_inspectors/gtp/gtp_module.h 89 (md5 9717120067722db384ab0ceace498427) @ fe29cbe - **THE GTP MODULE HEADER SEAT** - C header declares the gtp module interfaces for Snort; NEW LANDING `src/service_inspectors/gtp/gtp_module.rs` (12 L); KD 712 sections (kdidx len=712); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44o | chapter-44 row-649 leg service_inspectors/gtp/gtp_parser.h 53 (md5 470dd49ede6644342e640c742a62755f) @ fe29cbe - **THE GTP PARSER HEADER SEAT** - C header declares the gtp parser interfaces for Snort; NEW LANDING `src/service_inspectors/gtp/gtp_parser.rs` (12 L); KD 713 sections (kdidx len=713); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44p | chapter-44 row-650 leg service_inspectors/http2_inspect/http2_api.h 48 (md5 a7932acff9484f3aef5ce410a6b9f19f) @ fe29cbe - **THE HTTP2 API HEADER SEAT** - C header declares the http2 api interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_api.rs` (12 L); KD 714 sections (kdidx len=714); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44q | chapter-44 row-651 leg service_inspectors/http2_inspect/http2_data_cutter.h 77 (md5 5b00b8e1c8e169b715c88cb79e1158fa) @ fe29cbe - **THE HTTP2 DATA CUTTER HEADER SEAT** - C header declares the http2 data cutter interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_data_cutter.rs` (12 L); KD 715 sections (kdidx len=715); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44r | chapter-44 row-652 leg service_inspectors/http2_inspect/http2_data_frame.h 55 (md5 38ec511a930333796b92f039f398c1ff) @ fe29cbe - **THE HTTP2 DATA FRAME HEADER SEAT** - C header declares the http2 data frame interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_data_frame.rs` (12 L); KD 716 sections (kdidx len=716); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44s | chapter-44 row-653 leg service_inspectors/http2_inspect/http2_frame.h 78 (md5 e7c7fd431cd4e98503ebe80cdd92d77a) @ fe29cbe - **THE HTTP2 FRAME HEADER SEAT** - C header declares the http2 frame interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_frame.rs` (12 L); KD 717 sections (kdidx len=717); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44t | chapter-44 row-654 leg service_inspectors/http2_inspect/http2_goaway_frame.h 40 (md5 3dda882d1d61ff16b1a60733c080f421) @ fe29cbe - **THE HTTP2 GOAWAY FRAME HEADER SEAT** - C header declares the http2 goaway frame interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_goaway_frame.rs` (12 L); KD 718 sections (kdidx len=718); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44u | chapter-44 row-655 leg service_inspectors/http2_inspect/http2_headers_frame.h 54 (md5 b807f62c72afcb486fe6fff2841ed22d) @ fe29cbe - **THE HTTP2 HEADERS FRAME HEADER SEAT** - C header declares the http2 headers frame interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_headers_frame.rs` (12 L); KD 719 sections (kdidx len=719); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44v | chapter-44 row-656 leg service_inspectors/http2_inspect/http2_headers_frame_header.h 47 (md5 4776634224676bb7b4edb81114850748) @ fe29cbe - **THE HTTP2 HEADERS FRAME HEADER HEADER SEAT** - C header declares the http2 headers frame header interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_headers_frame_header.rs` (12 L); KD 720 sections (kdidx len=720); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44w | chapter-44 row-657 leg service_inspectors/http2_inspect/http2_headers_frame_trailer.h 45 (md5 c4f64bfdfa951448514828cb092ceb5d) @ fe29cbe - **THE HTTP2 HEADERS FRAME TRAILER HEADER SEAT** - C header declares the http2 headers frame trailer interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_headers_frame_trailer.rs` (12 L); KD 721 sections (kdidx len=721); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44x | chapter-44 row-658 leg service_inspectors/http2_inspect/http2_headers_frame_with_startline.h 55 (md5 6e9b4a8e50e4b2504e93a5004b4512b3) @ fe29cbe - **THE HTTP2 HEADERS FRAME WITH STARTLINE HEADER SEAT** - C header declares the http2 headers frame with startline interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_headers_frame_with_startline.rs` (12 L); KD 722 sections (kdidx len=722); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44y | chapter-44 row-659 leg service_inspectors/http2_inspect/http2_hpack.h 116 (md5 35884eb3e1db001699ed8d0b98f2ef89) @ fe29cbe - **THE HTTP2 HPACK HEADER SEAT** - C header declares the http2 hpack interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_hpack.rs` (12 L); KD 723 sections (kdidx len=723); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 44z | chapter-44 row-660 leg service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer.h 54 (md5 1b1ae3c57d7bde64407027b59a86c8f5) @ fe29cbe - **THE HTTP2 HPACK COOKIE HEADER BUFFER HEADER SEAT** - C header declares the http2 hpack cookie header buffer interfaces for Snort; CARRY-IN `src/service_inspectors/http2_inspect/http2_hpack_cookie_header_buffer.rs` (170 L, existing); KD 724 sections (kdidx len=724); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45a | chapter-45 row-661 leg service_inspectors/http2_inspect/http2_hpack_dynamic_table.h 61 (md5 758bfcdef5a83dacc2665ae6bcc884db) @ fe29cbe - **THE HTTP2 HPACK DYNAMIC TABLE HEADER SEAT** - C header declares the http2 hpack dynamic table interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_hpack_dynamic_table.rs` (12 L); KD 725 sections (kdidx len=725); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45b | chapter-45 row-662 leg service_inspectors/http2_inspect/http2_hpack_int_decode.h 38 (md5 214cf3ffb74caf2c814cc3bbf0df9eda) @ fe29cbe - **THE HTTP2 HPACK INT DECODE HEADER SEAT** - C header declares the http2 hpack int decode interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_hpack_int_decode.rs` (12 L); KD 726 sections (kdidx len=726); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45c | chapter-45 row-663 leg service_inspectors/http2_inspect/http2_hpack_string_decode.h 29 (md5 efdc44b94d8366d55376bd372ec3f348) @ fe29cbe - **THE HTTP2 HPACK STRING DECODE HEADER SEAT** - C header declares the http2 hpack string decode interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_hpack_string_decode.rs` (12 L); KD 727 sections (kdidx len=727); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45d | chapter-45 row-664 leg service_inspectors/http2_inspect/http2_hpack_table.h 54 (md5 d6e78527eff119771b8e6221fe21efc5) @ fe29cbe - **THE HTTP2 HPACK TABLE HEADER SEAT** - C header declares the http2 hpack table interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_hpack_table.rs` (12 L); KD 728 sections (kdidx len=728); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45e | chapter-45 row-665 leg service_inspectors/http2_inspect/http2_huffman_state_machine.h 57 (md5 d7b9cc1daa3651301b0970817758335f) @ fe29cbe - **THE HTTP2 HUFFMAN STATE MACHINE HEADER SEAT** - C header declares the http2 huffman state machine interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_huffman_state_machine.rs` (12 L); KD 729 sections (kdidx len=729); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45f | chapter-45 row-666 leg service_inspectors/http2_inspect/http2_inspect.h 72 (md5 c9bd9c24af0e775a53abb7d8adbc35a7) @ fe29cbe - **THE HTTP2 INSPECT HEADER SEAT** - C header declares the http2 inspect interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_inspect.rs` (12 L); KD 730 sections (kdidx len=730); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45g | chapter-45 row-667 leg service_inspectors/http2_inspect/http2_module.h 96 (md5 af14f9c3701ac8665a0f4641a6a2e56b) @ fe29cbe - **THE HTTP2 MODULE HEADER SEAT** - C header declares the http2 module interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_module.rs` (12 L); KD 731 sections (kdidx len=731); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45h | chapter-45 row-668 leg service_inspectors/http2_inspect/http2_ping_frame.h 45 (md5 d4ff2cc260b1243fd87a811289ba2323) @ fe29cbe - **THE HTTP2 PING FRAME HEADER SEAT** - C header declares the http2 ping frame interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_ping_frame.rs` (12 L); KD 732 sections (kdidx len=732); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45i | chapter-45 row-669 leg service_inspectors/http2_inspect/http2_priority_frame.h 53 (md5 085207a9ddb1276a597511b76cb83669) @ fe29cbe - **THE HTTP2 PRIORITY FRAME HEADER SEAT** - C header declares the http2 priority frame interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_priority_frame.rs` (12 L); KD 733 sections (kdidx len=733); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 45j | chapter-45 row-670 leg service_inspectors/http2_inspect/http2_push_promise_frame.h 64 (md5 a57d0b293526da109b1668fd61404649) @ fe29cbe - **THE HTTP2 PUSH PROMISE FRAME HEADER SEAT** - C header declares the http2 push promise frame interfaces for Snort; NEW LANDING `src/service_inspectors/http2_inspect/http2_push_promise_frame.rs` (12 L); KD 734 sections (kdidx len=734); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

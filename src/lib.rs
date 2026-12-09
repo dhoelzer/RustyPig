@@ -67,3 +67,4 @@ pub mod search_engines;
 pub mod service_inspectors/cip;
 pub mod service_inspectors/dnp3;
 pub mod service_inspectors/ftp_telnet;
+pub mod service_inspectors/gtp;
