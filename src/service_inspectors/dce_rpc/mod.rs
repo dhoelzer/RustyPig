@@ -5,6 +5,7 @@
 
 pub mod dce_http_proxy;
 pub mod dce_http_proxy_module;
+pub mod dce_http_server;
 pub mod dce_http_server_module;
 pub mod dce_co;
 pub mod dce_common;
