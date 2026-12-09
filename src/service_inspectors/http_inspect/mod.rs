@@ -3,12 +3,13 @@
 //! VERBATIM.
 //!
 //! Rows: 73 = http_str_to_code; 88 = http_buffer_info; 892 =
-//! http_common; 893 = http_enum.
+//! http_common; 893 = http_enum; 894 = http_tables.
 
 pub mod http_str_to_code;
 pub mod http_buffer_info;
 pub mod http_common;
 pub mod http_enum;
+pub mod http_tables;
 pub mod http_api;
 pub mod http_cache_data;
 pub mod http_compress_stream;
