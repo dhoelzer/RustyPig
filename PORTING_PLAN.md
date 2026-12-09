@@ -147,6 +147,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 132 | row 223 — filters/rate_filter | 48 | ✅ DONE | Rate filter |
 | 133 | row 224 — filters/sfrf | 231 | ✅ DONE | SFRF (NEW LANDING) |
 | 134 | row 225 — flow/deferred_trust | 90 | ✅ DONE | Deferred trust (NEW LANDING) |
+| 135 | row 226 — flow/dump_flows | 216 | ✅ DONE | Dump flows (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -340,6 +341,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28e | chapter-28 row-223 leg filters/rate_filter.h 48 (md5 e1518f612977208996c9483d6fdef60f) @ fe29cbe — **THE RATE FILTER HEADER SEAT** — C header declares rate filter interfaces; NEW LANDING in `src/filters/rate_filter.rs` (84 L, raw pointer stubs for C integration); KD 287 sections (kdidx len=287); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28f | chapter-28 row-224 leg filters/sfrf.h 231 (md5 8ac12d5c3eec8277c70cb85ee7a1ce07) @ fe29cbe — **THE SFRF HEADER SEAT** — C header declares rate filter (SFRF) interfaces; NEW LANDING in `src/filters/sfrf.rs` (91 L, raw pointer stubs for C integration); KD 288 sections (kdidx len=288); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28g | chapter-28 row-225 leg flow/deferred_trust.h 90 (md5 e65076b86023775a6120ecaa743d49a7) @ fe29cbe — **THE DEFERRED TRUST HEADER SEAT** — C header declares deferred trust interfaces; NEW LANDING in `src/flow/deferred_trust.rs` (67 L, raw pointer stubs for C integration); KD 289 sections (kdidx len=289); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28h | chapter-28 row-226 leg flow/dump_flows.h 216 (md5 1899a2eb487f837fd2fa877179930edd) @ fe29cbe — **THE DUMP FLOWS HEADER SEAT** — C header declares dump flows interfaces; NEW LANDING in `src/flow/dump_flows.rs` (75 L, raw pointer stubs for C integration); KD 290 sections (kdidx len=290); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
