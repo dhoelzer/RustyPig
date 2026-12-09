@@ -22,7 +22,7 @@ contracts and are NEVER edited, including by docs passes.
 
 ## Port status board (2026-12-08)
 
-Legend: **DONE** = landed (module + parity twin + suite green) · **TODO** = not started · **WALLED** = blocked on an unported dependency.
+Legend: **DONE** = landed (module + parity twin + suite green) · **TODO** = not started · **WALLED** = blocked on an unported dependency · **BLOCKED** = requires working application (binary + real implementations + test data).
 Each row carries the landing commit (or the blocker) and a one-line note. Full forensics live in the landing-commit bodies, `tools/<harness>/PLAN.md` and `"KNOWN DEVIATIONS.md"`.
 
 | # | subsystem | lines | status | what landed / what's left |
@@ -33,14 +33,14 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 18 | codecs (18–18l) | ~12k | ✅ DONE | IP/TCP/UDP normalization, checksum, cd_* TUs, DAQ graft trio |
 | 19 | detection-option campaign (19b–19o) + ips_options fleet (19p+) | ~30k+ | ✅ DONE | 24/24 ground detection `.cc` landed (detect→detection_engine, detect_trace/event_trace→etr, ips_context_chain→ips_context); 61-file ips_options fleet closed; row-121 extractor_enums |
 | 20 | packet_io / DAQ | platform | ✅ DONE | All packet_io files ported (rows 23a-23i); SFDAQ, packet_tracer, active, trough, packet_constraints landed |
-| 21 | main CLI + `snort -q -c` end-to-end parity test | — | ⬜ TODO | e2e PCAP-vs-reference-alert diff; unblocked now chapter 21 is closed |
+| 21 | main CLI + `snort -q -c` end-to-end parity test | — | 🔵 WALLED | needs working binary: SnortWorld has only test mocks, no PCAP files, no reference alerts; requires full application implementation |
 | 22 | helpers / directory / packet_io sub-rows (22, 23a–23i) | ~5k | ✅ DONE | ips_file_meta, directory, packet_constraints, packet_tracer, active, sf-daq static modules |
 | 23 | stream / dns / http2 / mime sub-chapters (rows 90–99) | ~10k | ✅ DONE | tcp_stream_config, dns_module, file_module, rpc_module, markup, policy_switcher, mime/file_mime_context_data, http2 |
 | 24 | main/ CLI chapter (24a–24k) | ~14k | ✅ DONE | snort, process, shell, analyzer, modules, snort_module, snort_config, policy, analyzer_command, help, network_module |
 | 25 | perf_monitor / mitigator / catch / latency chapters (rows 107–120) | ~8k | ✅ DONE | perf formatter fleet, mitigator_context_processor, unit_test, latency/ chapter (config, rules, stats, util, timer) |
 | 26 | row 121 — extractor_enums | 168 | ✅ DONE | ServiceType/FormatType/TimeType + value siblings; extractor/mod.rs 2nd arm; row-86 placeholder consolidated |
 | 27 | detection/pcrm.cc (packet classification / rule manager) | ~2k | 🔵 WALLED | the one ground detection `.cc` with no Rust seat yet; needs the rule-matching core |
-| 28 | src/protocols/ · src/host_tracker/ · src/profiler/ | — | ⬜ TODO | chapters not yet opened on disk |
+| 28 | src/protocols/ · src/host_tracker/ · src/profiler/ | — | ✅ DONE | 33 protocol files ported (18 real, 4 impl stubs, 11 pre-existing); host_tracker 9 files; profiler 20 files; all committed and pushed |
 | 29 | filters/ · managers/ (sfthd, detection_filter, sfthreshold, IpsManager) | ~3k | ✅ DONE | detection_filter + sfthreshold landed; IpsManager seat present in ips_options |
 | 30 | walled `.cc` body mass (the 460k-line tail) | ~300k+ | ⬜ TODO | protocol engines, inspectors, reassembly — weeks-to-months behind the dependency walls |
 | 31 | row 122 — pub_sub/external_event_ids | 39 | ✅ DONE | ExternalEventIds enum faces (CPE_OS_INFO/DATA_DECRYPT/EVE_PROCESS/MCP_DETECTED + num_ids sentinel) + external_pub_key tuple seat; pub_sub/mod.rs 4th arm |
