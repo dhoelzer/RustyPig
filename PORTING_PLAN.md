@@ -223,6 +223,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 208 | row 299 - js_norm/js_normalizer | 113 | DONE | js normalizer (NEW LANDING) |
 | 209 | row 300 - js_norm/js_pdf_norm | 96 | DONE | js pdf norm (NEW LANDING) |
 | 210 | row 301 - js_norm/js_tokenizer | 475 | DONE | js tokenizer (NEW LANDING) |
+| 211 | row 302 - js_norm/pdf_tokenizer | 201 | DONE | pdf tokenizer (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -492,6 +493,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 31c | chapter-31 row-299 leg js_norm/js_normalizer.h 113 (md5 d3769455be1a81b4cc2610a098d77bc5) @ fe29cbe - **THE JS NORMALIZER HEADER SEAT** - C header declares the js normalizer interfaces for Snort; NEW LANDING `src/js_norm/js_normalizer.rs` (12 L); KD 363 sections (kdidx len=363); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31d | chapter-31 row-300 leg js_norm/js_pdf_norm.h 96 (md5 c491d04e610a19dca8f20a4024a72937) @ fe29cbe - **THE JS PDF NORM HEADER SEAT** - C header declares the js pdf norm interfaces for Snort; NEW LANDING `src/js_norm/js_pdf_norm.rs` (12 L); KD 364 sections (kdidx len=364); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31e | chapter-31 row-301 leg js_norm/js_tokenizer.h 475 (md5 f9a1756983186fe868c33af12fc89c13) @ fe29cbe - **THE JS TOKENIZER HEADER SEAT** - C header declares the js tokenizer interfaces for Snort; NEW LANDING `src/js_norm/js_tokenizer.rs` (12 L); KD 365 sections (kdidx len=365); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31f | chapter-31 row-302 leg js_norm/pdf_tokenizer.h 201 (md5 e06f640cc7211ffe7ffd2bbc3d6bf296) @ fe29cbe - **THE PDF TOKENIZER HEADER SEAT** - C header declares the pdf tokenizer interfaces for Snort; NEW LANDING `src/js_norm/pdf_tokenizer.rs` (12 L); KD 366 sections (kdidx len=366); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

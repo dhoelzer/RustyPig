@@ -10141,3 +10141,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C js tokenizer interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## js_norm/pdf_tokenizer.h (row 302, the pdf tokenizer header seat)
+
+**Ground:** `js_norm/pdf_tokenizer.h` (201 L / 4914 B, md5 `e06f640cc7211ffe7ffd2bbc3d6bf296` @ fe29cbe7403a). The C header declares the pdf tokenizer interfaces for Snort.
+
+**Landing:** `src/js_norm/pdf_tokenizer.rs` - NEW LANDING (12 L - the pdf tokenizer interfaces integrated into this module).
+
+**Deviations:** (a) The C pdf tokenizer interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
