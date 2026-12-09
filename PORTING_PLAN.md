@@ -221,6 +221,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 206 | row 297 - js_norm/js_norm | 78 | DONE | js norm (NEW LANDING) |
 | 207 | row 298 - js_norm/js_norm_module | 86 | DONE | js norm module (NEW LANDING) |
 | 208 | row 299 - js_norm/js_normalizer | 113 | DONE | js normalizer (NEW LANDING) |
+| 209 | row 300 - js_norm/js_pdf_norm | 96 | DONE | js pdf norm (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -488,6 +489,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 31a | chapter-31 row-297 leg js_norm/js_norm.h 78 (md5 20cf9d4f70c93fb9b241379fcf84e554) @ fe29cbe - **THE JS NORM HEADER SEAT** - C header declares the js norm interfaces for Snort; NEW LANDING `src/js_norm/js_norm.rs` (12 L); KD 361 sections (kdidx len=361); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31b | chapter-31 row-298 leg js_norm/js_norm_module.h 86 (md5 aa7dad92c31fb1c86833f61b0ba39fd9) @ fe29cbe - **THE JS NORM MODULE HEADER SEAT** - C header declares the js norm module interfaces for Snort; NEW LANDING `src/js_norm/js_norm_module.rs` (12 L); KD 362 sections (kdidx len=362); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 31c | chapter-31 row-299 leg js_norm/js_normalizer.h 113 (md5 d3769455be1a81b4cc2610a098d77bc5) @ fe29cbe - **THE JS NORMALIZER HEADER SEAT** - C header declares the js normalizer interfaces for Snort; NEW LANDING `src/js_norm/js_normalizer.rs` (12 L); KD 363 sections (kdidx len=363); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 31d | chapter-31 row-300 leg js_norm/js_pdf_norm.h 96 (md5 c491d04e610a19dca8f20a4024a72937) @ fe29cbe - **THE JS PDF NORM HEADER SEAT** - C header declares the js pdf norm interfaces for Snort; NEW LANDING `src/js_norm/js_pdf_norm.rs` (12 L); KD 364 sections (kdidx len=364); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
