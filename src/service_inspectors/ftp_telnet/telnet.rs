@@ -9,10 +9,20 @@
 // - ground TELNET_SESSION rides ftpp_si.h (unported); Rust carries a minimal seat.
 // - ground normalize_telnet/TelnetsessionInspection/reset_telnet_buffer have no Rust owners.
 
-/// ground TELNET_SESSION (ftpp_si.h) — telnet session (minimal seat).
+/// ground FTP_TELNET_SESSION (ftpp_si.h:75-:79) — session back-structure.
+#[derive(Debug, Default)]
+pub struct FtppSiSessionProto {
+    /// ground FTP_TELNET_SESSION.proto.
+    pub proto: i32,
+    /// ground FTP_TELNET_SESSION.fallback.
+    pub fallback: bool,
+}
+
+/// ground TELNET_SESSION (ftpp_si.h:87-:98) — telnet session (minimal seat).
 #[derive(Debug, Default)]
 pub struct TelnetSession {
-    // FTP_TELNET_SESSION ft_ssn; — deferred (no Rust owner).
+    /// ground TELNET_SESSION.ft_ssn (ftpp_si.h:89).
+    pub ft_ssn: FtppSiSessionProto,
     pub telnet_conf: Option<std::ptr::NonNull<()>>,
     pub consec_ayt: i32,
     pub encr_state: i32,
