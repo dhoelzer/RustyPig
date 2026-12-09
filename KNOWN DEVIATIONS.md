@@ -10091,3 +10091,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C js identifier ctx interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## js_norm/js_norm.h (row 297, the js norm header seat)
+
+**Ground:** `js_norm/js_norm.h` (78 L / 2056 B, md5 `20cf9d4f70c93fb9b241379fcf84e554` @ fe29cbe7403a). The C header declares the js norm interfaces for Snort.
+
+**Landing:** `src/js_norm/js_norm.rs` - NEW LANDING (12 L - the js norm interfaces integrated into this module).
+
+**Deviations:** (a) The C js norm interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

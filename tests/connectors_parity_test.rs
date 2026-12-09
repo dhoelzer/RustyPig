@@ -1,4 +1,4 @@
-//! Connectors module parity — ground `src/connectors/connectors.h` (row 296).
+//! Connectors module parity — ground `src/connectors/connectors.h` (row 297).
 //!
 //! The C header declares `void load_connectors();` (h:23).
 //! The C function is already landed in `src/connectors/connectors.cc` (cc:30-35)
