@@ -83,7 +83,7 @@ pub fn dce2_cl_clean_tracker(clt: &mut Dce2ClTracker) {
 }
 
 /// Get DCE2 UDP session data (ground dce_udp.cc:55-65)
-pub fn get_dce2_udp_session_data() -> Option<&Dce2UdpSsnData> {
+pub fn get_dce2_udp_session_data() -> Option<&'static Dce2UdpSsnData> {
     // Simplified - would get from flow data in ground
     None
 }

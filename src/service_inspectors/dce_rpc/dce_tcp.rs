@@ -8,7 +8,7 @@
 // - ground uses pub_id for pub/sub; Rust integration deferred
 // - ground uses memset for initialization; Rust uses Default trait
 
-use super::dce_co::Dce2CoTracker;
+use super::dce_co::DceRpcCoTracker;
 use super::dce_common::Dce2CommonProtoConf;
 
 // TCP flow states (ground dce_tcp.h)
@@ -22,7 +22,7 @@ pub enum Dce2TcpFlowState {
 // TCP session data (ground dce_tcp.h)
 #[derive(Debug, Clone)]
 pub struct Dce2TcpSsnData {
-    pub co_tracker: Dce2CoTracker,
+    pub co_tracker: DceRpcCoTracker,
     pub flow_state: Dce2TcpFlowState,
     pub expected_session: bool,
 }
@@ -30,7 +30,7 @@ pub struct Dce2TcpSsnData {
 impl Default for Dce2TcpSsnData {
     fn default() -> Self {
         Self {
-            co_tracker: Dce2CoTracker::new(),
+            co_tracker: DceRpcCoTracker::default(),
             flow_state: Dce2TcpFlowState::Common,
             expected_session: false,
         }
@@ -84,7 +84,7 @@ pub fn dce2_create_new_tcp_session(config: &Dce2CommonProtoConf) -> Dce2TcpSsnDa
     let mut session = set_new_dce2_tcp_session();
     
     // Initialize CO tracker
-    session.co_tracker = Dce2CoTracker::new();
+    session.co_tracker = DceRpcCoTracker::default();
     
     session
 }

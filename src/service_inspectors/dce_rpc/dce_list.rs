@@ -244,12 +244,12 @@ pub fn dce2_list_insert_head(list: &mut Dce2List, node: Dce2ListNode) {
 }
 
 /// Find node by key (ground dce_list.cc:175-220)
-pub fn dce2_list_find(list: &Dce2List, key: &[u8]) -> Option<&Dce2ListNode> {
+pub fn dce2_list_find<'a>(list: &'a Dce2List, key: &[u8]) -> Option<&'a Dce2ListNode> {
     list.nodes.iter().find(|node| &node.key == key)
 }
 
 /// Find node by key (mutable)
-pub fn dce2_list_find_mut(list: &mut Dce2List, key: &[u8]) -> Option<&mut Dce2ListNode> {
+pub fn dce2_list_find_mut<'a>(list: &'a mut Dce2List, key: &[u8]) -> Option<&'a mut Dce2ListNode> {
     list.nodes.iter_mut().find(|node| &node.key == key)
 }
 
