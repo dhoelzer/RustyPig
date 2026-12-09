@@ -8,7 +8,7 @@ use crate::detection::treenodes::SigInfo;
 /// Ground: class Event (events/event.h:24-77)
 /// Cites: event.h:24-77, event.cc:1-170
 pub struct Event {
-    sig_info: &'static SigInfo,
+    sig_info: SigInfo,
     action: Option<&'static str>,
     buffs_to_dump: Option<&'static [&'static str]>,
     ts_sec: u32,
@@ -24,7 +24,7 @@ impl Event {
     /// Cites: event.cc:30-36
     pub fn new() -> Self {
         Event {
-            sig_info: &SigInfo::default(),
+            sig_info: SigInfo::default(),
             action: None,
             buffs_to_dump: None,
             ts_sec: 0,
@@ -41,7 +41,7 @@ impl Event {
     pub fn with_timestamp(
         sec: u32,
         usec: u32,
-        sig_info: &'static SigInfo,
+        sig_info: SigInfo,
         buffers: Option<&'static [&'static str]>,
         action: Option<&'static str>,
     ) -> Self {
