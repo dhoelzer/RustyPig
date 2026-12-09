@@ -9501,3 +9501,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `HighAvailabilityModule`, `HAReloadTuner`, `HighAvailabilityConfig`, `HAStats` classes — the Rust landing integrates these into this module. (b) `Module`, `ReloadSwapper` — folded as raw pointers or omitted per the KD sections. (c) `min_session_lifetime`, `min_sync_interval` — folded as raw pointer or omitted.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/prune_stats.h (row 238, the flow pruning statistics header seat)
+
+**Ground:** `flow/prune_stats.h` (159 L / 4471 B, md5 `26f386d3e05de5fa2600ea92a7acd7fd` @ fe29cbe7403a). The C header declares the flow pruning statistics interfaces for tracking flow eviction and deletion.
+
+**Landing:** `src/flow/prune_stats.rs` — NEW LANDING (48 L). The flow pruning statistics interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `LRUPruneStats`, `PruneStats`, `FlowDeleteStats` structs — the Rust landing integrates these into this module. (b) `Counts` — folded as raw pointer or omitted per the KD sections. (c) `PruneReason`, `FlowDeleteState` — the Rust landing integrates these enums.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
