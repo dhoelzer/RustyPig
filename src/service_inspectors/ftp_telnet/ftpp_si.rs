@@ -92,6 +92,78 @@ pub struct FtppSiInput {
     pub pproto: u8,
 }
 
+// ---- ground ftp_client.h:38-:60 — FTP_CLIENT_REQ / FTP_CLIENT ----
+
+/// ground FTP_CLIENT_REQ (ftp_client.h:38-:54) — client request pipeline state.
+/// Deviation: ground holds raw const char* pointers into the packet buffer; the
+/// Rust seat carries byte offsets into the buffer (see pp_ftp.rs).
+#[derive(Debug, Default)]
+pub struct FtpRequest {
+    /// ground FTP_CLIENT_REQ.cmd_line (ftp_client.h:40).
+    pub cmd_line: Option<Vec<u8>>,
+    /// ground FTP_CLIENT_REQ.cmd_line_size (ftp_client.h:41).
+    pub cmd_line_size: u32,
+    /// ground FTP_CLIENT_REQ.cmd_begin (ftp_client.h:43) — offset into packet.
+    pub cmd_begin: Option<usize>,
+    /// ground FTP_CLIENT_REQ.cmd_end (ftp_client.h:44).
+    pub cmd_end: Option<usize>,
+    /// ground FTP_CLIENT_REQ.cmd_size (ftp_client.h:45).
+    pub cmd_size: u32,
+    /// ground FTP_CLIENT_REQ.param_begin (ftp_client.h:47).
+    pub param_begin: Option<usize>,
+    /// ground FTP_CLIENT_REQ.param_end (ftp_client.h:48).
+    pub param_end: Option<usize>,
+    /// ground FTP_CLIENT_REQ.param_size (ftp_client.h:49).
+    pub param_size: u32,
+    /// ground FTP_CLIENT_REQ.pipeline_req (ftp_client.h:51).
+    pub pipeline_req: Option<usize>,
+    /// ground FTP_CLIENT_REQ.param_buffer (ftp_client.h:53).
+    pub param_buffer: Vec<u8>,
+}
+
+/// ground FTP_CLIENT (ftp_client.h:56-:60) — request + state fn.
+#[derive(Debug, Default)]
+pub struct FtpClient {
+    /// ground FTP_CLIENT.request (ftp_client.h:58).
+    pub request: FtpRequest,
+}
+
+// ---- ground ftp_server.h:30-:55 — FTP_SERVER_RSP / FTP_SERVER ----
+
+/// ground FTP_SERVER_RSP (ftp_server.h:30-:55) — server response pipeline state.
+#[derive(Debug, Default)]
+pub struct FtpResponse {
+    /// ground FTP_SERVER_RSP.rsp_line (ftp_server.h:32).
+    pub rsp_line: Option<Vec<u8>>,
+    /// ground FTP_SERVER_RSP.rsp_line_size (ftp_server.h:33).
+    pub rsp_line_size: u32,
+    /// ground FTP_SERVER_RSP.rsp_begin (ftp_server.h:35).
+    pub rsp_begin: Option<usize>,
+    /// ground FTP_SERVER_RSP.rsp_end (ftp_server.h:36).
+    pub rsp_end: Option<usize>,
+    /// ground FTP_SERVER_RSP.rsp_size (ftp_server.h:37).
+    pub rsp_size: u32,
+    /// ground FTP_SERVER_RSP.msg_begin (ftp_server.h:39).
+    pub msg_begin: Option<usize>,
+    /// ground FTP_SERVER_RSP.msg_end (ftp_server.h:40).
+    pub msg_end: Option<usize>,
+    /// ground FTP_SERVER_RSP.msg_size (ftp_server.h:41).
+    pub msg_size: u32,
+    /// ground FTP_SERVER_RSP.pipeline_req (ftp_server.h:43).
+    pub pipeline_req: Option<usize>,
+    /// ground FTP_SERVER_RSP.param_buffer (ftp_server.h:45).
+    pub param_buffer: Vec<u8>,
+    /// ground FTP_SERVER_RSP.state (ftp_server.h:46).
+    pub state: i32,
+}
+
+/// ground FTP_SERVER (ftp_server.h:53-:55) — response seat.
+#[derive(Debug, Default)]
+pub struct FtpServer {
+    /// ground FTP_SERVER.response (ftp_server.h:54).
+    pub response: FtpResponse,
+}
+
 // ---- ground ftpp_si.h:144-:188 — FTP_SESSION ----
 
 /// ground FTP_SESSION (ftpp_si.h:144-:188) — FTP control session (minimal seat).
@@ -101,10 +173,14 @@ pub struct FtppSiInput {
 pub struct FtpSession {
     /// ground FTP_SESSION.ft_ssn (ftpp_si.h:146).
     pub ft_ssn: crate::service_inspectors::ftp_telnet::telnet::FtppSiSessionProto,
-    /// ground FTP_SESSION.client_conf (ftpp_si.h:157).
-    pub client_conf: Option<std::ptr::NonNull<()>>,
-    /// ground FTP_SESSION.server_conf (ftpp_si.h:160).
-    pub server_conf: Option<std::ptr::NonNull<()>>,
+    /// ground FTP_SESSION.client_conf (ftpp_si.h:157) — typed seat added for pp_ftp.
+    pub client_conf: Option<Box<crate::service_inspectors::ftp_telnet::ftp_print::FtpClientProtoConf>>,
+    /// ground FTP_SESSION.server_conf (ftpp_si.h:160) — typed seat added for pp_ftp.
+    pub server_conf: Option<Box<crate::service_inspectors::ftp_telnet::ftp_print::FtpServerProtoConf>>,
+    /// ground FTP_SESSION.client (FTP_CLIENT, ftpp_si.h:150) — added for pp_ftp.
+    pub client: FtpClient,
+    /// ground FTP_SESSION.server (FTP_SERVER, ftpp_si.h:155) — added for pp_ftp.
+    pub server: FtpServer,
     /// ground FTP_SESSION.data_chan_state (ftpp_si.h:163).
     pub data_chan_state: i32,
     /// ground FTP_SESSION.data_chan_index (ftpp_si.h:164).

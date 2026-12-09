@@ -48,6 +48,12 @@ pub struct FtpClientProtoConf {
     pub ignore_telnet_erase_cmds: bool,
     pub max_resp_len: u32,
     pub telnet_cmds: bool,
+    // ground FTP_CLIENT_PROTO_CONF (ftpp_ui_config.h:118-:140) — added for pp_ftp.
+    // bounce_lookup deferred: ftp_bounce_lookup.rs is a placeholder (no KMap owner).
+    pub max_cmd_len: u32,
+    pub check_validity: bool,
+    pub param_format: Option<usize>,
+    pub cmd_name: Vec<u8>,
 }
 
 /// A minimal server config seat (ground ftpp_ui_config.h FTP_SERVER_PROTO_CONF).
@@ -60,4 +66,8 @@ pub struct FtpServerProtoConf {
     pub ignore_telnet_erase_cmds: bool,
     pub telnet_cmds: bool,
     pub print_commands: bool,
+    // ground FTP_SERVER_PROTO_CONF (ftpp_ui_config.h:176-:190) — added for pp_ftp.
+    // cmd_lookup deferred: ftp_cmd_lookup.rs find/add still stubbed.
+    pub max_cmd_len: u32,
+    pub def_resp_msg_max: u32,
 }
