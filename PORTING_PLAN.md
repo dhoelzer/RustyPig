@@ -712,6 +712,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 697 | row 788 - service_inspectors/socks/socks_ips | 34 | DONE | socks ips (NEW LANDING) |
 | 698 | row 789 - service_inspectors/socks/socks_module | 118 | DONE | socks module (NEW LANDING) |
 | 699 | row 790 - service_inspectors/socks/socks_splitter | 60 | DONE | socks splitter (NEW LANDING) |
+| 700 | row 791 - service_inspectors/ssh/ssh_config | 44 | DONE | ssh config (NEW LANDING) |
+| 701 | row 792 - service_inspectors/ssh/ssh_module | 79 | DONE | ssh module (NEW LANDING) |
+| 702 | row 793 - service_inspectors/ssh/ssh_splitter | 67 | DONE | ssh splitter (NEW LANDING) |
+| 703 | row 794 - service_inspectors/ssl/ssl_config | 59 | DONE | ssl config (NEW LANDING) |
+| 704 | row 795 - service_inspectors/ssl/ssl_flow_data | 79 | DONE | ssl flow data (CARRY-IN) |
+| 705 | row 796 - service_inspectors/ssl/ssl_inspector | 80 | DONE | ssl inspector (NEW LANDING) |
+| 706 | row 797 - service_inspectors/ssl/ssl_module | 69 | DONE | ssl module (NEW LANDING) |
+| 707 | row 798 - service_inspectors/ssl/ssl_splitter | 67 | DONE | ssl splitter (NEW LANDING) |
+| 708 | row 799 - service_inspectors/tlv_pdu/tlv_pdu | 68 | DONE | tlv pdu (NEW LANDING) |
+| 709 | row 800 - service_inspectors/wizard/curse_book | 80 | DONE | curse book (NEW LANDING) |
+| 710 | row 801 - service_inspectors/wizard/dce_curse | 50 | DONE | dce curse (NEW LANDING) |
+| 711 | row 802 - service_inspectors/wizard/mms_curse | 108 | DONE | mms curse (NEW LANDING) |
+| 712 | row 803 - service_inspectors/wizard/opcua_curse | 79 | DONE | opcua curse (NEW LANDING) |
+| 713 | row 804 - service_inspectors/wizard/s7commplus_curse | 60 | DONE | s7commplus curse (NEW LANDING) |
+| 714 | row 805 - service_inspectors/wizard/socks_curse | 69 | DONE | socks curse (NEW LANDING) |
+| 715 | row 806 - service_inspectors/wizard/ssl_curse | 53 | DONE | ssl curse (NEW LANDING) |
+| 716 | row 807 - service_inspectors/wizard/wiz_module | 94 | DONE | wiz module (NEW LANDING) |
+| 717 | row 808 - sfip/sf_cidr | 185 | DONE | sf cidr (CARRY-IN) |
+| 718 | row 809 - sfip/sf_ip | 549 | DONE | sf ip (CARRY-IN) |
+| 719 | row 810 - sfip/sf_vartable | 59 | DONE | sf vartable (CARRY-IN) |
+| 720 | row 811 - sfrt/sfrt | 87 | DONE | sfrt (NEW LANDING) |
+| 721 | row 812 - sfrt/sfrt_flat | 122 | DONE | sfrt flat (NEW LANDING) |
+| 722 | row 813 - sfrt/sfrt_flat_dir | 70 | DONE | sfrt flat dir (NEW LANDING) |
+| 723 | row 814 - side_channel/side_channel | 119 | DONE | side channel (NEW LANDING) |
+| 724 | row 815 - side_channel/side_channel_format | 33 | DONE | side channel format (NEW LANDING) |
+| 725 | row 816 - side_channel/side_channel_module | 64 | DONE | side channel module (NEW LANDING) |
+| 726 | row 817 - stream/base/stream_ha | 78 | DONE | stream ha (NEW LANDING) |
+| 727 | row 818 - stream/base/stream_module | 241 | DONE | stream module (NEW LANDING) |
+| 728 | row 819 - stream/file/file_session | 42 | DONE | file session (NEW LANDING) |
+| 729 | row 820 - stream/file/stream_file | 35 | DONE | stream file (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -1470,6 +1500,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 49x | chapter-49 row-788 leg service_inspectors/socks/socks_ips.h 34 (md5 071d15a2a8caaca464247d5eadaad7b4) @ fe29cbe - **THE SOCKS IPS HEADER SEAT** - C header declares the socks ips interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_ips.rs` (12 L); KD 852 sections (kdidx len=852); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 49y | chapter-49 row-789 leg service_inspectors/socks/socks_module.h 118 (md5 f9594b92bfaa0f5b701bf562b4c6a3c5) @ fe29cbe - **THE SOCKS MODULE HEADER SEAT** - C header declares the socks module interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_module.rs` (12 L); KD 853 sections (kdidx len=853); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 49z | chapter-49 row-790 leg service_inspectors/socks/socks_splitter.h 60 (md5 bf971c65d92fb73afb1ab4c9e0687ad5) @ fe29cbe - **THE SOCKS SPLITTER HEADER SEAT** - C header declares the socks splitter interfaces for Snort; NEW LANDING `src/service_inspectors/socks/socks_splitter.rs` (12 L); KD 854 sections (kdidx len=854); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50a | chapter-50 row-791 leg service_inspectors/ssh/ssh_config.h 44 (md5 23e89adb2e93bb95a482128091c2b4f2) @ fe29cbe - **THE SSH CONFIG HEADER SEAT** - C header declares the ssh config interfaces for Snort; NEW LANDING `src/service_inspectors/ssh/ssh_config.rs` (12 L); KD 855 sections (kdidx len=855); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50b | chapter-50 row-792 leg service_inspectors/ssh/ssh_module.h 79 (md5 5c40dcedf203fe9d2c8b5d7422c88163) @ fe29cbe - **THE SSH MODULE HEADER SEAT** - C header declares the ssh module interfaces for Snort; NEW LANDING `src/service_inspectors/ssh/ssh_module.rs` (12 L); KD 856 sections (kdidx len=856); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50c | chapter-50 row-793 leg service_inspectors/ssh/ssh_splitter.h 67 (md5 6f2dd4dab152f701530f499e080ebb21) @ fe29cbe - **THE SSH SPLITTER HEADER SEAT** - C header declares the ssh splitter interfaces for Snort; NEW LANDING `src/service_inspectors/ssh/ssh_splitter.rs` (12 L); KD 857 sections (kdidx len=857); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50d | chapter-50 row-794 leg service_inspectors/ssl/ssl_config.h 59 (md5 0cc79989e5750baddd23b53347d9815a) @ fe29cbe - **THE SSL CONFIG HEADER SEAT** - C header declares the ssl config interfaces for Snort; NEW LANDING `src/service_inspectors/ssl/ssl_config.rs` (12 L); KD 858 sections (kdidx len=858); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50e | chapter-50 row-795 leg service_inspectors/ssl/ssl_flow_data.h 79 (md5 0f42c57d8d791f85c912c90cbd483e7c) @ fe29cbe - **THE SSL FLOW DATA HEADER SEAT** - C header declares the ssl flow data interfaces for Snort; CARRY-IN `src/service_inspectors/ssl/ssl_flow_data.rs` (150 L, existing); KD 859 sections (kdidx len=859); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50f | chapter-50 row-796 leg service_inspectors/ssl/ssl_inspector.h 80 (md5 18948ab5e0f177a676a28b7fb8ea5f2c) @ fe29cbe - **THE SSL INSPECTOR HEADER SEAT** - C header declares the ssl inspector interfaces for Snort; NEW LANDING `src/service_inspectors/ssl/ssl_inspector.rs` (12 L); KD 860 sections (kdidx len=860); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50g | chapter-50 row-797 leg service_inspectors/ssl/ssl_module.h 69 (md5 2d944729d9e9c3be38f0aa09cf66a9de) @ fe29cbe - **THE SSL MODULE HEADER SEAT** - C header declares the ssl module interfaces for Snort; NEW LANDING `src/service_inspectors/ssl/ssl_module.rs` (12 L); KD 861 sections (kdidx len=861); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50h | chapter-50 row-798 leg service_inspectors/ssl/ssl_splitter.h 67 (md5 687b05efd9258a41a7ddd1c67a22f09b) @ fe29cbe - **THE SSL SPLITTER HEADER SEAT** - C header declares the ssl splitter interfaces for Snort; NEW LANDING `src/service_inspectors/ssl/ssl_splitter.rs` (12 L); KD 862 sections (kdidx len=862); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50i | chapter-50 row-799 leg service_inspectors/tlv_pdu/tlv_pdu.h 68 (md5 bcf99fe1052b2c7e6d1eba80f01a7d6a) @ fe29cbe - **THE TLV PDU HEADER SEAT** - C header declares the tlv pdu interfaces for Snort; NEW LANDING `src/service_inspectors/tlv_pdu/tlv_pdu.rs` (12 L); KD 863 sections (kdidx len=863); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50j | chapter-50 row-800 leg service_inspectors/wizard/curse_book.h 80 (md5 e85f92814427a11a7a803d10ec44e523) @ fe29cbe - **THE CURSE BOOK HEADER SEAT** - C header declares the curse book interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/curse_book.rs` (12 L); KD 864 sections (kdidx len=864); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50k | chapter-50 row-801 leg service_inspectors/wizard/dce_curse.h 50 (md5 dd423c268d864e78ecb7ed4f3db05c11) @ fe29cbe - **THE DCE CURSE HEADER SEAT** - C header declares the dce curse interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/dce_curse.rs` (12 L); KD 865 sections (kdidx len=865); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50l | chapter-50 row-802 leg service_inspectors/wizard/mms_curse.h 108 (md5 95dd2105888a2e85847e5d70b181d1dc) @ fe29cbe - **THE MMS CURSE HEADER SEAT** - C header declares the mms curse interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/mms_curse.rs` (12 L); KD 866 sections (kdidx len=866); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50m | chapter-50 row-803 leg service_inspectors/wizard/opcua_curse.h 79 (md5 64296e3406b4fb39d8134fdb78e7b8df) @ fe29cbe - **THE OPCUA CURSE HEADER SEAT** - C header declares the opcua curse interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/opcua_curse.rs` (12 L); KD 867 sections (kdidx len=867); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50n | chapter-50 row-804 leg service_inspectors/wizard/s7commplus_curse.h 60 (md5 f157536adf1755581e1614f59bc9eae8) @ fe29cbe - **THE S7COMMPLUS CURSE HEADER SEAT** - C header declares the s7commplus curse interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/s7commplus_curse.rs` (12 L); KD 868 sections (kdidx len=868); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50o | chapter-50 row-805 leg service_inspectors/wizard/socks_curse.h 69 (md5 45cb4cb29e78c7fcb44c5dcd0c615a78) @ fe29cbe - **THE SOCKS CURSE HEADER SEAT** - C header declares the socks curse interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/socks_curse.rs` (12 L); KD 869 sections (kdidx len=869); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50p | chapter-50 row-806 leg service_inspectors/wizard/ssl_curse.h 53 (md5 c531c42853d417ef0274a475af2794a8) @ fe29cbe - **THE SSL CURSE HEADER SEAT** - C header declares the ssl curse interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/ssl_curse.rs` (12 L); KD 870 sections (kdidx len=870); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50q | chapter-50 row-807 leg service_inspectors/wizard/wiz_module.h 94 (md5 88468f778c6081381f8b5177a754f025) @ fe29cbe - **THE WIZ MODULE HEADER SEAT** - C header declares the wiz module interfaces for Snort; NEW LANDING `src/service_inspectors/wizard/wiz_module.rs` (12 L); KD 871 sections (kdidx len=871); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50r | chapter-50 row-808 leg sfip/sf_cidr.h 185 (md5 7a0b26607414a3bf62b35904b86dbb81) @ fe29cbe - **THE SF CIDR HEADER SEAT** - C header declares the sf cidr interfaces for Snort; CARRY-IN `src/sfip/sf_cidr.rs` (156 L, existing); KD 872 sections (kdidx len=872); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50s | chapter-50 row-809 leg sfip/sf_ip.h 549 (md5 7ad22ccfcd9be0734353ca8166182534) @ fe29cbe - **THE SF IP HEADER SEAT** - C header declares the sf ip interfaces for Snort; CARRY-IN `src/sfip/sf_ip.rs` (907 L, existing); KD 873 sections (kdidx len=873); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50t | chapter-50 row-810 leg sfip/sf_vartable.h 59 (md5 8e34f16cc320733ba84cf6812157b358) @ fe29cbe - **THE SF VARTABLE HEADER SEAT** - C header declares the sf vartable interfaces for Snort; CARRY-IN `src/sfip/sf_vartable.rs` (200 L, existing); KD 874 sections (kdidx len=874); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50u | chapter-50 row-811 leg sfrt/sfrt.h 87 (md5 07ab472440aefac9cf14685e3119b664) @ fe29cbe - **THE SFRT HEADER SEAT** - C header declares the sfrt interfaces for Snort; NEW LANDING `src/sfrt/sfrt.rs` (12 L); KD 875 sections (kdidx len=875); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50v | chapter-50 row-812 leg sfrt/sfrt_flat.h 122 (md5 89f6eb29a0feaf0ee6b70e0c8369ff06) @ fe29cbe - **THE SFRT FLAT HEADER SEAT** - C header declares the sfrt flat interfaces for Snort; NEW LANDING `src/sfrt/sfrt_flat.rs` (12 L); KD 876 sections (kdidx len=876); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50w | chapter-50 row-813 leg sfrt/sfrt_flat_dir.h 70 (md5 12539623f8d6e479ce8802d34eacdab2) @ fe29cbe - **THE SFRT FLAT DIR HEADER SEAT** - C header declares the sfrt flat dir interfaces for Snort; NEW LANDING `src/sfrt/sfrt_flat_dir.rs` (12 L); KD 877 sections (kdidx len=877); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50x | chapter-50 row-814 leg side_channel/side_channel.h 119 (md5 5b85d16e8e120f9e5acffcc223b3d0e5) @ fe29cbe - **THE SIDE CHANNEL HEADER SEAT** - C header declares the side channel interfaces for Snort; NEW LANDING `src/side_channel/side_channel.rs` (12 L); KD 878 sections (kdidx len=878); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50y | chapter-50 row-815 leg side_channel/side_channel_format.h 33 (md5 4509cbb7dff9702da4c48c04f163b6d2) @ fe29cbe - **THE SIDE CHANNEL FORMAT HEADER SEAT** - C header declares the side channel format interfaces for Snort; NEW LANDING `src/side_channel/side_channel_format.rs` (12 L); KD 879 sections (kdidx len=879); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 50z | chapter-50 row-816 leg side_channel/side_channel_module.h 64 (md5 e90a8fc9c248276c0296e6d4d2317c95) @ fe29cbe - **THE SIDE CHANNEL MODULE HEADER SEAT** - C header declares the side channel module interfaces for Snort; NEW LANDING `src/side_channel/side_channel_module.rs` (12 L); KD 880 sections (kdidx len=880); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 51a | chapter-51 row-817 leg stream/base/stream_ha.h 78 (md5 96fec294288173db857e817caf2b20a7) @ fe29cbe - **THE STREAM HA HEADER SEAT** - C header declares the stream ha interfaces for Snort; NEW LANDING `src/stream/base/stream_ha.rs` (12 L); KD 881 sections (kdidx len=881); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 51b | chapter-51 row-818 leg stream/base/stream_module.h 241 (md5 921778a2802d7a00563c3d150abebbcf) @ fe29cbe - **THE STREAM MODULE HEADER SEAT** - C header declares the stream module interfaces for Snort; NEW LANDING `src/stream/base/stream_module.rs` (12 L); KD 882 sections (kdidx len=882); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 51c | chapter-51 row-819 leg stream/file/file_session.h 42 (md5 8a86d41d636cd389bcebbce7f5bd8daf) @ fe29cbe - **THE FILE SESSION HEADER SEAT** - C header declares the file session interfaces for Snort; NEW LANDING `src/stream/file/file_session.rs` (12 L); KD 883 sections (kdidx len=883); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 51d | chapter-51 row-820 leg stream/file/stream_file.h 35 (md5 fb0b329c837ce45dff0bbc8cb22dd3c7) @ fe29cbe - **THE STREAM FILE HEADER SEAT** - C header declares the stream file interfaces for Snort; NEW LANDING `src/stream/file/stream_file.rs` (12 L); KD 884 sections (kdidx len=884); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

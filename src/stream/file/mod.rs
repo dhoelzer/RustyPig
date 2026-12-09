@@ -2,3 +2,5 @@
 //! `src/stream/file/`).
 
 pub mod file_module;
+pub mod file_session;
+pub mod stream_file;
