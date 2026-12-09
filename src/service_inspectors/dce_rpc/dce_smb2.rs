@@ -9,10 +9,10 @@
 // - ground uses shared_ptr for trackers; Rust uses owned structs
 
 use std::collections::HashMap;
-use super::dce_smb2_utils::{Dce2Smb2SsnData, Dce2Smb2SessionTracker, Dce2Smb2TreeTracker, Dce2Smb2FileTracker};
+use super::dce_smb2_commands::{Dce2Smb2SsnData, Dce2Smb2SessionTracker, Dce2Smb2TreeTracker, Dce2Smb2FileTracker};
 
 // SMB2 command string table (ground dce_smb2.cc:32-52)
-pub const SMB2_COMMAND_STRINGS: [&str; 20] = [
+pub const SMB2_COMMAND_STRINGS: [&str; 19] = [
     "SMB2_COM_NEGOTIATE",
     "SMB2_COM_SESSION_SETUP",
     "SMB2_COM_LOGOFF",

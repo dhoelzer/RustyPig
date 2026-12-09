@@ -6,6 +6,7 @@
 pub mod dce_http_proxy_module;
 pub mod dce_http_server_module;
 pub mod dce_co;
+pub mod dce_common;
 pub mod dce_context_data;
 pub mod dce_db;
 pub mod dce_expected_session;

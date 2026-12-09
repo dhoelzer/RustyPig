@@ -10,3 +10,7 @@ impl DceContextData {
         Self {}
     }
 }
+
+/// Session data type alias (ground dce_context_data.h: DCE2 context/session data).
+/// Full port deferred; alias keeps dce_co's EPT-map handler signature compiling.
+pub type DceRpcSsnData = DceContextData;
