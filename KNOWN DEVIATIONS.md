@@ -10081,3 +10081,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C js enum interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## js_norm/js_identifier_ctx.h (row 296, the js identifier ctx header seat)
+
+**Ground:** `js_norm/js_identifier_ctx.h` (143 L / 4701 B, md5 `a88e15234493df1f22577b98fcbcf0ac` @ fe29cbe7403a). The C header declares the js identifier ctx interfaces for Snort.
+
+**Landing:** `src/js_norm/js_identifier_ctx.rs` - NEW LANDING (12 L - the js identifier ctx interfaces integrated into this module).
+
+**Deviations:** (a) The C js identifier ctx interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
