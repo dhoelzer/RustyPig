@@ -57,3 +57,4 @@ pub mod active;
 // the 23b seam-close re-export hub (the token-free wiring path — the
 // frozen sd-token census law, cited at seam.rs):
 pub mod seam;
+pub mod active_counts;

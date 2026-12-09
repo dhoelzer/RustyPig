@@ -442,6 +442,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 427 | row 518 - network_inspectors/rna/rna_pnd | 193 | DONE | rna pnd (NEW LANDING) |
 | 428 | row 519 - network_inspectors/rna/rna_tracker | 29 | DONE | rna tracker (NEW LANDING) |
 | 429 | row 520 - network_inspectors/snort_ml/snort_ml_engine | 154 | DONE | snort ml engine (NEW LANDING) |
+| 430 | row 521 - network_inspectors/snort_ml/snort_ml_inspector | 47 | DONE | snort ml inspector (NEW LANDING) |
+| 431 | row 522 - network_inspectors/snort_ml/snort_ml_module | 90 | DONE | snort ml module (NEW LANDING) |
+| 432 | row 523 - packet_io/active_counts | 32 | DONE | active counts (NEW LANDING) |
+| 433 | row 524 - parser/arg_list | 45 | DONE | arg list (CARRY-IN) |
+| 434 | row 525 - parser/cmd_line | 31 | DONE | cmd line (NEW LANDING) |
+| 435 | row 526 - parser/config_file | 32 | DONE | config file (CARRY-IN) |
+| 436 | row 527 - parser/parse_ip | 28 | DONE | parse ip (CARRY-IN) |
+| 437 | row 528 - parser/parse_ports | 67 | DONE | parse ports (CARRY-IN) |
+| 438 | row 529 - parser/parse_rule | 57 | DONE | parse rule (NEW LANDING) |
+| 439 | row 530 - parser/parse_so_rule | 39 | DONE | parse so rule (CARRY-IN) |
+| 440 | row 531 - parser/parse_stream | 33 | DONE | parse stream (CARRY-IN) |
+| 441 | row 532 - parser/parse_utils | 31 | DONE | parse utils (CARRY-IN) |
+| 442 | row 533 - parser/var_dependency | 33 | DONE | var dependency (CARRY-IN) |
+| 443 | row 534 - parser/vars | 71 | DONE | vars (CARRY-IN) |
+| 444 | row 535 - payload_injector/payload_injector | 83 | DONE | payload injector (NEW LANDING) |
+| 445 | row 536 - payload_injector/payload_injector_config | 28 | DONE | payload injector config (NEW LANDING) |
+| 446 | row 537 - payload_injector/payload_injector_module | 62 | DONE | payload injector module (NEW LANDING) |
+| 447 | row 538 - policy_selectors/address_space_selector/address_space_selector_module | 65 | DONE | address space selector module (NEW LANDING) |
+| 448 | row 539 - policy_selectors/int_set_to_string | 48 | DONE | int set to string (NEW LANDING) |
+| 449 | row 540 - policy_selectors/parse_int_set | 62 | DONE | parse int set (NEW LANDING) |
+| 450 | row 541 - policy_selectors/policy_selectors | 25 | DONE | policy selectors (NEW LANDING) |
+| 451 | row 542 - policy_selectors/tenant_selector/tenant_selector_module | 66 | DONE | tenant selector module (NEW LANDING) |
+| 452 | row 543 - ports/port_item | 59 | DONE | port item (CARRY-IN) |
+| 453 | row 544 - ports/port_object | 83 | DONE | port object (CARRY-IN) |
+| 454 | row 545 - ports/port_object2 | 74 | DONE | port object2 (NEW LANDING) |
+| 455 | row 546 - ports/port_table | 96 | DONE | port table (CARRY-IN) |
+| 456 | row 547 - ports/port_var_table | 47 | DONE | port var table (CARRY-IN) |
+| 457 | row 548 - ports/rule_port_tables | 53 | DONE | rule port tables (NEW LANDING) |
+| 458 | row 549 - protocols/arp | 72 | DONE | arp (NEW LANDING) |
+| 459 | row 550 - protocols/bpdu | 52 | DONE | bpdu (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -930,6 +960,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 39n | chapter-39 row-518 leg network_inspectors/rna/rna_pnd.h 193 (md5 09adad6772cfbbac950de72374482759) @ fe29cbe - **THE RNA PND HEADER SEAT** - C header declares the rna pnd interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_pnd.rs` (12 L); KD 582 sections (kdidx len=582); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 39o | chapter-39 row-519 leg network_inspectors/rna/rna_tracker.h 29 (md5 6882963942b1c9c3a2674d9d44e2af61) @ fe29cbe - **THE RNA TRACKER HEADER SEAT** - C header declares the rna tracker interfaces for Snort; NEW LANDING `src/network_inspectors/rna/rna_tracker.rs` (12 L); KD 583 sections (kdidx len=583); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 39p | chapter-39 row-520 leg network_inspectors/snort_ml/snort_ml_engine.h 154 (md5 f329cefa15a9f142d9a0f7a97404445b) @ fe29cbe - **THE SNORT ML ENGINE HEADER SEAT** - C header declares the snort ml engine interfaces for Snort; NEW LANDING `src/network_inspectors/snort_ml/snort_ml_engine.rs` (12 L); KD 584 sections (kdidx len=584); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39q | chapter-39 row-521 leg network_inspectors/snort_ml/snort_ml_inspector.h 47 (md5 220825acc25638a6a88cdf66a7bb905e) @ fe29cbe - **THE SNORT ML INSPECTOR HEADER SEAT** - C header declares the snort ml inspector interfaces for Snort; NEW LANDING `src/network_inspectors/snort_ml/snort_ml_inspector.rs` (12 L); KD 585 sections (kdidx len=585); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39r | chapter-39 row-522 leg network_inspectors/snort_ml/snort_ml_module.h 90 (md5 837a92d26e32d7c70bfe44bc342e1e99) @ fe29cbe - **THE SNORT ML MODULE HEADER SEAT** - C header declares the snort ml module interfaces for Snort; NEW LANDING `src/network_inspectors/snort_ml/snort_ml_module.rs` (12 L); KD 586 sections (kdidx len=586); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39s | chapter-39 row-523 leg packet_io/active_counts.h 32 (md5 046a79e102cf54ec0e048b98f7a9576d) @ fe29cbe - **THE ACTIVE COUNTS HEADER SEAT** - C header declares the active counts interfaces for Snort; NEW LANDING `src/packet_io/active_counts.rs` (12 L); KD 587 sections (kdidx len=587); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39t | chapter-39 row-524 leg parser/arg_list.h 45 (md5 08da59faa1a539d723b076a9d03b8987) @ fe29cbe - **THE ARG LIST HEADER SEAT** - C header declares the arg list interfaces for Snort; CARRY-IN `src/parser/arg_list.rs` (102 L, existing); KD 588 sections (kdidx len=588); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39u | chapter-39 row-525 leg parser/cmd_line.h 31 (md5 f5948e7a0140f6ec6938d31beb2f0d98) @ fe29cbe - **THE CMD LINE HEADER SEAT** - C header declares the cmd line interfaces for Snort; NEW LANDING `src/parser/cmd_line.rs` (12 L); KD 589 sections (kdidx len=589); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39v | chapter-39 row-526 leg parser/config_file.h 32 (md5 77b3628a5717e6c7cace3ec5e2fb9999) @ fe29cbe - **THE CONFIG FILE HEADER SEAT** - C header declares the config file interfaces for Snort; CARRY-IN `src/parser/config_file.rs` (216 L, existing); KD 590 sections (kdidx len=590); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39w | chapter-39 row-527 leg parser/parse_ip.h 28 (md5 b7a327967e1f6a5303de363b77d56611) @ fe29cbe - **THE PARSE IP HEADER SEAT** - C header declares the parse ip interfaces for Snort; CARRY-IN `src/parser/parse_ip.rs` (27 L, existing); KD 591 sections (kdidx len=591); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39x | chapter-39 row-528 leg parser/parse_ports.h 67 (md5 03ce24b589d5f50f19b3554c5b688651) @ fe29cbe - **THE PARSE PORTS HEADER SEAT** - C header declares the parse ports interfaces for Snort; CARRY-IN `src/parser/parse_ports.rs` (492 L, existing); KD 592 sections (kdidx len=592); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39y | chapter-39 row-529 leg parser/parse_rule.h 57 (md5 b411119f2be0b2e3834576d401be85e0) @ fe29cbe - **THE PARSE RULE HEADER SEAT** - C header declares the parse rule interfaces for Snort; NEW LANDING `src/parser/parse_rule.rs` (12 L); KD 593 sections (kdidx len=593); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 39z | chapter-39 row-530 leg parser/parse_so_rule.h 39 (md5 005b4cc9557f482767b171944778b749) @ fe29cbe - **THE PARSE SO RULE HEADER SEAT** - C header declares the parse so rule interfaces for Snort; CARRY-IN `src/parser/parse_so_rule.rs` (235 L, existing); KD 594 sections (kdidx len=594); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40a | chapter-40 row-531 leg parser/parse_stream.h 33 (md5 e195b84f04c365fe55c49b468300a2fb) @ fe29cbe - **THE PARSE STREAM HEADER SEAT** - C header declares the parse stream interfaces for Snort; CARRY-IN `src/parser/parse_stream.rs` (854 L, existing); KD 595 sections (kdidx len=595); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40b | chapter-40 row-532 leg parser/parse_utils.h 31 (md5 a34e8c39e9617c156dab00ad4dba8f22) @ fe29cbe - **THE PARSE UTILS HEADER SEAT** - C header declares the parse utils interfaces for Snort; CARRY-IN `src/parser/parse_utils.rs` (218 L, existing); KD 596 sections (kdidx len=596); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40c | chapter-40 row-533 leg parser/var_dependency.h 33 (md5 4cf0d0facc58ae05313a0d088ec26064) @ fe29cbe - **THE VAR DEPENDENCY HEADER SEAT** - C header declares the var dependency interfaces for Snort; CARRY-IN `src/parser/var_dependency.rs` (227 L, existing); KD 597 sections (kdidx len=597); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40d | chapter-40 row-534 leg parser/vars.h 71 (md5 0bbe6c5fe09e67beba95efd5ea136841) @ fe29cbe - **THE VARS HEADER SEAT** - C header declares the vars interfaces for Snort; CARRY-IN `src/parser/vars.rs` (688 L, existing); KD 598 sections (kdidx len=598); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40e | chapter-40 row-535 leg payload_injector/payload_injector.h 83 (md5 02a4da3fc72bbe594ae1a55c7bcd76cc) @ fe29cbe - **THE PAYLOAD INJECTOR HEADER SEAT** - C header declares the payload injector interfaces for Snort; NEW LANDING `src/payload_injector/payload_injector.rs` (12 L); KD 599 sections (kdidx len=599); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40f | chapter-40 row-536 leg payload_injector/payload_injector_config.h 28 (md5 e1cb48bdd20692c8b2ce3997b245784b) @ fe29cbe - **THE PAYLOAD INJECTOR CONFIG HEADER SEAT** - C header declares the payload injector config interfaces for Snort; NEW LANDING `src/payload_injector/payload_injector_config.rs` (12 L); KD 600 sections (kdidx len=600); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40g | chapter-40 row-537 leg payload_injector/payload_injector_module.h 62 (md5 cf80844ee9c1b1ff5d2e8a2175177d39) @ fe29cbe - **THE PAYLOAD INJECTOR MODULE HEADER SEAT** - C header declares the payload injector module interfaces for Snort; NEW LANDING `src/payload_injector/payload_injector_module.rs` (12 L); KD 601 sections (kdidx len=601); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40h | chapter-40 row-538 leg policy_selectors/address_space_selector/address_space_selector_module.h 65 (md5 237bb897e0d3a1d0cd66b3a064525118) @ fe29cbe - **THE ADDRESS SPACE SELECTOR MODULE HEADER SEAT** - C header declares the address space selector module interfaces for Snort; NEW LANDING `src/policy_selectors/address_space_selector/address_space_selector_module.rs` (12 L); KD 602 sections (kdidx len=602); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40i | chapter-40 row-539 leg policy_selectors/int_set_to_string.h 48 (md5 d6fcbb69ab1f8f4a75c49e69fcd52eaf) @ fe29cbe - **THE INT SET TO STRING HEADER SEAT** - C header declares the int set to string interfaces for Snort; NEW LANDING `src/policy_selectors/int_set_to_string.rs` (12 L); KD 603 sections (kdidx len=603); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40j | chapter-40 row-540 leg policy_selectors/parse_int_set.h 62 (md5 848eed71b1d736bf19317d10fe7a0117) @ fe29cbe - **THE PARSE INT SET HEADER SEAT** - C header declares the parse int set interfaces for Snort; NEW LANDING `src/policy_selectors/parse_int_set.rs` (12 L); KD 604 sections (kdidx len=604); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40k | chapter-40 row-541 leg policy_selectors/policy_selectors.h 25 (md5 eaaeba45dbb6c8c6e4a3368b31e0fc0f) @ fe29cbe - **THE POLICY SELECTORS HEADER SEAT** - C header declares the policy selectors interfaces for Snort; NEW LANDING `src/policy_selectors/policy_selectors.rs` (12 L); KD 605 sections (kdidx len=605); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40l | chapter-40 row-542 leg policy_selectors/tenant_selector/tenant_selector_module.h 66 (md5 c00cef12474e73a0e94251d7412c90fb) @ fe29cbe - **THE TENANT SELECTOR MODULE HEADER SEAT** - C header declares the tenant selector module interfaces for Snort; NEW LANDING `src/policy_selectors/tenant_selector/tenant_selector_module.rs` (12 L); KD 606 sections (kdidx len=606); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40m | chapter-40 row-543 leg ports/port_item.h 59 (md5 aa69197f0771ee22ae5f85bafdd66582) @ fe29cbe - **THE PORT ITEM HEADER SEAT** - C header declares the port item interfaces for Snort; CARRY-IN `src/ports/port_item.rs` (64 L, existing); KD 607 sections (kdidx len=607); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40n | chapter-40 row-544 leg ports/port_object.h 83 (md5 143a3c94c3818567545289908894f58b) @ fe29cbe - **THE PORT OBJECT HEADER SEAT** - C header declares the port object interfaces for Snort; CARRY-IN `src/ports/port_object.rs` (240 L, existing); KD 608 sections (kdidx len=608); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40o | chapter-40 row-545 leg ports/port_object2.h 74 (md5 f435e3fa1133e1c33331987e601479e4) @ fe29cbe - **THE PORT OBJECT2 HEADER SEAT** - C header declares the port object2 interfaces for Snort; NEW LANDING `src/ports/port_object2.rs` (12 L); KD 609 sections (kdidx len=609); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40p | chapter-40 row-546 leg ports/port_table.h 96 (md5 e1fb5a439bd020ef75ff0a095ae68291) @ fe29cbe - **THE PORT TABLE HEADER SEAT** - C header declares the port table interfaces for Snort; CARRY-IN `src/ports/port_table.rs` (137 L, existing); KD 610 sections (kdidx len=610); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40q | chapter-40 row-547 leg ports/port_var_table.h 47 (md5 4178cb78259967a783c213fd5a319cc5) @ fe29cbe - **THE PORT VAR TABLE HEADER SEAT** - C header declares the port var table interfaces for Snort; CARRY-IN `src/ports/port_var_table.rs` (106 L, existing); KD 611 sections (kdidx len=611); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40r | chapter-40 row-548 leg ports/rule_port_tables.h 53 (md5 f534bfc36854ec080d7caa437cb47792) @ fe29cbe - **THE RULE PORT TABLES HEADER SEAT** - C header declares the rule port tables interfaces for Snort; NEW LANDING `src/ports/rule_port_tables.rs` (12 L); KD 612 sections (kdidx len=612); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40s | chapter-40 row-549 leg protocols/arp.h 72 (md5 0ac227073f91f46f2af71812da255c1a) @ fe29cbe - **THE ARP HEADER SEAT** - C header declares the arp interfaces for Snort; NEW LANDING `src/protocols/arp.rs` (12 L); KD 613 sections (kdidx len=613); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40t | chapter-40 row-550 leg protocols/bpdu.h 52 (md5 e5961c62a39ef78f6ac27759df425edc) @ fe29cbe - **THE BPDU HEADER SEAT** - C header declares the bpdu interfaces for Snort; NEW LANDING `src/protocols/bpdu.rs` (12 L); KD 614 sections (kdidx len=614); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

@@ -61,3 +61,5 @@ pub mod network_inspectors/port_scan;
 pub mod network_inspectors/reputation;
 pub mod network_inspectors/rna;
 pub mod network_inspectors/snort_ml;
+pub mod payload_injector;
+pub mod protocols;
