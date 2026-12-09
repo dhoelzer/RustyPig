@@ -195,6 +195,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 180 | row 271 - helpers/hyper_scratch_allocator | 70 | DONE | hyper scratch allocator (NEW LANDING) |
 | 181 | row 272 - helpers/hyper_search | 56 | DONE | hyper search (NEW LANDING) |
 | 182 | row 273 - helpers/json_stream | 68 | DONE | json stream (CARRY-IN) |
+| 183 | row 274 - helpers/literal_search | 51 | DONE | literal search (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -436,6 +437,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30a | chapter-30 row-271 leg helpers/hyper_scratch_allocator.h 70 (md5 d45ffc5923d72b5eb093fc5ed29fa574) @ fe29cbe - **THE HYPER SCRATCH ALLOCATOR HEADER SEAT** - C header declares the hyper scratch allocator interfaces for Snort; NEW LANDING `src/helpers/hyper_scratch_allocator.rs` (13 L); KD 335 sections (kdidx len=335); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30b | chapter-30 row-272 leg helpers/hyper_search.h 56 (md5 7c0c4a655c0588b8e0f81acbe9f05c8b) @ fe29cbe - **THE HYPER SEARCH HEADER SEAT** - C header declares the hyper search interfaces for Snort; NEW LANDING `src/helpers/hyper_search.rs` (12 L); KD 336 sections (kdidx len=336); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30c | chapter-30 row-273 leg helpers/json_stream.h 68 (md5 c3c4994f97cffb89aa54712890258c5e) @ fe29cbe - **THE JSON STREAM HEADER SEAT** - C header declares the json stream interfaces for Snort; CARRY-IN `src/helpers/json_stream.rs` (267 L, existing); KD 337 sections (kdidx len=337); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30d | chapter-30 row-274 leg helpers/literal_search.h 51 (md5 ff68d951e47a5833870c436423ebbb81) @ fe29cbe - **THE LITERAL SEARCH HEADER SEAT** - C header declares the literal search interfaces for Snort; NEW LANDING `src/helpers/literal_search.rs` (12 L); KD 338 sections (kdidx len=338); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

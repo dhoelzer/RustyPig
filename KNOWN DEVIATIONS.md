@@ -9861,3 +9861,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C json stream interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/literal_search.h (row 274, the literal search header seat)
+
+**Ground:** `helpers/literal_search.h` (51 L / 1778 B, md5 `ff68d951e47a5833870c436423ebbb81` @ fe29cbe7403a). The C header declares the literal search interfaces for Snort.
+
+**Landing:** `src/helpers/literal_search.rs` - NEW LANDING (12 L - the literal search interfaces integrated into this module).
+
+**Deviations:** (a) The C literal search interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
