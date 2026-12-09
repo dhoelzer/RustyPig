@@ -1,4 +1,4 @@
-//! File connector config parity — ground `connectors/file_connector/file_connector_config.h` (row 290).
+//! File connector config parity — ground `connectors/file_connector/file_connector_config.h` (row 291).
 //!
 //! The C header declares the class `FileConnectorConfig` (h:28-35) inheriting from `snort::ConnectorConfig`.
 

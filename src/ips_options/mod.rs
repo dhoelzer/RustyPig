@@ -500,3 +500,4 @@ pub mod ips_byte_test;
 
 // row 63 — ips_byte_math.cc (1621 L).
 pub mod ips_byte_math;
+pub mod ips_options;
