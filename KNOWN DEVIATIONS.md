@@ -9471,3 +9471,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FlowStash` class — the Rust landing integrates this into this module. (b) `StashItem`, `StashGenericObject`, `StashItemType` — the Rust landing integrates these into this module. (c) `Flow`, `SnortConfig` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/flow_uni_list.h (row 235, the flow uni-directional list header seat)
+
+**Ground:** `flow/flow_uni_list.h` (89 L / 2455 B, md5 `c46230f72fac6c1d4bf657398a848eec` @ fe29cbe7403a). The C header declares the flow uni-directional list interfaces for managing doubly-linked flow lists with sentinel head/tail nodes.
+
+**Landing:** `src/flow/flow_uni_list.rs` — NEW LANDING (42 L). The flow uni-directional list interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `FlowUniList` class — the Rust landing integrates this into this module. (b) `Flow` — folded as raw pointer or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
