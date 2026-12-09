@@ -9341,3 +9341,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file policy structures — the Rust landing integrates policy structures into the dedicated file policy module. (b) The C file policy functions — the Rust landing integrates policy operations into the dedicated file policy module. (c) The C file policy configuration — the Rust landing integrates policy configuration into the dedicated file policy module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_segment.h (row 222, the file segment header seat)
+
+**Ground:** `file_api/file_segment.h` (78 L / 2730 B, md5 `014e0eff94b0e9e54a31a5624abef40f` @ fe29cbe7403a). The C header declares the file segment interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_segment.rs` — the C symbols are already landed. The file segment interfaces are integrated into the dedicated file segment module (21978 B, Nov 21).
+
+**Deviations:** (a) The C file segment structures — the Rust landing integrates segment structures into the dedicated file segment module. (b) The C file segment functions — the Rust landing integrates segment operations into the dedicated file segment module. (c) The C file segment configuration — the Rust landing integrates segment configuration into the dedicated file segment module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
