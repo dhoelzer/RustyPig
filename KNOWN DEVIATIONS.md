@@ -9701,3 +9701,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C hash key operations — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## hash/hash_lru_cache.h (row 258, the hash LRU cache header seat)
+
+**Ground:** `hash/hash_lru_cache.h` (94 L / 2599 B, md5 `34d35e763cce659963f6f7f6faacf44c` @ fe29cbe7403a). The C header declares the hash LRU cache interfaces for Snort.
+
+**Landing:** `src/hash/hash_lru_cache.rs` — CARRY-IN (137 L, existing). The hash LRU cache interfaces are integrated into the hash chapter.
+
+**Deviations:** (a) The C hash LRU cache interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
