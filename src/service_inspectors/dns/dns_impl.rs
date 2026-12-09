@@ -365,12 +365,15 @@ pub fn parse_dns_name(
                                 dns_session_data.curr_txt.name_state = DNS_RESP_STATE_NAME_SIZE;
                                 let remaining =
                                     dns_session_data.bytes_unused - dns_session_data.curr_txt.offset;
+                                let curr_offset = dns_session_data.curr_txt.offset as i32;
+                                // Extract data slice into owned Vec to avoid borrow conflict
+                                let data_slice = dns_session_data.data[offset..].to_vec();
                                 return parse_dns_name(
-                                    &dns_session_data.data[offset..],
+                                    &data_slice,
                                     remaining,
                                     dns_session_data,
                                     should_parse_name,
-                                    dns_session_data.curr_txt.offset as i32,
+                                    curr_offset,
                                 );
                             }
                         }
@@ -392,7 +395,7 @@ pub fn parse_dns_name(
                                 dns_session_data.curr_txt.dns_name.push('.');
                             }
                             dns_session_data.curr_txt.dns_name.push_str(
-                                &data[idx..idx + bytes_required as usize],
+                                &String::from_utf8_lossy(&data[idx..idx + bytes_required as usize]),
                             );
                         } else {
                             with_dnsstats(|s| s.name_len_exceeded += 1);
@@ -888,13 +891,16 @@ pub fn parse_dns_response_message(
             dns_session_data.answer_tabs.push(idx as u16);
 
             while dns_session_data.curr_rec < dns_session_data.hdr.answers {
+                // Clone answer_tabs to avoid double mutable borrow
+                let mut answer_tabs_clone = dns_session_data.answer_tabs.clone();
                 bytes_unused = parse_dns_answer(
                     &p.data()[idx..],
                     bytes_unused,
                     dns_session_data,
                     p,
-                    &mut dns_session_data.answer_tabs,
+                    &mut answer_tabs_clone,
                 );
+                dns_session_data.answer_tabs = answer_tabs_clone;
 
                 if bytes_unused == 0 {
                     return;
