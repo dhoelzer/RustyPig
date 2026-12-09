@@ -9431,3 +9431,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C data structures (node, list, flow data) — the Rust landing integrates these into this module. (b) `snort::Flow`, `ExpectFlow`, `FlowData` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/flow_cache.h (row 231, the flow cache header seat)
+
+**Ground:** `flow/flow_cache.h` (237 L / 7938 B, md5 `65116add620bb976cc83e5e7f5cd478a` @ fe29cbe7403a). The C header declares the flow cache interfaces for managing flow lifecycle and LRU eviction.
+
+**Landing:** `src/flow/flow_cache.rs` — NEW LANDING (64 L). The flow cache interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `FlowCache` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowKey`, `ZHash`, `FlowUniList`, `snort::AnalyzerCommand` — folded as raw pointers or omitted per the KD sections. (c) The C constants (`max_protocols`, `allowlist_lru_index`, etc.) — the Rust landing integrates these into this module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

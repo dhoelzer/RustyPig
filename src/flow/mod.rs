@@ -7,3 +7,4 @@ pub mod dump_flows_descriptor;
 pub mod dump_flows_serializer;
 pub mod expect_cache;
 pub mod expect_flow;
+pub mod flow_cache;
