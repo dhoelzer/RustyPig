@@ -11,3 +11,8 @@ pub mod ftpdata_splitter;
 pub mod ftpp_return_codes;
 pub mod ftpp_si;
 pub mod ftpp_ui_config;
+pub mod kmap;
+pub mod pp_ftp;
+pub mod pp_telnet;
+pub mod telnet_module;
+pub mod telnet_splitter;
