@@ -9581,3 +9581,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `MPDataBus` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet`, `Pipe` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/mp_transport.h (row 246, the MP transport header seat)
+
+**Ground:** `framework/mp_transport.h` (111 L / 3475 B, md5 `39774776c97587f0a594e9155d951e4d` @ fe29cbe7403a). The C header declares the multiprocessing transport interfaces for Snort.
+
+**Landing:** `src/framework/mp_transport.rs` — NEW LANDING (21 L). The MP transport interfaces are integrated into the framework chapter with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `MPTransport` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet`, `Pipe` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
