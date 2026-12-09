@@ -9811,3 +9811,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C discovery filter helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/event_gen.h (row 269, the event_gen helpers header seat)
+
+**Ground:** `helpers/event_gen.h` (77 L / 2475 B, md5 `35cc1d921068bb0bedae744ebc9b5504` @ fe29cbe7403a). The C header declares the event generation helpers interfaces for Snort.
+
+**Landing:** `src/helpers/event_gen.rs` — CARRY-IN (82 L, existing — event_gen helpers interfaces integrated into the helpers chapter).
+
+**Deviations:** (a) The C event generation helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
