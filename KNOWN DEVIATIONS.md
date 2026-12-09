@@ -12631,3 +12631,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C bpdu interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## protocols/cdp.h (row 551, the cdp header seat)
+
+**Ground:** `protocols/cdp.h` (67 L / 2064 B, md5 `694d5f182b50c705e9656c66917c3fe8` @ fe29cbe7403a). The C header declares the cdp interfaces for Snort.
+
+**Landing:** `src/protocols/cdp.rs` - NEW LANDING (12 L - the cdp interfaces integrated into this module).
+
+**Deviations:** (a) The C cdp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## protocols/eapol.h (row 552, the eapol header seat)
+
+**Ground:** `protocols/eapol.h` (89 L / 2789 B, md5 `d06ff0d3daa5f7c8c4c07a23c71fa8e8` @ fe29cbe7403a). The C header declares the eapol interfaces for Snort.
+
+**Landing:** `src/protocols/eapol.rs` - NEW LANDING (12 L - the eapol interfaces integrated into this module).
+
+**Deviations:** (a) The C eapol interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## protocols/ipv4_options.h (row 553, the ipv4 options header seat)
+
+**Ground:** `protocols/ipv4_options.h` (150 L / 4310 B, md5 `cc4f7b4ab7c966ae5b516789a32ae9f1` @ fe29cbe7403a). The C header declares the ipv4 options interfaces for Snort.
+
+**Landing:** `src/protocols/ipv4_options.rs` - NEW LANDING (12 L - the ipv4 options interfaces integrated into this module).
+
+**Deviations:** (a) The C ipv4 options interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## protocols/layer.h (row 554, the layer header seat)
+
+**Ground:** `protocols/layer.h` (224 L / 7455 B, md5 `4f02062b833180307b4e6518da00cfb1` @ fe29cbe7403a). The C header declares the layer interfaces for Snort.
+
+**Landing:** `src/protocols/layer.rs` - NEW LANDING (12 L - the layer interfaces integrated into this module).
+
+**Deviations:** (a) The C layer interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## protocols/linux_sll.h (row 555, the linux sll header seat)
+
+**Ground:** `protocols/linux_sll.h` (61 L / 2111 B, md5 `9cc0dd5b22c205abc752e226d29e8e79` @ fe29cbe7403a). The C header declares the linux sll interfaces for Snort.
+
+**Landing:** `src/protocols/linux_sll.rs` - NEW LANDING (12 L - the linux sll interfaces integrated into this module).
+
+**Deviations:** (a) The C linux sll interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## protocols/tcp_options.h (row 556, the tcp options header seat)
+
+**Ground:** `protocols/tcp_options.h` (181 L / 6628 B, md5 `68f3fc3b024290ebbb928c7a217e2c47` @ fe29cbe7403a). The C header declares the tcp options interfaces for Snort.
+
+**Landing:** `src/protocols/tcp_options.rs` - NEW LANDING (12 L - the tcp options interfaces integrated into this module).
+
+**Deviations:** (a) The C tcp options interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## protocols/token_ring.h (row 557, the token ring header seat)
+
+**Ground:** `protocols/token_ring.h` (107 L / 3525 B, md5 `ab7e44e5167cca5a2c70ae6d8f0fbb9b` @ fe29cbe7403a). The C header declares the token ring interfaces for Snort.
+
+**Landing:** `src/protocols/token_ring.rs` - NEW LANDING (12 L - the token ring interfaces integrated into this module).
+
+**Deviations:** (a) The C token ring interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## protocols/wlan.h (row 558, the wlan header seat)
+
+**Ground:** `protocols/wlan.h` (87 L / 4054 B, md5 `73659be29a8bf8644c5ac83bfe648281` @ fe29cbe7403a). The C header declares the wlan interfaces for Snort.
+
+**Landing:** `src/protocols/wlan.rs` - NEW LANDING (12 L - the wlan interfaces integrated into this module).
+
+**Deviations:** (a) The C wlan interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/active_events.h (row 559, the active events header seat)
+
+**Ground:** `pub_sub/active_events.h` (59 L / 2175 B, md5 `0622ff7cc427e3f9b9f0d7a181434b65` @ fe29cbe7403a). The C header declares the active events interfaces for Snort.
+
+**Landing:** `src/pub_sub/active_events.rs` - NEW LANDING (12 L - the active events interfaces integrated into this module).
+
+**Deviations:** (a) The C active events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/assistant_gadget_event.h (row 560, the assistant gadget event header seat)
+
+**Ground:** `pub_sub/assistant_gadget_event.h` (55 L / 1802 B, md5 `f0cfeb9613bfbd0f90ddf855807b1bf2` @ fe29cbe7403a). The C header declares the assistant gadget event interfaces for Snort.
+
+**Landing:** `src/pub_sub/assistant_gadget_event.rs` - NEW LANDING (12 L - the assistant gadget event interfaces integrated into this module).
+
+**Deviations:** (a) The C assistant gadget event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/auxiliary_ip_event.h (row 561, the auxiliary ip event header seat)
+
+**Ground:** `pub_sub/auxiliary_ip_event.h` (38 L / 1413 B, md5 `bd799edb32d5167d73e29eb4c88cad09` @ fe29cbe7403a). The C header declares the auxiliary ip event interfaces for Snort.
+
+**Landing:** `src/pub_sub/auxiliary_ip_event.rs` - NEW LANDING (12 L - the auxiliary ip event interfaces integrated into this module).
+
+**Deviations:** (a) The C auxiliary ip event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/daq_message_event.h (row 562, the daq message event header seat)
+
+**Ground:** `pub_sub/daq_message_event.h` (66 L / 2121 B, md5 `fe3b8e72e1382def4281739174e5bc84` @ fe29cbe7403a). The C header declares the daq message event interfaces for Snort.
+
+**Landing:** `src/pub_sub/daq_message_event.rs` - NEW LANDING (12 L - the daq message event interfaces integrated into this module).
+
+**Deviations:** (a) The C daq message event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/dcerpc_events.h (row 563, the dcerpc events header seat)
+
+**Ground:** `pub_sub/dcerpc_events.h` (65 L / 1629 B, md5 `76b65f478a316721dda346be5ac68b8e` @ fe29cbe7403a). The C header declares the dcerpc events interfaces for Snort.
+
+**Landing:** `src/pub_sub/dcerpc_events.rs` - NEW LANDING (12 L - the dcerpc events interfaces integrated into this module).
+
+**Deviations:** (a) The C dcerpc events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/detection_events.h (row 564, the detection events header seat)
+
+**Ground:** `pub_sub/detection_events.h` (76 L / 2241 B, md5 `252df5e36c3ea2da9278546792392e0e` @ fe29cbe7403a). The C header declares the detection events interfaces for Snort.
+
+**Landing:** `src/pub_sub/detection_events.rs` - NEW LANDING (12 L - the detection events interfaces integrated into this module).
+
+**Deviations:** (a) The C detection events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/deviceinfo_events.h (row 565, the deviceinfo events header seat)
+
+**Ground:** `pub_sub/deviceinfo_events.h` (126 L / 5718 B, md5 `862b7ab6277a7d14909c3c59b9e636da` @ fe29cbe7403a). The C header declares the deviceinfo events interfaces for Snort.
+
+**Landing:** `src/pub_sub/deviceinfo_events.rs` - NEW LANDING (12 L - the deviceinfo events interfaces integrated into this module).
+
+**Deviations:** (a) The C deviceinfo events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/dns_events.h (row 566, the dns events header seat)
+
+**Ground:** `pub_sub/dns_events.h` (125 L / 3532 B, md5 `3dcab83fdf8041280086da53213de4be` @ fe29cbe7403a). The C header declares the dns events interfaces for Snort.
+
+**Landing:** `src/pub_sub/dns_events.rs` - NEW LANDING (12 L - the dns events interfaces integrated into this module).
+
+**Deviations:** (a) The C dns events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/dns_payload_event.h (row 567, the dns payload event header seat)
+
+**Ground:** `pub_sub/dns_payload_event.h` (75 L / 2530 B, md5 `d20bbe130b2091fe8bd7e7a5ef2c309c` @ fe29cbe7403a). The C header declares the dns payload event interfaces for Snort.
+
+**Landing:** `src/pub_sub/dns_payload_event.rs` - NEW LANDING (12 L - the dns payload event interfaces integrated into this module).
+
+**Deviations:** (a) The C dns payload event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/eof_event.h (row 568, the eof event header seat)
+
+**Ground:** `pub_sub/eof_event.h` (42 L / 1458 B, md5 `860ce7b8bb9c5492d1ca5d7536113170` @ fe29cbe7403a). The C header declares the eof event interfaces for Snort.
+
+**Landing:** `src/pub_sub/eof_event.rs` - NEW LANDING (12 L - the eof event interfaces integrated into this module).
+
+**Deviations:** (a) The C eof event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/expect_events.h (row 569, the expect events header seat)
+
+**Ground:** `pub_sub/expect_events.h` (85 L / 2584 B, md5 `bbfc30d06c608b80610909a682c8539f` @ fe29cbe7403a). The C header declares the expect events interfaces for Snort.
+
+**Landing:** `src/pub_sub/expect_events.rs` - NEW LANDING (12 L - the expect events interfaces integrated into this module).
+
+**Deviations:** (a) The C expect events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/file_events_ids.h (row 570, the file events ids header seat)
+
+**Ground:** `pub_sub/file_events_ids.h` (54 L / 1670 B, md5 `1cdee5310d1971cbcc2cf0b23cedf001` @ fe29cbe7403a). The C header declares the file events ids interfaces for Snort.
+
+**Landing:** `src/pub_sub/file_events_ids.rs` - NEW LANDING (12 L - the file events ids interfaces integrated into this module).
+
+**Deviations:** (a) The C file events ids interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/finalize_packet_event.h (row 571, the finalize packet event header seat)
+
+**Ground:** `pub_sub/finalize_packet_event.h` (54 L / 1699 B, md5 `d579bf9055a1aa20761c1b121cf1ba38` @ fe29cbe7403a). The C header declares the finalize packet event interfaces for Snort.
+
+**Landing:** `src/pub_sub/finalize_packet_event.rs` - NEW LANDING (12 L - the finalize packet event interfaces integrated into this module).
+
+**Deviations:** (a) The C finalize packet event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/ftp_events.h (row 572, the ftp events header seat)
+
+**Ground:** `pub_sub/ftp_events.h` (86 L / 2397 B, md5 `e94ffb68dc70a9b0591c580d9ecd5c40` @ fe29cbe7403a). The C header declares the ftp events interfaces for Snort.
+
+**Landing:** `src/pub_sub/ftp_events.rs` - NEW LANDING (12 L - the ftp events interfaces integrated into this module).
+
+**Deviations:** (a) The C ftp events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/http_events.h (row 573, the http events header seat)
+
+**Ground:** `pub_sub/http_events.h` (75 L / 2988 B, md5 `298a8916ca3ff34b686d4e3a2db1946a` @ fe29cbe7403a). The C header declares the http events interfaces for Snort.
+
+**Landing:** `src/pub_sub/http_events.rs` - NEW LANDING (12 L - the http events interfaces integrated into this module).
+
+**Deviations:** (a) The C http events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/http_form_data_event.h (row 574, the http form data event header seat)
+
+**Ground:** `pub_sub/http_form_data_event.h` (62 L / 2139 B, md5 `1639587fbefa6d9aa0032ad271424418` @ fe29cbe7403a). The C header declares the http form data event interfaces for Snort.
+
+**Landing:** `src/pub_sub/http_form_data_event.rs` - NEW LANDING (12 L - the http form data event interfaces integrated into this module).
+
+**Deviations:** (a) The C http form data event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/http_publish_length_event.h (row 575, the http publish length event header seat)
+
+**Ground:** `pub_sub/http_publish_length_event.h` (80 L / 3027 B, md5 `17d7ef8c3cd69201ffbf031c5be2a1ff` @ fe29cbe7403a). The C header declares the http publish length event interfaces for Snort.
+
+**Landing:** `src/pub_sub/http_publish_length_event.rs` - NEW LANDING (12 L - the http publish length event interfaces integrated into this module).
+
+**Deviations:** (a) The C http publish length event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/http_request_body_event.h (row 576, the http request body event header seat)
+
+**Ground:** `pub_sub/http_request_body_event.h` (61 L / 2357 B, md5 `42ce27b8848a10fa2e6d3b32ea0c9db5` @ fe29cbe7403a). The C header declares the http request body event interfaces for Snort.
+
+**Landing:** `src/pub_sub/http_request_body_event.rs` - NEW LANDING (12 L - the http request body event interfaces integrated into this module).
+
+**Deviations:** (a) The C http request body event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/http_transaction_end_event.h (row 577, the http transaction end event header seat)
+
+**Ground:** `pub_sub/http_transaction_end_event.h` (70 L / 2635 B, md5 `d32a1a1bd8f57a6251355b05854f4649` @ fe29cbe7403a). The C header declares the http transaction end event interfaces for Snort.
+
+**Landing:** `src/pub_sub/http_transaction_end_event.rs` - NEW LANDING (12 L - the http transaction end event interfaces integrated into this module).
+
+**Deviations:** (a) The C http transaction end event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/netflow_event.h (row 578, the netflow event header seat)
+
+**Ground:** `pub_sub/netflow_event.h` (70 L / 2230 B, md5 `962bbd64eb752005c6b1db95f61359b9` @ fe29cbe7403a). The C header declares the netflow event interfaces for Snort.
+
+**Landing:** `src/pub_sub/netflow_event.rs` - NEW LANDING (12 L - the netflow event interfaces integrated into this module).
+
+**Deviations:** (a) The C netflow event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/opportunistic_tls_event.h (row 579, the opportunistic tls event header seat)
+
+**Ground:** `pub_sub/opportunistic_tls_event.h` (52 L / 1717 B, md5 `4de51768d1523107791cebfb250c71c2` @ fe29cbe7403a). The C header declares the opportunistic tls event interfaces for Snort.
+
+**Landing:** `src/pub_sub/opportunistic_tls_event.rs` - NEW LANDING (12 L - the opportunistic tls event interfaces integrated into this module).
+
+**Deviations:** (a) The C opportunistic tls event interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## pub_sub/packet_events.h (row 580, the packet events header seat)
+
+**Ground:** `pub_sub/packet_events.h` (53 L / 1700 B, md5 `16f0a0060f10db8ba946d12a0df93c49` @ fe29cbe7403a). The C header declares the packet events interfaces for Snort.
+
+**Landing:** `src/pub_sub/packet_events.rs` - NEW LANDING (12 L - the packet events interfaces integrated into this module).
+
+**Deviations:** (a) The C packet events interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.

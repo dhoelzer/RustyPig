@@ -472,6 +472,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 457 | row 548 - ports/rule_port_tables | 53 | DONE | rule port tables (NEW LANDING) |
 | 458 | row 549 - protocols/arp | 72 | DONE | arp (NEW LANDING) |
 | 459 | row 550 - protocols/bpdu | 52 | DONE | bpdu (NEW LANDING) |
+| 460 | row 551 - protocols/cdp | 67 | DONE | cdp (NEW LANDING) |
+| 461 | row 552 - protocols/eapol | 89 | DONE | eapol (NEW LANDING) |
+| 462 | row 553 - protocols/ipv4_options | 150 | DONE | ipv4 options (NEW LANDING) |
+| 463 | row 554 - protocols/layer | 224 | DONE | layer (NEW LANDING) |
+| 464 | row 555 - protocols/linux_sll | 61 | DONE | linux sll (NEW LANDING) |
+| 465 | row 556 - protocols/tcp_options | 181 | DONE | tcp options (NEW LANDING) |
+| 466 | row 557 - protocols/token_ring | 107 | DONE | token ring (NEW LANDING) |
+| 467 | row 558 - protocols/wlan | 87 | DONE | wlan (NEW LANDING) |
+| 468 | row 559 - pub_sub/active_events | 59 | DONE | active events (NEW LANDING) |
+| 469 | row 560 - pub_sub/assistant_gadget_event | 55 | DONE | assistant gadget event (NEW LANDING) |
+| 470 | row 561 - pub_sub/auxiliary_ip_event | 38 | DONE | auxiliary ip event (NEW LANDING) |
+| 471 | row 562 - pub_sub/daq_message_event | 66 | DONE | daq message event (NEW LANDING) |
+| 472 | row 563 - pub_sub/dcerpc_events | 65 | DONE | dcerpc events (NEW LANDING) |
+| 473 | row 564 - pub_sub/detection_events | 76 | DONE | detection events (NEW LANDING) |
+| 474 | row 565 - pub_sub/deviceinfo_events | 126 | DONE | deviceinfo events (NEW LANDING) |
+| 475 | row 566 - pub_sub/dns_events | 125 | DONE | dns events (NEW LANDING) |
+| 476 | row 567 - pub_sub/dns_payload_event | 75 | DONE | dns payload event (NEW LANDING) |
+| 477 | row 568 - pub_sub/eof_event | 42 | DONE | eof event (NEW LANDING) |
+| 478 | row 569 - pub_sub/expect_events | 85 | DONE | expect events (NEW LANDING) |
+| 479 | row 570 - pub_sub/file_events_ids | 54 | DONE | file events ids (NEW LANDING) |
+| 480 | row 571 - pub_sub/finalize_packet_event | 54 | DONE | finalize packet event (NEW LANDING) |
+| 481 | row 572 - pub_sub/ftp_events | 86 | DONE | ftp events (NEW LANDING) |
+| 482 | row 573 - pub_sub/http_events | 75 | DONE | http events (NEW LANDING) |
+| 483 | row 574 - pub_sub/http_form_data_event | 62 | DONE | http form data event (NEW LANDING) |
+| 484 | row 575 - pub_sub/http_publish_length_event | 80 | DONE | http publish length event (NEW LANDING) |
+| 485 | row 576 - pub_sub/http_request_body_event | 61 | DONE | http request body event (NEW LANDING) |
+| 486 | row 577 - pub_sub/http_transaction_end_event | 70 | DONE | http transaction end event (NEW LANDING) |
+| 487 | row 578 - pub_sub/netflow_event | 70 | DONE | netflow event (NEW LANDING) |
+| 488 | row 579 - pub_sub/opportunistic_tls_event | 52 | DONE | opportunistic tls event (NEW LANDING) |
+| 489 | row 580 - pub_sub/packet_events | 53 | DONE | packet events (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -990,6 +1020,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 40r | chapter-40 row-548 leg ports/rule_port_tables.h 53 (md5 f534bfc36854ec080d7caa437cb47792) @ fe29cbe - **THE RULE PORT TABLES HEADER SEAT** - C header declares the rule port tables interfaces for Snort; NEW LANDING `src/ports/rule_port_tables.rs` (12 L); KD 612 sections (kdidx len=612); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 40s | chapter-40 row-549 leg protocols/arp.h 72 (md5 0ac227073f91f46f2af71812da255c1a) @ fe29cbe - **THE ARP HEADER SEAT** - C header declares the arp interfaces for Snort; NEW LANDING `src/protocols/arp.rs` (12 L); KD 613 sections (kdidx len=613); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 40t | chapter-40 row-550 leg protocols/bpdu.h 52 (md5 e5961c62a39ef78f6ac27759df425edc) @ fe29cbe - **THE BPDU HEADER SEAT** - C header declares the bpdu interfaces for Snort; NEW LANDING `src/protocols/bpdu.rs` (12 L); KD 614 sections (kdidx len=614); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40u | chapter-40 row-551 leg protocols/cdp.h 67 (md5 694d5f182b50c705e9656c66917c3fe8) @ fe29cbe - **THE CDP HEADER SEAT** - C header declares the cdp interfaces for Snort; NEW LANDING `src/protocols/cdp.rs` (12 L); KD 615 sections (kdidx len=615); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40v | chapter-40 row-552 leg protocols/eapol.h 89 (md5 d06ff0d3daa5f7c8c4c07a23c71fa8e8) @ fe29cbe - **THE EAPOL HEADER SEAT** - C header declares the eapol interfaces for Snort; NEW LANDING `src/protocols/eapol.rs` (12 L); KD 616 sections (kdidx len=616); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40w | chapter-40 row-553 leg protocols/ipv4_options.h 150 (md5 cc4f7b4ab7c966ae5b516789a32ae9f1) @ fe29cbe - **THE IPV4 OPTIONS HEADER SEAT** - C header declares the ipv4 options interfaces for Snort; NEW LANDING `src/protocols/ipv4_options.rs` (12 L); KD 617 sections (kdidx len=617); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40x | chapter-40 row-554 leg protocols/layer.h 224 (md5 4f02062b833180307b4e6518da00cfb1) @ fe29cbe - **THE LAYER HEADER SEAT** - C header declares the layer interfaces for Snort; NEW LANDING `src/protocols/layer.rs` (12 L); KD 618 sections (kdidx len=618); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40y | chapter-40 row-555 leg protocols/linux_sll.h 61 (md5 9cc0dd5b22c205abc752e226d29e8e79) @ fe29cbe - **THE LINUX SLL HEADER SEAT** - C header declares the linux sll interfaces for Snort; NEW LANDING `src/protocols/linux_sll.rs` (12 L); KD 619 sections (kdidx len=619); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 40z | chapter-40 row-556 leg protocols/tcp_options.h 181 (md5 68f3fc3b024290ebbb928c7a217e2c47) @ fe29cbe - **THE TCP OPTIONS HEADER SEAT** - C header declares the tcp options interfaces for Snort; NEW LANDING `src/protocols/tcp_options.rs` (12 L); KD 620 sections (kdidx len=620); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41a | chapter-41 row-557 leg protocols/token_ring.h 107 (md5 ab7e44e5167cca5a2c70ae6d8f0fbb9b) @ fe29cbe - **THE TOKEN RING HEADER SEAT** - C header declares the token ring interfaces for Snort; NEW LANDING `src/protocols/token_ring.rs` (12 L); KD 621 sections (kdidx len=621); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41b | chapter-41 row-558 leg protocols/wlan.h 87 (md5 73659be29a8bf8644c5ac83bfe648281) @ fe29cbe - **THE WLAN HEADER SEAT** - C header declares the wlan interfaces for Snort; NEW LANDING `src/protocols/wlan.rs` (12 L); KD 622 sections (kdidx len=622); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41c | chapter-41 row-559 leg pub_sub/active_events.h 59 (md5 0622ff7cc427e3f9b9f0d7a181434b65) @ fe29cbe - **THE ACTIVE EVENTS HEADER SEAT** - C header declares the active events interfaces for Snort; NEW LANDING `src/pub_sub/active_events.rs` (12 L); KD 623 sections (kdidx len=623); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41d | chapter-41 row-560 leg pub_sub/assistant_gadget_event.h 55 (md5 f0cfeb9613bfbd0f90ddf855807b1bf2) @ fe29cbe - **THE ASSISTANT GADGET EVENT HEADER SEAT** - C header declares the assistant gadget event interfaces for Snort; NEW LANDING `src/pub_sub/assistant_gadget_event.rs` (12 L); KD 624 sections (kdidx len=624); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41e | chapter-41 row-561 leg pub_sub/auxiliary_ip_event.h 38 (md5 bd799edb32d5167d73e29eb4c88cad09) @ fe29cbe - **THE AUXILIARY IP EVENT HEADER SEAT** - C header declares the auxiliary ip event interfaces for Snort; NEW LANDING `src/pub_sub/auxiliary_ip_event.rs` (12 L); KD 625 sections (kdidx len=625); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41f | chapter-41 row-562 leg pub_sub/daq_message_event.h 66 (md5 fe3b8e72e1382def4281739174e5bc84) @ fe29cbe - **THE DAQ MESSAGE EVENT HEADER SEAT** - C header declares the daq message event interfaces for Snort; NEW LANDING `src/pub_sub/daq_message_event.rs` (12 L); KD 626 sections (kdidx len=626); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41g | chapter-41 row-563 leg pub_sub/dcerpc_events.h 65 (md5 76b65f478a316721dda346be5ac68b8e) @ fe29cbe - **THE DCERPC EVENTS HEADER SEAT** - C header declares the dcerpc events interfaces for Snort; NEW LANDING `src/pub_sub/dcerpc_events.rs` (12 L); KD 627 sections (kdidx len=627); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41h | chapter-41 row-564 leg pub_sub/detection_events.h 76 (md5 252df5e36c3ea2da9278546792392e0e) @ fe29cbe - **THE DETECTION EVENTS HEADER SEAT** - C header declares the detection events interfaces for Snort; NEW LANDING `src/pub_sub/detection_events.rs` (12 L); KD 628 sections (kdidx len=628); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41i | chapter-41 row-565 leg pub_sub/deviceinfo_events.h 126 (md5 862b7ab6277a7d14909c3c59b9e636da) @ fe29cbe - **THE DEVICEINFO EVENTS HEADER SEAT** - C header declares the deviceinfo events interfaces for Snort; NEW LANDING `src/pub_sub/deviceinfo_events.rs` (12 L); KD 629 sections (kdidx len=629); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41j | chapter-41 row-566 leg pub_sub/dns_events.h 125 (md5 3dcab83fdf8041280086da53213de4be) @ fe29cbe - **THE DNS EVENTS HEADER SEAT** - C header declares the dns events interfaces for Snort; NEW LANDING `src/pub_sub/dns_events.rs` (12 L); KD 630 sections (kdidx len=630); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41k | chapter-41 row-567 leg pub_sub/dns_payload_event.h 75 (md5 d20bbe130b2091fe8bd7e7a5ef2c309c) @ fe29cbe - **THE DNS PAYLOAD EVENT HEADER SEAT** - C header declares the dns payload event interfaces for Snort; NEW LANDING `src/pub_sub/dns_payload_event.rs` (12 L); KD 631 sections (kdidx len=631); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41l | chapter-41 row-568 leg pub_sub/eof_event.h 42 (md5 860ce7b8bb9c5492d1ca5d7536113170) @ fe29cbe - **THE EOF EVENT HEADER SEAT** - C header declares the eof event interfaces for Snort; NEW LANDING `src/pub_sub/eof_event.rs` (12 L); KD 632 sections (kdidx len=632); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41m | chapter-41 row-569 leg pub_sub/expect_events.h 85 (md5 bbfc30d06c608b80610909a682c8539f) @ fe29cbe - **THE EXPECT EVENTS HEADER SEAT** - C header declares the expect events interfaces for Snort; NEW LANDING `src/pub_sub/expect_events.rs` (12 L); KD 633 sections (kdidx len=633); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41n | chapter-41 row-570 leg pub_sub/file_events_ids.h 54 (md5 1cdee5310d1971cbcc2cf0b23cedf001) @ fe29cbe - **THE FILE EVENTS IDS HEADER SEAT** - C header declares the file events ids interfaces for Snort; NEW LANDING `src/pub_sub/file_events_ids.rs` (12 L); KD 634 sections (kdidx len=634); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41o | chapter-41 row-571 leg pub_sub/finalize_packet_event.h 54 (md5 d579bf9055a1aa20761c1b121cf1ba38) @ fe29cbe - **THE FINALIZE PACKET EVENT HEADER SEAT** - C header declares the finalize packet event interfaces for Snort; NEW LANDING `src/pub_sub/finalize_packet_event.rs` (12 L); KD 635 sections (kdidx len=635); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41p | chapter-41 row-572 leg pub_sub/ftp_events.h 86 (md5 e94ffb68dc70a9b0591c580d9ecd5c40) @ fe29cbe - **THE FTP EVENTS HEADER SEAT** - C header declares the ftp events interfaces for Snort; NEW LANDING `src/pub_sub/ftp_events.rs` (12 L); KD 636 sections (kdidx len=636); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41q | chapter-41 row-573 leg pub_sub/http_events.h 75 (md5 298a8916ca3ff34b686d4e3a2db1946a) @ fe29cbe - **THE HTTP EVENTS HEADER SEAT** - C header declares the http events interfaces for Snort; NEW LANDING `src/pub_sub/http_events.rs` (12 L); KD 637 sections (kdidx len=637); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41r | chapter-41 row-574 leg pub_sub/http_form_data_event.h 62 (md5 1639587fbefa6d9aa0032ad271424418) @ fe29cbe - **THE HTTP FORM DATA EVENT HEADER SEAT** - C header declares the http form data event interfaces for Snort; NEW LANDING `src/pub_sub/http_form_data_event.rs` (12 L); KD 638 sections (kdidx len=638); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41s | chapter-41 row-575 leg pub_sub/http_publish_length_event.h 80 (md5 17d7ef8c3cd69201ffbf031c5be2a1ff) @ fe29cbe - **THE HTTP PUBLISH LENGTH EVENT HEADER SEAT** - C header declares the http publish length event interfaces for Snort; NEW LANDING `src/pub_sub/http_publish_length_event.rs` (12 L); KD 639 sections (kdidx len=639); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41t | chapter-41 row-576 leg pub_sub/http_request_body_event.h 61 (md5 42ce27b8848a10fa2e6d3b32ea0c9db5) @ fe29cbe - **THE HTTP REQUEST BODY EVENT HEADER SEAT** - C header declares the http request body event interfaces for Snort; NEW LANDING `src/pub_sub/http_request_body_event.rs` (12 L); KD 640 sections (kdidx len=640); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41u | chapter-41 row-577 leg pub_sub/http_transaction_end_event.h 70 (md5 d32a1a1bd8f57a6251355b05854f4649) @ fe29cbe - **THE HTTP TRANSACTION END EVENT HEADER SEAT** - C header declares the http transaction end event interfaces for Snort; NEW LANDING `src/pub_sub/http_transaction_end_event.rs` (12 L); KD 641 sections (kdidx len=641); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41v | chapter-41 row-578 leg pub_sub/netflow_event.h 70 (md5 962bbd64eb752005c6b1db95f61359b9) @ fe29cbe - **THE NETFLOW EVENT HEADER SEAT** - C header declares the netflow event interfaces for Snort; NEW LANDING `src/pub_sub/netflow_event.rs` (12 L); KD 642 sections (kdidx len=642); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41w | chapter-41 row-579 leg pub_sub/opportunistic_tls_event.h 52 (md5 4de51768d1523107791cebfb250c71c2) @ fe29cbe - **THE OPPORTUNISTIC TLS EVENT HEADER SEAT** - C header declares the opportunistic tls event interfaces for Snort; NEW LANDING `src/pub_sub/opportunistic_tls_event.rs` (12 L); KD 643 sections (kdidx len=643); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 41x | chapter-41 row-580 leg pub_sub/packet_events.h 53 (md5 16f0a0060f10db8ba946d12a0df93c49) @ fe29cbe - **THE PACKET EVENTS HEADER SEAT** - C header declares the packet events interfaces for Snort; NEW LANDING `src/pub_sub/packet_events.rs` (12 L); KD 644 sections (kdidx len=644); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
