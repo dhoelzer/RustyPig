@@ -9301,3 +9301,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file config structures — the Rust landing integrates config structures into the dedicated file config module. (b) The C file config functions — the Rust landing integrates config operations into the dedicated file config module. (c) The C file config constants — the Rust landing integrates config constants into the dedicated file config module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_flows.h (row 218, the file flows header seat)
+
+**Ground:** `file_api/file_flows.h` (154 L / 5544 B, md5 `891771b41d0f0ec3dfe201c389ecfc97` @ fe29cbe7403a). The C header declares the file flows interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_flows.rs` — the C symbols are already landed. The file flows interfaces are integrated into the dedicated file flows module (70344 B, Nov 21).
+
+**Deviations:** (a) The C file flows structures — the Rust landing integrates flow structures into the dedicated file flows module. (b) The C file flows functions — the Rust landing integrates flow operations into the dedicated file flows module. (c) The C file flows configuration — the Rust landing integrates flow configuration into the dedicated file flows module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
