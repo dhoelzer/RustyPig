@@ -48,3 +48,4 @@ pub mod decompress;
 pub mod host_tracker;
 pub mod js_norm;
 pub mod loggers;
+pub mod managers;

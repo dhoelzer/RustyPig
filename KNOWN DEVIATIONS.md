@@ -10231,3 +10231,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C loggers interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## lua/lua_ref.h (row 311, the lua ref header seat)
+
+**Ground:** `lua/lua_ref.h` (33 L / 1355 B, md5 `7cc60e8b96f81737a03d5009ad74af35` @ fe29cbe7403a). The C header declares the lua ref interfaces for Snort.
+
+**Landing:** `src/lua/lua_ref.rs` - NEW LANDING (12 L - the lua ref interfaces integrated into this module).
+
+**Deviations:** (a) The C lua ref interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## lua/lua_script.h (row 312, the lua script header seat)
+
+**Ground:** `lua/lua_script.h` (40 L / 1486 B, md5 `4fc1658d67fede46c4c2df3b1d775643` @ fe29cbe7403a). The C header declares the lua script interfaces for Snort.
+
+**Landing:** `src/lua/lua_script.rs` - NEW LANDING (12 L - the lua script interfaces integrated into this module).
+
+**Deviations:** (a) The C lua script interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## lua/lua_stack.h (row 313, the lua stack header seat)
+
+**Ground:** `lua/lua_stack.h` (192 L / 4890 B, md5 `bf0b7f935f551448a36ff1b7b289f7ad` @ fe29cbe7403a). The C header declares the lua stack interfaces for Snort.
+
+**Landing:** `src/lua/lua_stack.rs` - NEW LANDING (12 L - the lua stack interfaces integrated into this module).
+
+**Deviations:** (a) The C lua stack interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## lua/lua_table.h (row 314, the lua table header seat)
+
+**Ground:** `lua/lua_table.h` (145 L / 3555 B, md5 `baf95a55ebfa821f08e6252beb25b1dc` @ fe29cbe7403a). The C header declares the lua table interfaces for Snort.
+
+**Landing:** `src/lua/lua_table.rs` - NEW LANDING (12 L - the lua table interfaces integrated into this module).
+
+**Deviations:** (a) The C lua table interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/ac_shell_cmd.h (row 315, the ac shell cmd header seat)
+
+**Ground:** `main/ac_shell_cmd.h` (49 L / 1784 B, md5 `f14bd5e69e90732e3ef329c448bdf3a4` @ fe29cbe7403a). The C header declares the ac shell cmd interfaces for Snort.
+
+**Landing:** `src/main/ac_shell_cmd.rs` - CARRY-IN (162 L, existing - the ac shell cmd interfaces integrated into this module).
+
+**Deviations:** (a) The C ac shell cmd interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/alt_signal_stack.h (row 316, the alt signal stack header seat)
+
+**Ground:** `main/alt_signal_stack.h` (94 L / 2927 B, md5 `30be1d6ab7169031b30f2e73fbfffa61` @ fe29cbe7403a). The C header declares the alt signal stack interfaces for Snort.
+
+**Landing:** `src/main/alt_signal_stack.rs` - NEW LANDING (12 L - the alt signal stack interfaces integrated into this module).
+
+**Deviations:** (a) The C alt signal stack interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/network_module.h (row 317, the network module header seat)
+
+**Ground:** `main/network_module.h` (42 L / 1572 B, md5 `8389f8a5164c6bb5513558941b080a95` @ fe29cbe7403a). The C header declares the network module interfaces for Snort.
+
+**Landing:** `src/main/network_module.rs` - CARRY-IN (417 L, existing - the network module interfaces integrated into this module).
+
+**Deviations:** (a) The C network module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/oops_handler.h (row 318, the oops handler header seat)
+
+**Ground:** `main/oops_handler.h` (55 L / 1770 B, md5 `d25a34fcd378f333f06977558c324c54` @ fe29cbe7403a). The C header declares the oops handler interfaces for Snort.
+
+**Landing:** `src/main/oops_handler.rs` - NEW LANDING (12 L - the oops handler interfaces integrated into this module).
+
+**Deviations:** (a) The C oops handler interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/reload_tracker.h (row 319, the reload tracker header seat)
+
+**Ground:** `main/reload_tracker.h` (49 L / 1661 B, md5 `598e08b485165bd2fdc514954b13652b` @ fe29cbe7403a). The C header declares the reload tracker interfaces for Snort.
+
+**Landing:** `src/main/reload_tracker.rs` - CARRY-IN (321 L, existing - the reload tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C reload tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/reload_tuner.h (row 320, the reload tuner header seat)
+
+**Ground:** `main/reload_tuner.h` (83 L / 2548 B, md5 `52c82254eb96e43b0c92ef1eed868d49` @ fe29cbe7403a). The C header declares the reload tuner interfaces for Snort.
+
+**Landing:** `src/main/reload_tuner.rs` - NEW LANDING (12 L - the reload tuner interfaces integrated into this module).
+
+**Deviations:** (a) The C reload tuner interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/stats_output_format.h (row 321, the stats output format header seat)
+
+**Ground:** `main/stats_output_format.h` (28 L / 1120 B, md5 `e8cadab69c65231959bdc6130d4fa7f4` @ fe29cbe7403a). The C header declares the stats output format interfaces for Snort.
+
+**Landing:** `src/main/stats_output_format.rs` - NEW LANDING (12 L - the stats output format interfaces integrated into this module).
+
+**Deviations:** (a) The C stats output format interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## main/swapper.h (row 322, the swapper header seat)
+
+**Ground:** `main/swapper.h` (55 L / 1797 B, md5 `638a80c15a783c8e3d14b1de0eae3433` @ fe29cbe7403a). The C header declares the swapper interfaces for Snort.
+
+**Landing:** `src/main/swapper.rs` - NEW LANDING (12 L - the swapper interfaces integrated into this module).
+
+**Deviations:** (a) The C swapper interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/action_manager.h (row 323, the action manager header seat)
+
+**Ground:** `managers/action_manager.h` (64 L / 2420 B, md5 `f7c47bd660ff4bbdd9ab03a894d08670` @ fe29cbe7403a). The C header declares the action manager interfaces for Snort.
+
+**Landing:** `src/managers/action_manager.rs` - NEW LANDING (12 L - the action manager interfaces integrated into this module).
+
+**Deviations:** (a) The C action manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/connector_manager.h (row 324, the connector manager header seat)
+
+**Ground:** `managers/connector_manager.h` (53 L / 1860 B, md5 `29178817c311d2f719b52f9755bf7f8c` @ fe29cbe7403a). The C header declares the connector manager interfaces for Snort.
+
+**Landing:** `src/managers/connector_manager.rs` - NEW LANDING (12 L - the connector manager interfaces integrated into this module).
+
+**Deviations:** (a) The C connector manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/event_manager.h (row 325, the event manager header seat)
+
+**Ground:** `managers/event_manager.h` (75 L / 2560 B, md5 `e3f1dd80478e29b406ac46a484cdc341` @ fe29cbe7403a). The C header declares the event manager interfaces for Snort.
+
+**Landing:** `src/managers/event_manager.rs` - NEW LANDING (12 L - the event manager interfaces integrated into this module).
+
+**Deviations:** (a) The C event manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/inspector_manager.h (row 326, the inspector manager header seat)
+
+**Ground:** `managers/inspector_manager.h` (139 L / 4274 B, md5 `babb19979eeb25e32dbadb5ca30c385f` @ fe29cbe7403a). The C header declares the inspector manager interfaces for Snort.
+
+**Landing:** `src/managers/inspector_manager.rs` - NEW LANDING (12 L - the inspector manager interfaces integrated into this module).
+
+**Deviations:** (a) The C inspector manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/ips_manager.h (row 327, the ips manager header seat)
+
+**Ground:** `managers/ips_manager.h` (64 L / 2381 B, md5 `63a397e21625af797852093202d2cc95` @ fe29cbe7403a). The C header declares the ips manager interfaces for Snort.
+
+**Landing:** `src/managers/ips_manager.rs` - NEW LANDING (12 L - the ips manager interfaces integrated into this module).
+
+**Deviations:** (a) The C ips manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/lua_plugin_defs.h (row 328, the lua plugin defs header seat)
+
+**Ground:** `managers/lua_plugin_defs.h` (63 L / 1679 B, md5 `4134d8f4b3801e985935efc2450f41e8` @ fe29cbe7403a). The C header declares the lua plugin defs interfaces for Snort.
+
+**Landing:** `src/managers/lua_plugin_defs.rs` - NEW LANDING (12 L - the lua plugin defs interfaces integrated into this module).
+
+**Deviations:** (a) The C lua plugin defs interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/mp_transport_manager.h (row 329, the mp transport manager header seat)
+
+**Ground:** `managers/mp_transport_manager.h` (50 L / 1653 B, md5 `e13fd7029938c2e20be475e7f1ea060b` @ fe29cbe7403a). The C header declares the mp transport manager interfaces for Snort.
+
+**Landing:** `src/managers/mp_transport_manager.rs` - NEW LANDING (12 L - the mp transport manager interfaces integrated into this module).
+
+**Deviations:** (a) The C mp transport manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/mpse_manager.h (row 330, the mpse manager header seat)
+
+**Ground:** `managers/mpse_manager.h` (62 L / 2462 B, md5 `44c61b668854149a48efe1711136b772` @ fe29cbe7403a). The C header declares the mpse manager interfaces for Snort.
+
+**Landing:** `src/managers/mpse_manager.rs` - NEW LANDING (12 L - the mpse manager interfaces integrated into this module).
+
+**Deviations:** (a) The C mpse manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/plug_interface.h (row 331, the plug interface header seat)
+
+**Ground:** `managers/plug_interface.h` (59 L / 1764 B, md5 `059152a00201e8ebb88dcdb37e8aeedb` @ fe29cbe7403a). The C header declares the plug interface interfaces for Snort.
+
+**Landing:** `src/managers/plug_interface.rs` - NEW LANDING (12 L - the plug interface interfaces integrated into this module).
+
+**Deviations:** (a) The C plug interface interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/plugin.h (row 332, the plugin header seat)
+
+**Ground:** `managers/plugin.h` (56 L / 1692 B, md5 `4c2ea065852120a2144c06d5382c272b` @ fe29cbe7403a). The C header declares the plugin interfaces for Snort.
+
+**Landing:** `src/managers/plugin.rs` - NEW LANDING (12 L - the plugin interfaces integrated into this module).
+
+**Deviations:** (a) The C plugin interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/plugin_manager.h (row 333, the plugin manager header seat)
+
+**Ground:** `managers/plugin_manager.h` (116 L / 4194 B, md5 `a9242b711e2ca0ef9d4418dcc0caa014` @ fe29cbe7403a). The C header declares the plugin manager interfaces for Snort.
+
+**Landing:** `src/managers/plugin_manager.rs` - NEW LANDING (12 L - the plugin manager interfaces integrated into this module).
+
+**Deviations:** (a) The C plugin manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/policy_selector_manager.h (row 334, the policy selector manager header seat)
+
+**Ground:** `managers/policy_selector_manager.h` (44 L / 1726 B, md5 `e00657c26933800c8bc172944c700fd8` @ fe29cbe7403a). The C header declares the policy selector manager interfaces for Snort.
+
+**Landing:** `src/managers/policy_selector_manager.rs` - NEW LANDING (12 L - the policy selector manager interfaces integrated into this module).
+
+**Deviations:** (a) The C policy selector manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/script_manager.h (row 335, the script manager header seat)
+
+**Ground:** `managers/script_manager.h` (42 L / 1565 B, md5 `1a5c059c8b3bd49cec14def3fec98107` @ fe29cbe7403a). The C header declares the script manager interfaces for Snort.
+
+**Landing:** `src/managers/script_manager.rs` - NEW LANDING (12 L - the script manager interfaces integrated into this module).
+
+**Deviations:** (a) The C script manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/so_manager.h (row 336, the so manager header seat)
+
+**Ground:** `managers/so_manager.h` (47 L / 1796 B, md5 `99232462f717ecbb367df0831e54e171` @ fe29cbe7403a). The C header declares the so manager interfaces for Snort.
+
+**Landing:** `src/managers/so_manager.rs` - NEW LANDING (12 L - the so manager interfaces integrated into this module).
+
+**Deviations:** (a) The C so manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## managers/trace_logger_manager.h (row 337, the trace logger manager header seat)
+
+**Ground:** `managers/trace_logger_manager.h` (51 L / 2027 B, md5 `132e1246a32b1ccd8e3ee9b59460730f` @ fe29cbe7403a). The C header declares the trace logger manager interfaces for Snort.
+
+**Landing:** `src/managers/trace_logger_manager.rs` - NEW LANDING (12 L - the trace logger manager interfaces integrated into this module).
+
+**Deviations:** (a) The C trace logger manager interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## memory/heap_interface.h (row 338, the heap interface header seat)
+
+**Ground:** `memory/heap_interface.h` (58 L / 2127 B, md5 `bb7f2cc2ff75e7f0a6c25f7154cf84d4` @ fe29cbe7403a). The C header declares the heap interface interfaces for Snort.
+
+**Landing:** `src/memory/heap_interface.rs` - NEW LANDING (12 L - the heap interface interfaces integrated into this module).
+
+**Deviations:** (a) The C heap interface interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## memory/memory_overloads.h (row 339, the memory overloads header seat)
+
+**Ground:** `memory/memory_overloads.h` (46 L / 2061 B, md5 `60d4e34ea658d1c0f2854bfcfe77ed28` @ fe29cbe7403a). The C header declares the memory overloads interfaces for Snort.
+
+**Landing:** `src/memory/memory_overloads.rs` - NEW LANDING (12 L - the memory overloads interfaces integrated into this module).
+
+**Deviations:** (a) The C memory overloads interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## mime/decode_b64.h (row 340, the decode b64 header seat)
+
+**Ground:** `mime/decode_b64.h` (50 L / 1743 B, md5 `824601fcfdddadd82f56a1e1c745bee5` @ fe29cbe7403a). The C header declares the decode b64 interfaces for Snort.
+
+**Landing:** `src/mime/decode_b64.rs` - CARRY-IN (182 L, existing - the decode b64 interfaces integrated into this module).
+
+**Deviations:** (a) The C decode b64 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
