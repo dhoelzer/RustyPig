@@ -15,6 +15,25 @@
 // - ground uses THREAD_LOCAL ProfileStats; Rust uses no-op
 // - C++ fall-through switch cases translated to explicit state updates
 
+use std::cell::RefCell;
+
+thread_local! {
+    pub static DNSSTATS: RefCell<DnsStats> = RefCell::new(DnsStats::default());
+}
+
+/// Helper to access DNS stats mutably
+pub fn with_dnsstats<F>(f: F)
+where
+    F: FnOnce(&mut DnsStats)
+{
+    DNSSTATS.with(|s| {
+        let mut stats = s.borrow_mut();
+        f(&mut stats);
+    });
+}
+
+
+
 use crate::detection::detection_engine::{de_queue_event_ids, DetectionEngineRuntime};
 use crate::flow::flow::Flow;
 use crate::protocols::packet::Packet;
@@ -275,7 +294,7 @@ pub fn parse_dns_name(
     data: &[u8],
     mut bytes_unused: u16,
     dns_session_data: &mut DNSData,
-    parse_dns_name: bool,
+    should_parse_name: bool,
     start_offset: i32,
 ) -> u16 {
     let mut start_offset = start_offset;
@@ -338,7 +357,7 @@ pub fn parse_dns_name(
                             dns_session_data.curr_txt.offset += 2;
                         }
 
-                        if parse_dns_name {
+                        if should_parse_name {
                             let offset = dns_session_data.curr_txt.offset as usize;
                             if offset < dns_session_data.data.len()
                                 && (dns_session_data.curr_txt.offset as i32) < start_offset
@@ -350,14 +369,14 @@ pub fn parse_dns_name(
                                     &dns_session_data.data[offset..],
                                     remaining,
                                     dns_session_data,
-                                    parse_dns_name,
+                                    should_parse_name,
                                     dns_session_data.curr_txt.offset as i32,
                                 );
                             }
                         }
                     }
 
-                    if parse_dns_name && !dns_session_data.curr_txt.name_len_capped {
+                    if should_parse_name && !dns_session_data.curr_txt.name_len_capped {
                         // cc:419-431 name length capping
                         let dot_len = if dns_session_data.curr_txt.dns_name.is_empty() {
                             0
@@ -372,7 +391,7 @@ pub fn parse_dns_name(
                             if dot_len > 0 {
                                 dns_session_data.curr_txt.dns_name.push('.');
                             }
-                            dns_session_data.curr_txt.dns_name.extend_from_slice(
+                            dns_session_data.curr_txt.dns_name.push_str(
                                 &data[idx..idx + bytes_required as usize],
                             );
                         } else {
@@ -782,6 +801,8 @@ pub fn parse_dns_rdata(
 
 /// cc:910-1149 `static void ParseDNSResponseMessage(...)`
 /// Note: Full implementation of the DNS response parser state machine.
+#[allow(unused_variables, unused_mut)]
+#[allow(unused_unsafe, unused_variables)]
 pub fn parse_dns_response_message(
     p: &Packet,
     dns_session_data: &mut DNSData,
