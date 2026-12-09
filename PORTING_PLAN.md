@@ -292,6 +292,36 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 277 | row 368 - network_inspectors/appid/appid_discovery | 165 | DONE | appid discovery (NEW LANDING) |
 | 278 | row 369 - network_inspectors/appid/appid_dns_payload_event_handler | 58 | DONE | appid dns payload event handler (NEW LANDING) |
 | 279 | row 370 - network_inspectors/appid/appid_dns_session | 146 | DONE | appid dns session (NEW LANDING) |
+| 280 | row 371 - network_inspectors/appid/appid_eve_process_event_handler | 39 | DONE | appid eve process event handler (NEW LANDING) |
+| 281 | row 372 - network_inspectors/appid/appid_flow_data | 31 | DONE | appid flow data (NEW LANDING) |
+| 282 | row 373 - network_inspectors/appid/appid_ha | 146 | DONE | appid ha (NEW LANDING) |
+| 283 | row 374 - network_inspectors/appid/appid_http_end_of_transaction_event_handler | 53 | DONE | appid http end of transaction event handler (NEW LANDING) |
+| 284 | row 375 - network_inspectors/appid/appid_http_event_handler | 59 | DONE | appid http event handler (NEW LANDING) |
+| 285 | row 376 - network_inspectors/appid/appid_http_session | 216 | DONE | appid http session (NEW LANDING) |
+| 286 | row 377 - network_inspectors/appid/appid_httpx_req_body_event_handler | 74 | DONE | appid httpx req body event handler (NEW LANDING) |
+| 287 | row 378 - network_inspectors/appid/appid_inspector | 84 | DONE | appid inspector (NEW LANDING) |
+| 288 | row 379 - network_inspectors/appid/appid_mcp_event_handler | 38 | DONE | appid mcp event handler (NEW LANDING) |
+| 289 | row 380 - network_inspectors/appid/appid_module | 127 | DONE | appid module (NEW LANDING) |
+| 290 | row 381 - network_inspectors/appid/appid_opportunistic_tls_event_handler | 51 | DONE | appid opportunistic tls event handler (NEW LANDING) |
+| 291 | row 382 - network_inspectors/appid/appid_peg_counts | 90 | DONE | appid peg counts (NEW LANDING) |
+| 292 | row 383 - network_inspectors/appid/appid_service_event_handler | 46 | DONE | appid service event handler (NEW LANDING) |
+| 293 | row 384 - network_inspectors/appid/appid_session | 919 | DONE | appid session (NEW LANDING) |
+| 294 | row 385 - network_inspectors/appid/appid_session_api | 257 | DONE | appid session api (NEW LANDING) |
+| 295 | row 386 - network_inspectors/appid/appid_ssh_event_handler | 62 | DONE | appid ssh event handler (NEW LANDING) |
+| 296 | row 387 - network_inspectors/appid/appid_stats | 105 | DONE | appid stats (NEW LANDING) |
+| 297 | row 388 - network_inspectors/appid/appid_types | 74 | DONE | appid types (NEW LANDING) |
+| 298 | row 389 - network_inspectors/appid/appid_utils/ip_funcs | 32 | DONE | ip funcs (NEW LANDING) |
+| 299 | row 390 - network_inspectors/appid/appid_utils/sf_mlmp | 59 | DONE | sf mlmp (NEW LANDING) |
+| 300 | row 391 - network_inspectors/appid/client_plugins/client_app_bit | 36 | DONE | client app bit (NEW LANDING) |
+| 301 | row 392 - network_inspectors/appid/client_plugins/client_app_bit_tracker | 36 | DONE | client app bit tracker (NEW LANDING) |
+| 302 | row 393 - network_inspectors/appid/client_plugins/client_app_msn | 35 | DONE | client app msn (NEW LANDING) |
+| 303 | row 394 - network_inspectors/appid/client_plugins/client_app_rtp | 35 | DONE | client app rtp (NEW LANDING) |
+| 304 | row 395 - network_inspectors/appid/client_plugins/client_app_timbuktu | 35 | DONE | client app timbuktu (NEW LANDING) |
+| 305 | row 396 - network_inspectors/appid/client_plugins/client_app_tns | 35 | DONE | client app tns (NEW LANDING) |
+| 306 | row 397 - network_inspectors/appid/client_plugins/client_app_vnc | 35 | DONE | client app vnc (NEW LANDING) |
+| 307 | row 398 - network_inspectors/appid/client_plugins/client_detector | 38 | DONE | client detector (NEW LANDING) |
+| 308 | row 399 - network_inspectors/appid/client_plugins/client_discovery | 63 | DONE | client discovery (NEW LANDING) |
+| 309 | row 400 - network_inspectors/appid/client_plugins/eve_ca_patterns | 62 | DONE | eve ca patterns (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -630,6 +660,66 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 33t | chapter-33 row-368 leg network_inspectors/appid/appid_discovery.h 165 (md5 814390ba1da17f81ecb284c11702809a) @ fe29cbe - **THE APPID DISCOVERY HEADER SEAT** - C header declares the appid discovery interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_discovery.rs` (12 L); KD 432 sections (kdidx len=432); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 33u | chapter-33 row-369 leg network_inspectors/appid/appid_dns_payload_event_handler.h 58 (md5 804ae6c85fdc0c98c7422bba8b014a65) @ fe29cbe - **THE APPID DNS PAYLOAD EVENT HANDLER HEADER SEAT** - C header declares the appid dns payload event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_dns_payload_event_handler.rs` (12 L); KD 433 sections (kdidx len=433); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 33v | chapter-33 row-370 leg network_inspectors/appid/appid_dns_session.h 146 (md5 9018430928ab030f5a9feadd8137a175) @ fe29cbe - **THE APPID DNS SESSION HEADER SEAT** - C header declares the appid dns session interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_dns_session.rs` (12 L); KD 434 sections (kdidx len=434); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33w | chapter-33 row-371 leg network_inspectors/appid/appid_eve_process_event_handler.h 39 (md5 f1192f9fa40ba0713548296e924a419d) @ fe29cbe - **THE APPID EVE PROCESS EVENT HANDLER HEADER SEAT** - C header declares the appid eve process event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_eve_process_event_handler.rs` (12 L); KD 435 sections (kdidx len=435); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33x | chapter-33 row-372 leg network_inspectors/appid/appid_flow_data.h 31 (md5 ba1468b0531a38c2f7451f01b646a1aa) @ fe29cbe - **THE APPID FLOW DATA HEADER SEAT** - C header declares the appid flow data interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_flow_data.rs` (12 L); KD 436 sections (kdidx len=436); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33y | chapter-33 row-373 leg network_inspectors/appid/appid_ha.h 146 (md5 efe849cb1d05438502885957f26e1d13) @ fe29cbe - **THE APPID HA HEADER SEAT** - C header declares the appid ha interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_ha.rs` (12 L); KD 437 sections (kdidx len=437); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 33z | chapter-33 row-374 leg network_inspectors/appid/appid_http_end_of_transaction_event_handler.h 53 (md5 253ce7cc8067998a4cd6c3aa4a201cae) @ fe29cbe - **THE APPID HTTP END OF TRANSACTION EVENT HANDLER HEADER SEAT** - C header declares the appid http end of transaction event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_http_end_of_transaction_event_handler.rs` (12 L); KD 438 sections (kdidx len=438); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34a | chapter-34 row-375 leg network_inspectors/appid/appid_http_event_handler.h 59 (md5 c8aca14c60d43ea2db19c4582ffd0b67) @ fe29cbe - **THE APPID HTTP EVENT HANDLER HEADER SEAT** - C header declares the appid http event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_http_event_handler.rs` (12 L); KD 439 sections (kdidx len=439); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34b | chapter-34 row-376 leg network_inspectors/appid/appid_http_session.h 216 (md5 6d1c7410af4aad873bba5a8085fb9642) @ fe29cbe - **THE APPID HTTP SESSION HEADER SEAT** - C header declares the appid http session interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_http_session.rs` (12 L); KD 440 sections (kdidx len=440); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34c | chapter-34 row-377 leg network_inspectors/appid/appid_httpx_req_body_event_handler.h 74 (md5 add2f397a3d2e18caeeef27119317907) @ fe29cbe - **THE APPID HTTPX REQ BODY EVENT HANDLER HEADER SEAT** - C header declares the appid httpx req body event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_httpx_req_body_event_handler.rs` (12 L); KD 441 sections (kdidx len=441); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34d | chapter-34 row-378 leg network_inspectors/appid/appid_inspector.h 84 (md5 8845433b79bc9ef637c11cae74635e15) @ fe29cbe - **THE APPID INSPECTOR HEADER SEAT** - C header declares the appid inspector interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_inspector.rs` (12 L); KD 442 sections (kdidx len=442); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34e | chapter-34 row-379 leg network_inspectors/appid/appid_mcp_event_handler.h 38 (md5 8294f337ffc9e40427f4182eae132ae3) @ fe29cbe - **THE APPID MCP EVENT HANDLER HEADER SEAT** - C header declares the appid mcp event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_mcp_event_handler.rs` (12 L); KD 443 sections (kdidx len=443); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34f | chapter-34 row-380 leg network_inspectors/appid/appid_module.h 127 (md5 8cb3747cd9547f2bb5b7593280b646ea) @ fe29cbe - **THE APPID MODULE HEADER SEAT** - C header declares the appid module interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_module.rs` (12 L); KD 444 sections (kdidx len=444); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34g | chapter-34 row-381 leg network_inspectors/appid/appid_opportunistic_tls_event_handler.h 51 (md5 95a01b9c8771374d8fa754a7cf104d88) @ fe29cbe - **THE APPID OPPORTUNISTIC TLS EVENT HANDLER HEADER SEAT** - C header declares the appid opportunistic tls event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_opportunistic_tls_event_handler.rs` (12 L); KD 445 sections (kdidx len=445); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34h | chapter-34 row-382 leg network_inspectors/appid/appid_peg_counts.h 90 (md5 5fef3bca8abd89d8bf7e19dfde24b143) @ fe29cbe - **THE APPID PEG COUNTS HEADER SEAT** - C header declares the appid peg counts interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_peg_counts.rs` (12 L); KD 446 sections (kdidx len=446); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34i | chapter-34 row-383 leg network_inspectors/appid/appid_service_event_handler.h 46 (md5 379a1dd9c6f7046cc554facfff93d650) @ fe29cbe - **THE APPID SERVICE EVENT HANDLER HEADER SEAT** - C header declares the appid service event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_service_event_handler.rs` (12 L); KD 447 sections (kdidx len=447); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34j | chapter-34 row-384 leg network_inspectors/appid/appid_session.h 919 (md5 3e20da102a271791dbe14920fdf1b44c) @ fe29cbe - **THE APPID SESSION HEADER SEAT** - C header declares the appid session interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_session.rs` (12 L); KD 448 sections (kdidx len=448); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34k | chapter-34 row-385 leg network_inspectors/appid/appid_session_api.h 257 (md5 f3913613268b4b87dc97ee42dbc945af) @ fe29cbe - **THE APPID SESSION API HEADER SEAT** - C header declares the appid session api interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_session_api.rs` (12 L); KD 449 sections (kdidx len=449); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34l | chapter-34 row-386 leg network_inspectors/appid/appid_ssh_event_handler.h 62 (md5 c02b3e6d544a3f795caf7f19789e0617) @ fe29cbe - **THE APPID SSH EVENT HANDLER HEADER SEAT** - C header declares the appid ssh event handler interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_ssh_event_handler.rs` (12 L); KD 450 sections (kdidx len=450); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34m | chapter-34 row-387 leg network_inspectors/appid/appid_stats.h 105 (md5 50d10ef01f9a1c9839547367cca7a7e6) @ fe29cbe - **THE APPID STATS HEADER SEAT** - C header declares the appid stats interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_stats.rs` (12 L); KD 451 sections (kdidx len=451); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34n | chapter-34 row-388 leg network_inspectors/appid/appid_types.h 74 (md5 e9717d31b217a71ea3074b5bce297476) @ fe29cbe - **THE APPID TYPES HEADER SEAT** - C header declares the appid types interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_types.rs` (12 L); KD 452 sections (kdidx len=452); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34o | chapter-34 row-389 leg network_inspectors/appid/appid_utils/ip_funcs.h 32 (md5 8ca48fc7f17c4cd1506d1a7e75bf4a7c) @ fe29cbe - **THE IP FUNCS HEADER SEAT** - C header declares the ip funcs interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_utils/ip_funcs.rs` (12 L); KD 453 sections (kdidx len=453); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34p | chapter-34 row-390 leg network_inspectors/appid/appid_utils/sf_mlmp.h 59 (md5 4fd85e64b3d09da532cde0d4217a1853) @ fe29cbe - **THE SF MLMP HEADER SEAT** - C header declares the sf mlmp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/appid_utils/sf_mlmp.rs` (12 L); KD 454 sections (kdidx len=454); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34q | chapter-34 row-391 leg network_inspectors/appid/client_plugins/client_app_bit.h 36 (md5 29ac4d5f3fa7a167f6e763dc4be4068f) @ fe29cbe - **THE CLIENT APP BIT HEADER SEAT** - C header declares the client app bit interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_app_bit.rs` (12 L); KD 455 sections (kdidx len=455); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34r | chapter-34 row-392 leg network_inspectors/appid/client_plugins/client_app_bit_tracker.h 36 (md5 7f2ab0292a832a391e3012575d943ab6) @ fe29cbe - **THE CLIENT APP BIT TRACKER HEADER SEAT** - C header declares the client app bit tracker interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_app_bit_tracker.rs` (12 L); KD 456 sections (kdidx len=456); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34s | chapter-34 row-393 leg network_inspectors/appid/client_plugins/client_app_msn.h 35 (md5 78281769c259af0aa6c85a396ea313dd) @ fe29cbe - **THE CLIENT APP MSN HEADER SEAT** - C header declares the client app msn interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_app_msn.rs` (12 L); KD 457 sections (kdidx len=457); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34t | chapter-34 row-394 leg network_inspectors/appid/client_plugins/client_app_rtp.h 35 (md5 d8f71d183ab011c2bfea4825ecc47266) @ fe29cbe - **THE CLIENT APP RTP HEADER SEAT** - C header declares the client app rtp interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_app_rtp.rs` (12 L); KD 458 sections (kdidx len=458); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34u | chapter-34 row-395 leg network_inspectors/appid/client_plugins/client_app_timbuktu.h 35 (md5 a96c7a3e1a30d85a60e8d3865ae4bd6d) @ fe29cbe - **THE CLIENT APP TIMBUKTU HEADER SEAT** - C header declares the client app timbuktu interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_app_timbuktu.rs` (12 L); KD 459 sections (kdidx len=459); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34v | chapter-34 row-396 leg network_inspectors/appid/client_plugins/client_app_tns.h 35 (md5 69c5caa4583b25b5febddd57c014b01e) @ fe29cbe - **THE CLIENT APP TNS HEADER SEAT** - C header declares the client app tns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_app_tns.rs` (12 L); KD 460 sections (kdidx len=460); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34w | chapter-34 row-397 leg network_inspectors/appid/client_plugins/client_app_vnc.h 35 (md5 af973568664c9dd24a0833fb64ebc525) @ fe29cbe - **THE CLIENT APP VNC HEADER SEAT** - C header declares the client app vnc interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_app_vnc.rs` (12 L); KD 461 sections (kdidx len=461); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34x | chapter-34 row-398 leg network_inspectors/appid/client_plugins/client_detector.h 38 (md5 ef2bc388e7dec5e62093fcc8e583ce2f) @ fe29cbe - **THE CLIENT DETECTOR HEADER SEAT** - C header declares the client detector interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_detector.rs` (12 L); KD 462 sections (kdidx len=462); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34y | chapter-34 row-399 leg network_inspectors/appid/client_plugins/client_discovery.h 63 (md5 87dd14dd8106b5e7333593cbaf4b0f4a) @ fe29cbe - **THE CLIENT DISCOVERY HEADER SEAT** - C header declares the client discovery interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/client_discovery.rs` (12 L); KD 463 sections (kdidx len=463); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 34z | chapter-34 row-400 leg network_inspectors/appid/client_plugins/eve_ca_patterns.h 62 (md5 58646460104b81f75ee9104460a72f92) @ fe29cbe - **THE EVE CA PATTERNS HEADER SEAT** - C header declares the eve ca patterns interfaces for Snort; NEW LANDING `src/network_inspectors/appid/client_plugins/eve_ca_patterns.rs` (12 L); KD 464 sections (kdidx len=464); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
