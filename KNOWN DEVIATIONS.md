@@ -9401,3 +9401,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `DumpFlowsFilter`, `DumpFlowsFilterAnd`, `DumpFlowsFilterOr`, `DumpFlowsDescriptor` classes — the Rust landing integrates these into this module. (b) The C `DumpFlowsBinaryDescriptor` struct — the Rust landing integrates this into this module. (c) `snort::Flow`, `snort::Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/dump_flows_serializer.h (row 228, the dump flows serializer header seat)
+
+**Ground:** `flow/dump_flows_serializer.h` (55 L / 1716 B, md5 `46c2cb596d4757dee702d920cd68ab17` @ fe29cbe7403a). The C header declares the dump flows serializer interfaces for the detection engine.
+
+**Landing:** `src/flow/dump_flows_serializer.rs` — NEW LANDING (33 L). The dump flows serializer interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `DumpFlowsSerializer` class — the Rust landing integrates this into this module. (b) `snort::Flow`, `timeval` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
