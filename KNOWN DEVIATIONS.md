@@ -9491,3 +9491,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `FlowHAState` class — the Rust landing integrates this into this module. (b) `Flow`, `FlowKey`, `Packet`, `ProfileStats`, `HighAvailabilityConfig` — folded as raw pointers or omitted per the KD sections. (c) `FlowHAClientHandle`, `ALL_CLIENTS` — the Rust landing integrates these into this module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/ha_module.h (row 237, the high availability module header seat)
+
+**Ground:** `flow/ha_module.h` (103 L / 3088 B, md5 `03d853135e89e413725e746e8fd768d5` @ fe29cbe7403a). The C header declares the high availability module interfaces for flow tracking HA integration.
+
+**Landing:** `src/flow/ha_module.rs` — NEW LANDING (39 L). The high availability module interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `HighAvailabilityModule`, `HAReloadTuner`, `HighAvailabilityConfig`, `HAStats` classes — the Rust landing integrates these into this module. (b) `Module`, `ReloadSwapper` — folded as raw pointers or omitted per the KD sections. (c) `min_session_lifetime`, `min_sync_interval` — folded as raw pointer or omitted.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
