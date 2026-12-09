@@ -145,6 +145,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 130 | row 221 — file_api/file_policy | 94 | ✅ DONE | File policy |
 | 131 | row 222 — file_api/file_segment | 78 | ✅ DONE | File segment |
 | 132 | row 223 — filters/rate_filter | 48 | ✅ DONE | Rate filter |
+| 133 | row 224 — filters/sfrf | 231 | ✅ DONE | SFRF (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -336,6 +337,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28c | chapter-28 row-221 leg file_api/file_policy.h 94 (md5 2b50e2a7ba604d1a1b102b2c990a4deb) @ fe29cbe — **THE FILE POLICY HEADER SEAT** — C header declares file policy interfaces; already landed in `src/file_api/file_policy.rs` (30941 B, Nov 21); KD 285 sections (kdidx len=285); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28d | chapter-28 row-222 leg file_api/file_segment.h 78 (md5 014e0eff94b0e9e54a31a5624abef40f) @ fe29cbe — **THE FILE SEGMENT HEADER SEAT** — C header declares file segment interfaces; already landed in `src/file_api/file_segment.rs` (21978 B, Nov 21); KD 286 sections (kdidx len=286); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28e | chapter-28 row-223 leg filters/rate_filter.h 48 (md5 e1518f612977208996c9483d6fdef60f) @ fe29cbe — **THE RATE FILTER HEADER SEAT** — C header declares rate filter interfaces; NEW LANDING in `src/filters/rate_filter.rs` (84 L, raw pointer stubs for C integration); KD 287 sections (kdidx len=287); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28f | chapter-28 row-224 leg filters/sfrf.h 231 (md5 8ac12d5c3eec8277c70cb85ee7a1ce07) @ fe29cbe — **THE SFRF HEADER SEAT** — C header declares rate filter (SFRF) interfaces; NEW LANDING in `src/filters/sfrf.rs` (91 L, raw pointer stubs for C integration); KD 288 sections (kdidx len=288); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

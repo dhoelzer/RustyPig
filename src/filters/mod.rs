@@ -8,4 +8,5 @@
 pub mod detection_filter;
 pub mod sfthreshold;
 pub mod rate_filter;
+pub mod sfrf;
 pub mod sfthd;
