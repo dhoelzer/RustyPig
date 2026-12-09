@@ -10211,3 +10211,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C u2 packet interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## log/unified2.h (row 309, the unified2 header seat)
+
+**Ground:** `log/unified2.h` (236 L / 6734 B, md5 `c046b23be08fa4aa38d11fac9644ad80` @ fe29cbe7403a). The C header declares the unified2 interfaces for Snort.
+
+**Landing:** `src/log/unified2.rs` - NEW LANDING (12 L - the unified2 interfaces integrated into this module).
+
+**Deviations:** (a) The C unified2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
