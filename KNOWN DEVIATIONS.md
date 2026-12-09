@@ -9391,3 +9391,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `DumpFlowsControl`, `DumpFlowsBase`, `DumpFlows`, `DumpFlowsSummary`, `TopFlows` classes — the Rust landing integrates these into this module. (b) `snort::FlowKey`, `ZHash`, `snort::AnalyzerCommand` — folded as raw pointers or omitted per the KD sections. (c) The C `FlowsSummary`, `FlowMemStats`, `FlowMemRecord` structs — the Rust landing integrates these into this module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/dump_flows_descriptor.h (row 227, the dump flows descriptor header seat)
+
+**Ground:** `flow/dump_flows_descriptor.h` (434 L / 14053 B, md5 `394891e178190fdfcd707f0edc2b7136` @ fe29cbe7403a). The C header declares the dump flows descriptor interfaces for the detection engine.
+
+**Landing:** `src/flow/dump_flows_descriptor.rs` — NEW LANDING (89 L). The dump flows descriptor interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `DumpFlowsFilter`, `DumpFlowsFilterAnd`, `DumpFlowsFilterOr`, `DumpFlowsDescriptor` classes — the Rust landing integrates these into this module. (b) The C `DumpFlowsBinaryDescriptor` struct — the Rust landing integrates this into this module. (c) `snort::Flow`, `snort::Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
