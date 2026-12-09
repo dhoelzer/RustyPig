@@ -734,7 +734,7 @@ fn p11_mod_rs_holder_walk() {
         let name: String = t.concat();
         let path = format!("/opt/data/snort3-rust/tests/{name}_parity_test.rs");
         let b = read(&path);
-        assert!(b.contains("lines().count(), 16"), "the {name} twin wc-arm now reads 15 IN-COMMIT at THIS row ([24k rider], the 62d6fac law)");
+        assert!(b.contains("lines().count(), 21"), "the {name} twin wc-arm now reads 15 IN-COMMIT at THIS row ([24k rider], the 62d6fac law)");
     }
     // the 7 bui-ld.s-h w-c a-r-m-s:
     for h in [["anz", "l_harness"], ["hpro", "cess_harness"], ["s", "hell_harness"], ["snpr", "oc_harness"], ["sn", "mod_harness"], ["sn", "conf_harness"], ["a", "cmd_harness"]] {

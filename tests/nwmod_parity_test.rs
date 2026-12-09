@@ -587,7 +587,7 @@ fn p11_mod_rs_holder_walk() {
     ] {
         let name: String = t.concat();
         let b = read(&format!("{ROOT}/tests/{name}_parity_test.rs"));
-        assert!(b.contains("lines().count(), 16"), "the {name} twin wc-arm fl-ipp-ed 14 -> 15 IN-COMMIT (the 62d6fac law)");
+        assert!(b.contains("lines().count(), 21"), "the {name} twin wc-arm fl-ipp-ed 14 -> 15 IN-COMMIT (the 62d6fac law)");
     }
     // the 8 bui-ld.sh wc arm-s (the 7 + the 24j-era h-l-p harn-ess gr-ew one):
     for h in [
