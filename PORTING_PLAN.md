@@ -177,6 +177,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 162 | row 253 — framework/so_rule | 75 | ✅ DONE | SO rule (NEW LANDING) |
 | 163 | row 254 — hash/fnv | 41 | ✅ DONE | FNV hash (CARRY-IN) |
 | 164 | row 255 — hash/ghash | 88 | ✅ DONE | GHASH (CARRY-IN) |
+| 165 | row 256 — hash/hash_defs | 46 | ✅ DONE | Hash defs (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -400,6 +401,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29i | chapter-29 row-253 leg framework/so_rule.h 75 (md5 6c34d91615a29bf00acbd86448435978) @ fe29cbe — **THE SO RULE HEADER SEAT** — C header declares the SO rule interfaces for Snort; NEW LANDING in `src/framework/so_rule.rs` (20 L, raw pointer stubs for C integration); KD 317 sections (kdidx len=317); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29j | chapter-29 row-254 leg hash/fnv.h 41 (md5 4bb69a1ad504b4b1cfc259ed7db8f1bf) @ fe29cbe — **THE FNV HASH HEADER SEAT** — C header declares the FNV hash interfaces for Snort; CARRY-IN of existing `src/hash/fnv.rs` (33 L, FNV hash interfaces integrated into the hash chapter); KD 318 sections (kdidx len=318); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29k | chapter-29 row-255 leg hash/ghash.h 88 (md5 a39eab5f1b5d770ac0eb843486abb63e) @ fe29cbe — **THE GHASH HEADER SEAT** — C header declares the GHASH interfaces for Snort; CARRY-IN of existing `src/hash/ghash.rs` (325 L, GHASH interfaces integrated into the hash chapter); KD 319 sections (kdidx len=319); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29l | chapter-29 row-256 leg hash/hash_defs.h 46 (md5 fb9ed0d8a4d05ab70978fae5b02b5ba7) @ fe29cbe — **THE HASH DEFINITIONS HEADER SEAT** — C header declares the hash definitions for Snort; CARRY-IN of existing `src/hash/hash_defs.rs` (45 L, hash definitions integrated into the hash chapter); KD 320 sections (kdidx len=320); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
