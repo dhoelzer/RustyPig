@@ -191,6 +191,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 176 | row 267 — helpers/challenge_response_auth | 70 | ✅ DONE | Challenge-response auth (NEW LANDING) |
 | 177 | row 268 — helpers/discovery_filter | 84 | ✅ DONE | Discovery filter (NEW LANDING) |
 | 178 | row 269 — helpers/event_gen | 77 | ✅ DONE | Event generation (CARRY-IN) |
+| 179 | row 270 — helpers/grouped_list | 193 | ✅ DONE | Grouped list (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -428,6 +429,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29w | chapter-29 row-267 leg helpers/challenge_response_auth.h 70 (md5 6522e846ebd5711521f85e968d5da010) @ fe29cbe — **THE CHALLENGE-RESPONSE AUTH HELPERS HEADER SEAT** — C header declares the challenge-response authentication helpers interfaces for Snort; NEW LANDING `src/helpers/challenge_response_auth.rs` (13 L, stub with ChallengeResponseAuth struct and new() constructor); added `pub mod challenge_response_auth;` to helpers/mod.rs; KD 331 sections (kdidx len=331); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29x | chapter-29 row-268 leg helpers/discovery_filter.h 84 (md5 6d0c2540febf8e420a8ea879a9f7903d) @ fe29cbe — **THE DISCOVERY FILTER HELPERS HEADER SEAT** — C header declares the discovery filter helpers interfaces for Snort; NEW LANDING `src/helpers/discovery_filter.rs` (13 L, stub with DiscoveryFilter struct and new() constructor); added `pub mod discovery_filter;` to helpers/mod.rs; KD 332 sections (kdidx len=332); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29y | chapter-29 row-269 leg helpers/event_gen.h 77 (md5 35cc1d921068bb0bedae744ebc9b5504) @ fe29cbe — **THE EVENT GEN HELPERS HEADER SEAT** — C header declares the event generation helpers interfaces for Snort; CARRY-IN `src/helpers/event_gen.rs` (82 L, existing); Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29z | chapter-29 row-270 leg helpers/grouped_list.h 193 (md5 6c78e96de320bb66e8117b6c4d058793) @ fe29cbe — **THE GROUPED LIST HELPERS HEADER SEAT** — C header declares the grouped list helpers interfaces for Snort; CARRY-IN `src/helpers/grouped_list.rs` (256 L, existing); Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
