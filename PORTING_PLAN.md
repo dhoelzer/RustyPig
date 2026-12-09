@@ -39,7 +39,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 24 | main/ CLI chapter (24a–24k) | ~14k | ✅ DONE | snort, process, shell, analyzer, modules, snort_module, snort_config, policy, analyzer_command, help, network_module |
 | 25 | perf_monitor / mitigator / catch / latency chapters (rows 107–120) | ~8k | ✅ DONE | perf formatter fleet, mitigator_context_processor, unit_test, latency/ chapter (config, rules, stats, util, timer) |
 | 26 | row 121 — extractor_enums | 168 | ✅ DONE | ServiceType/FormatType/TimeType + value siblings; extractor/mod.rs 2nd arm; row-86 placeholder consolidated |
-| 27 | detection/pcrm.cc (packet classification / rule manager) | ~2k | 🔵 WALLED | the one ground detection `.cc` with no Rust seat yet; needs the rule-matching core |
+| 27 | detection/pcrm.cc (packet classification / rule manager) | 143 | ✅ DONE | prmNewMap + all four prmFindRuleGroup* functions ported in fp_create.rs and fp_detect.rs |
 | 28 | src/protocols/ · src/host_tracker/ · src/profiler/ | — | ✅ DONE | 33 protocol files ported (18 real, 4 impl stubs, 11 pre-existing); host_tracker 9 files; profiler 20 files; all committed and pushed |
 | 29 | filters/ · managers/ (sfthd, detection_filter, sfthreshold, IpsManager) | ~3k | ✅ DONE | detection_filter + sfthreshold landed; IpsManager seat present in ips_options |
 | 30 | walled `.cc` body mass (the 460k-line tail) | ~300k+ | ⬜ TODO | protocol engines, inspectors, reassembly — weeks-to-months behind the dependency walls |
