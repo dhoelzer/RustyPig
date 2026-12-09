@@ -9551,3 +9551,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `InspectionPolicy`, `NetworkPolicy`, `InspectionBuffer` classes — the Rust landing integrates these into this module. (b) `Session`, `DataHandler`, `ReloadSurvivorSubscriptions`, `SnortConfig`, `Packet`, `PubKey` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/ips_action.h (row 243, the IPS action header seat)
+
+**Ground:** `framework/ips_action.h` (128 L / 3674 B, md5 `cc1249716892b1043e79872900031521` @ fe29cbe7403a). The C header declares the IPS action interfaces and action manager.
+
+**Landing:** `src/framework/ips_action.rs` — CARRY-IN (131 L, existing). The Rust landing integrates the action type plumbing and static registry with preserved quirks from the C header.
+
+**Deviations:** (a) The C `IpsAction` class and action manager interfaces — the Rust landing integrates these into this module. (b) `OptTreeNode`, `Rule`, and plugin registration — omitted per the C header deviations (see src/framework/ips_action.rs doc block).
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
