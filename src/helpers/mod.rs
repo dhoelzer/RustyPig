@@ -23,3 +23,4 @@ pub mod ring;
 pub mod utf;
 pub mod backtrace;
 pub mod challenge_response_auth;
+pub mod discovery_filter;

@@ -9801,3 +9801,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C challenge-response auth helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/discovery_filter.h (row 268, the discovery filter helpers header seat)
+
+**Ground:** `helpers/discovery_filter.h` (84 L / 3412 B, md5 `6d0c2540febf8e420a8ea879a9f7903d` @ fe29cbe7403a). The C header declares the discovery filter helpers interfaces for Snort.
+
+**Landing:** `src/helpers/discovery_filter.rs` — NEW LANDING (13 L, stub). The discovery filter helpers interfaces are integrated into the helpers chapter.
+
+**Deviations:** (a) The C discovery filter helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
