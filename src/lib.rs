@@ -56,3 +56,5 @@ pub mod network_inspectors/appid/client_plugins;
 pub mod network_inspectors/appid/service_plugins;
 pub mod network_inspectors/arp_spoof;
 pub mod network_inspectors/binder;
+pub mod network_inspectors/packet_capture;
+pub mod network_inspectors/port_scan;

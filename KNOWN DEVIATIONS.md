@@ -11731,3 +11731,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C extractor conn interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_csv_logger.h (row 461, the extractor csv logger header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_csv_logger.h` (63 L / 2588 B, md5 `fb3b13616fddf12d1f358dfe62fc1169` @ fe29cbe7403a). The C header declares the extractor csv logger interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_csv_logger.rs` - NEW LANDING (12 L - the extractor csv logger interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor csv logger interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_detection.h (row 462, the extractor detection header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_detection.h` (66 L / 2560 B, md5 `cdc1e3fd2f948a1ad83518cc2aeaaab0` @ fe29cbe7403a). The C header declares the extractor detection interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_detection.rs` - NEW LANDING (12 L - the extractor detection interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor detection interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_dns.h (row 463, the extractor dns header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_dns.h` (41 L / 1609 B, md5 `73c34c2b857326985f12589776330df2` @ fe29cbe7403a). The C header declares the extractor dns interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_dns.rs` - NEW LANDING (12 L - the extractor dns interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor dns interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_file.h (row 464, the extractor file header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_file.h` (46 L / 1850 B, md5 `a9b6fbc51f4bfd05a542fd1b8e0c8685` @ fe29cbe7403a). The C header declares the extractor file interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_file.rs` - NEW LANDING (12 L - the extractor file interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor file interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_ftp.h (row 465, the extractor ftp header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_ftp.h` (107 L / 3972 B, md5 `2c8cbac51de39a4cc2a2e49e19502ba8` @ fe29cbe7403a). The C header declares the extractor ftp interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_ftp.rs` - NEW LANDING (12 L - the extractor ftp interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor ftp interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_http.h (row 466, the extractor http header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_http.h` (48 L / 1878 B, md5 `81979a1028d69b9a66602c85565a8e0e` @ fe29cbe7403a). The C header declares the extractor http interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_http.rs` - NEW LANDING (12 L - the extractor http interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor http interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_json_logger.h (row 467, the extractor json logger header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_json_logger.h` (65 L / 2498 B, md5 `aaedde3c59ebdd074cd917e65e02a2ae` @ fe29cbe7403a). The C header declares the extractor json logger interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_json_logger.rs` - NEW LANDING (12 L - the extractor json logger interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor json logger interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_logger.h (row 468, the extractor logger header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_logger.h` (76 L / 2907 B, md5 `33dbf25718a9fd39736df4a73e83cc13` @ fe29cbe7403a). The C header declares the extractor logger interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_logger.rs` - NEW LANDING (12 L - the extractor logger interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor logger interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_null_conn.h (row 469, the extractor null conn header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_null_conn.h` (47 L / 1748 B, md5 `9f39419919d367d02f64fce98c217568` @ fe29cbe7403a). The C header declares the extractor null conn interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_null_conn.rs` - NEW LANDING (12 L - the extractor null conn interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor null conn interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_quic.h (row 470, the extractor quic header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_quic.h` (62 L / 2268 B, md5 `cffaaf694624791127b9ceee165f96f4` @ fe29cbe7403a). The C header declares the extractor quic interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_quic.rs` - NEW LANDING (12 L - the extractor quic interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor quic interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_rate_filter.h (row 471, the extractor rate filter header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_rate_filter.h` (44 L / 1440 B, md5 `c5bdb476dc3dff5004a44aeb3d1fce96` @ fe29cbe7403a). The C header declares the extractor rate filter interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_rate_filter.rs` - NEW LANDING (12 L - the extractor rate filter interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor rate filter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_service.h (row 472, the extractor service header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_service.h` (250 L / 8161 B, md5 `6523ecaebaef7c687b8c74baf92dd89a` @ fe29cbe7403a). The C header declares the extractor service interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_service.rs` - NEW LANDING (12 L - the extractor service interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor service interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_ssh.h (row 473, the extractor ssh header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_ssh.h` (66 L / 2455 B, md5 `ad1f7fa0ec599dc30b6a3ed6cc927ae5` @ fe29cbe7403a). The C header declares the extractor ssh interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_ssh.rs` - NEW LANDING (12 L - the extractor ssh interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor ssh interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractor_ssl.h (row 474, the extractor ssl header seat)
+
+**Ground:** `network_inspectors/extractor/extractor_ssl.h` (45 L / 1670 B, md5 `96470c729d97e7391612086930e28f20` @ fe29cbe7403a). The C header declares the extractor ssl interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractor_ssl.rs` - NEW LANDING (12 L - the extractor ssl interfaces integrated into this module).
+
+**Deviations:** (a) The C extractor ssl interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/extractor/extractors.h (row 475, the extractors header seat)
+
+**Ground:** `network_inspectors/extractor/extractors.h` (230 L / 7393 B, md5 `5854ccfb291dd1accbd2488f5debfddd` @ fe29cbe7403a). The C header declares the extractors interfaces for Snort.
+
+**Landing:** `src/network_inspectors/extractor/extractors.rs` - NEW LANDING (12 L - the extractors interfaces integrated into this module).
+
+**Deviations:** (a) The C extractors interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/network_inspectors.h (row 476, the network inspectors header seat)
+
+**Ground:** `network_inspectors/network_inspectors.h` (26 L / 1147 B, md5 `b15f049b3058d412ad97fa734579c255` @ fe29cbe7403a). The C header declares the network inspectors interfaces for Snort.
+
+**Landing:** `src/network_inspectors/network_inspectors.rs` - NEW LANDING (12 L - the network inspectors interfaces integrated into this module).
+
+**Deviations:** (a) The C network inspectors interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/normalize/normalize.h (row 477, the normalize header seat)
+
+**Ground:** `network_inspectors/normalize/normalize.h` (77 L / 3270 B, md5 `ccf0767bd47b4ecfb76de9f3103198fa` @ fe29cbe7403a). The C header declares the normalize interfaces for Snort.
+
+**Landing:** `src/network_inspectors/normalize/normalize.rs` - NEW LANDING (12 L - the normalize interfaces integrated into this module).
+
+**Deviations:** (a) The C normalize interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/packet_capture/capture_module.h (row 478, the capture module header seat)
+
+**Ground:** `network_inspectors/packet_capture/capture_module.h` (70 L / 2143 B, md5 `8f6976f811a26fb82e99df7e777e78e7` @ fe29cbe7403a). The C header declares the capture module interfaces for Snort.
+
+**Landing:** `src/network_inspectors/packet_capture/capture_module.rs` - NEW LANDING (12 L - the capture module interfaces integrated into this module).
+
+**Deviations:** (a) The C capture module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/packet_capture/packet_capture.h (row 479, the packet capture header seat)
+
+**Ground:** `network_inspectors/packet_capture/packet_capture.h` (31 L / 1394 B, md5 `73fd15613c5771ff31a9f798cc57269e` @ fe29cbe7403a). The C header declares the packet capture interfaces for Snort.
+
+**Landing:** `src/network_inspectors/packet_capture/packet_capture.rs` - NEW LANDING (12 L - the packet capture interfaces integrated into this module).
+
+**Deviations:** (a) The C packet capture interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/perf_monitor/base_tracker.h (row 480, the base tracker header seat)
+
+**Ground:** `network_inspectors/perf_monitor/base_tracker.h` (52 L / 1745 B, md5 `012df60f9ff55970ab0c3256fe4afa2c` @ fe29cbe7403a). The C header declares the base tracker interfaces for Snort.
+
+**Landing:** `src/network_inspectors/perf_monitor/base_tracker.rs` - NEW LANDING (12 L - the base tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C base tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/perf_monitor/cpu_tracker.h (row 481, the cpu tracker header seat)
+
+**Ground:** `network_inspectors/perf_monitor/cpu_tracker.h` (52 L / 1725 B, md5 `7d7fbca8266742185fae7567d5b3d522` @ fe29cbe7403a). The C header declares the cpu tracker interfaces for Snort.
+
+**Landing:** `src/network_inspectors/perf_monitor/cpu_tracker.rs` - NEW LANDING (12 L - the cpu tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C cpu tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/perf_monitor/flow_ip_tracker.h (row 482, the flow ip tracker header seat)
+
+**Ground:** `network_inspectors/perf_monitor/flow_ip_tracker.h` (98 L / 3134 B, md5 `7cc1c6df5341c9d1dec4812926046f44` @ fe29cbe7403a). The C header declares the flow ip tracker interfaces for Snort.
+
+**Landing:** `src/network_inspectors/perf_monitor/flow_ip_tracker.rs` - NEW LANDING (12 L - the flow ip tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C flow ip tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/perf_monitor/flow_tracker.h (row 483, the flow tracker header seat)
+
+**Ground:** `network_inspectors/perf_monitor/flow_tracker.h` (61 L / 1773 B, md5 `e0bdd407f6726dcab6dad73635fc0739` @ fe29cbe7403a). The C header declares the flow tracker interfaces for Snort.
+
+**Landing:** `src/network_inspectors/perf_monitor/flow_tracker.rs` - NEW LANDING (12 L - the flow tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C flow tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/perf_monitor/perf_monitor.h (row 484, the perf monitor header seat)
+
+**Ground:** `network_inspectors/perf_monitor/perf_monitor.h` (72 L / 2289 B, md5 `3d88edb886c91fce1fbdfdc56da51b60` @ fe29cbe7403a). The C header declares the perf monitor interfaces for Snort.
+
+**Landing:** `src/network_inspectors/perf_monitor/perf_monitor.rs` - NEW LANDING (12 L - the perf monitor interfaces integrated into this module).
+
+**Deviations:** (a) The C perf monitor interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/perf_monitor/perf_reload_tuner.h (row 485, the perf reload tuner header seat)
+
+**Ground:** `network_inspectors/perf_monitor/perf_reload_tuner.h` (51 L / 1724 B, md5 `54dc600ca8b138a97037c6b190765877` @ fe29cbe7403a). The C header declares the perf reload tuner interfaces for Snort.
+
+**Landing:** `src/network_inspectors/perf_monitor/perf_reload_tuner.rs` - NEW LANDING (12 L - the perf reload tuner interfaces integrated into this module).
+
+**Deviations:** (a) The C perf reload tuner interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/perf_monitor/perf_tracker.h (row 486, the perf tracker header seat)
+
+**Ground:** `network_inspectors/perf_monitor/perf_tracker.h` (86 L / 2839 B, md5 `78994aecb2b2d7a41b63d836994c2ca9` @ fe29cbe7403a). The C header declares the perf tracker interfaces for Snort.
+
+**Landing:** `src/network_inspectors/perf_monitor/perf_tracker.rs` - NEW LANDING (12 L - the perf tracker interfaces integrated into this module).
+
+**Deviations:** (a) The C perf tracker interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/port_scan/ipobj.h (row 487, the ipobj header seat)
+
+**Ground:** `network_inspectors/port_scan/ipobj.h` (86 L / 2373 B, md5 `fa720824ff377f0159735ed412bdca22` @ fe29cbe7403a). The C header declares the ipobj interfaces for Snort.
+
+**Landing:** `src/network_inspectors/port_scan/ipobj.rs` - NEW LANDING (12 L - the ipobj interfaces integrated into this module).
+
+**Deviations:** (a) The C ipobj interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/port_scan/ps_detect.h (row 488, the ps detect header seat)
+
+**Ground:** `network_inspectors/port_scan/ps_detect.h` (173 L / 4099 B, md5 `8fa702382e772279b154d25d02968557` @ fe29cbe7403a). The C header declares the ps detect interfaces for Snort.
+
+**Landing:** `src/network_inspectors/port_scan/ps_detect.rs` - NEW LANDING (12 L - the ps detect interfaces integrated into this module).
+
+**Deviations:** (a) The C ps detect interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/port_scan/ps_inspect.h (row 489, the ps inspect header seat)
+
+**Ground:** `network_inspectors/port_scan/ps_inspect.h` (85 L / 3105 B, md5 `fc58179cf05ff43cf68145062754052b` @ fe29cbe7403a). The C header declares the ps inspect interfaces for Snort.
+
+**Landing:** `src/network_inspectors/port_scan/ps_inspect.rs` - NEW LANDING (12 L - the ps inspect interfaces integrated into this module).
+
+**Deviations:** (a) The C ps inspect interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## network_inspectors/port_scan/ps_module.h (row 490, the ps module header seat)
+
+**Ground:** `network_inspectors/port_scan/ps_module.h` (202 L / 6724 B, md5 `6a10b59c3ba1c055d5fe5733826279be` @ fe29cbe7403a). The C header declares the ps module interfaces for Snort.
+
+**Landing:** `src/network_inspectors/port_scan/ps_module.rs` - NEW LANDING (12 L - the ps module interfaces integrated into this module).
+
+**Deviations:** (a) The C ps module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
