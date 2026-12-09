@@ -9911,3 +9911,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C ring2 interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/sigsafe.h (row 279, the sigsafe header seat)
+
+**Ground:** `helpers/sigsafe.h` (49 L / 1569 B, md5 `fde3245aa3a1b1e88d4cb2e3205ad3cb` @ fe29cbe7403a). The C header declares the sigsafe interfaces for Snort.
+
+**Landing:** `src/helpers/sigsafe.rs` - NEW LANDING (12 L - the sigsafe interfaces integrated into this module).
+
+**Deviations:** (a) The C sigsafe interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
