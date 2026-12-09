@@ -9411,3 +9411,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `DumpFlowsSerializer` class — the Rust landing integrates this into this module. (b) `snort::Flow`, `timeval` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## flow/expect_cache.h (row 229, the expect cache header seat)
+
+**Ground:** `flow/expect_cache.h` (95 L / 3414 B, md5 `d08a87ac298dc6b87a4d3b1f30e317b3` @ fe29cbe7403a). The C header declares the expect cache interfaces for tracking anticipated flows (like FTP data channels).
+
+**Landing:** `src/flow/expect_cache.rs` — NEW LANDING (44 L). The expect cache interfaces are integrated into this module with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `ExpectCache` class — the Rust landing integrates this into this module. (b) `ExpectNode`, `ExpectFlow`, `Flow`, `FlowData`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.

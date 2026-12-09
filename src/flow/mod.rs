@@ -5,3 +5,4 @@ pub mod deferred_trust;
 pub mod dump_flows;
 pub mod dump_flows_descriptor;
 pub mod dump_flows_serializer;
+pub mod expect_cache;
