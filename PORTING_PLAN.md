@@ -137,6 +137,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 122 | row 213 — file_api/file_api | 227 | ✅ DONE | File API |
 | 123 | row 214 — file_api/file_cache | 115 | ✅ DONE | File cache |
 | 124 | row 215 — file_api/file_cache_share | 40 | ✅ DONE | File cache share |
+| 125 | row 216 — file_api/file_capture | 150 | ✅ DONE | File capture |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -320,6 +321,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 27u | chapter-27 row-213 leg file_api/file_api.h 227 (md5 a52b61ab5bc5bdf1acf9a703c77df83b) @ fe29cbe — **THE FILE API HEADER SEAT** — C header declares file API interfaces; already landed in `src/file_api/file_api.rs` (25940 B, Nov 21); KD 277 sections (kdidx len=277); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27v | chapter-27 row-214 leg file_api/file_cache.h 115 (md5 9490fba675472d18f320fc30236135c9) @ fe29cbe — **THE FILE CACHE HEADER SEAT** — C header declares file cache interfaces; already landed in `src/file_api/file_cache.rs` (113875 B, Nov 21); KD 278 sections (kdidx len=278); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 27w | chapter-27 row-215 leg file_api/file_cache_share.h 40 (md5 aaab8ef88e7217ab170d08cfdc23d629) @ fe29cbe — **THE FILE CACHE SHARE HEADER SEAT** — C header declares file cache sharing interfaces; already landed in `src/file_api/file_cache_share.rs` (28737 B, Nov 21); KD 279 sections (kdidx len=279); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 27x | chapter-27 row-216 leg file_api/file_capture.h 150 (md5 cb9c9059decd2401214d5687f118565e) @ fe29cbe — **THE FILE CAPTURE HEADER SEAT** — C header declares file capture interfaces; already landed in `src/file_api/file_capture.rs` (64838 B, Nov 21); KD 280 sections (kdidx len=280); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 

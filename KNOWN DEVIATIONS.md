@@ -9281,3 +9281,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C file cache share structures — the Rust landing integrates cache share structures into the dedicated file cache share module. (b) The C file cache share functions — the Rust landing integrates cache share operations into the dedicated file cache share module. (c) The C file cache share configuration — the Rust landing integrates cache share configuration into the dedicated file cache share module.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## file_api/file_capture.h (row 216, the file capture header seat)
+
+**Ground:** `file_api/file_capture.h` (150 L / 5160 B, md5 `cb9c9059decd2401214d5687f118565e` @ fe29cbe7403a). The C header declares the file capture interfaces for the detection engine.
+
+**Landing:** `src/file_api/file_capture.rs` — the C symbols are already landed. The file capture interfaces are integrated into the dedicated file capture module (64838 B, Nov 21).
+
+**Deviations:** (a) The C file capture structures — the Rust landing integrates capture structures into the dedicated file capture module. (b) The C file capture functions — the Rust landing integrates capture operations into the dedicated file capture module. (c) The C file capture configuration — the Rust landing integrates capture configuration into the dedicated file capture module.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
