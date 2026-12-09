@@ -16041,3 +16041,23 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C util unfold interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_common.h (row 892, the http common header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_common.h` (57 L / 2221 B, md5 `a3179a3a0af6213e385dda9e633cb380` @ fe29cbe7403a). The C header carries the HTTP common-constants foundation: `HttpCommon::StatusCode`, `SourceId`, `SectionType`, `is_body`, `HXBodyState`, `TRACE_COMPRESS`. ZERO-dependency (h:23 `#include <cstdint>` only); the first of the two foundation headers of the http_inspect .cc campaign.
+
+**Landing:** `src/service_inspectors/http_inspect/http_common.rs` - NEW LANDING (147 L). Wired in `src/service_inspectors/http_inspect/mod.rs`. Twin `tests/http_common_parity_test.rs` (7 faces green).
+
+**Deviations:** (a) The h:27-:30 `enum StatusCode`, h:33 `enum SourceId`, h:36-:39 `enum SectionType` and h:46-:47 `enum HXBodyState` ride `#[repr(i32)]`/`#[repr(u8)]`-typed Rust enums with the C ordinal values pinned (the house enum-ordinal law, the row-121 extractor_enums.rs precedent); the C negative enumerators ride i32 seats. (b) The h:41-:44 `inline bool is_body(SectionType)` rides `pub fn is_body(st: SectionType) -> bool`. (c) The h:50-:51 anonymous `enum { TRACE_COMPRESS }` rides `pub const TRACE_COMPRESS: i32 = 0`. (d) The local SectionType/VersionId/MethodId seats inside http_inspect_impl.rs are the SIMPLIFIED placeholders of row 121; the canonical HttpCommon::SectionType face lands HERE (the UNLANDED-HOME SEAT LAW cite discharged).
+
+**Suite:** `tests/http_common_parity_test.rs` 7/0 green. **clippy:** TBD.
+
+## service_inspectors/http_inspect/http_enum.h (row 893, the http enum header seat)
+
+**Ground:** `service_inspectors/http_inspect/http_enum.h` (547 L / 22513 B, md5 `02e53503fd563c6c32797ef8570261a7` @ fe29cbe7403a). The C header carries the HTTP enum foundation: `HttpEnums` namespace constants (MAX_OCTETS, HTTP_GID=119, ...), the HTTP_RULE_OPT rule-option enum, PEG_COUNT pegs, VersionId, MethodId, HeaderId (67 entries), Infraction (149+), EventSid (307+), the two reason-code enums, plus `version_id_to_str` and 12 extern const table faces.
+
+**Landing:** `src/service_inspectors/http_inspect/http_enum.rs` - NEW LANDING (1,631 L). Wired in `src/service_inspectors/http_inspect/mod.rs`. Twin `tests/http_enum_parity_test.rs` (11 faces green).
+
+**Deviations:** (a) The four C alias sentinels `HTTP__BUFFER_MAX = BUFFER_VBA_DATA` (21), `HTTP__TMP_BUFFER_MAX = DETAIL_119_306` (39), `VERS__MIN = VERS__PROBLEMATIC` (-12) and `VERS__MAX = VERS_0_9` (6) ride `pub const` faces, NOT enum variants (rustc E0081 forbids duplicate discriminants; the row-125 http_event_ids.rs pub-const precedent). (b) The commented-out retired enumerators (h:248 INF_GZIP_OVERRUN ordinal 54, h:346 EVENT_BASE_36 ordinal 5, and the 121-123/126-127/131-132 and EventSid retired blocks) do NOT ride Rust faces; the C law forbids ordinal reuse. (c) The h:532-:543 `extern const` table faces (as_hex, token_char, scheme_char, is_sp_tab, is_cr_lf, is_sp_tab_lf, is_sp_tab_cr_lf, is_sp_tab_cr_lf_vt_ff, is_sp_tab_quote_dquote, is_print_char, is_sp_comma, VersionStrToEnum) are DEFERRED to the http_tables seat (definitions live in http_tables.cc:438-:709; this row lands the enum faces only). (d) All big enums ride `#[repr(i32)]`/`#[repr(u8)]` with C ordinals pinned verbatim.
+
+**Suite:** `tests/http_enum_parity_test.rs` 11/0 green. **clippy:** TBD.

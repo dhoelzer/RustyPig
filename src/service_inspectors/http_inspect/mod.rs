@@ -2,10 +2,13 @@
 //! `http_inspect/` faces, one module per ground `.cc`+`.h` pair, C names
 //! VERBATIM.
 //!
-//! Rows: 73 = http_str_to_code; 88 = http_buffer_info.
+//! Rows: 73 = http_str_to_code; 88 = http_buffer_info; 892 =
+//! http_common; 893 = http_enum.
 
 pub mod http_str_to_code;
 pub mod http_buffer_info;
+pub mod http_common;
+pub mod http_enum;
 pub mod http_api;
 pub mod http_cache_data;
 pub mod http_compress_stream;
