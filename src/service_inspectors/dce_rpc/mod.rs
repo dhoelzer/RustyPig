@@ -3,6 +3,7 @@
 //!
 //! Rows: 81 = dce_http_server_module; 82 = dce_http_proxy_module.
 
+pub mod dce_http_proxy;
 pub mod dce_http_proxy_module;
 pub mod dce_http_server_module;
 pub mod dce_co;
