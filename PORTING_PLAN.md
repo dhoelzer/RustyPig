@@ -180,6 +180,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 165 | row 256 — hash/hash_defs | 46 | ✅ DONE | Hash defs (CARRY-IN) |
 | 166 | row 257 — hash/hash_key_operations | 100 | ✅ DONE | Hash key ops (CARRY-IN) |
 | 167 | row 258 — hash/hash_lru_cache | 94 | ✅ DONE | Hash LRU cache (CARRY-IN) |
+| 168 | row 259 — hash/lru_cache_local | 198 | ✅ DONE | LRU cache local (CARRY-IN) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -406,6 +407,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 29l | chapter-29 row-256 leg hash/hash_defs.h 46 (md5 fb9ed0d8a4d05ab70978fae5b02b5ba7) @ fe29cbe — **THE HASH DEFINITIONS HEADER SEAT** — C header declares the hash definitions for Snort; CARRY-IN of existing `src/hash/hash_defs.rs` (45 L, hash definitions integrated into the hash chapter); KD 320 sections (kdidx len=320); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29m | chapter-29 row-257 leg hash/hash_key_operations.h 100 (md5 1b83eb69e2d02d725079feab65752459) @ fe29cbe — **THE HASH KEY OPERATIONS HEADER SEAT** — C header declares the hash key operations for Snort; CARRY-IN of existing `src/hash/hash_key_operations.rs` (255 L, hash key operations integrated into the hash chapter); KD 321 sections (kdidx len=321); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 29n | chapter-29 row-258 leg hash/hash_lru_cache.h 94 (md5 34d35e763cce659963f6f7f6faacf44c) @ fe29cbe — **THE HASH LRU CACHE HEADER SEAT** — C header declares the hash LRU cache interfaces for Snort; CARRY-IN of existing `src/hash/hash_lru_cache.rs` (137 L, hash LRU cache interfaces integrated into the hash chapter); KD 322 sections (kdidx len=322); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 29o | chapter-29 row-259 leg hash/lru_cache_local.h 198 (md5 5db8d84a286aa8ab27fb7b6b0f2a1a79) @ fe29cbe — **THE LRU CACHE LOCAL HEADER SEAT** — C header declares the LRU cache local interfaces for Snort; CARRY-IN of existing `src/hash/lru_cache_local.rs` (178 L, LRU cache local interfaces integrated into the hash chapter); KD 323 sections (kdidx len=323); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
