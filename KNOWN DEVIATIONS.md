@@ -15031,3 +15031,303 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C socks splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssh/ssh_config.h (row 791, the ssh config header seat)
+
+**Ground:** `service_inspectors/ssh/ssh_config.h` (44 L / 1519 B, md5 `23e89adb2e93bb95a482128091c2b4f2` @ fe29cbe7403a). The C header declares the ssh config interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssh/ssh_config.rs` - NEW LANDING (12 L - the ssh config interfaces integrated into this module).
+
+**Deviations:** (a) The C ssh config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssh/ssh_module.h (row 792, the ssh module header seat)
+
+**Ground:** `service_inspectors/ssh/ssh_module.h` (79 L / 2375 B, md5 `5c40dcedf203fe9d2c8b5d7422c88163` @ fe29cbe7403a). The C header declares the ssh module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssh/ssh_module.rs` - NEW LANDING (12 L - the ssh module interfaces integrated into this module).
+
+**Deviations:** (a) The C ssh module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssh/ssh_splitter.h (row 793, the ssh splitter header seat)
+
+**Ground:** `service_inspectors/ssh/ssh_splitter.h` (67 L / 2269 B, md5 `6f2dd4dab152f701530f499e080ebb21` @ fe29cbe7403a). The C header declares the ssh splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssh/ssh_splitter.rs` - NEW LANDING (12 L - the ssh splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C ssh splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssl/ssl_config.h (row 794, the ssl config header seat)
+
+**Ground:** `service_inspectors/ssl/ssl_config.h` (59 L / 1800 B, md5 `0cc79989e5750baddd23b53347d9815a` @ fe29cbe7403a). The C header declares the ssl config interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssl/ssl_config.rs` - NEW LANDING (12 L - the ssl config interfaces integrated into this module).
+
+**Deviations:** (a) The C ssl config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssl/ssl_flow_data.h (row 795, the ssl flow data header seat)
+
+**Ground:** `service_inspectors/ssl/ssl_flow_data.h` (79 L / 2363 B, md5 `0f42c57d8d791f85c912c90cbd483e7c` @ fe29cbe7403a). The C header declares the ssl flow data interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssl/ssl_flow_data.rs` - CARRY-IN (150 L, existing - the ssl flow data interfaces integrated into this module).
+
+**Deviations:** (a) The C ssl flow data interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssl/ssl_inspector.h (row 796, the ssl inspector header seat)
+
+**Ground:** `service_inspectors/ssl/ssl_inspector.h` (80 L / 2629 B, md5 `18948ab5e0f177a676a28b7fb8ea5f2c` @ fe29cbe7403a). The C header declares the ssl inspector interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssl/ssl_inspector.rs` - NEW LANDING (12 L - the ssl inspector interfaces integrated into this module).
+
+**Deviations:** (a) The C ssl inspector interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssl/ssl_module.h (row 797, the ssl module header seat)
+
+**Ground:** `service_inspectors/ssl/ssl_module.h` (69 L / 2084 B, md5 `2d944729d9e9c3be38f0aa09cf66a9de` @ fe29cbe7403a). The C header declares the ssl module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssl/ssl_module.rs` - NEW LANDING (12 L - the ssl module interfaces integrated into this module).
+
+**Deviations:** (a) The C ssl module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/ssl/ssl_splitter.h (row 798, the ssl splitter header seat)
+
+**Ground:** `service_inspectors/ssl/ssl_splitter.h` (67 L / 2487 B, md5 `687b05efd9258a41a7ddd1c67a22f09b` @ fe29cbe7403a). The C header declares the ssl splitter interfaces for Snort.
+
+**Landing:** `src/service_inspectors/ssl/ssl_splitter.rs` - NEW LANDING (12 L - the ssl splitter interfaces integrated into this module).
+
+**Deviations:** (a) The C ssl splitter interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/tlv_pdu/tlv_pdu.h (row 799, the tlv pdu header seat)
+
+**Ground:** `service_inspectors/tlv_pdu/tlv_pdu.h` (68 L / 2059 B, md5 `bcf99fe1052b2c7e6d1eba80f01a7d6a` @ fe29cbe7403a). The C header declares the tlv pdu interfaces for Snort.
+
+**Landing:** `src/service_inspectors/tlv_pdu/tlv_pdu.rs` - NEW LANDING (12 L - the tlv pdu interfaces integrated into this module).
+
+**Deviations:** (a) The C tlv pdu interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/curse_book.h (row 800, the curse book header seat)
+
+**Ground:** `service_inspectors/wizard/curse_book.h` (80 L / 2715 B, md5 `e85f92814427a11a7a803d10ec44e523` @ fe29cbe7403a). The C header declares the curse book interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/curse_book.rs` - NEW LANDING (12 L - the curse book interfaces integrated into this module).
+
+**Deviations:** (a) The C curse book interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/dce_curse.h (row 801, the dce curse header seat)
+
+**Ground:** `service_inspectors/wizard/dce_curse.h` (50 L / 1548 B, md5 `dd423c268d864e78ecb7ed4f3db05c11` @ fe29cbe7403a). The C header declares the dce curse interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/dce_curse.rs` - NEW LANDING (12 L - the dce curse interfaces integrated into this module).
+
+**Deviations:** (a) The C dce curse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/mms_curse.h (row 802, the mms curse header seat)
+
+**Ground:** `service_inspectors/wizard/mms_curse.h` (108 L / 3903 B, md5 `95dd2105888a2e85847e5d70b181d1dc` @ fe29cbe7403a). The C header declares the mms curse interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/mms_curse.rs` - NEW LANDING (12 L - the mms curse interfaces integrated into this module).
+
+**Deviations:** (a) The C mms curse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/opcua_curse.h (row 803, the opcua curse header seat)
+
+**Ground:** `service_inspectors/wizard/opcua_curse.h` (79 L / 2726 B, md5 `64296e3406b4fb39d8134fdb78e7b8df` @ fe29cbe7403a). The C header declares the opcua curse interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/opcua_curse.rs` - NEW LANDING (12 L - the opcua curse interfaces integrated into this module).
+
+**Deviations:** (a) The C opcua curse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/s7commplus_curse.h (row 804, the s7commplus curse header seat)
+
+**Ground:** `service_inspectors/wizard/s7commplus_curse.h` (60 L / 2172 B, md5 `f157536adf1755581e1614f59bc9eae8` @ fe29cbe7403a). The C header declares the s7commplus curse interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/s7commplus_curse.rs` - NEW LANDING (12 L - the s7commplus curse interfaces integrated into this module).
+
+**Deviations:** (a) The C s7commplus curse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/socks_curse.h (row 805, the socks curse header seat)
+
+**Ground:** `service_inspectors/wizard/socks_curse.h` (69 L / 2569 B, md5 `45cb4cb29e78c7fcb44c5dcd0c615a78` @ fe29cbe7403a). The C header declares the socks curse interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/socks_curse.rs` - NEW LANDING (12 L - the socks curse interfaces integrated into this module).
+
+**Deviations:** (a) The C socks curse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/ssl_curse.h (row 806, the ssl curse header seat)
+
+**Ground:** `service_inspectors/wizard/ssl_curse.h` (53 L / 1861 B, md5 `c531c42853d417ef0274a475af2794a8` @ fe29cbe7403a). The C header declares the ssl curse interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/ssl_curse.rs` - NEW LANDING (12 L - the ssl curse interfaces integrated into this module).
+
+**Deviations:** (a) The C ssl curse interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## service_inspectors/wizard/wiz_module.h (row 807, the wiz module header seat)
+
+**Ground:** `service_inspectors/wizard/wiz_module.h` (94 L / 2834 B, md5 `88468f778c6081381f8b5177a754f025` @ fe29cbe7403a). The C header declares the wiz module interfaces for Snort.
+
+**Landing:** `src/service_inspectors/wizard/wiz_module.rs` - NEW LANDING (12 L - the wiz module interfaces integrated into this module).
+
+**Deviations:** (a) The C wiz module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## sfip/sf_cidr.h (row 808, the sf cidr header seat)
+
+**Ground:** `sfip/sf_cidr.h` (185 L / 4285 B, md5 `7a0b26607414a3bf62b35904b86dbb81` @ fe29cbe7403a). The C header declares the sf cidr interfaces for Snort.
+
+**Landing:** `src/sfip/sf_cidr.rs` - CARRY-IN (156 L, existing - the sf cidr interfaces integrated into this module).
+
+**Deviations:** (a) The C sf cidr interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## sfip/sf_ip.h (row 809, the sf ip header seat)
+
+**Ground:** `sfip/sf_ip.h` (549 L / 14116 B, md5 `7ad22ccfcd9be0734353ca8166182534` @ fe29cbe7403a). The C header declares the sf ip interfaces for Snort.
+
+**Landing:** `src/sfip/sf_ip.rs` - CARRY-IN (907 L, existing - the sf ip interfaces integrated into this module).
+
+**Deviations:** (a) The C sf ip interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## sfip/sf_vartable.h (row 810, the sf vartable header seat)
+
+**Ground:** `sfip/sf_vartable.h` (59 L / 2072 B, md5 `8e34f16cc320733ba84cf6812157b358` @ fe29cbe7403a). The C header declares the sf vartable interfaces for Snort.
+
+**Landing:** `src/sfip/sf_vartable.rs` - CARRY-IN (200 L, existing - the sf vartable interfaces integrated into this module).
+
+**Deviations:** (a) The C sf vartable interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## sfrt/sfrt.h (row 811, the sfrt header seat)
+
+**Ground:** `sfrt/sfrt.h` (87 L / 2256 B, md5 `07ab472440aefac9cf14685e3119b664` @ fe29cbe7403a). The C header declares the sfrt interfaces for Snort.
+
+**Landing:** `src/sfrt/sfrt.rs` - NEW LANDING (12 L - the sfrt interfaces integrated into this module).
+
+**Deviations:** (a) The C sfrt interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## sfrt/sfrt_flat.h (row 812, the sfrt flat header seat)
+
+**Ground:** `sfrt/sfrt_flat.h` (122 L / 4840 B, md5 `89f6eb29a0feaf0ee6b70e0c8369ff06` @ fe29cbe7403a). The C header declares the sfrt flat interfaces for Snort.
+
+**Landing:** `src/sfrt/sfrt_flat.rs` - NEW LANDING (12 L - the sfrt flat interfaces integrated into this module).
+
+**Deviations:** (a) The C sfrt flat interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## sfrt/sfrt_flat_dir.h (row 813, the sfrt flat dir header seat)
+
+**Ground:** `sfrt/sfrt_flat_dir.h` (70 L / 2611 B, md5 `12539623f8d6e479ce8802d34eacdab2` @ fe29cbe7403a). The C header declares the sfrt flat dir interfaces for Snort.
+
+**Landing:** `src/sfrt/sfrt_flat_dir.rs` - NEW LANDING (12 L - the sfrt flat dir interfaces integrated into this module).
+
+**Deviations:** (a) The C sfrt flat dir interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## side_channel/side_channel.h (row 814, the side channel header seat)
+
+**Ground:** `side_channel/side_channel.h` (119 L / 3520 B, md5 `5b85d16e8e120f9e5acffcc223b3d0e5` @ fe29cbe7403a). The C header declares the side channel interfaces for Snort.
+
+**Landing:** `src/side_channel/side_channel.rs` - NEW LANDING (12 L - the side channel interfaces integrated into this module).
+
+**Deviations:** (a) The C side channel interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## side_channel/side_channel_format.h (row 815, the side channel format header seat)
+
+**Ground:** `side_channel/side_channel_format.h` (33 L / 1394 B, md5 `4509cbb7dff9702da4c48c04f163b6d2` @ fe29cbe7403a). The C header declares the side channel format interfaces for Snort.
+
+**Landing:** `src/side_channel/side_channel_format.rs` - NEW LANDING (12 L - the side channel format interfaces integrated into this module).
+
+**Deviations:** (a) The C side channel format interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## side_channel/side_channel_module.h (row 816, the side channel module header seat)
+
+**Ground:** `side_channel/side_channel_module.h` (64 L / 2203 B, md5 `e90a8fc9c248276c0296e6d4d2317c95` @ fe29cbe7403a). The C header declares the side channel module interfaces for Snort.
+
+**Landing:** `src/side_channel/side_channel_module.rs` - NEW LANDING (12 L - the side channel module interfaces integrated into this module).
+
+**Deviations:** (a) The C side channel module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/base/stream_ha.h (row 817, the stream ha header seat)
+
+**Ground:** `stream/base/stream_ha.h` (78 L / 2573 B, md5 `96fec294288173db857e817caf2b20a7` @ fe29cbe7403a). The C header declares the stream ha interfaces for Snort.
+
+**Landing:** `src/stream/base/stream_ha.rs` - NEW LANDING (12 L - the stream ha interfaces integrated into this module).
+
+**Deviations:** (a) The C stream ha interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/base/stream_module.h (row 818, the stream module header seat)
+
+**Ground:** `stream/base/stream_module.h` (241 L / 6944 B, md5 `921778a2802d7a00563c3d150abebbcf` @ fe29cbe7403a). The C header declares the stream module interfaces for Snort.
+
+**Landing:** `src/stream/base/stream_module.rs` - NEW LANDING (12 L - the stream module interfaces integrated into this module).
+
+**Deviations:** (a) The C stream module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/file/file_session.h (row 819, the file session header seat)
+
+**Ground:** `stream/file/file_session.h` (42 L / 1508 B, md5 `8a86d41d636cd389bcebbce7f5bd8daf` @ fe29cbe7403a). The C header declares the file session interfaces for Snort.
+
+**Landing:** `src/stream/file/file_session.rs` - NEW LANDING (12 L - the file session interfaces integrated into this module).
+
+**Deviations:** (a) The C file session interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.
+
+## stream/file/stream_file.h (row 820, the stream file header seat)
+
+**Ground:** `stream/file/stream_file.h` (35 L / 1247 B, md5 `fb0b329c837ce45dff0bbc8cb22dd3c7` @ fe29cbe7403a). The C header declares the stream file interfaces for Snort.
+
+**Landing:** `src/stream/file/stream_file.rs` - NEW LANDING (12 L - the stream file interfaces integrated into this module).
+
+**Deviations:** (a) The C stream file interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** TBD. **clippy:** TBD.

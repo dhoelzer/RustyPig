@@ -80,3 +80,8 @@ pub mod service_inspectors/s7commplus;
 pub mod service_inspectors/sip;
 pub mod service_inspectors/smtp;
 pub mod service_inspectors/socks;
+pub mod service_inspectors/ssh;
+pub mod service_inspectors/tlv_pdu;
+pub mod sfrt;
+pub mod side_channel;
+pub mod stream/base;

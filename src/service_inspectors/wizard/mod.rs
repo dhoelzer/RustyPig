@@ -3,3 +3,11 @@
 //! Rows: 103 = magic (the MagicBook trie).
 
 pub mod magic;
+pub mod curse_book;
+pub mod dce_curse;
+pub mod mms_curse;
+pub mod opcua_curse;
+pub mod s7commplus_curse;
+pub mod socks_curse;
+pub mod ssl_curse;
+pub mod wiz_module;
