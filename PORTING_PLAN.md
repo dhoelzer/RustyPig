@@ -207,6 +207,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 192 | row 283 - host_tracker/cache_interface | 50 | DONE | cache interface (NEW LANDING) |
 | 193 | row 284 - host_tracker/host_cache | 285 | DONE | host cache (NEW LANDING) |
 | 194 | row 285 - host_tracker/host_cache_module | 105 | DONE | host cache module (NEW LANDING) |
+| 195 | row 286 - host_tracker/host_cache_segmented | 408 | DONE | host cache segmented (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -460,6 +461,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 30m | chapter-30 row-283 leg host_tracker/cache_interface.h 50 (md5 a55f9411bee9fe6381c614c7958a5a71) @ fe29cbe - **THE CACHE INTERFACE HEADER SEAT** - C header declares the cache interface interfaces for Snort; NEW LANDING `src/host_tracker/cache_interface.rs` (12 L); KD 347 sections (kdidx len=347); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30n | chapter-30 row-284 leg host_tracker/host_cache.h 285 (md5 c1cd01612aae1cc9eedc627fa42ed2ff) @ fe29cbe - **THE HOST CACHE HEADER SEAT** - C header declares the host cache interfaces for Snort; NEW LANDING `src/host_tracker/host_cache.rs` (12 L); KD 348 sections (kdidx len=348); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 30o | chapter-30 row-285 leg host_tracker/host_cache_module.h 105 (md5 e31b14ca9cb73a83d40af2c270a33c4d) @ fe29cbe - **THE HOST CACHE MODULE HEADER SEAT** - C header declares the host cache module interfaces for Snort; NEW LANDING `src/host_tracker/host_cache_module.rs` (12 L); KD 349 sections (kdidx len=349); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 30p | chapter-30 row-286 leg host_tracker/host_cache_segmented.h 408 (md5 11cd9ac08b201a675699f137f690ad8e) @ fe29cbe - **THE HOST CACHE SEGMENTED HEADER SEAT** - C header declares the host cache segmented interfaces for Snort; NEW LANDING `src/host_tracker/host_cache_segmented.rs` (12 L); KD 350 sections (kdidx len=350); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
