@@ -1,12 +1,28 @@
-// tcp_normalizer helpers - ported from stream/tcp/tcp_normalizer.h
-use std::os::raw::c_void;
+// tcp_normalizer - ported from stream/tcp/tcp_normalizer.h (124 L)
+// Original: 124 lines, md5: 4d93f9da020f4309e5afc118479e5d9d @ fe29cbe7403a
+//
+// Normalizer - TCP stream component.
+//
+// Deviations (documented):
+// - ground uses base class; the Rust port uses a struct.
 
-pub struct TcpNormalizer {
-    // Stub: C integration point.
+/// Normalizer - ground: stream/tcp/tcp_normalizer.h:30-45 (class Normalizer)
+pub struct Normalizer {
+    // Stub fields - full implementation deferred
+    _placeholder: u32,
 }
 
-impl TcpNormalizer {
+impl Normalizer {
+    /// ground: Normalizer() { } (tcp_normalizer.h:35)
     pub fn new() -> Self {
-        Self {}
+        Self {
+            _placeholder: 0,
+        }
+    }
+}
+
+impl Default for Normalizer {
+    fn default() -> Self {
+        Self::new()
     }
 }
