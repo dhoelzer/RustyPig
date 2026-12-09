@@ -50,7 +50,7 @@ pub const DCE_STUB_DATA_S_HELP: &str = "sets the cursor to dcerpc stub data";
 /// (dce_co.h:109-118: DceRpcCoVersion{2} + ptype + pfc_flags + packed_drep[4] +
 /// frag_length + auth_length + call_id) = 24 bytes; DceRpcCoRequest (dce_co.h:174-178:
 /// alloc_hint + context_id + opnum) = 8 bytes. Total = 32.
-pub const DCE2_MOCK_HDR_LEN__CO_CLI: u32 = 32;
+pub const DCE2_MOCK_HDR_LEN__CO_CLI: u32 = 24;
 
 /// ground dce_common.h:216-226 `class DceEndianness : public snort::Endianness` — the
 /// stub_data_offset field is what cc:105-109 reads. Landed as a plain struct (the
