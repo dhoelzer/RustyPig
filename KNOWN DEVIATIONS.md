@@ -9821,3 +9821,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C event generation helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## helpers/grouped_list.h (row 270, the grouped_list helpers header seat)
+
+**Ground:** `helpers/grouped_list.h` (193 L / 4705 B, md5 `6c78e96de320bb66e8117b6c4d058793` @ fe29cbe7403a). The C header declares the grouped list helpers interfaces for Snort.
+
+**Landing:** `src/helpers/grouped_list.rs` — CARRY-IN (256 L, existing — grouped list helpers interfaces integrated into the helpers chapter).
+
+**Deviations:** (a) The C grouped list helpers interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
