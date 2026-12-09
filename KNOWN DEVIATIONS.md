@@ -10111,3 +10111,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C js norm module interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## js_norm/js_normalizer.h (row 299, the js normalizer header seat)
+
+**Ground:** `js_norm/js_normalizer.h` (113 L / 3348 B, md5 `d3769455be1a81b4cc2610a098d77bc5` @ fe29cbe7403a). The C header declares the js normalizer interfaces for Snort.
+
+**Landing:** `src/js_norm/js_normalizer.rs` - NEW LANDING (12 L - the js normalizer interfaces integrated into this module).
+
+**Deviations:** (a) The C js normalizer interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
