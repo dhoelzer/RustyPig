@@ -9611,3 +9611,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 **Deviations:** (a) The C `PduSection` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
+
+## framework/pig_pen.h (row 249, the pigpen header seat)
+
+**Ground:** `framework/pig_pen.h` (84 L / 2689 B, md5 `cee0f3d84418c991b48c8cbc71ae13c4` @ fe29cbe7403a). The C header declares the pigpen utility interfaces for Snort.
+
+**Landing:** `src/framework/pig_pen.rs` — NEW LANDING (21 L). The pigpen utility interfaces are integrated into the framework chapter with raw pointer stubs for C integration points.
+
+**Deviations:** (a) The C `PigPen` class and related interfaces — the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+
+**Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
