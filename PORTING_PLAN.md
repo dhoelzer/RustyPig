@@ -157,6 +157,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 142 | row 233 — flow/flow_control | 134 | ✅ DONE | Flow control (NEW LANDING) |
 | 143 | row 234 — flow/flow_stash | 182 | ✅ DONE | Flow stash (NEW LANDING) |
 | 144 | row 235 — flow/flow_uni_list | 89 | ✅ DONE | Flow uni-directional list (NEW LANDING) |
+| 145 | row 236 — flow/ha | 188 | ✅ DONE | High availability (NEW LANDING) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
@@ -360,6 +361,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 28o | chapter-28 row-233 leg flow/flow_control.h 134 (md5 e7b7b7cd98c9da886518c86406410d22) @ fe29cbe — **THE FLOW CONTROL HEADER SEAT** — C header declares flow control interfaces for managing flow caches and processing flows; NEW LANDING in `src/flow/flow_control.rs` (49 L, raw pointer stubs for C integration); KD 297 sections (kdidx len=297); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28p | chapter-28 row-234 leg flow/flow_stash.h 182 (md5 0bde2734de39b1c017df836f4046f7a4) @ fe29cbe — **THE FLOW STASH HEADER SEAT** — C header declares flow stash interfaces for managing shared flow data; NEW LANDING in `src/flow/flow_stash.rs` (63 L, raw pointer stubs for C integration); KD 298 sections (kdidx len=298); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
 | 28q | chapter-28 row-235 leg flow/flow_uni_list.h 89 (md5 c46230f72fac6c1d4bf657398a848eec) @ fe29cbe — **THE FLOW UNI-DIRECTIONAL LIST HEADER SEAT** — C header declares flow uni-directional list interfaces for managing doubly-linked flow lists with sentinel head/tail nodes; NEW LANDING in `src/flow/flow_uni_list.rs` (42 L, raw pointer stubs for C integration); KD 299 sections (kdidx len=299); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+| 28r | chapter-28 row-236 leg flow/ha.h 188 (md5 df438695f64243cca6e998dcb560dc18) @ fe29cbe — **THE HIGH AVAILABILITY HEADER SEAT** — C header declares high availability interfaces for managing flow state synchronization across HA instances; NEW LANDING in `src/flow/ha.rs` (43 L, raw pointer stubs for C integration); KD 300 sections (kdidx len=300); 16 pin suites green; Suite 2631/0/0 (278 ok). clippy 0/0.] |  |
+
 
 
 
