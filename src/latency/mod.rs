@@ -9,3 +9,5 @@ pub mod rule_latency_state;  // row 119 — rule_latency_state.h (45 L / 1467 B 
 pub mod latency_module;
 pub mod packet_latency;
 pub mod rule_latency;
+
+pub mod packet_latency_config; // row 1044 — latency/packet_latency_config.h (45 L)
