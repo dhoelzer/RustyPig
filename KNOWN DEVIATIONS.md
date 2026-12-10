@@ -16868,3 +16868,11 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `PsPlugIntf` inner class (cc :37-:50) not landed — the C face uses virtual dispatch (`instantiate`) which is not yet ported; the Rust face returns a raw pointer placeholder.
 - `get_interface` (cc :55-:56) returns a raw pointer placeholder (the C face allocates `PsPlugIntf`).
 - `print_config` (cc :58-:69) accesses `sc->policy_map` and calls `ps->show()` which are stubs; the Rust face is a no-op placeholder.
+
+
+## network_inspectors/reputation/reputation_commands.h (row 925, the reputation reload commands)
+
+- `snort::Command[]` (h :23) folded — the Command array is not yet ported; the C face uses `Command` which is landed but the reputation-specific commands are stubs. The Rust face returns a raw pointer placeholder via a function (thread-safe).
+- `ReputationReload` inner class (cc :34-:71) not landed — the C face inherits `AnalyzerCommand` which is landed but the reputation-specific logic is stubs.
+- `reload(lua_State*)` function (cc :73-:84) not landed — the C face calls `ControlConn::query_from_lua` and `PigPen::get_inspector` which are stubs.
+- The C file defines a reload command for the reputation inspector; the Rust face is a no-op placeholder (the reputation inspector is not yet ported).
