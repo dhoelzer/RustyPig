@@ -1,12 +1,6 @@
-// rna_tracker helpers - ported from network_inspectors/rna/rna_tracker.h
-use std::os::raw::c_void;
+//! rna_tracker.h — rna_tracker (row 1002).
+//!
+//! Ground: rna_tracker.h :1-:29 (29 L).
+//! No .cc file.
 
-pub struct RnaTracker {
-    // Stub: C integration point.
-}
-
-impl RnaTracker {
-    pub fn new() -> Self {
-        Self {}
-    }
-}
+// Placeholder - no struct/enum found
