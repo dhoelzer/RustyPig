@@ -16481,3 +16481,40 @@ Twin tests/http_msg_start_parity_test.rs 8/0: ground-header + ground-cc md5
 identity + line counts + new defaults + detection_required_false +
 get_length_with_content + analyze_copies_msg_text + derive_version_id_folds +
 create_event_request_line_not_valid_folds.
+
+## service_inspectors/http_inspect/http_msg_status.h (row 907, the status-line section)
+
+Ground: http_msg_status.h 65 L / 2358 B / md5 5f03a0191cf3004d611f189e1e123b14;
+http_msg_status.cc 228 L / md5 4168c924fdd5afdeffed545993704364.
+The status-line section: inherits HttpMsgStart; gates http_msg_header
+(via gen_events/update_flow).
+
+Port: src/service_inspectors/http_inspect/http_msg_status.rs. Faces landed:
+HttpMsgStatus struct (h:28-:63) with base (HttpMsgStart) + status_code +
+reason_phrase; get_status_code (h:37); get_reason_phrase (h:38);
+derive_status_code_num (cc:102-:122); parse_start_line (cc:44-:99);
+gen_events (cc:124-:137); update_flow (cc:139-:145).
+
+Deviations:
+- The C class uses virtual methods (parse_start_line, gen_events, update_flow).
+  The Rust struct does not use virtual dispatch; the faces that depend on
+  virtual methods are omitted or folded.
+- The C ctor (cc:34-:41) depends on HttpMsgStart ctor (unlanded) and
+  transaction->set_status, get_related_sections (unlanded).  The Rust face
+  rides the presence but the body folds.
+- The C parse_start_line method depends on is_sp_tab, add_infraction,
+  create_event, HttpModule::increment_peg_counts, derive_version_id
+  (all unlanded).  The Rust face rides the presence but the body folds.
+- The C derive_status_code_num method depends on add_infraction,
+  create_event (unlanded).  The Rust face rides the presence but the body
+  folds.
+- The C gen_events method depends on HttpEvent, DataBus::publish (unlanded).
+  The Rust face rides the presence but the body folds.
+- The C update_flow method depends on session_data->status_code_num,
+  HttpMsgHeader, transaction->get_header (unlanded).  The Rust face rides
+  the presence but the body folds.
+
+Twin tests/http_msg_status_parity_test.rs 9/0: ground-header + ground-cc md5
+identity + line counts + new defaults + get_status_code + get_reason_phrase +
+parse_start_line_folds + derive_status_code_num_folds + gen_events_folds +
+update_flow_folds.
