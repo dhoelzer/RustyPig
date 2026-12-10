@@ -63,3 +63,5 @@ pub mod file_module;
 pub mod file_policy;
 pub mod file_segment;
 pub mod file_stats;
+
+pub mod file_service; // row 1041 — file_api/file_service.h (112 L)

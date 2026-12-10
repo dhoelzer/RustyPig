@@ -961,6 +961,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 946 | row 1038 - dump_config/config_data | 122+0 | DONE | config data (NEW LANDING; ground-identity twin; BaseConfigNode, TreeConfigNode, ValueConfigNode, ConfigData) |
 | 947 | row 1039 - detection/pattern_match_data | 166+0 | DONE | pattern match data (NEW LANDING; ground-identity twin; PatternMatchData struct) |
 | 948 | row 1040 - events/sfeventq | 75+0 | DONE | sf event queue (NEW LANDING; ground-identity twin; SF_EVENTQ, SF_EVENTQ_NODE) |
+| 949 | row 1041 - file_api/file_service | 112+0 | DONE | file service (NEW LANDING; ground-identity twin; FileService, FileCacheClearStatus) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
