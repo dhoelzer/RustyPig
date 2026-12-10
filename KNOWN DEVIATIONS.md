@@ -16518,3 +16518,88 @@ Twin tests/http_msg_status_parity_test.rs 9/0: ground-header + ground-cc md5
 identity + line counts + new defaults + get_status_code + get_reason_phrase +
 parse_start_line_folds + derive_status_code_num_folds + gen_events_folds +
 update_flow_folds.
+
+## service_inspectors/http_inspect/http_msg_header.h (row 908, the header section)
+
+Ground: http_msg_header.h 93 L / 3406 B / md5 d49da9f4e828a9e20635ecb43152b5a4;
+http_msg_header.cc 1004 L / md5 08b111e78b1d52c54081ce6781ad945f.
+The header section: inherits HttpMsgHeadShared; gates http_msg_body
+(via prepare_body).
+
+Port: src/service_inspectors/http_inspect/http_msg_header.rs. Faces landed:
+HttpMsgHeader struct (h:28-:93) with base (HttpMsgHeadShared) + 7 fields
+(mime_boundary_found, encoding_supported, host_name, true_ip, true_ip_addr,
+num_cookies, multi_file_processing_id) + 20 methods (get_inspection_section,
+detection_required, has_mime_boundary, has_supported_encoding,
+set_multi_file_processing_id, get_multi_file_processing_id,
+get_host_header_field, get_true_ip, get_true_ip_addr, get_num_cookies,
+update_flow, gen_events, publish, check_allowed_content_type,
+content_type_allowed, body_indicated, prepare_body, setup_mime,
+setup_file_processing, setup_encoding_decompression, setup_utf_decoding,
+setup_file_decompression).
+
+Deviations:
+- The C class uses virtual methods (update_flow, gen_events, publish).
+  The Rust struct does not use virtual dispatch; the faces that depend on
+  virtual methods are omitted or folded.
+- The C ctor (cc:56-:62) depends on HttpMsgHeadShared ctor (unlanded) and
+  transaction->set_header, get_related_sections (unlanded).  The Rust face
+  rides the presence but the body folds.
+- The C publish method depends on HttpEvent, DataBus::publish, DnsPayloadEvent,
+  DnsDataStash, B64Decode, DetectionEngine (all unlanded).  The Rust face rides
+  the presence but the body folds.
+- The C get_true_ip method depends on params->xff_headers,
+  get_header_value_norm, is_sp_comma (all unlanded).  The Rust face rides the
+  presence but the body folds.
+- The C get_true_ip_addr method depends on get_true_ip, SfIp,
+  norm_decimal_integer (all unlanded).  The Rust face rides the presence but
+  the body folds.
+- The C get_num_cookies method depends on num_headers, header_name_id,
+  header_line, HEAD_SET_COOKIE, HEAD_COOKIE (all unlanded).  The Rust face
+  rides the presence but the body folds.
+- The C update_flow method depends on session_data, HttpMsgRequest,
+  DetectionEngine, DataBus::publish, HttpModule::increment_peg_counts
+  (all unlanded).  The Rust face rides the presence but the body folds.
+- The C gen_events method depends on HttpTmpBufferCache, HttpContextData,
+  add_infraction, create_event, get_header_value_norm, get_header_count
+  (all unlanded).  The Rust face rides the presence but the body folds.
+- The C check_allowed_content_type method depends on content_type_allowed,
+  body_indicated, HttpModule::increment_peg_counts, add_infraction,
+  create_event (all unlanded).  The Rust face rides the presence but the body
+  folds.
+- The C content_type_allowed method depends on
+  HttpMsgHeadShared::content_type_is_list, content_type_media_type,
+  content_type_matches, params->allowed_content_type (all unlanded).  The Rust
+  face rides the presence but the body folds.
+- The C body_indicated method depends on session_data->for_httpx,
+  hx_body_state, get_header_count, get_header_value_norm,
+  norm_decimal_integer (all unlanded).  The Rust face rides the presence but
+  the body folds.
+- The C prepare_body method depends on setup_mime, setup_file_processing,
+  setup_encoding_decompression, setup_utf_decoding, setup_file_decompression,
+  update_depth, DataBus::publish, HttpModule::increment_peg_counts
+  (all unlanded).  The Rust face rides the presence but the body folds.
+- The C setup_mime method depends on MimeSession, DetectionEngine,
+  params->mime_decode_conf, get_transaction_id (all unlanded).  The Rust face
+  rides the presence but the body folds.
+- The C setup_file_processing method depends on FileService, FileFlows
+  (all unlanded).  The Rust face rides the presence but the body folds.
+- The C setup_encoding_decompression method depends on HttpCompressStream,
+  get_next_code, content_code_list, HttpModule::increment_peg_counts
+  (all unlanded).  The Rust face rides the presence but the body folds.
+- The C setup_utf_decoding method depends on UtfDecodeSession, get_last_token,
+  str_to_code, substr_to_code, charset_code_list, charset_code_opt_list
+  (all unlanded).  The Rust face rides the presence but the body folds.
+- The C setup_file_decompression method depends on File_Decomp_New,
+  File_Decomp_Init, HttpMsgBody::fd_event_callback (all unlanded).  The Rust
+  face rides the presence but the body folds.
+- The C set_multi_file_processing_id method depends on str_to_hash
+  (unlanded).  The Rust face rides the presence but the body folds.
+
+Twin tests/http_msg_header_parity_test.rs 17/0: ground-header + ground-cc md5
+identity + line counts + new defaults + get_inspection_section +
+detection_required + has_mime_boundary + has_supported_encoding +
+get_multi_file_processing_id + update_flow_folds + gen_events_folds +
+publish_folds + prepare_body_folds + setup_mime_folds +
+setup_file_processing_folds + setup_encoding_decompression_folds +
+setup_utf_decoding_folds + setup_file_decompression_folds.
