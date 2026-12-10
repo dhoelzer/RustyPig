@@ -1,4 +1,4 @@
-//! `protocols/tcp_options.h` (300+ L, md5 `...`).
+//! `protocols/tcp_options.h` (181 L, md5 `68f3fc3b024290ebbb928c7a217e2c47`).
 //!
 //! TCP options.
 //! Ground: `/opt/data/snort3-src/src/protocols/tcp_options.h`.

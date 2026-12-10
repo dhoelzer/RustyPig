@@ -1,4 +1,4 @@
-//! `protocols/token_ring.h` (150+ L, md5 `...`).
+//! `protocols/token_ring.h` (107 L, md5 `ab7e44e5167cca5a2c70ae6d8f0fbb9b`).
 //!
 //! Token Ring protocol structures.
 //! Ground: `/opt/data/snort3-src/src/protocols/token_ring.h`.
