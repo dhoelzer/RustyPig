@@ -16728,3 +16728,35 @@ Deviations:
 
 Twin tests/http_msg_body_cl_parity_test.rs 4/0: ground-header + ground-cc md5
 identity + line counts + new defaults + update_flow_folds.
+
+## service_inspectors/http_inspect/http_msg_body.h (row 914, the body section)
+
+Ground: http_msg_body.h 111 L / 4384 B / md5 c8c6a62f28ccb4ae9a83d2c0b33a51d0;
+http_msg_body.cc 1124 L / md5 b8ccbac1261f5b3823e837f307d455f6.
+The body section: inherits HttpMsgSection; gates nothing
+(the base body section for all body types).
+
+Port: src/service_inspectors/http_inspect/http_msg_body.rs. Faces landed:
+HttpMsgBody struct (h:34-:108) with base (HttpMsgSection) + body_octets +
+first_body + 25 methods (analyze, get_inspection_section, detection_required,
+run_detection, clear, get_body, get_classic_client_body, get_raw_body,
+get_decomp_vba_data, get_norm_js_data, get_detect_data, get_msg_text_new,
+fd_event_callback, is_first, publish, get_publish_length, do_file_processing,
+do_utf_decoding, do_file_decompression, do_legacy_js_normalization,
+acquire_js_ctx, acquire_js_ctx_mime, clear_js_ctx_mime, clean_partial,
+bookkeeping_regular_flush, get_file_info, get_ole_data).
+
+Deviations:
+- The C class uses virtual methods (analyze, get_inspection_section,
+  detection_required, run_detection, clear, get_body, publish, etc.).
+  The Rust struct does not use virtual dispatch; the faces that depend on
+  virtual methods are omitted or folded.
+- The C ctor (h:66-:68) depends on HttpMsgSection ctor (landed),
+  session_data->body_octets (unlanded).  The Rust face rides the presence
+  but the body folds.
+- The C methods (analyze, run_detection, publish, etc.) depend on
+  unlanded dependencies (HttpFlowData, FileService, HttpJSNorm, etc.).
+  The Rust faces ride the presence but the bodies fold.
+
+Twin tests/http_msg_body_parity_test.rs 30/0: ground-header + ground-cc md5
+identity + line counts + new defaults + 28 method folds/placeholders.
