@@ -4,3 +4,4 @@
 //! Rust: src/events/event.rs
 
 pub mod event;
+pub mod event_queue;

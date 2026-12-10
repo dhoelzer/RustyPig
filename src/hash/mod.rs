@@ -9,6 +9,7 @@ pub mod lru_segmented_cache_shared;
 pub mod primetables;
 mod xhash;
 mod zhash;
+pub mod hashes;
 
 pub use fnv::*;
 pub use ghash::*;
@@ -20,3 +21,4 @@ pub use lru_cache_shared::*;
 pub use lru_segmented_cache_shared::*;
 pub use xhash::*;
 pub use zhash::*;
+pub use hashes::*;
