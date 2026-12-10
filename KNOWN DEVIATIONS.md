@@ -17356,3 +17356,20 @@ All 20 are header-only ports (ground has no .cc); structs/enums/constants ported
 ## managers/codec_manager (row 1016)
 
 - **managers/codec_manager** (row 1016): CodecManager; twin pins .h 90 L + .cc 271 L. Ground has a .cc body (271 L); the Rust landing is a stub-face port (all faces callable, bodies left-open).
+
+
+## Option A new-landing batch (row 1017 through row 1025)
+
+The following 9 pub_sub modules are header-only (no .cc bodies in ground); each was ported with a ground-identity twin pinning the .h MD5 and line count:
+
+- **pub_sub/data_decrypt_event** (row 1017): DataDecryptEvent; twin pins .h 46 L.
+- **pub_sub/mcp_detection_event** (row 1018): McpDetectionEvent; twin pins .h 53 L.
+- **pub_sub/intrinsic_event_ids** (row 1019): IntrinsicEventIds (25 pub consts); twin pins .h 74 L.
+- **pub_sub/domain_fronting** (row 1020): DomainFrontingStatus enum + TLSDomainFrontCheckEvent; twin pins .h 55 L.
+- **pub_sub/smb_events** (row 1021): FpSMBDataEvent; twin pins .h 56 L.
+- **pub_sub/appid_debug_log_event** (row 1022): AppIdDebugLogEvent; twin pins .h 50 L.
+- **pub_sub/eve_process_event** (row 1023): EveProcessEvent (3 ctors, 13 accessors); twin pins .h 112 L.
+- **pub_sub/dhcp_events** (row 1024): DHCPInfoEvent + DHCPDataEvent + DHCP_OP55/60_MAX_SIZE consts; twin pins .h 112 L.
+- **pub_sub/appid_events** (row 1025): AppidChangeBit enum (24 variants) + AppidChangeBits + change_bits_to_string + AppidEvent; twin pins .h 159 L.
+
+All 9 are header-only ports (ground has no .cc); structs/enums/events ported with placeholder fields where C++ dependencies (snort::DataEvent, snort::Packet, snort::AppIdSessionApi) are un-landed. All twins GREEN (2 tests each: header identity + callable faces).
