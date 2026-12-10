@@ -16791,3 +16791,13 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - The C ctor (cc :30-:50) validates the frame and creates events/infractions on invalid GOAWAY; the Rust `validate_frame()` is a no-op placeholder (the event/infraction infrastructure is stubs).
 - The C class uses virtual dispatch (`is_detection_required` is virtual on `Http2Frame`); the Rust struct implements the method directly.
 - `is_detection_required()` (h :31) returns `false` — direct port, no deviation.
+
+
+## service_inspectors/mms/tpkt/tpkt_decode.h (row 918, the TPKT decode)
+
+- `TpktAppliSearchStateType` is defined in `util_tpkt.h` (ground :80-:84), not `tpkt_decode.h`; the Rust enum is landed here since `util_tpkt` is not yet ported.
+- `tpkt_search_from_cotp_layer` (cc :34) is a stub in the Rust tree; the Rust face is a no-op placeholder returning `TPKT_APPLI_SEARCH_STATE__EXIT`.
+- The C function uses `Cursor*` (ground `util_tpkt.h`); the Rust face uses `&mut Cursor` from `framework/cursor.rs` (landed at row 36).
+- The C header includes `../util_tpkt.h` which is not yet ported; the Rust struct carries the enum locally.
+- `TPKT_MIN_LEN` (h :42) and `TPKT_MAX_LEN` (h :45) are direct constant ports, no deviation.
+- `TpktHdr` (h :47-:51) is a direct struct port with `#[repr(C)]`, no deviation.
