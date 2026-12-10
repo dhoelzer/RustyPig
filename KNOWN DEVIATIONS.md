@@ -16704,3 +16704,27 @@ Deviations:
 
 Twin tests/http_msg_body_chunk_parity_test.rs 4/0: ground-header + ground-cc md5
 identity + line counts + new defaults + update_flow_folds.
+
+## service_inspectors/http_inspect/http_msg_body_cl.h (row 913, the Content-Length body section)
+
+Ground: http_msg_body_cl.h 47 L / 1875 B / md5 c42978b3d0cb8c63e4bb8bea10d238f9;
+http_msg_body_cl.cc 47 L / md5 09abd5c86841f304b1a934023a51d4fa.
+The Content-Length body section: inherits HttpMsgBody; gates nothing
+(terminal section for Content-Length responses).
+
+Port: src/service_inspectors/http_inspect/http_msg_body_cl.rs. Faces landed:
+HttpMsgBodyCl struct (h:26-:45) with base (HttpMsgBody) + 1 method
+(update_flow).
+
+Deviations:
+- The C class uses virtual method (update_flow).
+  The Rust struct does not use virtual dispatch; the face that depends on
+  virtual method is omitted or folded.
+- The C ctor (h:30-:33) depends on HttpMsgBody ctor (unlanded).
+  The Rust face rides the presence but the body folds.
+- The C update_flow method depends on session_data->cutter, body_octets,
+  update_depth, session_data->half_reset (all unlanded).  The Rust face rides
+  the presence but the body folds.
+
+Twin tests/http_msg_body_cl_parity_test.rs 4/0: ground-header + ground-cc md5
+identity + line counts + new defaults + update_flow_folds.
