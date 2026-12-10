@@ -34,6 +34,7 @@ pub mod http_form_data_event;
 pub mod http_publish_length_event;
 pub mod http_request_body_event;
 pub mod http_transaction_end_event;
+pub mod mcp_detection_event;
 pub mod netflow_event;
 pub mod opportunistic_tls_event;
 pub mod packet_events;
