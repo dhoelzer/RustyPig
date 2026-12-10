@@ -17387,3 +17387,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **log/batched_logger** (row 1028): LogBatch, LogBuffer, BatchQueue, BatchedLogManager; twin pins .h 110 L / 3282 B / md5 6738bbff4cfda0f41d7f985d17366ef7. Ground has a .cc body (batched_logger.cc); the Rust landing is a stub-face port (all faces callable, bodies left-open).
 
+
+
+## memory/memory_config (row 1029)
+
+- **memory/memory_config** (row 1029): MemoryConfig; twin pins .h 38 L / 1349 B / md5 87b02cee65906174d05b7c0cf3bc5e5d. Ground has no .cc body; the Rust landing is a complete port (MemoryConfig struct with all fields and Default trait).
+
