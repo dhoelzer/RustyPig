@@ -964,6 +964,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 949 | row 1041 - file_api/file_service | 112+0 | DONE | file service (NEW LANDING; ground-identity twin; FileService, FileCacheClearStatus) |
 | 950 | row 1042 - flow/flow_key | 127+0 | DONE | flow key (NEW LANDING; ground-identity twin; FlowKey, FlowHashKeyOps) |
 | 951 | row 1043 - framework/mpse_batch | 168+0 | DONE | mpse batch (NEW LANDING; ground-identity twin; MpseGroup, MpseBatch, MpseBatchKey) |
+| 952 | row 1044 - latency/packet_latency_config | 45+0 | DONE | packet latency config (NEW LANDING; ground-identity twin; PacketLatencyConfig) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
