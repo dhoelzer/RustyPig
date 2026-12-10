@@ -111,8 +111,9 @@ fn ground_cc_identity() {
 fn body_cl_new_defaults() {
     use snort3::service_inspectors::http_inspect::http_msg_body_cl::HttpMsgBodyCl;
     use snort3::service_inspectors::http_inspect::http_msg_body::HttpMsgBody;
+    use snort3::service_inspectors::http_inspect::http_msg_section::HttpMsgSection;
     
-    let body = HttpMsgBody::new();
+    let body = HttpMsgBody::new(HttpMsgSection::new(std::ptr::null_mut(), std::ptr::null_mut(), None, std::ptr::null_mut(), snort3::service_inspectors::http_inspect::http_common::SourceId::SRC_CLIENT));
     let body_cl = HttpMsgBodyCl::new(body);
     
     // Verify base is set (body_cl has no additional fields)
@@ -123,8 +124,9 @@ fn body_cl_new_defaults() {
 fn update_flow_folds() {
     use snort3::service_inspectors::http_inspect::http_msg_body_cl::HttpMsgBodyCl;
     use snort3::service_inspectors::http_inspect::http_msg_body::HttpMsgBody;
+    use snort3::service_inspectors::http_inspect::http_msg_section::HttpMsgSection;
     
-    let body = HttpMsgBody::new();
+    let body = HttpMsgBody::new(HttpMsgSection::new(std::ptr::null_mut(), std::ptr::null_mut(), None, std::ptr::null_mut(), snort3::service_inspectors::http_inspect::http_common::SourceId::SRC_CLIENT));
     let mut body_cl = HttpMsgBodyCl::new(body);
     
     // update_flow is a stub — should not panic
