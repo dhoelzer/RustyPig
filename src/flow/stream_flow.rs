@@ -32,9 +32,26 @@ impl StreamFlowIntf {
         *_stream_id = 0;
     }
 
-    /// `get_appid_from_stream` (stream_flow.h:50-51).
+    /// `get_appid_from_stream` (stream_flow.h:43).
     pub fn get_appid_from_stream(&self, _flow: *mut c_void) -> u32 {
         // Stub: C integration point.
         0
+    }
+
+    /// `get_hi_msg_section` (stream_flow.h:40-41).
+    pub fn get_hi_msg_section(&self, _flow: *mut c_void) -> *mut c_void {
+        std::ptr::null_mut()
+    }
+
+    /// `set_hi_msg_section` (stream_flow.h:42).
+    pub fn set_hi_msg_section(&mut self, _flow: *mut c_void, _section: *mut c_void) {
+        // Stub: C integration point.
+    }
+
+    /// `get_stream_parent_flow` (stream_flow.h:46).
+    /// Stream based flows should override this interface to return parent flow
+    /// when child flow is passed as input.
+    pub fn get_stream_parent_flow(&self, cflow: *mut c_void) -> *mut c_void {
+        cflow
     }
 }
