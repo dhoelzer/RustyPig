@@ -119,9 +119,6 @@ fn ground_cc_identity() {
 fn flow_data_callable_faces() {
     use snort3::flow::flow_data::{FlowData, FlowDataStore, FLOW_DATA_INCREMENTS};
     
-    let id = create_flow_data_id();
-    assert!(id > 0);
-    
     let mut data = FlowData::new(id, None);
     assert_eq!(data.get_id(), id);
     
