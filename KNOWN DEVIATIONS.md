@@ -16876,3 +16876,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `ReputationReload` inner class (cc :34-:71) not landed — the C face inherits `AnalyzerCommand` which is landed but the reputation-specific logic is stubs.
 - `reload(lua_State*)` function (cc :73-:84) not landed — the C face calls `ControlConn::query_from_lua` and `PigPen::get_inspector` which are stubs.
 - The C file defines a reload command for the reputation inspector; the Rust face is a no-op placeholder (the reputation inspector is not yet ported).
+
+
+## service_inspectors/mms/tpkt/cotp_decode.h (row 926, the COTP message identification and parsing)
+
+- `TpktAppliSearchStateType` (h :45) landed in `tpkt_decode.rs` (row 918) — direct reuse, no deviation.
+- `CotpPduType` enum (h :32-:35) landed locally — the C enum has one value (`COTP_PDU_TYPE_DT_DATA = 0x0F`).
+- `CotpHdr` struct (h :37-:43) landed locally — the C struct uses packed attributes and bitfields; the Rust struct uses `#[repr(C, packed)]` and `u8` fields.
+- `MMS_MSG__*` enums (cc :40-:50) folded to `u8` constants — the enum is not yet landed.
+- The C function uses a switch statement on the MMS message type; the Rust face returns `TpktAppliSearchStateType::TPKT_APPLI_SEARCH_STATE__EXIT` (stub).
