@@ -17393,3 +17393,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **memory/memory_config** (row 1029): MemoryConfig; twin pins .h 38 L / 1349 B / md5 87b02cee65906174d05b7c0cf3bc5e5d. Ground has no .cc body; the Rust landing is a complete port (MemoryConfig struct with all fields and Default trait).
 
+
+
+## packet_io/active_action (row 1030)
+
+- **packet_io/active_action** (row 1030): ActionPriority, ActiveAction; twin pins .h 63 L / 1924 B / md5 c7dd1e3997b30b5e20358b59152f0d81. Ground has a .cc body (active_action.cc); the Rust landing is a stub-face port (ActionPriority enum + ActiveAction struct with get_action/delayed_exec).
+
