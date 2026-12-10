@@ -16085,3 +16085,23 @@ Deviations (documented):
 - The `MimeBufs` struct (h:71-:79) and `MimeFormData` alias (h:81) ride Rust faces.
 
 Twin tests/http_field_parity_test.rs 12/0: ground-pair md5 identity + Field faces (new/new_borrowed/new_status, length/start, set_*, reset, accumulation, FIELD_NULL) + MimeBufs + MimeFormData.
+
+## service_inspectors/http_inspect/http_field_buffer.h + .cc (row 896, the http field buffer seat)
+
+Ground `http_field_buffer.h` (49 L, md5 242e3030e7ed6fd8c18d9513ef945c3c) + `http_field_buffer.cc` (865 L, md5 72669ea9beca773f48ae576eded16220).
+
+LANDED (the 3 self-contained string faces):
+- append_escaped (h:40, cc:42-:73) — escape-encoding; hex_chars[16] rides HEX_CHARS.
+- append_header_detail (h:43, cc:120-:152) — credential redaction; is_token_name / is_credential_header helpers.
+- append_content_type_detail (h:46-:47, cc:154-:177) — obs-fold cut + sp_tab trim.
+
+DEFERRED (the materialize chain):
+- get_http_tmp_buffer (2 overloads, h:32-:36) + is_wire_reportable_buffer (h:38) — ride the tmp_buffer_desc descriptor table (cc:798-:818) + the 18 compute_* functions (cc:482-:781) + WireSnapshotView / HttpBufferSource (cc:282-:464), all depending on HttpMsgSection / HttpTransaction / HttpContextData (not yet ported).
+
+Deviations (documented):
+- The C++ len parameter rides the Rust slice length (the Rust no-length-parameter law).
+- sizeof(REDACTED) includes the NUL terminator (10 bytes); the Rust face reproduces this.
+- cc:150 passes the FULL data buffer with prefix_len as the byte-count cap (not a slice).
+- cc:176 out.append(REDACTED, redacted_len) = "<redacted" (9 chars, NO closing >) — the twin pinned this.
+
+Twin tests/http_field_buffer_parity_test.rs 13/0: ground-pair md5 identity + the 3 string faces (append_escaped backslash/nonprintable/max_append, append_header_detail non-credential/credential/no-colon, append_content_type_detail basic/empty/obs-fold/trim).
