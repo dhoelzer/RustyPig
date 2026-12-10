@@ -17227,3 +17227,15 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `MPTransport` (h :136; cc :66-:78) not landed — the C face has MPTransport pointers; the Rust face uses *mut c_void placeholders.
 - `ControlConn` (h :179; cc :248-:266) not landed — the C face has ControlConn pointers; the Rust face uses *mut c_void placeholders.
 - `LocklessRing` (h :120; cc :184-:206) not landed — the C face has LocklessRing; the Rust face uses *mut c_void placeholders.
+
+
+## filters/sfrf.h (row 967, the sfrf)
+
+- `GHash` (h :165; cc :101-:156) not landed — the C face has GHash pointers; the Rust face uses *mut c_void placeholders.
+- `SfIp` (h :177; cc :158-:400) not landed — the C face has SfIp pointers; the Rust face uses *mut c_void placeholders.
+- `SnortConfig` (h :191; cc :101-:156) not landed — the C face has SnortConfig pointers; the Rust face uses *mut c_void placeholders.
+- `IpsAction::Type` (h :74; cc :101-:156) not landed — the C face has IpsAction::Type; the Rust face uses u32 placeholders.
+- `sfip_var_t` (h :80; cc :101-:156) not landed — the C face has sfip_var_t pointers; the Rust face uses *mut c_void placeholders.
+- `sf_list` (h :153; cc :101-:156) not landed — the C face has sf_list pointers; the Rust face uses *mut c_void placeholders.
+- `PolicyId` (h :66; cc :101-:156) not landed — the C face has PolicyId; the Rust face uses u32 placeholders.
+- `PegCount` (h :183; cc :642-:646) not landed — the C face has PegCount; the Rust face uses u64 placeholders.
