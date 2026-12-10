@@ -1,4 +1,5 @@
 pub mod action_manager;
+pub mod codec_manager;
 pub mod connector_manager;
 pub mod event_manager;
 pub mod inspector_manager;

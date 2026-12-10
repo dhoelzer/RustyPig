@@ -17351,3 +17351,8 @@ The following 20 modules are header-only (no .cc bodies in ground); each was por
 - **service_inspectors/http_inspect/http_stream_splitter_base** (row 1015): HttpStreamSplitterBase; twin pins .h 42 L.
 
 All 20 are header-only ports (ground has no .cc); structs/enums/constants ported with placeholder fields where C++ dependencies are un-landed. All twins GREEN (2 tests each: header identity + callable faces).
+
+
+## managers/codec_manager (row 1016)
+
+- **managers/codec_manager** (row 1016): CodecManager; twin pins .h 90 L + .cc 271 L. Ground has a .cc body (271 L); the Rust landing is a stub-face port (all faces callable, bodies left-open).
