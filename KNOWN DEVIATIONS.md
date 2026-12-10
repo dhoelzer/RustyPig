@@ -17561,3 +17561,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **network_inspectors/normalize/norm** (row 1057): NormalizerConfig, Norm_* functions; twin pins .h 93 L / 2914 B / md5 9fcc81dd759ca2855b90adeb8650c035. Ground has a .cc body (norm.cc); the Rust landing is a stub-face port (NormalizerConfig with stub methods).
 
+
+
+## service_inspectors/cip/cip (row 1058)
+
+- **service_inspectors/cip/cip** (row 1058): Cip, CipFlowData, CipEventData; twin pins .h 137 L / 3773 B / md5 ec529b0fc787c2c63cc5a07cceecc8fc. Ground has a .cc body (cip.cc); the Rust landing is a stub-face port (Cip with stub methods).
+
