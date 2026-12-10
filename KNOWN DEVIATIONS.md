@@ -17155,3 +17155,16 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `Profiler::show_runtime_memory_stats` (cc :130) not landed — the Rust face is a no-op.
 - `Snort::add_shutdown_hook` (cc :144) not landed — the Rust face is a no-op.
 - `openlog`/`closelog` with the `s_opens` counter (cc :96-:109) — the Rust faces are no-ops.
+
+
+## flow/ha_module.h (row 960, the high availability module)
+
+- `ReloadSwapper` (h :35) not landed — the C face extends snort::ReloadSwapper; the Rust face is a standalone struct.
+- `Module` (h :57) not landed — the C face extends snort::Module; the Rust face is a standalone struct with placeholder methods.
+- `PortBitSet` (h :52; cc :136-:140) not landed — the C face has PortBitSet pointers; the Rust face uses *mut c_void placeholders.
+- `SnortConfig` (h :63-:65; cc :120-:166) not landed — the C face has SnortConfig pointers; the Rust face uses *mut c_void placeholders.
+- `PegInfo`, `PegCount`, `ProfileStats` (h :67-:70; cc :105-:118) not landed — the C face has PegInfo arrays and ProfileStats pointers; the Rust face uses *mut c_void placeholders.
+- `HighAvailabilityManager` (cc :169) not landed — the C face calls HighAvailabilityManager::thread_reinit(); the Rust face is a placeholder.
+- `convert_milliseconds_to_timeval` (cc :85-:88) not landed — the Rust face uses [i64; 2] placeholders.
+- `ha_params`, `ha_pegs` (cc :34-:64) not landed — the C face has static parameter and peg arrays; the Rust face is a placeholder.
+- `THREAD_LOCAL ha_stats`, `ha_perf_stats` (h :100-:101) not landed — the Rust face is a placeholder.
