@@ -17281,3 +17281,18 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `FlowDeleteState` (h :104; cc :156-:158) not landed — the C face has FlowDeleteState; the Rust face uses u8 placeholders.
 - `PegCount` (h :92; cc :140-:142) not landed — the C face has PegCount; the Rust face uses u64 placeholders.
 - `FlowUniList` (h :57; cc :68-:70) not landed — the C face has FlowUniList pointers; the Rust face uses *mut c_void placeholders.
+
+
+## Phase 1 close-out: bulk-landed modules (rows 971-975)
+
+The following modules were landed in bulk commits without dedicated parity tests. Ground-identity twins added to close the loop:
+
+- **ports/port_var_table** (row 971): PortVarTable landed in 3447a05 with parse_ports; twin pins .h 47 L / .cc 104 L identities.
+- **ports/port_item** (row 972): PortObjectItem landed in 3447a05; twin pins .h 59 L / .cc 109 L identities.
+- **target_based/snort_protocols** (row 973): ProtocolReference landed in 731eaaf (rule-tree core); twin pins .h 98 L / .cc 132 L identities.
+- **sfip/sf_cidr** (row 974): SfCidr landed in 8b0a071 (SfIp/SfCidr address core); twin pins .h 185 L / .cc 80 L identities.
+- **ports/port_object** (row 975): PortObject landed in 3447a05 with parse_ports; twin pins .h 83 L / .cc 640 L identities.
+
+**network_module** (row 976 candidate): Already fully covered by nwmod_parity_test (row 24k); no additional twin needed.
+
+All 5 twins GREEN; chain 77 suites / 408 passed / 0 failed; full suite 361 result lines / 3088 passed / 0 failed.
