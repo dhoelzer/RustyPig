@@ -16680,3 +16680,27 @@ Deviations:
 
 Twin tests/http_msg_body_hx_parity_test.rs 4/0: ground-header + ground-cc md5
 identity + line counts + new defaults + update_flow_folds.
+
+## service_inspectors/http_inspect/http_msg_body_chunk.h (row 912, the chunked body section)
+
+Ground: http_msg_body_chunk.h 45 L / 1839 B / md5 b92506dbda72e556d6a005c318bfd7de;
+http_msg_body_chunk.cc 46 L / md5 fdfb7c8faeaa9e384e2b70988426e30c.
+The chunked body section: inherits HttpMsgBody; gates nothing
+(terminal section for chunked responses).
+
+Port: src/service_inspectors/http_inspect/http_msg_body_chunk.rs. Faces landed:
+HttpMsgBodyChunk struct (h:26-:43) with base (HttpMsgBody) + 1 method
+(update_flow).
+
+Deviations:
+- The C class uses virtual method (update_flow).
+  The Rust struct does not use virtual dispatch; the face that depends on
+  virtual method is omitted or folded.
+- The C ctor (h:28-:30) depends on HttpMsgBody ctor (unlanded).
+  The Rust face rides the presence but the body folds.
+- The C update_flow method depends on session_data->body_octets,
+  body_octets, session_data->cutter, session_data->trailer_prep, update_depth
+  (all unlanded).  The Rust face rides the presence but the body folds.
+
+Twin tests/http_msg_body_chunk_parity_test.rs 4/0: ground-header + ground-cc md5
+identity + line counts + new defaults + update_flow_folds.
