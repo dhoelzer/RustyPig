@@ -17471,3 +17471,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **flow/flow_key** (row 1042): FlowKey, FlowHashKeyOps; twin pins .h 127 L / 4250 B / md5 7b7521fecaacfaab4cf0eb5dcecbb17b. Ground has a .cc body (flow_key.cc); the Rust landing is a stub-face port (FlowKey struct with init methods, FlowHashKeyOps stub).
 
+
+
+## framework/mpse_batch (row 1043)
+
+- **framework/mpse_batch** (row 1043): MpseGroup, MpseBatch, MpseBatchKey; twin pins .h 168 L / 4769 B / md5 4e5133efce4ab98fce8343b2a536fae4. Ground has a .cc body (mpse_batch.cc); the Rust landing is a stub-face port (MpseGroup, MpseBatch structs with stub methods).
+
