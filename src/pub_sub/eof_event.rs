@@ -4,17 +4,32 @@
 //! Ground: `/opt/data/snort3-src/src/pub_sub/eof_event.h`.
 //!
 //! Deviations:
-//! - The C `EofEvent` class inherits from `DataEvent` — folded as raw pointer per the KD sections.
-//! - `Packet` — folded as raw pointer per the KD sections.
+//! - `snort::DataEvent` base class (ground :29) — NOT landed (framework/data_bus.h not ported); folded as raw pointer.
+//! - `Flow` (ground :30) — folded as raw pointer (framework/flow.h not landed in this module).
 
 use std::os::raw::c_void;
 
-/// `EofEvent` (eof_event.h:24-38).
-/// EOF event.
+/// `EofEvent` (eof_event.h:29-39).
+/// Inherits from `snort::DataEvent` — base NOT landed; flow folded as raw pointer.
 pub struct EofEvent {
-    // Stub: C integration point.
+    f: *const c_void, // const Flow* (ground :30)
+    history: String, // mutable std::string (ground :31)
+    state: String, // mutable std::string (ground :32)
 }
 
 impl EofEvent {
-    // Stub: C integration point.
+    /// Constructor (eof_event.h:34).
+    pub fn new(flow: *const c_void) -> Self {
+        Self { f: flow, history: String::new(), state: String::new() }
+    }
+
+    /// `get_history` (eof_event.h:36).
+    pub fn get_history(&self) -> &str {
+        &self.history
+    }
+
+    /// `get_state` (eof_event.h:37).
+    pub fn get_state(&self) -> &str {
+        &self.state
+    }
 }
