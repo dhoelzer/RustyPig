@@ -796,7 +796,7 @@ fn p9_face_a_ladder() {
 fn p11_vectors_identity_line_for_line() {
     let v = read(&format!("{HAR}/vectors.txt"));
     let va = read(&format!("{HAR}/vectors_faceA.txt"));
-    assert_eq!(m.lines().count(), 34, "the DEC face 34-L");
+    assert_eq!(v.lines().count(), 24, "the DEC face 24-L");
     assert_eq!(va.lines().count(), 12, "the FACE-A face 12-L");
     assert_eq!(
         md5_of(v.as_bytes()),
