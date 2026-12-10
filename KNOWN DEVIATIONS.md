@@ -16964,3 +16964,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `SnortConfig*` (h :41, :42, :43) folded to `*mut c_void` — the config is landed as a struct but the C++ class is not yet fully ported.
 - `snort::get_instance_id()` (h :47) folded to `0` — the thread-local instance ID is not yet landed.
 - The C face uses `sc->state[idx][id]` and `sc->num_slots`; the Rust face is a no-op placeholder (the state array and slot count are not yet fully integrated).
+
+
+## payload_injector/payload_injector_module.h (row 935, the payload injector module)
+
+- `Module` base folded — the C class inherits from `snort::Module`; the Rust struct includes the base fields directly (`Module` is landed at `module.rs:276` with `Module::new(name, help)` at `:309`).
+- `PegCount` (h :27-:42) folded to `u64` — the type is landed as `counts.rs:20` `pub type PegCount = u64`.
+- `THREAD_LOCAL` (h :45) folded to `thread_local!` — the C face uses a thread-local variable; the Rust face uses the `thread_local!` macro.
+- The C face uses `PegInfo` and `CountType`; these are landed as `counts.rs` types but the C++ classes are not yet fully ported.
+- The C face uses `s_name` and `s_help` macros (cc :28-:29); these are folded to string constants (`S_NAME` and `S_HELP`).
