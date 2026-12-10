@@ -18,3 +18,5 @@ pub mod ha;
 pub mod ha_module;
 pub mod prune_stats;
 pub mod stream_flow;
+
+pub mod flow_data;
