@@ -17417,3 +17417,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **detection/rule_option_types** (row 1033): option_type_t enum (LEAF_NODE, CONTENT, FLOWBIT, OTHER); twin pins .h 32 L / 1419 B / md5 db6362429da2f560a64ce3ad52ec7148. Ground has no .cc body; the Rust landing is a complete port (enum only).
 
+
+
+## detection/detection_buf (row 1034)
+
+- **detection/detection_buf** (row 1034): DataPointer, DataBuffer, MatchedBuffer structs; twin pins .h 70 L / 2042 B / md5 4e6d791d46e32252eabb7fd3ffbbf000. Ground has no .cc body; the Rust landing is a complete port (structs only). Note: Rust DataBuffer uses Box<[u8]> for automatic memory management instead of raw pointers.
+
