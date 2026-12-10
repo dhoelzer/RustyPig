@@ -837,6 +837,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 822 | row 913 - service_inspectors/http_inspect/http_msg_body_cl | 47+47 | DONE | http message body cl (NEW LANDING; the Content-Length body section; inherits HttpMsgBody; terminal section for Content-Length responses; HttpMsgBodyCl with base + update_flow) |
 | 823 | row 914 - service_inspectors/http_inspect/http_msg_body | 111+1124 | DONE | http message body (NEW LANDING; the body section; inherits HttpMsgSection; the base body section for all body types; HttpMsgBody with base + body_octets + first_body + 25 methods) |
 | 824 | row 915 - service_inspectors/http_inspect/http_msg_request | 92+570 | DONE | http message request (NEW LANDING; the request-line section; inherits HttpMsgStart; the HTTP request parser; HttpMsgRequest with base + method + uri + query_params + body_params + 22 methods) |
+| 825 | row 916 - network_inspectors/rna/data_purge_cmd | 44+46 | DONE | data purge cmd (NEW LANDING; the RNA DATA_PURGE analyzer command; DataPurgeAC with mac_cache + execute + stringify + Drop) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
