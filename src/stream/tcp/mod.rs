@@ -66,7 +66,6 @@ pub mod tcp_state_syn_sent_impl;
 pub mod tcp_state_time_wait;
 pub mod tcp_state_time_wait_impl;
 pub mod tcp_stream_config;
-pub mod tcp_stream_config_impl;
 pub mod tcp_stream_tracker;
 pub mod tcp_stream_tracker_impl;
 pub mod tcp_trace;
