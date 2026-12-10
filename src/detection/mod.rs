@@ -30,3 +30,5 @@ pub mod event_trace;
 pub mod pcrm;
 
 pub mod detect;
+
+pub mod detect_trace;
