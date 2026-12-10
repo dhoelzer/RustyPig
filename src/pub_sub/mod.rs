@@ -45,4 +45,5 @@ pub mod reputation_events;
 pub mod rna_events;
 pub mod shadowtraffic_aggregator;
 pub mod sip_events;
+pub mod smb_events;
 pub mod ssl_events;
