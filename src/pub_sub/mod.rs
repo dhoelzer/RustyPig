@@ -16,6 +16,7 @@ pub mod stream_event_ids;
 pub mod active_events;
 pub mod assistant_gadget_event;
 pub mod auxiliary_ip_event;
+pub mod data_decrypt_event;
 pub mod daq_message_event;
 pub mod dcerpc_events;
 pub mod detection_events;
