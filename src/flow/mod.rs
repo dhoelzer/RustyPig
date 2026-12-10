@@ -20,3 +20,5 @@ pub mod prune_stats;
 pub mod stream_flow;
 
 pub mod flow_data;
+
+pub mod flow_key; // row 1042 — flow/flow_key.h (127 L)
