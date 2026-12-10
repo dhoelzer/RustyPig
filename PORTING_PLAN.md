@@ -947,6 +947,8 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 932 | row 1024 - pub_sub/dhcp_events | 112+0 | DONE | dhcp events (NEW LANDING; ground-identity twin; DHCPInfoEvent + DHCPDataEvent) |
 | 933 | row 1025 - pub_sub/appid_events | 159+0 | DONE | appid events (NEW LANDING; ground-identity twin; AppidChangeBit 24 variants + AppidEvent) |
 | 934 | row 1026 - framework/data_bus | 140+0 | DONE | data bus (NEW LANDING; ground-identity twin; PubKey, DataEvent, BareDataEvent, DataHandler, DataBus) |
+| 935 | row 1027 - log/log | 49+0 | DONE | log (NEW LANDING; ground-identity twin; OpenLogger, CloseLogger, LogIPPkt, LogFlow, LogNetData, InitProtoNames, CleanupProtoNames, get_protocol_name) |
+| 936 | row 1028 - log/batched_logger | 110+0 | DONE | batched logger (NEW LANDING; ground-identity twin; LogBatch, LogBuffer, BatchQueue, BatchedLogManager) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

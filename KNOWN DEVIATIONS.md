@@ -17379,3 +17379,11 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **framework/data_bus** (row 1026): PubKey, DataEvent, BareDataEvent, DataHandler, DataBus; twin pins .h 140 L / 4332 B / md5 660e23764fa763498136435f0fb0815c. Ground has a .cc body (data_bus.cc); the Rust landing is a stub-face port (all faces callable, bodies left-open).
 
+
+
+## log/log + log/batched_logger (rows 1027-1028)
+
+- **log/log** (row 1027): OpenLogger, CloseLogger, LogIPPkt, LogFlow, LogNetData, InitProtoNames, CleanupProtoNames, get_protocol_name; twin pins .h 49 L / 1736 B / md5 a219e39de275c0746d8f1cc2320daa4c. Ground has a .cc body (log.cc); the Rust landing is a stub-face port (all faces callable, bodies left-open).
+
+- **log/batched_logger** (row 1028): LogBatch, LogBuffer, BatchQueue, BatchedLogManager; twin pins .h 110 L / 3282 B / md5 6738bbff4cfda0f41d7f985d17366ef7. Ground has a .cc body (batched_logger.cc); the Rust landing is a stub-face port (all faces callable, bodies left-open).
+
