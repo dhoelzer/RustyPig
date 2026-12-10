@@ -980,6 +980,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 965 | row 1057 - network_inspectors/normalize/norm | 93+0 | DONE | normalize (NEW LANDING; ground-identity twin; NormalizerConfig, Norm_* functions) |
 | 966 | row 1058 - service_inspectors/cip/cip | 137+0 | DONE | CIP service inspector (NEW LANDING; ground-identity twin; Cip, CipFlowData, CipEventData) |
 | 967 | row 1059 - service_inspectors/imap/imap | 206+0 | DONE | IMAP service inspector (NEW LANDING; ground-identity twin; ImapFlowData, IMAPData) |
+| 968 | row 1060 - service_inspectors/http2_inspect/http2_enum | 207+0 | DONE | HTTP/2 enum definitions (NEW LANDING; ground-identity twin; FrameType, StreamState, EventSid, Infraction) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
