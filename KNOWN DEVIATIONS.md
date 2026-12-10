@@ -17193,3 +17193,15 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `Module` (h :241 typedef) not landed — the C face has Module pointers; the Rust face uses *mut c_void placeholders.
 - `Flow` (h :243 typedef) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
 - `NetworkPolicy`, `InspectionPolicy` (h :210-:211; cc :213) not landed — the C face has NetworkPolicy and InspectionPolicy references; the Rust face uses *mut c_void placeholders.
+
+
+## flow/expect_cache.h (row 964, the expect cache)
+
+- `ExpectNode` (h :30; cc :100-:484) not landed — the C face has ExpectNode pointers; the Rust face uses *mut c_void placeholders.
+- `Flow` (h :34; cc :54-:98) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `FlowData` (h :35; cc :68-:84) not landed — the C face has FlowData pointers; the Rust face uses *mut c_void placeholders.
+- `ExpectFlow` (h :38; cc :50-:98) not landed — the C face has ExpectFlow; the Rust face uses *mut c_void placeholders.
+- `Packet` (h :39; cc :54-:98) not landed — the C face has Packet pointers; the Rust face uses *mut c_void placeholders.
+- `SfIp` (h :49; cc :54-:98) not landed — the C face has SfIp pointers; the Rust face uses *mut c_void placeholders.
+- `SnortProtocolId`, `PktType`, `IpProtocol` (h :48; cc :54-:98) not landed — the C face has protocol enums; the Rust face uses u32 placeholders.
+- `ZHash` (h :84; cc :100-:484) not landed — the C face has ZHash; the Rust face uses *mut c_void placeholders.
