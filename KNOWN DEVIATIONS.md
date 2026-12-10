@@ -17537,3 +17537,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **connectors/file_connector/file_connector** (row 1053): FileConnector, FileConnectorMsgHdr; twin pins .h 68 L / 2269 B / md5 2c293a19f510e6faa1c6da1317a931d0. Ground has a .cc body (file_connector.cc); the Rust landing is a stub-face port (FileConnector with stub methods).
 
+
+
+## service_inspectors/sip/sip (row 1054)
+
+- **service_inspectors/sip/sip** (row 1054): SipFlowData, SIPData; twin pins .h 71 L / 2121 B / md5 1b08d73a80bee33db99d173c78e31308. Ground has a .cc body (sip.cc); the Rust landing is a stub-face port (SipFlowData with stub methods).
+
