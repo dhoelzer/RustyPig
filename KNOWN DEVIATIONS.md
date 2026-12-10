@@ -16780,3 +16780,14 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `execute()` (cc :40-:43) calls `set_host_cache_mac(mac_cache)` which is a stub; the Rust face is a no-op placeholder.
 - The C class uses virtual dispatch (`execute` is virtual on `AnalyzerCommand`); the Rust struct implements the `AnalyzerCommandVirtual` trait instead.
 - `stringify()` (h :39) is a compile-time literal `"DATA_PURGE"` — no deviation, direct port.
+
+
+## service_inspectors/http2_inspect/http2_goaway_frame.h (row 917, the HTTP/2 GOAWAY frame)
+
+- `Http2Frame` base (h :27) folded — the C class inherits `Http2Frame` which is a stub; the Rust struct carries the ctor params as fields instead of delegating to a base.
+- `Http2FlowData*` (h :34) folded to `*mut c_void` — the flow data is a stub; the C class accesses `session_data->events` and `session_data->infractions` which are stubs.
+- `HttpCommon::SourceId` (h :35) folded to `i32` — the enum is not yet landed.
+- `Http2Stream*` (h :36) folded to `*mut c_void` — the stream is a stub.
+- The C ctor (cc :30-:50) validates the frame and creates events/infractions on invalid GOAWAY; the Rust `validate_frame()` is a no-op placeholder (the event/infraction infrastructure is stubs).
+- The C class uses virtual dispatch (`is_detection_required` is virtual on `Http2Frame`); the Rust struct implements the method directly.
+- `is_detection_required()` (h :31) returns `false` — direct port, no deviation.
