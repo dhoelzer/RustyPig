@@ -850,6 +850,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 835 | row 926 - service_inspectors/mms/tpkt/cotp_decode | 50+72 | DONE | cotp decode (NEW LANDING; the COTP message identification and parsing; COTP_PDU_TYPE_DT_DATA + CotpHdr + tpkt_internal_search_from_cotp_layer placeholder) |
 | 836 | row 927 - mitigator/mitigator_exception | 46+78 | DONE | mitigator exception (NEW LANDING; the mitigation exception; MitigationException with print_mitigation_info + new placeholders) |
 | 837 | row 928 - service_inspectors/http2_inspect/http2_rst_stream_frame | 46+80 | DONE | http2 rst stream frame (NEW LANDING; the HTTP/2 RST_STREAM frame; Http2RstStreamFrame with is_detection_required + valid_sequence + update_stream_state) |
+| 838 | row 929 - helpers/literal_search | 51+75 | DONE | literal search (NEW LANDING; the literal search interface; LiteralSearch with setup + cleanup + instantiate + search + new placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

@@ -16906,3 +16906,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - The C ctor validates `stream_id` and `data.length()` and creates events/infractions; the Rust face is a no-op placeholder (the event/infrastructure system is not yet landed).
 - `valid_sequence` returns `true` (stub); the C face has a FIXIT-E comment and the logic is not yet complete.
 - `update_stream_state` is a no-op placeholder (the C face checks stream state and creates events/infractions).
+
+
+## helpers/literal_search.h (row 929, the literal search interface)
+
+- `Handle` type alias (h :33 `using Handle = void;`) folded to `*mut c_void`.
+- `HyperSearch` (cc :38, :47, :55) not landed — the C face uses `HyperSearch` which is landed but the C++ class is not yet fully ported; the Rust face returns a null pointer stub.
+- `BoyerMooreSearchNoCase` and `BoyerMooreSearchCase` (cc :58, :61) not landed — the C face uses these classes which are landed but the C++ classes are not yet fully ported; the Rust face returns a null pointer stub.
+- `SnortConfig::get_conf()->hyperscan_literals` (cc :54) folded — the C face checks a config flag; the Rust face is a no-op placeholder (the config system is not yet fully integrated).
+- The C face uses `#ifdef HAVE_HYPERSCAN` to conditionally compile; the Rust face always returns null pointer stubs (the hyperscan integration is not yet ported).
