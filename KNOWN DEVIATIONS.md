@@ -16942,3 +16942,15 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `RulePortTables` (h :39-:48) landed at `port_table.rs:111-:140` — re-exported from `rule_port_tables.rs`.
 - `PortTablesNew` (h :50, cc :62-:70) landed as `RulePortTables::new` at `port_table.rs:123` — re-exported as `port_tables_new` in `rule_port_tables.rs`.
 - `PortTablesFree` (h :51, cc :72-:79) not landed — Rust ownership drops the struct and its `Rc<RefCell<PortObject>>` handles automatically; an explicit free function would be a no-op.
+
+
+## service_inspectors/http2_inspect/http2_status_line.h (row 933, the HTTP/2 status line)
+
+- `Http2StartLine` base folded — the C class inherits from `Http2StartLine`; the Rust struct includes the base fields directly (`Http2StartLine` is landed at `http2_start_line.rs:34`).
+- `Field status` (h :41) folded to `*mut c_void` — the Field is landed as a trait but the C++ class is not yet fully ported.
+- `Http2EventGen*` (h :30) folded to `*mut c_void` — the event generator is landed as a trait but the C++ class is not yet fully ported.
+- `Http2Infractions*` (h :30) folded to `*mut c_void` — the infractions are landed as a struct but the C++ class is not yet fully ported.
+- `Field&` (h :34) folded to `*mut c_void` — the field is not yet ported.
+- `HttpInspect*` (h :34) folded to `*mut c_void` — the HTTP inspector is landed but the C++ class is not yet fully ported.
+- `snort::Flow*` (h :34) folded to `*mut c_void` — the flow is not yet ported.
+- The C face uses `INF_INVALID_PSEUDO_HEADER`, `EVENT_INVALID_PSEUDO_HEADER`, `INF_RESPONSE_WITHOUT_STATUS`, `EVENT_RESPONSE_WITHOUT_STATUS`; these are folded to `i32` constants.
