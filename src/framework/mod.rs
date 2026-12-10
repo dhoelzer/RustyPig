@@ -31,3 +31,5 @@ pub mod tracer;
 
 pub mod data_bus;
 pub mod mpse;
+
+pub mod policy_selector; // row 1036 — framework/policy_selector.h (99 L)
