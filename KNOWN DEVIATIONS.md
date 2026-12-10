@@ -17097,3 +17097,10 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `mms_prof` (h :41; cc :34-:35) not landed — the C face has a THREAD_LOCAL ProfileStats; the Rust face uses *mut c_void placeholders.
 - `peg_names` (cc :43-:51) not landed — the C face has a peg_names array; the Rust face is a placeholder.
 - `Mms_rules` (cc :65-:69) not landed — the C face has a Mms_rules array; the Rust face is a placeholder.
+
+
+## trace/trace_config.h (row 953, the trace config)
+
+- `Traces` (h :61; cc :65-:71) not landed — the C face has a Traces field; the Rust face uses *mut c_void placeholders.
+- `PacketConstraints` (h :50; cc :37-:45) not fully landed — the C face has PacketConstraints pointers; the Rust face uses *mut c_void placeholders.
+- `PluginManager` (cc :67-:69) not landed — the C face calls PluginManager::get_module() and get_all_modules(); the Rust face is a placeholder.
