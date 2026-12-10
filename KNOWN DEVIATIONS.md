@@ -17239,3 +17239,21 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `sf_list` (h :153; cc :101-:156) not landed — the C face has sf_list pointers; the Rust face uses *mut c_void placeholders.
 - `PolicyId` (h :66; cc :101-:156) not landed — the C face has PolicyId; the Rust face uses u32 placeholders.
 - `PegCount` (h :183; cc :642-:646) not landed — the C face has PegCount; the Rust face uses u64 placeholders.
+
+
+## flow/flow_control.h (row 968, the flow control)
+
+- `FlowCacheConfig` (h :57; cc :50-:52) not landed — the C face has FlowCacheConfig; the Rust face uses *mut c_void placeholders.
+- `PktType` (h :62; cc :68-:70) not landed — the C face has PktType; the Rust face uses u32 placeholders.
+- `InspectSsnFunc` (h :62; cc :68-:70) not landed — the C face has InspectSsnFunc; the Rust face uses *mut c_void placeholders.
+- `Flow` (h :67; cc :122-:124) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `FlowKey` (h :67; cc :122-:124) not landed — the C face has FlowKey pointers; the Rust face uses *mut c_void placeholders.
+- `Packet` (h :66; cc :80-:120) not landed — the C face has Packet pointers; the Rust face uses *mut c_void placeholders.
+- `SfIp` (h :80-:85; cc :158-:160) not landed — the C face has SfIp pointers; the Rust face uses *mut c_void placeholders.
+- `FlowData` (h :87-:90; cc :162-:164) not landed — the C face has FlowData pointers; the Rust face uses *mut c_void placeholders.
+- `SnortProtocolId` (h :87-:90; cc :162-:164) not landed — the C face has SnortProtocolId; the Rust face uses u32 placeholders.
+- `PruneReason` (h :106; cc :178-:180) not landed — the C face has PruneReason; the Rust face uses u8 placeholders.
+- `FlowDeleteState` (h :109; cc :190-:192) not landed — the C face has FlowDeleteState; the Rust face uses u8 placeholders.
+- `PegCount` (h :103; cc :166-:168) not landed — the C face has PegCount; the Rust face uses u64 placeholders.
+- `FlowCache` (h :92-:93; cc :50-:52) not landed — the C face has FlowCache pointers; the Rust face uses *mut c_void placeholders.
+- `ExpectCache` (h :96-:97; cc :72-:74) not landed — the C face has ExpectCache pointers; the Rust face uses *mut c_void placeholders.
