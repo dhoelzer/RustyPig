@@ -181,10 +181,9 @@ impl InspectorManager {
         // Stub: C integration point.
     }
 
-    /// `thread_drain_pending_tterm` (inspector_manager.h:93).
-    pub fn thread_drain_pending_tterm() {
-        // Stub: C integration point.
-    }
+    /// `thread_drain_pending_tterm` (inspector_manager.h:93) — FOUND-0 LEFT-OPEN:
+    /// the REAL drain body NEVER lands (sfd twin pin: zero def sites in src/).
+    /// The face is documented here but deliberately NOT defined.
 
     /// `thread_drain_pending_tterm_if_pending` (inspector_manager.h:94).
     pub fn thread_drain_pending_tterm_if_pending(_inspector: *const c_void) {
