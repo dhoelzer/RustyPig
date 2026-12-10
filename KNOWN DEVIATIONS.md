@@ -17205,3 +17205,14 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `SfIp` (h :49; cc :54-:98) not landed — the C face has SfIp pointers; the Rust face uses *mut c_void placeholders.
 - `SnortProtocolId`, `PktType`, `IpProtocol` (h :48; cc :54-:98) not landed — the C face has protocol enums; the Rust face uses u32 placeholders.
 - `ZHash` (h :84; cc :100-:484) not landed — the C face has ZHash; the Rust face uses *mut c_void placeholders.
+
+
+## flow/dump_flows.h (row 965, the dump flows)
+
+- `ZHash` (h :46; cc :58-:65) not landed — the C face has ZHash pointers; the Rust face uses *mut c_void placeholders.
+- `snort::Flow` (h :50; cc :67-:77) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `AnalyzerCommand` (h :56; cc :46-:51) not landed — the C face extends AnalyzerCommand; the Rust face is standalone.
+- `DumpFlowsFilter` (h :58; cc :46-:51) not landed — the C face has DumpFlowsFilter references; the Rust face uses *mut c_void placeholders.
+- `ControlConn` (h :58; cc :46-:51) not landed — the C face has ControlConn pointers; the Rust face uses *mut c_void placeholders.
+- `LRUType` (h :66; cc :58-:65) not landed — the C face has LRUType enums; the Rust face uses u32 placeholders.
+- `Analyzer` (h :78; cc :103-:136) not landed — the C face has Analyzer references; the Rust face uses *mut c_void placeholders.
