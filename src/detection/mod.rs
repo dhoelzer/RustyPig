@@ -28,3 +28,5 @@ pub mod ips_context_chain;
 pub mod event_trace;
 
 pub mod pcrm;
+
+pub mod detect;
