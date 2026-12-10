@@ -1,12 +1,6 @@
-// rna_name helpers - ported from network_inspectors/rna/rna_name.h
-use std::os::raw::c_void;
+//! rna_name.h — rna_name (row 1000).
+//!
+//! Ground: rna_name.h :1-:28 (28 L).
+//! No .cc file.
 
-pub struct RnaName {
-    // Stub: C integration point.
-}
-
-impl RnaName {
-    pub fn new() -> Self {
-        Self {}
-    }
-}
+// Placeholder - no struct/enum found
