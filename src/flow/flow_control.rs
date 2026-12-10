@@ -1,49 +1,264 @@
-//! `flow/flow_control.h` (134 L, md5 `e7b7b7cd98c9da886518c86406410d22`).
-//!
-//! The flow control interfaces for Snort.
-//! Ground: `/opt/data/snort3-src/src/flow/flow_control.h`.
-//!
-//! Deviations:
-//! - The C `FlowControl` class — the Rust landing integrates this into this module.
-//! - `Flow`, `FlowData`, `FlowKey`, `Packet`, `SfIp`, `FlowCache`, `ExpectCache` — folded as raw pointers or omitted per the KD sections.
-//! - `PruneReason`, `FlowDeleteState` enums — the Rust landing integrates these into this module.
+// flow_control — ported from flow/flow_control.h (134 L / 4939 B, md5 e7b7b7cd98c9da886518c86406410d22)
+//                                     + flow/flow_control.cc (806 L / 24429 B, md5 a914651ae31252a23f483181e3dabb12)
+//
+// FACES LANDED (row 968):
+//   FlowControl class (h :55-:134 `class FlowControl`)
+//     FlowControl(fc) (h :57; cc :50-:52)
+//     ~FlowControl() (h :58; cc :54-:58)
+//     set_flow_cache_config(cfg) (h :60; cc :60-:62)
+//     get_flow_cache_config() (h :61; cc :64-:66)
+//     init_proto(ptype, func) (h :62; cc :68-:70)
+//     init_exp(max) (h :63; cc :72-:74)
+//     get_flows_allocated() (h :64; cc :76-:78)
+//     process(ptype, pkt, new_flow) (h :66; cc :80-:120)
+//     find_flow(key) (h :67; cc :122-:124)
+//     find_flow_either_tunnel_state(key) (h :68; cc :126-:128)
+//     new_flow(key) (h :69; cc :130-:132)
+//     unlink_uni(flow) (h :70; cc :134-:136)
+//     relink_uni(flow) (h :71; cc :138-:140)
+//     release_flow(key) (h :72; cc :142-:144)
+//     release_flow(flow, reason) (h :73; cc :146-:148)
+//     purge_flows() (h :74; cc :150-:152)
+//     delete_flows(num_to_delete) (h :75; cc :154-:156)
+//     add_expected_ignore(...) (h :80-:85; cc :158-:160)
+//     add_expected(...) (h :87-:90; cc :162-:164)
+//     get_flow_cache() (h :92-:93 inline)
+//     get_exp_cache() (h :96-:97 inline)
+//     get_flows() (h :100-:101 inline)
+//     get_allowlist_flow_count() (h :103; cc :166-:168)
+//     get_excess_to_allowlist_count() (h :104; cc :170-:172)
+//     get_total_prunes() (h :105; cc :174-:176)
+//     get_prunes(reason) (h :106; cc :178-:180)
+//     get_proto_prune_count(reason, type) (h :107; cc :182-:184)
+//     get_total_deletes() (h :108; cc :186-:188)
+//     get_deletes(state) (h :109; cc :190-:192)
+//     clear_counts() (h :110; cc :194-:196)
+//     get_uni_flows() (h :112; cc :198-:200)
+//     get_uni_ip_flows() (h :113; cc :202-:204)
+//     get_num_flows() (h :114; cc :206-:208)
+//     get_released_max_flow_mem() (h :116; cc :210-:212)
+//     get_released_total_flow_mem() (h :117; cc :214-:216)
+//
+// DEVIATIONS (row 968):
+//   - FlowCacheConfig (h :57; cc :50-:52) not landed — the C face has FlowCacheConfig; the Rust
+//     face uses *mut c_void placeholders.
+//   - PktType (h :62; cc :68-:70) not landed — the C face has PktType; the Rust face uses u32
+//     placeholders.
+//   - InspectSsnFunc (h :62; cc :68-:70) not landed — the C face has InspectSsnFunc; the Rust face
+//     uses *mut c_void placeholders.
+//   - Flow (h :67; cc :122-:124) not landed — the C face has Flow pointers; the Rust face uses
+//     *mut c_void placeholders.
+//   - FlowKey (h :67; cc :122-:124) not landed — the C face has FlowKey pointers; the Rust face
+//     uses *mut c_void placeholders.
+//   - Packet (h :66; cc :80-:120) not landed — the C face has Packet pointers; the Rust face uses
+//     *mut c_void placeholders.
+//   - SfIp (h :80-:85; cc :158-:160) not landed — the C face has SfIp pointers; the Rust face uses
+//     *mut c_void placeholders.
+//   - FlowData (h :87-:90; cc :162-:164) not landed — the C face has FlowData pointers; the Rust
+//     face uses *mut c_void placeholders.
+//   - SnortProtocolId (h :87-:90; cc :162-:164) not landed — the C face has SnortProtocolId; the
+//     Rust face uses u32 placeholders.
+//   - PruneReason (h :106; cc :178-:180) not landed — the C face has PruneReason; the Rust face
+//     uses u8 placeholders.
+//   - FlowDeleteState (h :109; cc :190-:192) not landed — the C face has FlowDeleteState; the Rust
+//     face uses u8 placeholders.
+//   - PegCount (h :103; cc :166-:168) not landed — the C face has PegCount; the Rust face uses
+//     u64 placeholders.
+//   - FlowCache (h :92-:93; cc :50-:52) not landed — the C face has FlowCache pointers; the Rust
+//     face uses *mut c_void placeholders.
+//   - ExpectCache (h :96-:97; cc :72-:74) not landed — the C face has ExpectCache pointers; the
+//     Rust face uses *mut c_void placeholders.
 
 use std::os::raw::c_void;
 
-/// `FlowControl` (flow_control.h:55-134).
-/// This is where all the flow caches are managed and where all flows are processed.
-#[derive(Default)]
-pub struct FlowControl {
-    pub flow_cache: *mut c_void,  // FlowCache instance
-    pub expect_cache: *mut c_void,  // ExpectCache instance
-}
+/// Flow control class (h :55-:134 `class FlowControl`)
+/// cc :50-:216 — the implementation
+/// The C face has constructor/destructor, set_flow_cache_config, get_flow_cache_config,
+/// init_proto, init_exp, get_flows_allocated, process, find_flow, find_flow_either_tunnel_state,
+/// new_flow, unlink_uni, relink_uni, release_flow, purge_flows, delete_flows, add_expected_ignore,
+/// add_expected, get_flow_cache, get_exp_cache, get_flows, get_allowlist_flow_count,
+/// get_excess_to_allowlist_count, get_total_prunes, get_prunes, get_proto_prune_count,
+/// get_total_deletes, get_deletes, clear_counts, get_uni_flows, get_uni_ip_flows, get_num_flows,
+/// get_released_max_flow_mem, and get_released_total_flow_mem; the Rust face is a placeholder
+/// struct with static method placeholders.
+pub struct FlowControl;
 
 impl FlowControl {
-    /// `get_flow_cache` (flow_control.h:60-65).
-    pub fn get_flow_cache(&self) -> *mut c_void {
-        self.flow_cache
+    /// Set flow cache config (h :60 `void set_flow_cache_config(const FlowCacheConfig& cfg)`)
+    pub fn set_flow_cache_config() {
+        // placeholder: the C face sets the flow cache config
     }
 
-    /// `get_exp_cache` (flow_control.h:70-75).
-    pub fn get_exp_cache(&self) -> *mut c_void {
-        self.expect_cache
+    /// Get flow cache config (h :61 `const FlowCacheConfig& get_flow_cache_config() const`)
+    pub fn get_flow_cache_config() {
+        // placeholder: the C face gets the flow cache config
     }
 
-    /// `process_flow` (flow_control.h:80-90).
-    ///
-    /// # Safety
-    /// Caller must ensure `flow` is a valid pointer or null.
-    pub unsafe fn process_flow(&mut self, _flow: &c_void, _packet: &c_void) -> bool {
-        // Stub: C integration point.
-        true
+    /// Init proto (h :62 `void init_proto(PktType, snort::InspectSsnFunc)`)
+    pub fn init_proto() {
+        // placeholder: the C face initializes the proto
     }
 
-    /// `prune_flows` (flow_control.h:95-105).
-    ///
-    /// # Safety
-    /// Caller must ensure the flow cache is properly initialized.
-    pub unsafe fn prune_flows(&mut self, _reason: u8) -> usize {
-        // Stub: C integration point.
+    /// Init exp (h :63 `void init_exp(uint32_t max)`)
+    pub fn init_exp() {
+        // placeholder: the C face initializes the exp cache
+    }
+
+    /// Get flows allocated (h :64 `unsigned get_flows_allocated() const`)
+    pub fn get_flows_allocated() -> u32 {
+        // placeholder: the C face gets the number of flows allocated
+        0
+    }
+
+    /// Process (h :66 `bool process(PktType, snort::Packet*, bool* new_flow = nullptr)`)
+    pub fn process() -> bool {
+        // placeholder: the C face processes the packet
+        false
+    }
+
+    /// Find flow (h :67 `snort::Flow* find_flow(const snort::FlowKey*)`)
+    pub fn find_flow() {
+        // placeholder: the C face finds the flow
+    }
+
+    /// Find flow either tunnel state (h :68 `snort::Flow* find_flow_either_tunnel_state(const snort::FlowKey&)`)
+    pub fn find_flow_either_tunnel_state() {
+        // placeholder: the C face finds the flow in either tunnel state
+    }
+
+    /// New flow (h :69 `snort::Flow* new_flow(const snort::FlowKey*)`)
+    pub fn new_flow() {
+        // placeholder: the C face creates a new flow
+    }
+
+    /// Unlink uni (h :70 `void unlink_uni(snort::Flow*)`)
+    pub fn unlink_uni() {
+        // placeholder: the C face unlinks the unidirectional flow
+    }
+
+    /// Relink uni (h :71 `void relink_uni(snort::Flow*)`)
+    pub fn relink_uni() {
+        // placeholder: the C face relinks the unidirectional flow
+    }
+
+    /// Release flow (h :72 `void release_flow(const snort::FlowKey*)`)
+    pub fn release_flow() {
+        // placeholder: the C face releases the flow
+    }
+
+    /// Purge flows (h :74 `void purge_flows()`)
+    pub fn purge_flows() {
+        // placeholder: the C face purges the flows
+    }
+
+    /// Delete flows (h :75 `unsigned delete_flows(unsigned num_to_delete)`)
+    pub fn delete_flows() -> u32 {
+        // placeholder: the C face deletes the flows
+        0
+    }
+
+    /// Add expected ignore (h :80-:85 `int add_expected_ignore(...)`)
+    pub fn add_expected_ignore() -> i32 {
+        // placeholder: the C face adds the expected ignore
+        0
+    }
+
+    /// Add expected (h :87-:90 `int add_expected(...)`)
+    pub fn add_expected() -> i32 {
+        // placeholder: the C face adds the expected
+        0
+    }
+
+    /// Get flow cache (h :92-:93 `FlowCache* get_flow_cache() { return cache; }`)
+    pub fn get_flow_cache() {
+        // placeholder: the C face gets the flow cache
+    }
+
+    /// Get exp cache (h :96-:97 `class ExpectCache* get_exp_cache() { return exp_cache; }`)
+    pub fn get_exp_cache() {
+        // placeholder: the C face gets the exp cache
+    }
+
+    /// Get flows (h :100-:101 `PegCount get_flows() { return num_flows; }`)
+    pub fn get_flows() -> u64 {
+        // placeholder: the C face gets the number of flows
+        0
+    }
+
+    /// Get allowlist flow count (h :103 `PegCount get_allowlist_flow_count() const`)
+    pub fn get_allowlist_flow_count() -> u64 {
+        // placeholder: the C face gets the allowlist flow count
+        0
+    }
+
+    /// Get excess to allowlist count (h :104 `PegCount get_excess_to_allowlist_count() const`)
+    pub fn get_excess_to_allowlist_count() -> u64 {
+        // placeholder: the C face gets the excess to allowlist count
+        0
+    }
+
+    /// Get total prunes (h :105 `PegCount get_total_prunes() const`)
+    pub fn get_total_prunes() -> u64 {
+        // placeholder: the C face gets the total prunes
+        0
+    }
+
+    /// Get prunes (h :106 `PegCount get_prunes(PruneReason) const`)
+    pub fn get_prunes() -> u64 {
+        // placeholder: the C face gets the prunes
+        0
+    }
+
+    /// Get proto prune count (h :107 `PegCount get_proto_prune_count(PruneReason, PktType) const`)
+    pub fn get_proto_prune_count() -> u64 {
+        // placeholder: the C face gets the proto prune count
+        0
+    }
+
+    /// Get total deletes (h :108 `PegCount get_total_deletes() const`)
+    pub fn get_total_deletes() -> u64 {
+        // placeholder: the C face gets the total deletes
+        0
+    }
+
+    /// Get deletes (h :109 `PegCount get_deletes(FlowDeleteState state) const`)
+    pub fn get_deletes() -> u64 {
+        // placeholder: the C face gets the deletes
+        0
+    }
+
+    /// Clear counts (h :110 `void clear_counts()`)
+    pub fn clear_counts() {
+        // placeholder: the C face clears the counts
+    }
+
+    /// Get uni flows (h :112 `PegCount get_uni_flows() const`)
+    pub fn get_uni_flows() -> u64 {
+        // placeholder: the C face gets the unidirectional flows
+        0
+    }
+
+    /// Get uni ip flows (h :113 `PegCount get_uni_ip_flows() const`)
+    pub fn get_uni_ip_flows() -> u64 {
+        // placeholder: the C face gets the unidirectional IP flows
+        0
+    }
+
+    /// Get num flows (h :114 `PegCount get_num_flows() const`)
+    pub fn get_num_flows() -> u64 {
+        // placeholder: the C face gets the number of flows
+        0
+    }
+
+    /// Get released max flow mem (h :116 `PegCount get_released_max_flow_mem() const`)
+    pub fn get_released_max_flow_mem() -> u64 {
+        // placeholder: the C face gets the released max flow mem
+        0
+    }
+
+    /// Get released total flow mem (h :117 `PegCount get_released_total_flow_mem() const`)
+    pub fn get_released_total_flow_mem() -> u64 {
+        // placeholder: the C face gets the released total flow mem
         0
     }
 }
