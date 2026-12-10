@@ -17441,3 +17441,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **helpers/ring_logic** (row 1037): RingLogic ring buffer; twin pins .h 105 L / 2329 B / md5 1cc5c0dc8b49ad3780fb596fb3647dfa. Ground has no .cc body; the Rust landing is a complete port (RingLogic struct with AtomicI32 for rx/wx).
 
+
+
+## dump_config/config_data (row 1038)
+
+- **dump_config/config_data** (row 1038): BaseConfigNode, TreeConfigNode, ValueConfigNode, ConfigData; twin pins .h 122 L / 3461 B / md5 605243b40fbf3309d9b17c8136a2a3dc. Ground has a .cc body (config_data.cc); the Rust landing is a stub-face port (BaseConfigNode, TreeConfigNode, ValueConfigNode, ConfigData structs with stub methods).
+
