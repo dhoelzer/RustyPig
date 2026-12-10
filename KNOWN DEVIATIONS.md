@@ -17429,3 +17429,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **catch/snort_catch** (row 1035): TestCaseInstaller stub; twin pins .h 72 L / 2763 B / md5 9d4c41898691fc461b3f45240007803d. Ground has no .cc body; the Rust landing is a stub-face port (TestCaseInstaller struct with new/new_with_group; test infrastructure — Rust uses #[test] attribute).
 
+
+
+## framework/policy_selector (row 1036)
+
+- **framework/policy_selector** (row 1036): PolicySelectStats, PolicySelectUse, PolicySelector trait; twin pins .h 99 L / 2881 B / md5 5578833b5dfb688437c917dc12b5a1e6. Ground has a .cc body (policy_selector.cc); the Rust landing is a stub-face port (PolicySelectStats, PolicySelectUse, PolicySelector trait with default methods).
+

@@ -956,6 +956,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 941 | row 1033 - detection/rule_option_types | 32+0 | DONE | rule option types (NEW LANDING; ground-identity twin; option_type_t enum) |
 | 942 | row 1034 - detection/detection_buf | 70+0 | DONE | detection buf (NEW LANDING; ground-identity twin; DataPointer, DataBuffer, MatchedBuffer) |
 | 943 | row 1035 - catch/snort_catch | 72+0 | DONE | snort catch (NEW LANDING; ground-identity twin; TestCaseInstaller stub) |
+| 944 | row 1036 - framework/policy_selector | 99+0 | DONE | policy selector (NEW LANDING; ground-identity twin; PolicySelectStats, PolicySelectUse, PolicySelector trait) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
