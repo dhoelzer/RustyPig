@@ -17513,3 +17513,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **utils/safec** (row 1049): memcpy_s, memmove_s, set_mem_constraint_handler_s, set_str_constraint_handler_s; twin pins .h 42 L / 1424 B / md5 4d366338cf2c774a0e744d32c428b980. Ground has no .cc body; the Rust landing is a stub-face port (stub functions for safe C library compatibility).
 
+
+
+## utils/dnet_header (row 1050)
+
+- **utils/dnet_header** (row 1050): DnetHeader; twin pins .h 52 L / 1741 B / md5 b3af3d8260f99aa35b999a271891531b. Ground has no .cc body; the Rust landing is a stub-face port (DnetHeader placeholder struct).
+

@@ -17,3 +17,5 @@ pub mod snort_pcre;
 pub mod util_jsnorm;
 
 pub mod safec; // row 1049 — utils/safec.h (42 L)
+
+pub mod dnet_header; // row 1050 — utils/dnet_header.h (52 L)
