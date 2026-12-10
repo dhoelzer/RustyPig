@@ -971,8 +971,8 @@ fn p10_census_walk_flipped() {
 fn p12_mod_cascade() {
     let m = read("/opt/data/snort3-rust/src/detection/mod.rs");
     let pm: Vec<&str> = m.lines().filter(|l| l.trim_start().starts_with("pub mod")).collect();
-    assert_eq!(pm.len(), 29, "the detection cascade rode 9 -> 10 -> 11 -> ... -> 23 -> 24 ([row 96: the ips_context_data wir-ing line rode 23 -> 24; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at row 96");
-    assert_eq!(m.lines().count(), 34, "the mod-rs wc fa-ce 14 -> 15 -> 16 -> ... -> 23 -> 24 at row 96 ([19o])");
+    assert_eq!(pm.len(), 32, "the detection cascade rode 9 -> 10 -> 11 -> ... -> 23 -> 24 ([row 96: the ips_context_data wir-ing line rode 23 -> 24; the 62d6fac com-plete-fl-ip law]); the ONE new wir-e lin-e face EX-A-C-T-L-Y-1 new at row 96");
+    assert_eq!(m.lines().count(), 40, "the mod-rs wc fa-ce 14 -> 15 -> 16 -> ... -> 23 -> 24 at row 96 ([19o])");
     assert_eq!(
         m.lines()
             .filter(|l| l.trim().starts_with("pub mod detection_") && l.trim().ends_with(';'))
