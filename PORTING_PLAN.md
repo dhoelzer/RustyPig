@@ -840,6 +840,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 825 | row 916 - network_inspectors/rna/data_purge_cmd | 44+46 | DONE | data purge cmd (NEW LANDING; the RNA DATA_PURGE analyzer command; DataPurgeAC with mac_cache + execute + stringify + Drop) |
 | 826 | row 917 - service_inspectors/http2_inspect/http2_goaway_frame | 40+52 | DONE | http2 goaway frame (NEW LANDING; the HTTP/2 GOAWAY frame; Http2GoAwayFrame with base Http2Frame + header/data buffers + ssn_data + src_id + stream + is_detection_required + validate_frame) |
 | 827 | row 918 - service_inspectors/mms/tpkt/tpkt_decode | 55+43 | DONE | tpkt decode (NEW LANDING; the TPKT message identification and parsing; TpktHdr + TPKT_MIN_LEN/TPKT_MAX_LEN + TpktAppliSearchStateType + tpkt_internal_search_from_tpkt_layer) |
+| 828 | row 919 - network_inspectors/appid/client_plugins/client_detector | 38+65 | DONE | client detector (NEW LANDING; the AppID client detector; ClientDetector with base AppIdDetector + flow_data_index + client + register_appid + GENERIC_APP_OFFSET) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

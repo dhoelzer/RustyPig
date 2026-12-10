@@ -16801,3 +16801,14 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - The C header includes `../util_tpkt.h` which is not yet ported; the Rust struct carries the enum locally.
 - `TPKT_MIN_LEN` (h :42) and `TPKT_MAX_LEN` (h :45) are direct constant ports, no deviation.
 - `TpktHdr` (h :47-:51) is a direct struct port with `#[repr(C)]`, no deviation.
+
+
+## network_inspectors/appid/client_plugins/client_detector.h (row 919, the AppID client detector)
+
+- `AppIdDetector` base (h :27) folded — the C class inherits `AppIdDetector` which is not yet ported; the Rust struct carries the ctor fields (`flow_data_index`, `client`) directly.
+- `OdpContext&` (h :31) folded to `*mut c_void` — the ODP context is not yet ported; the C face calls `odp_ctxt.get_app_info_mgr().get_app_info_entry(appId)` which is stubs.
+- `AppInfoTableEntry*` (cc :39) folded to `*mut c_void` — the app info table entry is not yet ported.
+- `APPINFO_FLAG_CLIENT_ADDITIONAL` / `APPINFO_FLAG_CLIENT_USER` (cc :50) folded to `u32` constants.
+- The C ctor (cc :32-:35) uses `THREAD_LOCAL client_module_index`; the Rust face uses a `thread_local` static to mirror the semantics.
+- `register_appid` (cc :37-:58) creates a `ParseWarning` if no entry exists; the Rust face is a no-op placeholder (the warning infrastructure is stubs).
+- `GENERIC_APP_OFFSET` (h :25) is a direct constant port, no deviation.
