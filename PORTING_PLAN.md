@@ -846,6 +846,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 831 | row 922 - service_inspectors/http2_inspect/http2_window_update_frame | 45+69 | DONE | http2 window update frame (NEW LANDING; the HTTP/2 WINDOW_UPDATE frame; Http2WindowUpdateFrame with base Http2Frame + header/data buffers + ssn_data + src_id + stream + is_detection_required + valid_sequence + validate_frame) |
 | 832 | row 923 - service_inspectors/mms/mms_decode | 44+72 | DONE | mms decode (NEW LANDING; the MMS message identification and parsing; MMS_MIN_LEN + mms_decode placeholder) |
 | 833 | row 924 - managers/policy_selector_manager | 44+76 | DONE | policy selector manager (NEW LANDING; the policy selector manager; PolicySelectorManager with get_interface + print_config placeholders) |
+| 834 | row 925 - network_inspectors/reputation/reputation_commands | 28+93 | DONE | reputation commands (NEW LANDING; the reputation reload commands; reputation_cmds placeholder) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
