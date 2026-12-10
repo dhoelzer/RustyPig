@@ -16915,3 +16915,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `BoyerMooreSearchNoCase` and `BoyerMooreSearchCase` (cc :58, :61) not landed — the C face uses these classes which are landed but the C++ classes are not yet fully ported; the Rust face returns a null pointer stub.
 - `SnortConfig::get_conf()->hyperscan_literals` (cc :54) folded — the C face checks a config flag; the Rust face is a no-op placeholder (the config system is not yet fully integrated).
 - The C face uses `#ifdef HAVE_HYPERSCAN` to conditionally compile; the Rust face always returns null pointer stubs (the hyperscan integration is not yet ported).
+
+
+## network_inspectors/appid/appid_mcp_event_handler.h (row 930, the AppID MCP event handler)
+
+- `DataHandler` base folded — the C class inherits from `snort::DataHandler`; the Rust struct includes the base fields directly (`DataHandler` is landed as a trait but the C++ class is not yet fully ported).
+- `AppIdInspector&` (h :34) folded to `*mut c_void` — the inspector is landed but the C++ class is not yet fully ported.
+- `snort::DataEvent&` (h :29) folded to `*mut c_void` — the event is landed as a trait but the C++ class is not yet fully ported.
+- `snort::Flow*` (h :29) folded to `*mut c_void` — the flow is not yet landed.
+- The C face uses `DetectionEngine::get_current_packet()`, `appid_api.get_appid_session()`, `AppIdSession::allocate_session()`, and `appidDebug`; these are not yet landed; the Rust face is a no-op placeholder.
