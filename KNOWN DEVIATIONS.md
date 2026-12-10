@@ -16655,3 +16655,28 @@ Deviations:
 
 Twin tests/http_msg_body_old_parity_test.rs 4/0: ground-header + ground-cc md5
 identity + line counts + new defaults + update_flow_folds.
+
+## service_inspectors/http_inspect/http_msg_body_hx.h (row 911, the HTTP/2 body section)
+
+Ground: http_msg_body_hx.h 45 L / 1824 B / md5 0120b651fdb04ea1de5654804ac8273d;
+http_msg_body_hx.cc 44 L / md5 c01e0fdedd669410d4cc07a0580622aa.
+The HTTP/2 body section: inherits HttpMsgBody; gates nothing
+(terminal section for HTTP/2 responses).
+
+Port: src/service_inspectors/http_inspect/http_msg_body_hx.rs. Faces landed:
+HttpMsgBodyHx struct (h:26-:43) with base (HttpMsgBody) + 1 method
+(update_flow).
+
+Deviations:
+- The C class uses virtual method (update_flow).
+  The Rust struct does not use virtual dispatch; the face that depends on
+  virtual method is omitted or folded.
+- The C ctor (h:28-:30) depends on HttpMsgBody ctor (unlanded).
+  The Rust face rides the presence but the body folds.
+- The C update_flow method depends on session_data->body_octets,
+  session_data->hx_body_state, body_octets, update_depth,
+  session_data->trailer_prep (all unlanded).  The Rust face rides the presence
+  but the body folds.
+
+Twin tests/http_msg_body_hx_parity_test.rs 4/0: ground-header + ground-cc md5
+identity + line counts + new defaults + update_flow_folds.
