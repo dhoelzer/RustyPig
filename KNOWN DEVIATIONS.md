@@ -17257,3 +17257,13 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `PegCount` (h :103; cc :166-:168) not landed — the C face has PegCount; the Rust face uses u64 placeholders.
 - `FlowCache` (h :92-:93; cc :50-:52) not landed — the C face has FlowCache pointers; the Rust face uses *mut c_void placeholders.
 - `ExpectCache` (h :96-:97; cc :72-:74) not landed — the C face has ExpectCache pointers; the Rust face uses *mut c_void placeholders.
+
+
+## flow/ha.h (row 969, the ha)
+
+- `Flow` (h :42; cc :100-:102) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `FlowKey` (h :43; cc :100-:102) not landed — the C face has FlowKey pointers; the Rust face uses *mut c_void placeholders.
+- `Packet` (h :44; cc :100-:102) not landed — the C face has Packet pointers; the Rust face uses *mut c_void placeholders.
+- `ProfileStats` (h :45; cc :100-:102) not landed — the C face has ProfileStats pointers; the Rust face uses *mut c_void placeholders.
+- `HighAvailabilityConfig` (h :30; cc :100-:102) not landed — the C face has HighAvailabilityConfig pointers; the Rust face uses *mut c_void placeholders.
+- `timeval` (h :82; cc :100-:102) not landed — the C face has timeval; the Rust face uses u64 placeholders.
