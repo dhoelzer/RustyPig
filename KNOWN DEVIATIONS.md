@@ -17066,3 +17066,10 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `Http2Module` (h :38; cc :38, :33-:35) not fully landed — the C face has Http2Module constructors; the Rust face uses *mut c_void placeholders.
 - `Inspector` (h :45; cc :33-:35, :45-:46) not landed — the C face has Inspector constructors; the Rust face uses *mut c_void placeholders.
 - `Http2Inspect` (h :45; cc :33-:35) not fully landed — the C face has Http2Inspect constructors; the Rust face uses *mut c_void placeholders.
+
+
+## service_inspectors/http_inspect/http_test_manager.h (row 949, the HTTP test manager)
+
+- `HttpTestInput` (h :31; cc :24, :52-:63) not fully landed — the C face has HttpTestInput pointers; the Rust face uses *mut c_void placeholders.
+- `test_out` (h :41; cc :29, :36-:45) not landed — the C face has FILE* test_out; the Rust face uses *mut c_void placeholders.
+- `INPUT_TYPE` enum (h :37) not landed — the C face has an enum; the Rust face uses u32 constants.
