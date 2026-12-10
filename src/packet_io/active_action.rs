@@ -1,5 +1,5 @@
 // active_action.rs — Phase 1, Step 4 (row 1030).
-// Ground: packet_io/active_action.h 63 L / 1957 B / md5 c7dd1e3997b30b5e20358b59152f0d81.
+// Ground: packet_io/active_action.h 63 L / 1924 B / md5 c7dd1e3997b30b5e20358b59152f0d81.
 
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
