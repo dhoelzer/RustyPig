@@ -17050,3 +17050,10 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `Http2Enums::StreamState` (h :37) not landed — the C face uses Http2Enums::StreamState enum; the Rust face uses *mut c_void placeholders.
 - `Http2FlowData` (cc :34-:35, :38, :46-:50, :52-:56) not landed — the C face uses Http2FlowData pointers with events and infractions fields; the Rust face uses *mut c_void placeholders.
 - `Http2Stream` (h :30, :33; cc :35) not fully landed — the C face uses Http2Stream pointers; the Rust face uses *mut c_void placeholders.
+
+
+## service_inspectors/wizard/curse_book.h (row 947, the curse book)
+
+- `CurseTracker` (h :34-:43) not landed — the C face has DceTracker, MmsTracker, OpcuaTracker, S7commplusTracker, SocksTracker, SslTracker fields; the Rust face uses *mut c_void placeholders.
+- `CurseDetails` (h :47-:54) not landed — the C face has name, service, alg, is_tcp fields; the Rust face is a placeholder struct.
+- `curse_alg` (h :45) not landed — the C face has a function pointer typedef; the Rust face uses *mut c_void placeholders.
