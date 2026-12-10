@@ -17507,3 +17507,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **connectors/connectors** (row 1048): load_connectors; twin pins .h 25 L / 1079 B / md5 9c50327adae60bae57e7ade9f2317a6d. Ground has a .cc body (connectors.cc); the Rust landing is a stub-face port (load_connectors stub function).
 
+
+
+## utils/safec (row 1049)
+
+- **utils/safec** (row 1049): memcpy_s, memmove_s, set_mem_constraint_handler_s, set_str_constraint_handler_s; twin pins .h 42 L / 1424 B / md5 4d366338cf2c774a0e744d32c428b980. Ground has no .cc body; the Rust landing is a stub-face port (stub functions for safe C library compatibility).
+

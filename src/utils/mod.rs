@@ -15,3 +15,5 @@ pub mod cpp_macros;
 pub mod snort_bounds;
 pub mod snort_pcre;
 pub mod util_jsnorm;
+
+pub mod safec; // row 1049 — utils/safec.h (42 L)
