@@ -767,7 +767,14 @@ fn r30_docs_rows_tripwires() {
     // Row-76 demotion: the row-58 face rides the TWENTY-EIGHTH-to-last section.
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 85, "KNOWN DEVIATIONS must carry >= thirty-four sections");
-    let twenty_eighth_to_last = sections[117];
+    // The row-58 section is located BY CONTENT (its title is unique) — a
+    // hardcoded positional index rots on every KD append (it had drifted
+    // off ips_pcre), so position() is the drift-proof face.
+    let row58 = sections
+        .iter()
+        .position(|s| s.starts_with("ips_options/ips_pcre "))
+        .expect("the row 58 ips_pcre section must exist");
+    let twenty_eighth_to_last = sections[row58];
     assert!(twenty_eighth_to_last.contains("row 58"), "twenty-tenth-to-last KD section must be row 58");
     assert!(twenty_eighth_to_last.contains("ips_pcre"), "row 58 section must cite the module name");
     // Hyphen-carrier law: the joined token never rides the docs.
