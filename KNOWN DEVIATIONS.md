@@ -16973,3 +16973,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `THREAD_LOCAL` (h :45) folded to `thread_local!` — the C face uses a thread-local variable; the Rust face uses the `thread_local!` macro.
 - The C face uses `PegInfo` and `CountType`; these are landed as `counts.rs` types but the C++ classes are not yet fully ported.
 - The C face uses `s_name` and `s_help` macros (cc :28-:29); these are folded to string constants (`S_NAME` and `S_HELP`).
+
+
+## pub_sub/http_form_data_event.h (row 936, the HTTP form data event)
+
+- `DataEvent` base folded — the C class inherits from `snort::DataEvent`; the Rust struct implements the `DataEvent` trait (landed at `reload_survivor_subscriptions.rs:236`) but does not include the base fields directly (the trait is empty).
+- `FieldPair` and `FieldVector` (h :35-:36) folded to `(String, String)` and `Vec<(String, String)>` — the C face uses `std::pair` and `std::vector`; the Rust face uses tuples and `Vec`.
+- `HttpEnums::MethodId` (h :39, :54) folded to `MethodId` — the type is landed as `http_inspect_impl.rs:49` `pub enum MethodId`.
+- The C face uses `mutable std::string` for `form_data_uri`; the Rust face uses `String`.
+- The C face uses `isspace` (cc :32); the Rust face uses `char::is_ascii_whitespace`.
