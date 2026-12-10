@@ -35,3 +35,5 @@ pub mod http2_varlen_string_decode;
 pub mod http2_varlen_string_decode_impl;
 pub mod http2_window_update_frame;
 pub mod ips_http2;
+
+pub mod http2_enum; // row 1060 — service_inspectors/http2_inspect/http2_enum.h (207 L)
