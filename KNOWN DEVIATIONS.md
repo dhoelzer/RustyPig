@@ -17579,3 +17579,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **service_inspectors/http2_inspect/http2_enum** (row 1060): FrameType, StreamState, EventSid, Infraction; twin pins .h 207 L / 7525 B / md5 e7c7a9a38e4c86d9684f339e59a39317. Ground has a .cc body (http2_enum.cc); the Rust landing is a stub-face port (enum definitions with stub methods).
 
+
+
+## service_inspectors/http2_inspect/http2_flow_data (row 1061)
+
+- **service_inspectors/http2_inspect/http2_flow_data** (row 1061): Http2FlowData, Http2FlowStreamIntf; twin pins .h 233 L / 9769 B / md5 b95aec52025a9d55e4b6178b05790fc2. Ground has a .cc body (http2_flow_data.cc); the Rust landing is a stub-face port (Http2FlowData with stub methods).
+
