@@ -16603,3 +16603,31 @@ get_multi_file_processing_id + update_flow_folds + gen_events_folds +
 publish_folds + prepare_body_folds + setup_mime_folds +
 setup_file_processing_folds + setup_encoding_decompression_folds +
 setup_utf_decoding_folds + setup_file_decompression_folds.
+
+## service_inspectors/http_inspect/http_msg_trailer.h (row 909, the trailer section)
+
+Ground: http_msg_trailer.h 49 L / 1977 B / md5 0c171e1f937dfa0692dacc7f478b2da7;
+http_msg_trailer.cc 104 L / md5 abd93725c53815d07984c3aa31da0dd6.
+The trailer section: inherits HttpMsgHeadShared; gates nothing
+(terminal section).
+
+Port: src/service_inspectors/http_inspect/http_msg_trailer.rs. Faces landed:
+HttpMsgTrailer struct (h:28-:49) with base (HttpMsgHeadShared) + 4 methods
+(get_inspection_section, detection_required, gen_events, update_flow).
+
+Deviations:
+- The C class uses virtual methods (gen_events, update_flow).
+  The Rust struct does not use virtual dispatch; the faces that depend on
+  virtual methods are omitted or folded.
+- The C ctor (cc:34-:41) depends on HttpMsgHeadShared ctor (unlanded) and
+  transaction->set_trailer, get_related_sections (unlanded).  The Rust face
+  rides the presence but the body folds.
+- The C gen_events method depends on get_header_count, add_infraction,
+  create_event, bad_trailer array with 27 HeaderIds (all unlanded).
+  The Rust face rides the presence but the body folds.
+- The C update_flow method depends on session_data->half_reset
+  (unlanded).  The Rust face rides the presence but the body folds.
+
+Twin tests/http_msg_trailer_parity_test.rs 7/0: ground-header + ground-cc md5
+identity + line counts + new defaults + get_inspection_section +
+detection_required + gen_events_folds + update_flow_folds.
