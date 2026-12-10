@@ -7,17 +7,6 @@
 //! to attach to a flow.
 
 /// FlowData ID counter (flow_data.h :81).
-static mut FLOW_DATA_ID: u32 = 0;
-
-/// Create a new FlowData ID (flow_data.h :48).
-pub fn create_flow_data_id() -> u32 {
-    unsafe {
-        FLOW_DATA_ID += 1;
-        FLOW_DATA_ID
-    }
-}
-
-/// FlowData (flow_data.h :40-:83).
 #[derive(Debug)]
 pub struct FlowData {
     id: u32,
