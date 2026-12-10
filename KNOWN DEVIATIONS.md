@@ -17519,3 +17519,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **utils/dnet_header** (row 1050): DnetHeader; twin pins .h 52 L / 1741 B / md5 b3af3d8260f99aa35b999a271891531b. Ground has no .cc body; the Rust landing is a stub-face port (DnetHeader placeholder struct).
 
+
+
+## network_inspectors/normalize/norm_module (row 1051)
+
+- **network_inspectors/normalize/norm_module** (row 1051): NormalizeModule; twin pins .h 65 L / 2307 B / md5 0cd73e8800aee47d3c8a8c1502871533. Ground has a .cc body (norm_module.cc); the Rust landing is a stub-face port (NormalizeModule with stub methods).
+
