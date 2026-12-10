@@ -17495,3 +17495,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **latency/rule_latency_config** (row 1046): RuleLatencyConfig; twin pins .h 48 L / 1616 B / md5 00c9aaebc8fa7ca46625f23801fcdcae. Ground has a .cc body (rule_latency_config.cc); the Rust landing is a complete port (RuleLatencyConfig struct with enabled() and allow_reenable() methods).
 
+
+
+## time/timersub (row 1047)
+
+- **time/timersub** (row 1047): TIMERSUB macro; twin pins .h 36 L / 1674 B / md5 364d32e6bcc3e70ad688436e5648d83d. Ground has no .cc body; the Rust landing is a complete port (timersub macro).
+
