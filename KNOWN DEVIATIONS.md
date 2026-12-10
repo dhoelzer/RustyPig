@@ -16301,3 +16301,49 @@ line count + MAX_REQUEST_LINE_LOG_LEN + HX_REQUEST_LINE_SUFFIX_LEN +
 HTTP_FIRST_TMP_BUFFER + HTTP_TMP_BUFFER_CNT + get_tmp_buffer_index computation +
 HttpTmpBuffer clear + HttpTmpBufferCache new slot count + cache clear resets all
 slots + cache default matches new.
+
+## service_inspectors/http_inspect/http_context_data.h (row 903, the HTTP context-data seat)
+
+Ground: http_context_data.h 120 L / 4482 B / md5 97029e23641a72f0ef8253143b78496d
+@ fe29cbe7403a; http_context_data.cc 238 L / 7198 B / md5
+5582947917aada5c89dbe045bc5ad96c @ fe29cbe7403a.
+The HTTP context-data seat: 12 consumers; gates http_transaction (7 cons) ->
+http_msg_section (11 cons) -> the whole http_msg_* family.
+
+Port: src/service_inspectors/http_inspect/http_context_data.rs. Faces landed:
+SplitterSlot enum (h:35); SPLITTER_SLOT_COUNT = 3 (h:36); HttpContextDataView
+struct (h:38-:42); HttpSplitterSnapshot struct (h:44-:56) with set_raw_request_line
+(cc:49-:53); HttpPendingSizeReport struct (h:58-:64); HttpContextData struct
+(h:66-:118) with clear() (cc:38-:47), init() (h:71-:72), ips_id (cc:36),
+get_snapshot (cc:55-:59, cc:61-:77), save_snapshot (cc:79-:84), clear_snapshot
+(cc:86-:99), save_pending_section_buffer (cc:101-:118), claim_pending_section_buffer
+(cc:120-:133), get_view (cc:135-:161), get_tmp_buffers (cc:163-:167),
+find_tmp_buffers (cc:169-:174), clear_tmp_buffers (cc:176-:180),
+latch_pending_size_298 (cc:201-:213), latch_pending_length_299 (cc:215-:227),
+claim_pending_size_report (cc:229-:238), CaptureMode enum (h:90).
+
+Deviations:
+- The C `HttpContextData : snort::IpsContextData` subclass becomes a struct
+  with the ips_id as a module-level AtomicU32 (the IpsContextData base
+  lifecycle is not landed; the DetectionEngine::get_data/set_data context-data
+  owner NEVER landed — detection_engine.rs :913-:924 seam (b) rides).
+- The C `DetectionEngine::get_data(ips_id, context)` calls ride the LOCAL
+  seat registry (detection/ips_context_data.rs :41-:44) with the null arm
+  folding to the map absence.
+- The C `std::array<std::unique_ptr<HttpSplitterSnapshot>, SPLITTER_SLOT_COUNT>`
+  becomes `Vec<Option<Box<HttpSplitterSnapshot>>>`.
+- The C `std::unique_ptr<HttpPendingSizeReport>` becomes `Option<Box<...>>`.
+- The C `const uint8_t* pending_section_buffer` rides as a raw-pointer seat.
+- The C `HttpMsgSection* current_section` rides as `Option<*mut c_void>`
+  (the RAW-POINTER LAW).
+- The C template `capture_splitter<F>` is unlanded (the reference return
+  needs redesign; the C's `const HttpSplitterSnapshot&` return folds to a
+  value or raw-pointer seat in a future row).
+- `VersionId` does not implement `Default` (it's a C-style enum), so
+  `HttpSplitterSnapshot` carries a manual `Default` impl.
+
+Twin tests/http_context_data_parity_test.rs 13/0: ground-header + ground-cc md5
+identity + line counts + SplitterSlot constants + HttpSplitterSnapshot defaults
++ set_raw_request_line + truncation + HttpPendingSizeReport defaults + init()
++ ips_id + clear() + save/clear_snapshot + latch_pending_sizes + first-write-wins
++ tmp_buffers + pending_section_buffer save/claim.
