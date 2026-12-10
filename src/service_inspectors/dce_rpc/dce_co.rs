@@ -208,7 +208,7 @@ pub fn dce2_get_ndr_uint3264(
 /// Process EPT_MAP response (ground dce_co.cc:140-280)
 /// Handles tower array with floor pointers for expected session creation
 pub fn dce2_co_ept_map_response(
-    sd: &mut super::dce_context_data::DceRpcSsnData,
+    _sd: &mut super::dce_context_data::DceRpcSsnData,
     co_hdr: &[u8],
     ctx_id_node: Option<&DceRpcCoCtxIdNode>,
     stub_data: &[u8],
@@ -313,12 +313,12 @@ pub fn dce2_co_ept_map_response(
         let ip_addr_offset = port_offset + DCE2_CO_MAP_TWR_FLOOR34_OFS;
         
         if current_offset + ip_addr_offset + 6 <= stub_data.len() {
-            let ept_port = u16::from_be_bytes([
+            let _ept_port = u16::from_be_bytes([
                 stub_data[current_offset + port_offset],
                 stub_data[current_offset + port_offset + 1],
             ]);
             
-            let ept_ip = [
+            let _ept_ip = [
                 stub_data[current_offset + ip_addr_offset],
                 stub_data[current_offset + ip_addr_offset + 1],
                 stub_data[current_offset + ip_addr_offset + 2],

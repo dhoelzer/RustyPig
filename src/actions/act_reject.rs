@@ -42,7 +42,7 @@ impl RejectAction {
     }
 
     /// ground: void exec(Packet*, const ActInfo&) override
-    pub fn exec(&mut self, pkt_data: Option<&[u8]>, ai: &ActInfo) {
+    pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: p->active->reject(p, ai.otn); ++reject_stats.reject;
         // Rust: deferred to world shim
     }

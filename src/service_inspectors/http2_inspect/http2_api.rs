@@ -19,7 +19,6 @@
 //   - Http2Inspect (h :45; cc :33-:35) not fully landed — the C face has Http2Inspect constructors; the
 //     Rust face uses *mut c_void placeholders.
 
-use std::os::raw::c_void;
 
 /// The HTTP/2 inspector API (h :31-:48 `class Http2Api`)
 /// cc :29-:97 — the implementation

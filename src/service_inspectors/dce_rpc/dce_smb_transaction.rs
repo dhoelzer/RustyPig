@@ -98,11 +98,11 @@ pub const SMB_TRANSACTION_SUB_COMMAND_STRINGS: [&str; 32] = [
 
 /// Transaction handler (ground dce_smb_transaction.cc:95-180)
 pub fn dce2_smb_transaction(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
     nb_ptr: &[u8],
-    nb_len: u32,
+    _nb_len: u32,
 ) -> Dce2Ret {
     if nb_ptr.len() < 20 {
         return Dce2Ret::Error;
@@ -117,11 +117,11 @@ pub fn dce2_smb_transaction(
 
 /// Transaction2 handler (ground dce_smb_transaction.cc:185-270)
 pub fn dce2_smb_transaction2(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
     nb_ptr: &[u8],
-    nb_len: u32,
+    _nb_len: u32,
 ) -> Dce2Ret {
     if nb_ptr.len() < 18 {
         return Dce2Ret::Error;
@@ -181,11 +181,11 @@ pub fn dce2_smb_nt_transact(
 
 /// TransactionSecondary handler (ground dce_smb_transaction.cc:455-530)
 pub fn dce2_smb_transaction_secondary(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
-    nb_len: u32,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse transaction secondary request
     // Extract setup count, data
@@ -195,11 +195,11 @@ pub fn dce2_smb_transaction_secondary(
 
 /// Transaction2Secondary handler (ground dce_smb_transaction.cc:535-610)
 pub fn dce2_smb_transaction2_secondary(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
-    nb_len: u32,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse transaction2 secondary request
     // Extract setup count, data
@@ -209,11 +209,11 @@ pub fn dce2_smb_transaction2_secondary(
 
 /// NT TransactSecondary handler (ground dce_smb_transaction.cc:615-690)
 pub fn dce2_smb_nt_transact_secondary(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
-    nb_len: u32,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse NT transact secondary request
     // Extract setup count, data
@@ -223,11 +223,11 @@ pub fn dce2_smb_nt_transact_secondary(
 
 /// NT Transact Create handler (ground dce_smb_transaction.cc:695-850)
 pub fn dce2_smb_nt_transact_create(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
     nb_ptr: &[u8],
-    nb_len: u32,
+    _nb_len: u32,
 ) -> Dce2Ret {
     if nb_ptr.len() < 40 {
         return Dce2Ret::Error;
@@ -244,11 +244,11 @@ pub fn dce2_smb_nt_transact_create(
 
 /// NT Transact Ioctl handler (ground dce_smb_transaction.cc:855-1000)
 pub fn dce2_smb_nt_transact_ioctl(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
     nb_ptr: &[u8],
-    nb_len: u32,
+    _nb_len: u32,
 ) -> Dce2Ret {
     if nb_ptr.len() < 32 {
         return Dce2Ret::Error;
@@ -263,11 +263,11 @@ pub fn dce2_smb_nt_transact_ioctl(
 
 /// NT Transact Set Security Descriptor handler (ground dce_smb_transaction.cc:1005-1100)
 pub fn dce2_smb_nt_transact_set_security_desc(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
-    nb_len: u32,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse NT transact set security descriptor request
     // Extract FID, security info level, security descriptor
@@ -277,11 +277,11 @@ pub fn dce2_smb_nt_transact_set_security_desc(
 
 /// NT Transact Notify Change handler (ground dce_smb_transaction.cc:1105-1200)
 pub fn dce2_smb_nt_transact_notify_change(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
-    nb_len: u32,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse NT transact notify change request
     // Extract FID, completion filter, watched directory tree
@@ -291,11 +291,11 @@ pub fn dce2_smb_nt_transact_notify_change(
 
 /// NT Transact Rename handler (ground dce_smb_transaction.cc:1205-1300)
 pub fn dce2_smb_nt_transact_rename(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
-    nb_len: u32,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse NT transact rename request
     // Extract root directory FID, file name, new file name
@@ -306,11 +306,11 @@ pub fn dce2_smb_nt_transact_rename(
 
 /// NT Transact Query Security Descriptor handler (ground dce_smb_transaction.cc:1305-1400)
 pub fn dce2_smb_nt_transact_query_security_desc(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
-    nb_len: u32,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse NT transact query security descriptor request
     // Extract FID, security info level

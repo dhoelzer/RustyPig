@@ -17,7 +17,7 @@
 //   log_inspector_buffers is a no-op with ground cite.
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_ALERT, LOGAPI_VERSION};
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 
@@ -204,10 +204,10 @@ impl FastLogger {
     /// Rust: the Packet carries no layer pointers; the dump is deferred.
     pub fn alert(
         &mut self,
-        pkt_data: Option<&[u8]>,
-        pkt_len: u32,
+        _pkt_data: Option<&[u8]>,
+        _pkt_len: u32,
         msg: Option<&str>,
-        event: &Event,
+        _event: &Event,
         out: &mut dyn FnMut(&str),
     ) {
         // ground :306: if ( msg ) TextLog_Puts(fast_log, msg);

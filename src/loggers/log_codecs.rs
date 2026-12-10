@@ -16,8 +16,7 @@
 //   (Rust ownership replaces the C thread-local singleton).
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_LOG, LOGAPI_VERSION};
-use crate::framework::module::Module;
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_LOG};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 use crate::log::text_log::TextLog;
@@ -140,7 +139,7 @@ impl CodecLogger {
     /// Packet carries no context, so the caller supplies it.
     pub fn log(
         &mut self,
-        packet_number: u64,
+        _packet_number: u64,
         msg: Option<&str>,
         e: Option<&Event>,
         _pkt_data: &[u8],

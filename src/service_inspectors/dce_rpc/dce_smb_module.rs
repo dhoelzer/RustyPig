@@ -18,7 +18,7 @@
 // - ground DCE2_SMB_* alert codes/strings (dce_smb.h:43-149, unported); re-declared here
 // - ground Parameter table s_params; Rust preserves the parameter names/defaults as constants
 
-use super::dce_common::{Dce2CommonProtoConf, dce2_set_common_config, Dce2Policy};
+use super::dce_common::{dce2_set_common_config, Dce2Policy};
 use super::dce_tcp_module::Dce2CoProtoConf;
 
 // Module name/help (ground dce_smb.h:38-39)

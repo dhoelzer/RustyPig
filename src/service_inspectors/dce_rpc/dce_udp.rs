@@ -94,7 +94,7 @@ pub fn set_new_dce2_udp_session() -> Dce2UdpSsnData {
 }
 
 /// Create new UDP session (ground dce_udp.cc:82-110)
-pub fn dce2_create_new_udp_session(config: &Dce2CommonProtoConf) -> Dce2UdpSsnData {
+pub fn dce2_create_new_udp_session(_config: &Dce2CommonProtoConf) -> Dce2UdpSsnData {
     let mut session = set_new_dce2_udp_session();
     
     // Initialize connection tracker
@@ -105,7 +105,7 @@ pub fn dce2_create_new_udp_session(config: &Dce2CommonProtoConf) -> Dce2UdpSsnDa
 
 /// Initialize UDP flow data (ground dce_udp.cc:112-130)
 pub fn dce2_udp_init_flow_data() -> Dce2UdpFlowData {
-    let mut fd = Dce2UdpFlowData::new();
+    let fd = Dce2UdpFlowData::new();
     
     // Update statistics
     DCE2_UDP_STATS.with(|stats| {
@@ -135,7 +135,7 @@ pub fn dce2_udp_cleanup_flow_data(fd: &mut Dce2UdpFlowData) {
 
 /// Process DCE/RPC over UDP (ground dce_udp.cc:152-210)
 pub fn dce2_udp_process(
-    fd: &mut Dce2UdpFlowData,
+    _fd: &mut Dce2UdpFlowData,
     udp_data: &[u8],
     data_len: usize,
 ) -> bool {

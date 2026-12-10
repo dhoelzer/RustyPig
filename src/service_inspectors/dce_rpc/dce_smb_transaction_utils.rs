@@ -282,7 +282,7 @@ pub fn dce2_smb_buffer_transaction_data(
 ) -> Dce2Ret {
     if ttracker.dbuf.is_none() {
         // Ground lines 378-381: buf size should be the total data count we need
-        let mut buf = vec![0u8; ttracker.tdcnt as usize];
+        let buf = vec![0u8; ttracker.tdcnt as usize];
         ttracker.dbuf = Some(buf);
     }
 
@@ -307,7 +307,7 @@ pub fn dce2_smb_buffer_transaction_parameters(
 ) -> Dce2Ret {
     if ttracker.pbuf.is_none() {
         // Ground lines 396-399: buf size should be the total data count we need
-        let mut buf = vec![0u8; ttracker.tpcnt as usize];
+        let buf = vec![0u8; ttracker.tpcnt as usize];
         ttracker.pbuf = Some(buf);
     }
 

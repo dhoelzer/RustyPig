@@ -7,7 +7,6 @@
 //! - The C plugin interfaces — the Rust landing integrates these into this module.
 //! - `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
-use std::os::raw::c_void;
 
 /// `plugins` (plugins.h:...).
 pub struct Plugins {

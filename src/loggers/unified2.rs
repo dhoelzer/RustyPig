@@ -20,7 +20,7 @@
 //   deferred.
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_ALERT, LOGAPI_VERSION};
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 
@@ -168,10 +168,10 @@ impl Unified2Logger {
     /// Rust: the binary record writer is deferred; the structure is recorded.
     pub fn alert(
         &mut self,
-        pkt_data: Option<&[u8]>,
-        pkt_len: u32,
-        msg: Option<&str>,
-        event: &Event,
+        _pkt_data: Option<&[u8]>,
+        _pkt_len: u32,
+        _msg: Option<&str>,
+        _event: &Event,
         out: &mut dyn FnMut(&str),
     ) {
         // ground :1173: Unified2Write(p, msg, event);

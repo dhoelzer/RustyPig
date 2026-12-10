@@ -91,7 +91,7 @@ impl HttpMsgRequest {
 
     /// h:62-:69 `static bool is_webdav(HttpEnums::MethodId method)` — self-contained.
     /// The C checks if method is in the WebDAV range (METH__WEBDAV_LOW < method < METH__WEBDAV_HIGH).
-    pub fn is_webdav(method: i32) -> bool {
+    pub fn is_webdav(_method: i32) -> bool {
         // h:64-:66: the C checks if method > METH__WEBDAV_LOW and method < METH__WEBDAV_HIGH.
         // The Rust face rides the presence but the body folds (MethodId bounds unlanded).
         false
@@ -139,7 +139,7 @@ impl HttpMsgRequest {
 
     /// cc:207-:216 `bool has_raw_control_character(const Field& line)` — self-contained.
     /// The C checks if any octet in the field is a control character.
-    pub fn has_raw_control_character(line: &Field) -> bool {
+    pub fn has_raw_control_character(_line: &Field) -> bool {
         // cc:207-216: the C walks the field and checks iscntrl().
         // The Rust face rides the presence but the body folds (Field internals unlanded).
         false
@@ -150,11 +150,11 @@ impl HttpMsgRequest {
     pub fn http_name_nocase_ok(start: *const u8) -> bool {
         unsafe {
             let s = std::slice::from_raw_parts(start, 5);
-            ((s[0] == b'H' || s[0] == b'h')
+            (s[0] == b'H' || s[0] == b'h')
                 && (s[1] == b'T' || s[1] == b't')
                 && (s[2] == b'T' || s[2] == b't')
                 && (s[3] == b'P' || s[3] == b'p')
-                && s[4] == b'/')
+                && s[4] == b'/'
         }
     }
 

@@ -7,7 +7,6 @@
 // - ground uses Module base class; the Rust port uses a struct.
 // - ground TcpModule (tcp_module.h) ported separately.
 
-use crate::stream::tcp::tcp_module::TcpModule;
 
 /// TcpModule::get_name - ground: tcp_module.cc:35-40
 pub fn tcp_module_get_name() -> &'static str {

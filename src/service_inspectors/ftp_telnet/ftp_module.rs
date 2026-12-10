@@ -20,13 +20,13 @@
 //   counters are not wired.
 
 use crate::framework::parameter::{Parameter, Type as PtType};
-use crate::service_inspectors::ftp_telnet::ft_main::{FTP_CLIENT_NAME, FTP_SERVER_NAME};
+use crate::service_inspectors::ftp_telnet::ft_main::FTP_SERVER_NAME;
 use crate::service_inspectors::ftp_telnet::ftp_cmd_lookup::{
     ftp_cmd_lookup_add, ftp_cmd_lookup_find, FTPP_SUCCESS,
 };
 use crate::service_inspectors::ftp_telnet::ftp_print::{FtpClientProtoConf, FtpServerProtoConf};
 use crate::service_inspectors::ftp_telnet::ftpp_ui_config::{
-    FtpParamFmt, FtpParamType, FTPP_UI_CONFIG_FTP_DEF_CMD_PARAM_MAX, MAX_CMD,
+    FtpParamFmt, FtpParamType, FTPP_UI_CONFIG_FTP_DEF_CMD_PARAM_MAX,
 };
 
 // ---- ground ftp_module.h:29-:38 — FTP rule codes ----

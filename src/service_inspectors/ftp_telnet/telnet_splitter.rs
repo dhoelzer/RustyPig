@@ -8,9 +8,8 @@
 // - ground uses p->packet_flags; Rust Packet is a stub with no packet_flags field.
 // - ground FTP_TELNET_SESSION::fallback has no Rust owner; the ABORT path is deferred.
 
-use crate::flow::flow::Flow;
 use crate::protocols::packet::Packet;
-use crate::stream::stream_splitter::{StreamSplitterStatus, StreamBuffer};
+use crate::stream::stream_splitter::StreamSplitterStatus;
 
 /// ground TNC_IAC (pp_telnet.h:35) — 0xFF.
 pub const TNC_IAC: u8 = 0xFF;

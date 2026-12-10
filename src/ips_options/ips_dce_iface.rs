@@ -31,7 +31,7 @@
 //   .rs:233 posture).
 
 use crate::codecs::codec_module::C_USAGE_DETECT;
-use crate::detection::fp_create::{FpPatternFace, PMD_LITERAL, PMD_NEGATED};
+use crate::detection::fp_create::{FpPatternFace, PMD_LITERAL};
 use crate::detection::rtn_checks::{PROTO_BIT__TCP, PROTO_BIT__UDP};
 use crate::framework::cursor::Cursor;
 use crate::framework::ips_info::IpsInfo;

@@ -13,7 +13,7 @@
 
 use crate::flow::flow::Flow;
 use crate::protocols::packet::Packet;
-use crate::stream::stream_splitter::{StreamSplitterStatus, StreamBuffer};
+use crate::stream::stream_splitter::StreamSplitterStatus;
 
 /// ground FTPDATA_FLG_FLUSH (ftpp_si.h) — unported, placeholder.
 pub const FTPDATA_FLG_FLUSH: u32 = 0x01;

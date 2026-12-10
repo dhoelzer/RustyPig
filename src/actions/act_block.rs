@@ -42,7 +42,7 @@ impl BlockAction {
     }
 
     /// ground: void exec(Packet*, const ActInfo&) override
-    pub fn exec(&mut self, pkt_data: Option<&[u8]>, ai: &ActInfo) {
+    pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: p->active->block(p, ai.otn); ++block_stats.block;
         // Rust: deferred to world shim
     }

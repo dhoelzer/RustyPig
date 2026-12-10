@@ -16,10 +16,8 @@
 // - ground p->pkth->ts (timeval) -> the Rust Packet carries no pkth; the
 //   caller supplies ts_sec/ts_usec.
 
-use std::io::Write;
 
-use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_LOG, LOGAPI_VERSION};
+use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_LOG};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 

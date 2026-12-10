@@ -16,7 +16,6 @@
 
 use crate::stream::stream_splitter::{StreamSplitter, StreamSplitterStatus};
 use crate::protocols::packet::Packet;
-use crate::flow::flow::Flow;
 use super::dce_utils::{DceRpcBoFlag, dce_rpc_byte_order};
 
 // CO header size (ground: sizeof(DceRpcCoHdr) == 24; dce_co.rs:338 validates len < 24)

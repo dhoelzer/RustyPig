@@ -12,7 +12,6 @@
 // - ground StreamSplitter integration deferred; the Rust port provides
 //   the Stream struct but splitter integration is deferred.
 
-use crate::flow::flow::Flow;
 use crate::protocols::packet::Packet;
 use crate::stream::stream::Stream;
 

@@ -17,7 +17,6 @@
 //   - snort::get_thread_type() (cc :34) not landed — the C face checks thread type; the Rust face is a
 //     placeholder.
 
-use std::os::raw::c_void;
 
 /// The user data map (h :38-:54 `class UserDataMap`)
 /// cc :27-:95 — the implementation

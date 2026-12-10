@@ -29,14 +29,12 @@
 
 use crate::sfip::sf_ip::SfIp;
 use crate::sfip::sf_returns::SfIpRet;
-use crate::service_inspectors::ftp_telnet::ftpp_return_codes::*;
 use crate::service_inspectors::ftp_telnet::ftpp_si::{
-    FtpRequest, FtpResponse, FTPP_SI_CLIENT_MODE, FTPP_SI_SERVER_MODE, NO_STATE,
+    FtpRequest, FTPP_SI_CLIENT_MODE, FTPP_SI_SERVER_MODE, NO_STATE,
 };
-use crate::service_inspectors::ftp_telnet::ftpp_si::{FTPP_XFER_ACTIVE, FTPP_XFER_PASSIVE};
-use crate::service_inspectors::ftp_telnet::ftpp_ui_config::{FtpCmdConf, FtpParamType};
+use crate::service_inspectors::ftp_telnet::ftpp_si::FTPP_XFER_PASSIVE;
+use crate::service_inspectors::ftp_telnet::ftpp_ui_config::FtpParamType;
 use crate::service_inspectors::ftp_telnet::ftp_parse::{DateNode, FtpParamFormat, FtpParamTree};
-use crate::service_inspectors::ftp_telnet::ftp_print::{FtpClientProtoConf, FtpServerProtoConf};
 
 // ---- ground ftpp_return_codes.h — return codes used by pp_ftp.cc ----
 
@@ -320,7 +318,7 @@ pub fn get_ip_1639(
 
     // ground cc:187-:205: collect CSV bytes.
     while n_bytes < 21 && tok < last_char {
-        let start = tok;
+        let _start = tok;
         let mut value: u32 = 0;
         let mut any = false;
         while tok < last_char && buf[tok].is_ascii_digit() {
@@ -378,7 +376,7 @@ pub fn get_ip_2428(
     buf: &[u8],
     pos: &mut usize,
     last_char: usize,
-    delim: u8,
+    _delim: u8,
     ip_ret: &mut SfIp,
     port_ret: &mut u16,
     ftyp: FtpParamType,
@@ -393,7 +391,7 @@ pub fn get_ip_2428(
     let mut field: i32 = 1; // ground cc:304.
     let mut field_mask: i32 = 0; // ground cc:304.
     let mut family: i16 = crate::sfip::sf_returns::AF_UNSPEC; // ground cc:305.
-    let mut port: i32 = 0; // ground cc:305.
+    let _port: i32 = 0; // ground cc:305.
 
     ip_ret.clear(); // ground cc:307.
     *port_ret = 0; // ground cc:308.
@@ -1178,7 +1176,7 @@ pub fn do_stateful_checks(
                         }
                     }
 
-                    if let (Some(pb), Some(pe)) = (req.param_begin, req.param_end) {
+                    if let (Some(_pb), Some(pe)) = (req.param_begin, req.param_end) {
                         if ip_begin < pe {
                             // ground cc:1168-:1174: choose the parse type.
                             let ftyp = if rsp_code == 229 {
@@ -1323,7 +1321,7 @@ pub fn do_stateful_checks(
 /// Deviation helper: read a byte from the request's param_buffer by packet
 /// offset. The ground reads req->param_begin directly into the packet; the Rust
 /// seat carries a param_buffer. Returns None when the offset is out of range.
-fn req_param_byte(offset: usize) -> Option<u8> {
+fn req_param_byte(_offset: usize) -> Option<u8> {
     // The param_buffer is the ground param_buffer (ftp_client.h:53); offsets are
     // relative to it. Ground param_begin is a packet pointer, so this is a
     // documented deviation: the caller passes offsets into param_buffer.

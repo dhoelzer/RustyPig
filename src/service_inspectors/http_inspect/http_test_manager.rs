@@ -17,7 +17,6 @@
 //     *mut c_void placeholders.
 //   - INPUT_TYPE enum (h :37) not landed — the C face has an enum; the Rust face uses u32 constants.
 
-use std::os::raw::c_void;
 
 /// The HTTP test manager (h :33-:78 `class HttpTestManager`)
 /// cc :23-:66 — the implementation

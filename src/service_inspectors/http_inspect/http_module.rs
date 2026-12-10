@@ -41,8 +41,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::framework::module::Module;
 use crate::framework::parameter::{Parameter, Type};
 use crate::framework::value::Value;
-use crate::service_inspectors::http_inspect::http_enum::{CharAction, HTTP_GID, MAX_CUSTOM_HEADERS, MAX_XFF_HEADERS, PegCount};
-use crate::service_inspectors::http_inspect::http_str_to_code::StrCode;
+use crate::service_inspectors::http_inspect::http_enum::{CharAction, HTTP_GID, PegCount};
 use crate::utils::bits::FixedBitSet;
 
 // ---------------------------------------------------------------------------

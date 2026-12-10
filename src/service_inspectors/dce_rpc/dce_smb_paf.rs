@@ -16,7 +16,6 @@
 
 use crate::stream::stream_splitter::{StreamSplitter, StreamSplitterStatus};
 use crate::protocols::packet::Packet;
-use crate::flow::flow::Flow;
 use super::smb_common::{
     nbss_is_known_ctrl_type, DCE2_SMB_ID, DCE2_SMB2_ID, DCE2_SMB_ID_SIZE,
     NBSS_SESSION_TYPE__MESSAGE, NBSS_SESSION_TYPE__KEEP_ALIVE, NBSS_SESSION_TYPE__POS_RESPONSE,

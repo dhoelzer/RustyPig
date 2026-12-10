@@ -317,7 +317,7 @@ pub fn dce2_smb_process_packet(
 }
 
 /// Finalize SMB session (ground dce_smb.cc:385-420)
-pub fn dce2_smb_finalize_session(session: &mut Dce2SmbSession) {
+pub fn dce2_smb_finalize_session(_session: &mut Dce2SmbSession) {
     // Cleanup session data
     // Update statistics
 }
@@ -364,7 +364,7 @@ pub fn dce2_smb_get_command_category(command: u8) -> u8 {
 }
 
 /// Update SMB statistics (ground dce_smb.cc:545-574)
-pub fn dce2_smb_update_stats(session: &Dce2SmbSession) {
+pub fn dce2_smb_update_stats(_session: &Dce2SmbSession) {
     // Update statistics
     // In ground: would update dce2_smb_stats
 }

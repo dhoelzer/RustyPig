@@ -16,7 +16,6 @@
 //   - PluginManager (cc :67-:69) not landed — the C face calls PluginManager::get_module() and
 //     get_all_modules(); the Rust face is a placeholder.
 
-use std::os::raw::c_void;
 
 /// The trace config (h :30-:62 `class TraceConfig`)
 /// cc :33-:92 — the implementation

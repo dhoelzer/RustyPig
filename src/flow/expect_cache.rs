@@ -33,7 +33,6 @@
 //   - ZHash (h :84; cc :100-:484) not landed — the C face has ZHash; the Rust face uses
 //     *mut c_void placeholders.
 
-use std::os::raw::c_void;
 
 /// Expect cache struct (h :41-:95 `class ExpectCache`)
 /// cc :42-:484 — the implementation

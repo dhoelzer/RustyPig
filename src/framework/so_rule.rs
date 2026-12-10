@@ -6,7 +6,6 @@
 //! - The C SO rule interfaces — the Rust landing integrates these into this module.
 //! - `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
-use std::os::raw::c_void;
 
 /// `SoRule` (the header's rule face).
 pub struct SoRule {

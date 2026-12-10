@@ -16,7 +16,6 @@
 //   - DIOCTL_GetPrivDataLen (cc :62) not landed — the C face has DIOCTL_GetPrivDataLen structs; the Rust
 //     face is a placeholder.
 
-use std::os::raw::c_void;
 
 /// The oops handler (h :27-:55 `class OopsHandler`)
 /// cc :35-:105 — the implementation

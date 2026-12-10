@@ -136,7 +136,7 @@ pub fn normalize_telnet(
     let mut normalization_required = false;
     // ground: int consec_8bit_chars = 0; — the midstream 8-bit heuristic is
     // deferred (no Rust Stream::is_midstream owner), so the counter is unused.
-    let consec_8bit_chars: i32 = 0;
+    let _consec_8bit_chars: i32 = 0;
 
     // Deviation: ground checks Stream::is_midstream(p->flow) here; no Rust owner,
     // so the midstream encryption heuristic is skipped (consec_8bit path deferred).

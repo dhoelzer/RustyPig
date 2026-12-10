@@ -9,7 +9,7 @@
 // - ground uses dce_alert() macro; Rust uses alert function calls
 
 use std::collections::HashMap;
-use super::smb_message::{SmbCommand, SmbNtHdr, Dce2SmbComInfo};
+use super::smb_message::{SmbCommand, Dce2SmbComInfo};
 
 // Sentinel value for uninitialized fields
 pub const DCE2_SENTINEL: i32 = -1;
@@ -154,13 +154,13 @@ pub fn dce2_smb_reset_file_chunks(ssd: &mut Dce2SmbSsnData) {
 }
 
 /// Check if command info is response (ground dce_smb_utils.h:70-73)
-pub fn dce2_com_info_is_response(com_info: &Dce2SmbComInfo) -> bool {
+pub fn dce2_com_info_is_response(_com_info: &Dce2SmbComInfo) -> bool {
     // SMB_TYPE__RESPONSE check
     true  // Simplified - would check com_info.smb_type
 }
 
 /// Check if command info is request (ground dce_smb_utils.h:75-78)
-pub fn dce2_com_info_is_request(com_info: &Dce2SmbComInfo) -> bool {
+pub fn dce2_com_info_is_request(_com_info: &Dce2SmbComInfo) -> bool {
     // SMB_TYPE__REQUEST check
     true  // Simplified - would check com_info.smb_type
 }
@@ -181,19 +181,19 @@ pub fn dce2_com_info_command_size(com_info: &Dce2SmbComInfo) -> u16 {
 }
 
 /// Check if command info has status error (ground dce_smb_utils.h:95-98)
-pub fn dce2_com_info_is_status_error(com_info: &Dce2SmbComInfo) -> bool {
+pub fn dce2_com_info_is_status_error(_com_info: &Dce2SmbComInfo) -> bool {
     // Would check cmd_error & DCE2_SMB_COM_ERROR__STATUS_ERROR
     false
 }
 
 /// Check if command info has invalid word count (ground dce_smb_utils.h:100-103)
-pub fn dce2_com_info_is_invalid_word_count(com_info: &Dce2SmbComInfo) -> bool {
+pub fn dce2_com_info_is_invalid_word_count(_com_info: &Dce2SmbComInfo) -> bool {
     // Would check cmd_error & DCE2_SMB_COM_ERROR__INVALID_WORD_COUNT
     false
 }
 
 /// Check if command info has bad length (ground dce_smb_utils.h:105-108)
-pub fn dce2_com_info_is_bad_length(com_info: &Dce2SmbComInfo) -> bool {
+pub fn dce2_com_info_is_bad_length(_com_info: &Dce2SmbComInfo) -> bool {
     // Would check cmd_error & DCE2_SMB_COM_ERROR__BAD_LENGTH
     false
 }
@@ -253,7 +253,7 @@ pub fn dce2_smb_writeandx_detect_limit_reached() -> bool {
 
 /// Parse SMB session setup data (ground dce_smb_utils.cc:350-450)
 pub fn dce2_smb_parse_session_setup(
-    ssd: &mut Dce2SmbSsnData,
+    _ssd: &mut Dce2SmbSsnData,
     nb_ptr: &[u8],
 ) -> Option<()> {
     if nb_ptr.len() < 17 {
@@ -270,7 +270,7 @@ pub fn dce2_smb_parse_session_setup(
 /// Validate SMB command bounds (ground dce_smb_utils.cc:455-520)
 pub fn dce2_smb_validate_command_bounds(
     nb_ptr: &[u8],
-    nb_len: u32,
+    _nb_len: u32,
     com_info: &Dce2SmbComInfo,
 ) -> bool {
     let com_size = dce2_com_info_command_size(com_info) as usize;

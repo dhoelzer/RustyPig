@@ -18,7 +18,6 @@
 //   - AppIdSession (cc :50-:65) not landed — the C face has AppIdSession pointers; the Rust face uses
 //     *mut c_void placeholders.
 
-use std::os::raw::c_void;
 
 /// The AppID service event handler (h :32-:46 `class AppIdServiceEventHandler : public snort::DataHandler`)
 /// cc :34-:115 — the implementation

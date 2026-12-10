@@ -69,7 +69,7 @@ thread_local! {
 }
 
 /// Get DCE2 TCP session data (ground dce_tcp.cc:55-70)
-pub fn get_dce2_tcp_session_data(state: &Dce2TcpFlowState) -> Option<&Dce2TcpSsnData> {
+pub fn get_dce2_tcp_session_data(_state: &Dce2TcpFlowState) -> Option<&Dce2TcpSsnData> {
     // Simplified - would get from flow data in ground
     None
 }
@@ -80,7 +80,7 @@ pub fn set_new_dce2_tcp_session() -> Dce2TcpSsnData {
 }
 
 /// Create new TCP session (ground dce_tcp.cc:87-120)
-pub fn dce2_create_new_tcp_session(config: &Dce2CommonProtoConf) -> Dce2TcpSsnData {
+pub fn dce2_create_new_tcp_session(_config: &Dce2CommonProtoConf) -> Dce2TcpSsnData {
     let mut session = set_new_dce2_tcp_session();
     
     // Initialize CO tracker
@@ -91,7 +91,7 @@ pub fn dce2_create_new_tcp_session(config: &Dce2CommonProtoConf) -> Dce2TcpSsnDa
 
 /// Initialize TCP flow data (ground dce_tcp.cc:122-140)
 pub fn dce2_tcp_init_flow_data() -> Dce2TcpFlowData {
-    let mut fd = Dce2TcpFlowData::new();
+    let fd = Dce2TcpFlowData::new();
     
     // Update statistics
     DCE2_TCP_STATS.with(|stats| {
@@ -106,7 +106,7 @@ pub fn dce2_tcp_init_flow_data() -> Dce2TcpFlowData {
 }
 
 /// Cleanup TCP flow data (ground dce_tcp.cc:142-160)
-pub fn dce2_tcp_cleanup_flow_data(fd: &mut Dce2TcpFlowData) {
+pub fn dce2_tcp_cleanup_flow_data(_fd: &mut Dce2TcpFlowData) {
     // Clean CO tracker
     // Update statistics
     
@@ -120,7 +120,7 @@ pub fn dce2_tcp_cleanup_flow_data(fd: &mut Dce2TcpFlowData) {
 
 /// Process DCE/RPC over TCP (ground dce_tcp.cc:162-220)
 pub fn dce2_tcp_process(
-    fd: &mut Dce2TcpFlowData,
+    _fd: &mut Dce2TcpFlowData,
     tcp_data: &[u8],
     data_len: usize,
 ) -> bool {

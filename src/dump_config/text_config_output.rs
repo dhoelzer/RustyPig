@@ -6,7 +6,6 @@
 //! TextConfigOutput extends ConfigOutput and implements the dump() method
 //! for text-based configuration output.
 
-use super::config_output::ConfigOutput;
 
 /// Text config output (text_config_output.h :29-:36).
 #[derive(Debug, Default)]

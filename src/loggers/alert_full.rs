@@ -15,8 +15,7 @@
 // - ground LOG_BUFFER (4*K_BYTES) -> constant here.
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_ALERT, LOGAPI_VERSION};
-use crate::framework::module::Module;
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 use crate::log::text_log::TextLog;
@@ -125,14 +124,14 @@ impl FullLogger {
     pub fn alert(
         &mut self,
         _pkt_data: &[u8],
-        msg: Option<&str>,
+        _msg: Option<&str>,
         event: &Event,
-        alert_interface: bool,
-        input_spec: Option<&str>,
-        output_datalink: bool,
-        has_ip: bool,
-        is_fragment: bool,
-        pkt_type: &str,  // "IP", "TCP", "UDP", "ICMP", "OTHER"
+        _alert_interface: bool,
+        _input_spec: Option<&str>,
+        _output_datalink: bool,
+        _has_ip: bool,
+        _is_fragment: bool,
+        _pkt_type: &str,  // "IP", "TCP", "UDP", "ICMP", "OTHER"
     ) {
         // ground :146: TextLog_Puts(full_log, "[**] ");
         // (logged once the TextLog world wiring lands)

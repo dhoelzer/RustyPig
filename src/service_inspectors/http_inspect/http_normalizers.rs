@@ -17,7 +17,6 @@
 //   - is_sp_tab (cc :59) not landed — the C face has an is_sp_tab lookup table; the Rust face is a
 //     placeholder.
 
-use std::os::raw::c_void;
 
 /// The HTTP normalizers (h :31-:44)
 /// cc :27-:116 — the implementation

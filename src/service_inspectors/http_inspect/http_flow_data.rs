@@ -52,16 +52,14 @@
 use std::os::raw::c_void;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use crate::helpers::event_gen::EventGen;
-use crate::helpers::infractions::Infractions;
 use crate::service_inspectors::http_inspect::http_common::{
     HXBodyState, SectionType, SourceId, StatusCode,
 };
 use crate::service_inspectors::http_inspect::http_enum::{
-    ChunkState, MethodId, PartialFlushType, VersionId, PegCount, HTTP_GID,
+    ChunkState, MethodId, PartialFlushType, VersionId, PegCount,
 };
 use crate::service_inspectors::http_inspect::http_event::{
-    HttpEventGen, HttpInfractions, EVENT__MAX_VALUE, EVENT__NONE,
+    HttpEventGen, HttpInfractions,
 };
 use crate::service_inspectors::http_inspect::http_module::{
     increment_peg_counts, get_peg_counts,
