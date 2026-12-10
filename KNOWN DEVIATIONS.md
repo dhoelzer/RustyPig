@@ -17489,3 +17489,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **hash/primetable** (row 1045): nearest_prime; twin pins .h 26 L / 1125 B / md5 3fcf6443dce9845daf6059c4c35137ca. Ground has a .cc body (primetable.cc); the Rust landing is a stub-face port (nearest_prime stub function).
 
+
+
+## latency/rule_latency_config (row 1046)
+
+- **latency/rule_latency_config** (row 1046): RuleLatencyConfig; twin pins .h 48 L / 1616 B / md5 00c9aaebc8fa7ca46625f23801fcdcae. Ground has a .cc body (rule_latency_config.cc); the Rust landing is a complete port (RuleLatencyConfig struct with enabled() and allow_reenable() methods).
+

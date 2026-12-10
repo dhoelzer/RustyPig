@@ -11,3 +11,5 @@ pub mod packet_latency;
 pub mod rule_latency;
 
 pub mod packet_latency_config; // row 1044 — latency/packet_latency_config.h (45 L)
+
+pub mod rule_latency_config; // row 1046 — latency/rule_latency_config.h (48 L)
