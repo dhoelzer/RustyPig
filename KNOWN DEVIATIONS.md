@@ -16988,3 +16988,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `PluginManager::load_plugins` (h :23, cc :34) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
 - `mp_unix_transport` (cc :31 `extern const BaseApi* mp_unix_transport[]`) not landed — the unix transport API array is not yet exported from the `mp_unix_transport` module.
+
+
+## policy_selectors/policy_selectors.h (row 938, the policy selector loader)
+
+- `PluginManager::load_plugins` (h :23, cc :39) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
+- `ps_address_space_selector`, `ps_tenant_selector` (cc :30-:31) not landed — the policy selector API arrays are not yet exported from their respective modules.
