@@ -16124,3 +16124,20 @@ Deviations (documented):
 - create_event_if_new is `&self` (ground reads the inherited bitset without mutating it); the queue sink is a parameter (the EventGen DetectionEventSink seam), not the inline DetectionEngine::queue_event static.
 
 Twin tests/http_event_parity_test.rs 9/0: ground-pair md5 identity (http_event.h + infractions.h) + the Infractions bitset faces (default all-clear, record-then-read, 1..=MAX bounds) + the alias consts (EVENT__NONE/EVENT__MAX_VALUE) + the HttpInfractions bound (sid 149 legal, 150 panics) + the two EventGen faces (create_event_if_new reads-without-marking, is_event_suppressed reads the inherited bitset + suppressed sid does not queue).
+
+## service_inspectors/http_inspect/http_param.h (row 898, the http param descriptor seat)
+
+Ground: http_param.h 88 L (md5 be9e31087c5fc4249b69822d2fe4ef2c, 2692 B), header-only (no .cc) @ fe29cbe7403a. The C HttpParam is a single URL-parameter descriptor: raw param + uppercased copy + nocase flag + a LiteralSearch engine over the UPPER pattern.
+
+Landed faces:
+- ctor (http_param.h:32-48) — assert(param.length() > 0), uppercases param_upper (std::transform toupper -> to_ascii_uppercase), instantiate(handle, pattern_upper, len, true).
+- operator== (:55-56) — param == rhs.param && nocase == rhs.nocase (the searcher pointer is NOT compared).
+- str / str_upper / length / is_nocase accessors (:58-71).
+- search_nocase(buffer, buffer_len) (:73-77) — searcher->search(handle, buffer, len); the port's BM backend returns the first-match byte offset or -1.
+
+Deviations (documented):
+- GROUND QUIRK mirrored exactly: the ctor hardcodes instantiate(..., true) (nocase ALWAYS true, http_param.h:46) even though it stores a separate nocase_ member (http_param.h:34) used ONLY by is_nocase() / operator==. So search_nocase() is case-insensitive regardless of the nocase_ flag. The port reproduces this verbatim — the engine is always instantiated nocase — and the twin pins it (search_nocase_is_always_case_insensitive).
+- The LiteralSearch Handle (hyperscan scratch) is dropped: with no hyperscan backend it is always nullptr in C (helpers/boyer_moore_search.rs:12-13). The port's ctor accepts a search_handle param to mirror the C signature and ignores it.
+- The C `delete searcher` in the dtor becomes Rust drop (the port owns the LiteralSearchImpl engine).
+
+Twin tests/http_param_parity_test.rs 6/0: ground-header md5 identity + ctor uppercasing + independent nocase-flag storage + the hardcoded-nocase engine quirk (case-insensitive hit regardless of flag) + search offset/miss + operator== param/nocase-only comparison.
