@@ -818,6 +818,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 803 | row 894 - service_inspectors/http_inspect/http_tables | 745 | DONE | http tables (NEW LANDING) |
 | 804 | row 895 - service_inspectors/http_inspect/http_field | 199 | DONE | http field (NEW LANDING) |
 | 805 | row 896 - service_inspectors/http_inspect/http_field_buffer | 914 | DONE | http field buffer (NEW LANDING) |
+| 806 | row 897 - service_inspectors/http_inspect/http_event + helpers/infractions | 73+58 | DONE | http event gen + infractions bitset (NEW LANDING; unblocks cutter/flow_data/js_norm/uri/uri_norm/transaction/normalized_header/normalizers) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
