@@ -16771,3 +16771,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - The C publish method depends on DataBus::publish, SnortConfig::get_conf, SfIp, parse_ip_from_uri (unlanded). The Rust face rides the presence but the body folds.
 - The C get_aux_ip method depends on uri->get_authority, uri->get_host (unlanded). The Rust face rides the presence but the body folds.
 - The C get_host_string method depends on uri->get_host (unlanded). The Rust face rides the presence but the body folds.
+
+
+## network_inspectors/rna/data_purge_cmd.h (row 916, the RNA DATA_PURGE command)
+
+- `HostCacheMac*` (h :43) folded to `*mut c_void` — the RNA MAC cache is a stub; the C class holds a `LruCacheSharedMemcap<MacKey, HostTrackerMac, HashMac>*` which is a complex template; the raw pointer preserves the swap-and-delete semantics.
+- The destructor (cc :33-:37) deletes the OLD `host_cache_mac_ptr` global and swaps in the new one; the Rust `Drop` impl mirrors this with raw pointer ops (all stubs, no-op).
+- `execute()` (cc :40-:43) calls `set_host_cache_mac(mac_cache)` which is a stub; the Rust face is a no-op placeholder.
+- The C class uses virtual dispatch (`execute` is virtual on `AnalyzerCommand`); the Rust struct implements the `AnalyzerCommandVirtual` trait instead.
+- `stringify()` (h :39) is a compile-time literal `"DATA_PURGE"` — no deviation, direct port.
