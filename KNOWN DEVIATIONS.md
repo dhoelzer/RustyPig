@@ -17089,3 +17089,11 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `ServiceDiscovery` (h :27; cc :31, :35, :65) not fully landed — the C face has ServiceDiscovery pointers; the Rust face uses *mut c_void placeholders.
 - `AppIdDiscoveryArgs` (h :35; cc :70-:111) not landed — the C face has AppIdDiscoveryArgs references; the Rust face uses *mut c_void placeholders.
 - `RFB_BANNER` (cc :28-:29) not landed — the C face has a RFB_BANNER constant; the Rust face is a placeholder.
+
+
+## service_inspectors/mms/mms_module.h (row 952, the MMS module)
+
+- `Module` (h :40; cc :40-:82) not fully landed — the C face inherits snort::Module; the Rust face uses *mut c_void placeholders.
+- `mms_prof` (h :41; cc :34-:35) not landed — the C face has a THREAD_LOCAL ProfileStats; the Rust face uses *mut c_void placeholders.
+- `peg_names` (cc :43-:51) not landed — the C face has a peg_names array; the Rust face is a placeholder.
+- `Mms_rules` (cc :65-:69) not landed — the C face has a Mms_rules array; the Rust face is a placeholder.
