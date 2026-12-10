@@ -843,6 +843,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 828 | row 919 - network_inspectors/appid/client_plugins/client_detector | 38+65 | DONE | client detector (NEW LANDING; the AppID client detector; ClientDetector with base AppIdDetector + flow_data_index + client + register_appid + GENERIC_APP_OFFSET) |
 | 829 | row 920 - service_inspectors/http2_inspect/http2_start_line | 66+42 | DONE | http2 start line (NEW LANDING; the HTTP/2 start line base; Http2StartLine with events + infractions + start_line_length + start_line_buffer + http_version_string + http_version_length + Http2StartLineVirtual trait) |
 | 830 | row 921 - network_inspectors/appid/appid_data_decrypt_event_handler | 41+70 | DONE | appid data decrypt event handler (NEW LANDING; the AppID data decrypt event handler; DataDecryptEventHandler with base DataHandler + inspector + handle) |
+| 831 | row 922 - service_inspectors/http2_inspect/http2_window_update_frame | 45+69 | DONE | http2 window update frame (NEW LANDING; the HTTP/2 WINDOW_UPDATE frame; Http2WindowUpdateFrame with base Http2Frame + header/data buffers + ssn_data + src_id + stream + is_detection_required + valid_sequence + validate_frame) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

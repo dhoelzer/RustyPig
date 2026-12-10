@@ -16836,3 +16836,16 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `AppIdSession*` (cc :41) folded to `*mut c_void` — the AppID session is not yet ported; the C face calls `snort::appid_api.get_appid_session(*flow)` which is stubs.
 - The C handle (cc :39-:70) allocates an `AppIdSession` if none exists and checks session flags; the Rust face is a no-op placeholder (the session infrastructure is stubs).
 - `MOD_NAME` (h :28) folded to `"appid_data_decrypt_event_handler"` — the constant is not yet ported.
+
+
+## service_inspectors/http2_inspect/http2_window_update_frame.h (row 922, the HTTP/2 WINDOW_UPDATE frame)
+
+- `Http2Frame` base (h :27) folded — the C class inherits `Http2Frame` which is a stub; the Rust struct carries the ctor params as fields instead of delegating to a base.
+- `Http2FlowData*` (h :36) folded to `*mut c_void` — the flow data is a stub; the C class accesses `session_data->events` and `session_data->infractions` which are stubs.
+- `HttpCommon::SourceId` (h :37) folded to `i32` — the enum is not yet landed.
+- `Http2Stream*` (h :38) folded to `*mut c_void` — the stream is a stub.
+- `Http2Enums::StreamState` (h :32) folded to `i32` — the enum is not yet landed.
+- The C ctor (cc :33-:55) validates the frame and creates events/infractions on invalid WINDOW_UPDATE; the Rust `validate_frame()` is a no-op placeholder (the event/infraction infrastructure is stubs).
+- `valid_sequence` (cc :57-:60) has a FIXIT-E comment; the Rust face returns `true` (stub).
+- The C class uses virtual dispatch (`is_detection_required` and `valid_sequence` are virtual on `Http2Frame`); the Rust struct implements the methods directly.
+- `is_detection_required()` (h :31) returns `false` — direct port, no deviation.
