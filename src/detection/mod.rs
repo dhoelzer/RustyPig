@@ -24,3 +24,5 @@ pub mod dtt;
 pub mod etr;
 
 pub mod ips_context_chain;
+
+pub mod event_trace;
