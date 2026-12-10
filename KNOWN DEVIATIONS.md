@@ -16894,3 +16894,15 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `print_backtrace` (cc :72) not landed — the C face calls `print_backtrace` which is not yet ported; the Rust face is a no-op placeholder.
 - `OopsHandler::handle_crash` (cc :76) not landed — the C face calls `OopsHandler::handle_crash` which is landed but the mitigation-specific logic is stubs.
 - The C face prints mitigation info to stderr and handles crashes; the Rust face is a no-op placeholder (the signal handling and backtrace infrastructure is not yet ported).
+
+
+## service_inspectors/http2_inspect/http2_rst_stream_frame.h (row 928, the HTTP/2 RST_STREAM frame)
+
+- `Http2Frame` base folded — the C class inherits from `Http2Frame`; the Rust struct includes the base fields directly (but `Http2Frame` is a stub, so the base fields are not yet landed).
+- `Http2FlowData*` (cc :32-:51) folded to `*mut c_void` — the flow data is not yet landed.
+- `HttpCommon::SourceId` (cc :33-:37) folded to `i32` — the enum is landed but the C face uses `SourceId` which is not yet fully integrated.
+- `Http2Stream*` (cc :35) folded to `*mut c_void` — the stream is landed but the C face uses `Http2Stream` which is not yet fully integrated.
+- `Http2ParaList*` (h :44) not landed — the C face uses `Http2ParaList` which is not yet ported.
+- The C ctor validates `stream_id` and `data.length()` and creates events/infractions; the Rust face is a no-op placeholder (the event/infrastructure system is not yet landed).
+- `valid_sequence` returns `true` (stub); the C face has a FIXIT-E comment and the logic is not yet complete.
+- `update_stream_state` is a no-op placeholder (the C face checks stream state and creates events/infractions).
