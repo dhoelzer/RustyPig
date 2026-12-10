@@ -16982,3 +16982,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `HttpEnums::MethodId` (h :39, :54) folded to `MethodId` — the type is landed as `http_inspect_impl.rs:49` `pub enum MethodId`.
 - The C face uses `mutable std::string` for `form_data_uri`; the Rust face uses `String`.
 - The C face uses `isspace` (cc :32); the Rust face uses `char::is_ascii_whitespace`.
+
+
+## mp_transport/mp_transports.h (row 937, the multi-processor transport loader)
+
+- `PluginManager::load_plugins` (h :23, cc :34) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
+- `mp_unix_transport` (cc :31 `extern const BaseApi* mp_unix_transport[]`) not landed — the unix transport API array is not yet exported from the `mp_unix_transport` module.
