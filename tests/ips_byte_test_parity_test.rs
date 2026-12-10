@@ -961,7 +961,14 @@ fn r32_docs_rows_tripwires() {
     // The row-62 face rides the TWENTY-EIGHTH-to-last section (demoted at row 87).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 81, "KD must carry at least thirty sections");
-    let thirty_sixth_to_last = sections[121];
+    // The row-62 section is located BY CONTENT (its title is unique) — a
+    // hardcoded positional index rots on every KD append (it had drifted
+    // off ips_byte_test), so position() is the drift-proof face.
+    let row62 = sections
+        .iter()
+        .position(|s| s.starts_with("ips_options/ips_byte_test "))
+        .expect("the row 62 ips_byte_test section must exist");
+    let thirty_sixth_to_last = sections[row62];
     assert!(thirty_sixth_to_last.contains("row 62"), "twenty-eighth-to-last KD section must be row 62");
     assert!(thirty_sixth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 

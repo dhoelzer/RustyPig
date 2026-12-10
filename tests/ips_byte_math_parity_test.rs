@@ -1463,13 +1463,27 @@ fn r33_docs_rows_tripwires() {
     // The row-63 section rides FOURTH-to-last (demoted at row 87).
     let sections63: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections63.len() >= 73, "KD must carry at least twenty-nine sections");
-    let thirty_fifth_to_last = sections63[252];
+    // The row-63 section is located BY CONTENT (its title is unique) — a
+    // hardcoded positional index rots on every KD append (it had drifted
+    // off ips_byte_math), so position() is the drift-proof face.
+    let row63 = sections63
+        .iter()
+        .position(|s| s.starts_with("ips_options/ips_byte_math "))
+        .expect("the row 63 ips_byte_math section must exist");
+    let thirty_fifth_to_last = sections63[row63];
     assert!(thirty_fifth_to_last.contains("row 63"), "twenty-sixth-to-last KNOWN DEVIATIONS section must be row 63");
     assert!(thirty_fifth_to_last.contains("ips_byte_math"), "row 63 section must cite the module name");
     // The row-62 section rides FIFTH-to-last (demoted at row 87).
     let sections: Vec<&str> = kd.rsplit("## ").collect();
     assert!(sections.len() >= 81, "KD must carry at least thirty sections");
-    let thirty_sixth_to_last = sections[121];
+    // The row-62 section is located BY CONTENT (its title is unique) — a
+    // hardcoded positional index rots on every KD append (it had drifted
+    // off ips_byte_test), so position() is the drift-proof face.
+    let row62 = sections
+        .iter()
+        .position(|s| s.starts_with("ips_options/ips_byte_test "))
+        .expect("the row 62 ips_byte_test section must exist");
+    let thirty_sixth_to_last = sections[row62];
     assert!(thirty_sixth_to_last.contains("row 62"), "twenty-sixth-to-last KD section must be row 62");
     assert!(thirty_sixth_to_last.contains("ips_byte_test"), "row 62 section must cite the module name");
 

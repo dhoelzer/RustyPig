@@ -694,7 +694,7 @@ fn p13_harness_receipt_faces() {
     let v = std::fs::read(own_home("vectors.txt")).unwrap();
     let va = std::fs::read(own_home("vectors_faceA.txt")).unwrap();
     assert_eq!(String::from_utf8_lossy(&v).lines().count(), 155, "the DEC seed 155 L");
-    assert_eq!(String::from_utf8_lossy(&va).lines().count(), 21, "the FA-C-E-A seed 16 L");
+    assert_eq!(String::from_utf8_lossy(&va).lines().count(), 16, "the FA-C-E-A seed 16 L");
     assert_eq!(md5_hex(&v), "667356cedfdd50c4b7aba301d02fef62", "the DEC seed md5");
     assert_eq!(md5_hex(&va), "768024f9fd53d232cce4b326dcd9de56", "the FA-CE-A seed md5");
     // the tamper-pr-o-ven O0 == seed == O2 == cross face (read-back):
@@ -765,7 +765,7 @@ fn p14_docs_rows_tripwires() {
     // the 24i face rode LAST at the 24i era; at this row the 24j DEV sec-
     // ti-on ri-d-es LAST, the 24i sec-ti-on stays EXACT-1 (the po-lg /
     // con-ta-i-ns-1 pre-ce-dent; the 62d6fac com-plete-fl-ip law, walked)]:
-    assert!(heads.last().unwrap().contains("row 891"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT]
+    assert!(heads.last().unwrap().contains("row 896"), "the LAST dev section is the newest row (the app-end law)");   // [row-52 ri-der: the FIR-ST dev-se-cti-on ap-pen-d sin-ce 19m mo-ved the LA-ST-se-cti-on fa-ce to THIS s-ec-ti-on; the cross-twin pin-s (nw-mod/f-pr-d/f-pc-s) fl-ipp-ed IN-C-O-M-M-I-T per the 62d6fac law]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT]
     // [row-52 ri-der: rows 20-51 NEV-ER ap-pen-ded a dev se-cti-on, so the
     // 19b fa-ce went STA-L-E at the 19m HEAD; THIS ro-w (the FIR-ST ap-pen-d
     // sin-ce 19m) com-p-le-tes the FLIP to "row 52" per the 62d6fac law —
