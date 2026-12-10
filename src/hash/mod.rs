@@ -11,6 +11,8 @@ mod xhash;
 mod zhash;
 pub mod hashes;
 
+pub mod primetable; // row 1045 — hash/primetable.h (26 L)
+
 pub use fnv::*;
 pub use ghash::*;
 pub use hash_defs::*;
