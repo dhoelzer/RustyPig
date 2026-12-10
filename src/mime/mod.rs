@@ -15,3 +15,5 @@ pub mod file_mime_decode;
 pub mod file_mime_log;
 pub mod file_mime_paf;
 pub mod file_mime_process;
+
+pub mod file_mime_config;
