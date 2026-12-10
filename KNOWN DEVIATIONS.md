@@ -17000,3 +17000,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `PluginManager::load_plugins` (cc :35-:37) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
 - `STATIC_TRACERS` ifdef (cc :31-:38) not reproduced — the C face only loads trace loggers when `STATIC_TRACERS` is defined; the Rust face is always a no-op.
+
+
+## search_engines/search_engines.h (row 940, the search engine loader)
+
+- `PluginManager::load_plugins` (cc :35-:36, :40-:42) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
+- `se_ac_bnfa`, `se_ac_full`, `se_hyperscan` (cc :27-:28, :31-:33) not landed — the search engine API arrays are not yet exported from their respective modules.
