@@ -17453,3 +17453,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **detection/pattern_match_data** (row 1039): PatternMatchData; twin pins .h 166 L / 4864 B / md5 455e984c04d3d2121ab7b5904f9f1f6f. Ground has no .cc body; the Rust landing is a complete port (PatternMatchData struct with inline methods).
 
+
+
+## events/sfeventq (row 1040)
+
+- **events/sfeventq** (row 1040): SF_EVENTQ, SF_EVENTQ_NODE; twin pins .h 75 L / 2302 B / md5 ebfd94532cc581e07bdc80edcd5335e2. Ground has a .cc body (sfeventq.cc); the Rust landing is a stub-face port (SF_EVENTQ, SF_EVENTQ_NODE structs with stub methods).
+

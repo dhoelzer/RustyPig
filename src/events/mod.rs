@@ -5,3 +5,5 @@
 
 pub mod event;
 pub mod event_queue;
+
+pub mod sfeventq; // row 1040 — events/sfeventq.h (75 L)
