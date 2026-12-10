@@ -1,16 +1,23 @@
-//! `flow/deferred_trust.h` (90 L, md5 `e65076b86023775a6120ecaa743d49a7`).
-//!
-//! The deferred trust interfaces for Snort.
-//! Ground: `/opt/data/snort3-src/src/flow/deferred_trust.h`.
-//!
-//! Deviations:
-//! - The C `DeferredTrust` class — the Rust landing integrates this into this module.
-//! - `snort::Active`, `snort::Flow`, `snort::Packet` — folded as raw pointers or omitted per the KD sections.
-//! - The C `DeferredTrustState` enum — the Rust landing integrates this into this module.
+// deferred_trust — ported from flow/deferred_trust.h (90 L / 3563 B, md5 e65076b86023775a6120ecaa743d49a7)
+//                                                    + flow/deferred_trust.cc (76 L / 2731 B, md5 ca2ad647a9728ab69be8e58799b738ca)
+//
+// FACES LANDED (row 958):
+//   DeferredTrustState enum (h :55-:60 — the deferred trust state)
+//     Off, On, Deferring, DoTrust
+//   DeferredTrust struct (h :62-:86 — the deferred trust class)
+//     set_deferred_trust(module_id, on) (h :64; cc :25-:53)
+//     is_active() (h :65-:66)
+//     try_trust() (h :67-:71)
+//     is_deferred() (h :72-:73)
+//     clear() (h :74-:77)
+//     finalize(active) (h :78; cc :55-:76)
+//
+// DEVIATIONS (row 958):
+//   - Active (h :33; cc :25-:53, :55-:76) not landed — the C face has Active references; the Rust face
+//     uses *mut c_void placeholders.
+//   - The C face uses forward_list<u32> for deferred_trust_modules; the Rust face uses Vec<u32>.
 
-use std::os::raw::c_void;
-
-/// `DeferredTrustState` (deferred_trust.h:55-60).
+/// The deferred trust state (h :55-:60 `enum class DeferredTrustState`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DeferredTrustState {
     #[default]
@@ -20,7 +27,11 @@ pub enum DeferredTrustState {
     DoTrust = 3,
 }
 
-/// `DeferredTrust` (deferred_trust.h:62-86).
+/// The deferred trust class (h :62-:86 `class DeferredTrust`)
+/// cc :25-:76 — the implementation
+/// This class is used to delay session trust. A module calls set_deferred_trust with the on parameter
+/// true to begin deferring, or false to stop deferring. When all modules have stopped deferring, the
+/// state is checked and the session is trusted if appropriate.
 #[derive(Default)]
 pub struct DeferredTrust {
     pub deferred_trust_modules: Vec<u32>,
@@ -28,17 +39,38 @@ pub struct DeferredTrust {
 }
 
 impl DeferredTrust {
-    /// `set_deferred_trust` (deferred_trust.h:64).
-    pub fn set_deferred_trust(&mut self, _module_id: u32, _on: bool) {
-        // Stub: C integration point.
+    /// Set deferred trust (h :64 `void set_deferred_trust(unsigned module_id, bool on);`)
+    /// cc :25-:53 — the set_deferred_trust implementation
+    pub fn set_deferred_trust(&mut self, module_id: u32, on: bool) {
+        if on {
+            if self.deferred_trust_modules.is_empty() {
+                if self.deferred_trust == DeferredTrustState::DoTrust {
+                    self.deferred_trust = DeferredTrustState::Deferring;
+                } else {
+                    self.deferred_trust = DeferredTrustState::On;
+                }
+            }
+            if !self.deferred_trust_modules.contains(&module_id) {
+                self.deferred_trust_modules.push(module_id);
+            }
+        } else if !self.deferred_trust_modules.is_empty() {
+            self.deferred_trust_modules.retain(|&id| id != module_id);
+            if self.deferred_trust_modules.is_empty() {
+                if self.deferred_trust == DeferredTrustState::Deferring {
+                    self.deferred_trust = DeferredTrustState::DoTrust;
+                } else {
+                    self.deferred_trust = DeferredTrustState::Off;
+                }
+            }
+        }
     }
 
-    /// `is_active` (deferred_trust.h:65-66).
+    /// Is active (h :65-:66 `bool is_active() const`)
     pub fn is_active(&self) -> bool {
         matches!(self.deferred_trust, DeferredTrustState::On | DeferredTrustState::Deferring)
     }
 
-    /// `try_trust` (deferred_trust.h:67-71).
+    /// Try trust (h :67-:71 `bool try_trust()`)
     pub fn try_trust(&mut self) -> bool {
         if self.deferred_trust == DeferredTrustState::On {
             self.deferred_trust = DeferredTrustState::Deferring;
@@ -46,22 +78,22 @@ impl DeferredTrust {
         self.deferred_trust != DeferredTrustState::Deferring
     }
 
-    /// `is_deferred` (deferred_trust.h:72-73).
+    /// Is deferred (h :72-:73 `bool is_deferred() const`)
     pub fn is_deferred(&self) -> bool {
         self.deferred_trust == DeferredTrustState::Deferring
     }
 
-    /// `clear` (deferred_trust.h:74-77).
+    /// Clear (h :74-:77 `void clear()`)
     pub fn clear(&mut self) {
         self.deferred_trust = DeferredTrustState::Off;
         self.deferred_trust_modules.clear();
     }
 
-    /// `finalize` (deferred_trust.h:78).
-    ///
-    /// # Safety
-    /// Caller must ensure `active` is a valid pointer or null.
-    pub unsafe fn finalize(&mut self, _active: &mut c_void) {
-        // Stub: C integration point.
+    /// Finalize (h :78 `void finalize(Active& active);`)
+    /// cc :55-:76 — the finalize implementation
+    /// The C face checks if the session was blocked or allowed and then trusts or clears accordingly;
+    /// the Rust face is a placeholder (the Active is not yet ported).
+    pub fn finalize(&mut self, _active: *mut std::os::raw::c_void) {
+        // placeholder: the Active is not yet ported
     }
 }

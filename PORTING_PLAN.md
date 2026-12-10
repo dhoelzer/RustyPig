@@ -879,6 +879,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 864 | row 955 - main/oops_handler | 55+105 | DONE | oops handler (NEW LANDING; the oops handler; OopsHandler with handle_crash + tinit + set_current_message + tterm + eternalize placeholders) |
 | 865 | row 956 - network_inspectors/appid/appid_service_event_handler | 46+115 | DONE | AppID service event handler (NEW LANDING; the AppID service event handler; AppidServiceEventHandler with handle placeholders) |
 | 866 | row 957 - flow/dump_flows_serializer | 55+92 | DONE | dump flows serializer (NEW LANDING; the dump flows serializer; DumpFlowsSerializer with initialize + write + print + get_binary placeholders) |
+| 867 | row 958 - flow/deferred_trust | 90+76 | DONE | deferred trust (NEW LANDING; the deferred trust; DeferredTrust with set_deferred_trust + is_active + try_trust + is_deferred + clear + finalize placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
