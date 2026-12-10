@@ -5,3 +5,5 @@ pub mod search_common;
 pub mod search_engines;
 
 pub mod search_tool;
+
+pub mod test;
