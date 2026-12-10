@@ -959,6 +959,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 944 | row 1036 - framework/policy_selector | 99+0 | DONE | policy selector (NEW LANDING; ground-identity twin; PolicySelectStats, PolicySelectUse, PolicySelector trait) |
 | 945 | row 1037 - helpers/ring_logic | 105+0 | DONE | ring logic (NEW LANDING; ground-identity twin; RingLogic ring buffer) |
 | 946 | row 1038 - dump_config/config_data | 122+0 | DONE | config data (NEW LANDING; ground-identity twin; BaseConfigNode, TreeConfigNode, ValueConfigNode, ConfigData) |
+| 947 | row 1039 - detection/pattern_match_data | 166+0 | DONE | pattern match data (NEW LANDING; ground-identity twin; PatternMatchData struct) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
