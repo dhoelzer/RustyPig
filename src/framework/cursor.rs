@@ -145,3 +145,46 @@ impl Cursor {
         self.re_eval = val;
     }
 }
+
+// ---------------------------------------------------------------------------
+// CursorData (cursor.h:40-56) — the per-cursor side-table base. Landed with
+// row 899 (http_cursor_data): HttpCursorData is the ONLY CursorData subclass
+// in the ground tree.
+//
+// Deviations (documented in KNOWN DEVIATIONS.md row 899):
+//  - C `static unsigned cursor_data_id` (cursor.cc:35, zero-init) becomes a
+//    process-global AtomicU32 (the C single-threaded counter has no Rust
+//    equivalent that is Send+Sync; AtomicU32 is the faithful counter).
+//  - C `virtual CursorData* clone() = 0` becomes the Rust Clone bound on the
+//    subclass (HttpCursorData derives Clone); the base is a plain struct.
+//  - C `CursorData(unsigned u) : id(u)` becomes the inherent new().
+// ---------------------------------------------------------------------------
+
+use std::sync::atomic::{AtomicU32, Ordering};
+
+/// The C CursorData base (cursor.h:40-56). The id is a monotonically-increasing
+/// per-cursor-data-type id handed out by create_cursor_data_id().
+#[derive(Clone, Debug)]
+pub struct CursorData {
+    id: u32,
+}
+
+impl CursorData {
+    /// C ctor `CursorData(unsigned u) : id(u)` (cursor.h:43).
+    pub fn new(id: u32) -> Self {
+        CursorData { id }
+    }
+
+    /// C get_id() const (cursor.h:47-48).
+    pub fn get_id(&self) -> u32 {
+        self.id
+    }
+
+    /// C `static unsigned create_cursor_data_id() { return ++cursor_data_id; }`
+    /// (cursor.h:50-51). The C static counter (cursor.cc:35, zero-init) is a
+    /// process-global; the port uses an AtomicU32 (same monotonic semantics).
+    pub fn create_cursor_data_id() -> u32 {
+        static CURSOR_DATA_ID: AtomicU32 = AtomicU32::new(0);
+        CURSOR_DATA_ID.fetch_add(1, Ordering::SeqCst) + 1
+    }
+}
