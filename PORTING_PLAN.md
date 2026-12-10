@@ -851,6 +851,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 836 | row 927 - mitigator/mitigator_exception | 46+78 | DONE | mitigator exception (NEW LANDING; the mitigation exception; MitigationException with print_mitigation_info + new placeholders) |
 | 837 | row 928 - service_inspectors/http2_inspect/http2_rst_stream_frame | 46+80 | DONE | http2 rst stream frame (NEW LANDING; the HTTP/2 RST_STREAM frame; Http2RstStreamFrame with is_detection_required + valid_sequence + update_stream_state) |
 | 838 | row 929 - helpers/literal_search | 51+75 | DONE | literal search (NEW LANDING; the literal search interface; LiteralSearch with setup + cleanup + instantiate + search + new placeholders) |
+| 839 | row 930 - network_inspectors/appid/appid_mcp_event_handler | 38+91 | DONE | appid mcp event handler (NEW LANDING; the AppID MCP event handler; AppIdMcpEventHandler with new + handle placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
