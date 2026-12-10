@@ -822,6 +822,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 807 | row 898 - service_inspectors/http_inspect/http_param | 88 | DONE | http param descriptor (NEW LANDING; header-only, LiteralSearch engine over uppercased pattern; ground nocase-quirk mirrored) |
 | 808 | row 899 - service_inspectors/http_inspect/http_cursor_data + framework/cursor CursorData base | 51+17 | DONE | http cursor data + CursorData base (NEW LANDING; header-only; the ONLY CursorData subclass in the ground tree; static-id init() + retry() query/body counter walk) |
 | 809 | row 900 - service_inspectors/http_inspect/http_module | 240+657 | DONE | http module (NEW LANDING; the real gate — 26 consumers; HttpParaList + JsNormParam/UriParam/DecompressionParam + ScriptFinder + HttpModule Module subclass w/ param table + peg counters + begin/set/end; unblocks flow_data/cutter/js_norm/uri/msg_section/query_parser/uri_norm/compress_stream/http_inspect) |
+| 810 | row 901 - service_inspectors/http_inspect/http_flow_data | 236+322 | DONE | http flow data (NEW LANDING; the HTTP flow-data seat; 11 consumers; gates http_msg_section/http_transaction/http_js_norm/http_query_parser/http_api/http_inspect; HttpFlowData : FlowData with [2] client/server arrays + pipeline ring buffer MAX_PIPELINE=100 + half_reset/trailer_prep/finish_hx_body/get_infractions) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

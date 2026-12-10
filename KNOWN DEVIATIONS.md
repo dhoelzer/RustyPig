@@ -16215,3 +16215,58 @@ faces (increment/increment_by/decrement/get/reset) + begin/get_once_params +
 get_gid/get_usage/is_bindable + set scalar/bool/bad_characters/allowed_methods +
 end method-conflict + end bare-byte coercion + backslash_to_slash/simplify_path
 uri_char flips + ignore_unreserved bit clear.
+
+## service_inspectors/http_inspect/http_flow_data.h + http_flow_data.cc (row 901, the HTTP flow-data seat)
+
+Ground: http_flow_data.h 236 L / 9773 B / md5 ea841074d7ec96f4e62f515b689fd418;
+http_flow_data.cc 322 L / 10978 B / md5 76ec82d966ae44a76754f13e6947dc67 @ fe29cbe7403a.
+The HTTP flow-data seat: 11 consumers; gates http_msg_section, http_transaction,
+http_js_norm, http_query_parser, http_api, http_inspect.
+
+Port: src/service_inspectors/http_inspect/http_flow_data.rs. Faces landed:
+static inspector_id + init() (h:56-:57) — module-level AtomicU32 (the house
+FlowData-subclass posture, cf. HttpCursorData row 899); get_type_expected
+(h:90-:91); set_hx_body_state (h:96-:97); finish_hx_body (h:93-:94, cc:266-:288);
+get_hx_stream_id (h:99, cc:290-:293); is_for_httpx (h:100); half_reset
+(cc:129-:178); trailer_prep (cc:180-:189); get_infractions (cc:256-:264);
+pipeline ring buffer MAX_PIPELINE=100 (h:200, cc:207-:254): add_to_pipeline /
+pipeline_length / take_from_pipeline / delete_pipeline; the [2] client/server
+data arrays (h:110-:226).
+
+Deviations:
+- The C `HttpFlowData : snort::FlowData` subclass becomes a struct EMBEDDING the
+  inspector_id + init() pattern (the FlowData base ctor/attach/detach lifecycle
+  is not landed; src/flow/flow.rs is a stub).  The FLOW_DATA_SIZE_OF_EXTRA
+  memory-accounting macro (h:65-:66) is left-open.
+- The C ctor's `flow->stream_intf->get_stream_id` httpx detection face (cc:75-:84)
+  is LEFT-OPEN (Flow is a stub; no stream_intf).
+- The C dtor's ~20 raw-pointer deletes (cc:100-:127) are dropped — the Rust seat
+  owns its data (Vec / Option / arrays); no C new/delete.
+- The unlanded-class pointers (HttpCutter*, HttpCompressStream*, HttpJSNorm*,
+  HttpQueryParser*, HttpTransaction*, MimeSession*, UtfDecodeSession*,
+  fd_session_t*, partial_mime_bufs) ride as `Option<*mut c_void>` raw-pointer
+  seats (the RAW-POINTER LAW: the C faces are left-open).
+- The pipeline ring buffer stores `Option<*mut c_void>` (HttpTransaction*
+  unlanded); the ring arithmetic (front/back/overflow/underflow, MAX_PIPELINE=100)
+  is byte-faithful to the C (cc:207-:254).
+- The peg-count increment in the ctor (cc:70-:73) IS landed: PEG_CONCURRENT_SESSIONS
+  + PEG_MAX_CONCURRENT_SESSIONS tracking.
+- REG_TEST faces (instance_count, seq_num, show) are left-open.
+- The `friend class` declaration block (h:68-:88) is dropped (Rust has no friend).
+
+LEFT-OPEN (deps not landed):
+- FlowData base (attach/detach/size-accounting) — src/flow/flow.rs is a stub.
+- HttpCutter / HttpCompressStream / HttpJSNorm / HttpQueryParser / HttpTransaction /
+  HttpMsgHeader / HttpMsgRequest / HttpMsgStatus / HttpMsgSection — all unlanded.
+- MimeSession / UtfDecodeSession / fd_session_t / File_Decomp_* faces.
+- HttpTestManager REG_TEST faces.
+- garbage_collect (cc:191-:205) walks the discard_list calling is_clear()+delete;
+  HttpTransaction unlanded, so the Rust seat cannot replicate the walk.
+
+Twin tests/http_flow_data_parity_test.rs 17/0: ground-header + ground-cc md5
+identity + line counts + init() sets inspector_id + ctor defaults (type_expected,
+chunk_state, partial_flush, octets_reassembled, data_length, expected_trans_num,
+method_id, version_id, for_httpx, hx_stream_id, hx_body_state, pipeline state) +
+get_type_expected + set_hx_body_state + get_hx_stream_id/is_for_httpx +
+pipeline add/take/overflow/length-wrap + half_reset client/server + trailer_prep +
+finish_hx_body + get_infractions + MAX_PIPELINE constant + delete_pipeline.
