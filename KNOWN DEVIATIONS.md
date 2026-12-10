@@ -16270,3 +16270,34 @@ method_id, version_id, for_httpx, hx_stream_id, hx_body_state, pipeline state) +
 get_type_expected + set_hx_body_state + get_hx_stream_id/is_for_httpx +
 pipeline add/take/overflow/length-wrap + half_reset client/server + trailer_prep +
 finish_hx_body + get_infractions + MAX_PIPELINE constant + delete_pipeline.
+
+## service_inspectors/http_inspect/http_cache_data.h (row 902, the HTTP cache-data seat)
+
+Ground: http_cache_data.h 89 L / 2715 B / md5 57af70d0e2156776f2bd18b48bbaa07f
+@ fe29cbe7403a.  No .cc sibling (header-only).
+The HTTP cache-data seat: 5 consumers; gates http_context_data (12 cons) +
+http_uri_norm (5 cons) -> http_uri (5) -> http_msg_request (12).
+
+Port: src/service_inspectors/http_inspect/http_cache_data.rs. Faces landed:
+MAX_REQUEST_LINE_LOG_LEN = 256 (h:31); HX_REQUEST_LINE_SUFFIX_LEN = 7 (h:32);
+HTTP_FIRST_TMP_BUFFER = 22 (h:33); HTTP_TMP_BUFFER_CNT = 18 (h:34-:35);
+get_tmp_buffer_index<BUFFER_TYPE>() constexpr (h:37-:43); HttpTmpBuffer struct
+(h:45-:57) with clear(); HttpTmpBufferCache struct (h:59-:87) with clear() +
+new().
+
+Deviations:
+- The C `std::array<std::unique_ptr<HttpTmpBuffer>, HTTP_TMP_BUFFER_CNT>` becomes
+  `Vec<HttpTmpBuffer>` (the Rust seat owns the data directly; no unique_ptr
+  indirection).
+- The C `template<unsigned BUFFER_TYPE> constexpr unsigned get_tmp_buffer_index()`
+  becomes a `const fn` (Rust has no constexpr template).
+- The C `static_assert(index < HTTP_TMP_BUFFER_CNT)` becomes a `debug_assert`.
+- `Field` does not implement `Debug` or `Clone` (it carries raw pointers), so
+  `HttpTmpBuffer` and `HttpTmpBufferCache` carry manual `Default` impls and the
+  `HttpTmpBufferCache::new()` builds the Vec with a loop (not `vec![...; N]`).
+
+Twin tests/http_cache_data_parity_test.rs 9/0: ground-header md5 identity +
+line count + MAX_REQUEST_LINE_LOG_LEN + HX_REQUEST_LINE_SUFFIX_LEN +
+HTTP_FIRST_TMP_BUFFER + HTTP_TMP_BUFFER_CNT + get_tmp_buffer_index computation +
+HttpTmpBuffer clear + HttpTmpBufferCache new slot count + cache clear resets all
+slots + cache default matches new.
