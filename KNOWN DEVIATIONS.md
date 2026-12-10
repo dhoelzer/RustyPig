@@ -17567,3 +17567,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **service_inspectors/cip/cip** (row 1058): Cip, CipFlowData, CipEventData; twin pins .h 137 L / 3773 B / md5 ec529b0fc787c2c63cc5a07cceecc8fc. Ground has a .cc body (cip.cc); the Rust landing is a stub-face port (Cip with stub methods).
 
+
+
+## service_inspectors/imap/imap (row 1059)
+
+- **service_inspectors/imap/imap** (row 1059): ImapFlowData, IMAPData; twin pins .h 206 L / 4639 B / md5 6d0b72caeb0a04b8f0fd70f54b3a6934. Ground has a .cc body (imap.cc); the Rust landing is a stub-face port (ImapFlowData with stub methods).
+
