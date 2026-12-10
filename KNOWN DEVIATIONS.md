@@ -17298,7 +17298,7 @@ The following modules were landed in bulk commits without dedicated parity tests
 All 5 twins GREEN; chain 77 suites / 408 passed / 0 failed; full suite 361 result lines / 3088 passed / 0 failed.
 
 
-## Phase 2: new ports (rows 976-995)
+## Phase 2: new ports (row 976 through row 995)
 
 The following 20 modules were ported from scratch with ground-identity twins:
 
