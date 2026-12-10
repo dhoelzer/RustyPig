@@ -859,6 +859,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 844 | row 935 - payload_injector/payload_injector_module | 62+75 | DONE | payload injector module (NEW LANDING; the payload injector module; PayloadInjectorCounts + PayloadInjectorModule with get_pegs + get_counts + get_usage + end placeholders) |
 | 845 | row 936 - pub_sub/http_form_data_event | 62+76 | DONE | HTTP form data event (NEW LANDING; the HTTP form data event; HttpFormDataEvent with get_form_data_uri + get_method_id + format_as_uri + normalize) |
 | 846 | row 937 - mp_transport/mp_transports | 25+36 | DONE | mp transports (NEW LANDING; the multi-processor transport loader; load_mp_transports placeholder) |
+| 847 | row 938 - policy_selectors/policy_selectors | 25+43 | DONE | policy selectors (NEW LANDING; the policy selector loader; load_policy_selectors placeholder) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
