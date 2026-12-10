@@ -35,3 +35,5 @@ pub mod mpse;
 pub mod policy_selector; // row 1036 — framework/policy_selector.h (99 L)
 
 pub mod mpse_batch; // row 1043 — framework/mpse_batch.h (168 L)
+
+pub mod decode_data; // row 1055 — framework/decode_data.h (199 L)

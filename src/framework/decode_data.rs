@@ -1,0 +1,166 @@
+// decode_data.rs — Phase 1, Step 29 (row 1055).
+// Ground: framework/decode_data.h 199 L / 6659 B / md5 cb7d98c20cbbe9e742e6d8be5dcfd89f.
+
+#![allow(dead_code)]
+#![allow(non_camel_case_types)]
+
+use std::ffi::c_void;
+
+/// Packet type enum (ground: PktType).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum PktType {
+    None = 0,
+    Ip = 1,
+    Tcp = 2,
+    Udp = 3,
+    Icmp = 4,
+    User = 5,
+    File = 6,
+    Pdu = 7,
+    Max = 8,
+}
+
+/// LRU type enum (ground: LRUType).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum LRUType {
+    None = 0,
+    Ip = 1,
+    Tcp = 2,
+    Udp = 3,
+    Icmp = 4,
+    User = 5,
+    File = 6,
+    Pdu = 7,
+    AllowList = 8,
+    Max = 9,
+}
+
+/// Protocol bit constants (ground: PROTO_BIT__*).
+pub const PROTO_BIT__NONE: u32 = 0x000000;
+pub const PROTO_BIT__IP: u32 = 0x000001;
+pub const PROTO_BIT__TCP: u32 = 0x000002;
+pub const PROTO_BIT__UDP: u32 = 0x000004;
+pub const PROTO_BIT__ICMP: u32 = 0x000008;
+pub const PROTO_BIT__USER: u32 = 0x000010;
+pub const PROTO_BIT__FILE: u32 = 0x000020;
+pub const PROTO_BIT__PDU: u32 = 0x000040;
+pub const PROTO_BIT__TEREDO: u32 = 0x000080;
+pub const PROTO_BIT__GTP: u32 = 0x000100;
+pub const PROTO_BIT__MPLS: u32 = 0x000200;
+pub const PROTO_BIT__VLAN: u32 = 0x000400;
+pub const PROTO_BIT__ETH: u32 = 0x000800;
+pub const PROTO_BIT__TCP_EMBED_ICMP: u32 = 0x001000;
+pub const PROTO_BIT__UDP_EMBED_ICMP: u32 = 0x002000;
+pub const PROTO_BIT__ICMP_EMBED_ICMP: u32 = 0x004000;
+pub const PROTO_BIT__ICMP_EMBED_OTHER: u32 = 0x008000;
+pub const PROTO_BIT__IP6_EXT: u32 = 0x010000;
+pub const PROTO_BIT__CISCO_META_DATA: u32 = 0x020000;
+pub const PROTO_BIT__VXLAN: u32 = 0x040000;
+pub const PROTO_BIT__UDP_TUNNELED: u32 = 0x080000;
+pub const PROTO_BIT__OTHER: u32 = 0x100000;
+pub const PROTO_BIT__GENEVE: u32 = 0x200000;
+pub const PROTO_BIT__ARP: u32 = 0x400000;
+pub const PROTO_BIT__ALL: u32 = 0x7FFFFF;
+pub const PROTO_BIT__TUNNEL_DECAP: u32 = 0x800000;
+
+pub const PROTO_BIT__ICMP_EMBED: u32 = 
+    PROTO_BIT__TCP_EMBED_ICMP | PROTO_BIT__UDP_EMBED_ICMP | 
+    PROTO_BIT__ICMP_EMBED_ICMP | PROTO_BIT__ICMP_EMBED_OTHER;
+
+pub const PROTO_BIT__ANY_UDP_TUNNEL: u32 = 
+    PROTO_BIT__GTP | PROTO_BIT__TEREDO | PROTO_BIT__VXLAN | PROTO_BIT__GENEVE;
+
+pub const PROTO_BIT__ANY_IP: u32 = 
+    PROTO_BIT__IP | PROTO_BIT__TCP | PROTO_BIT__UDP | PROTO_BIT__ICMP;
+
+pub const PROTO_BIT__ANY_PDU: u32 = 
+    PROTO_BIT__TCP | PROTO_BIT__UDP | PROTO_BIT__PDU;
+
+pub const PROTO_BIT__ANY_SSN: u32 = 
+    PROTO_BIT__ANY_IP | PROTO_BIT__PDU | PROTO_BIT__FILE | PROTO_BIT__USER;
+
+pub const PROTO_BIT__ANY_TYPE: u32 = 
+    PROTO_BIT__ANY_SSN | PROTO_BIT__ARP;
+
+/// Decode flags enum (ground: DecodeFlags).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum DecodeFlags {
+    DecodeErrCksumIp = 0x00000001,
+    DecodeErrCksumTcp = 0x00000002,
+    DecodeErrCksumUdp = 0x00000004,
+    DecodeErrCksumIcmp = 0x00000008,
+    DecodeErrBadTtl = 0x00000010,
+    DecodePktTrust = 0x00000020,
+    DecodeFrag = 0x00000040,
+    DecodeMf = 0x00000080,
+    DecodeDf = 0x00000100,
+    DecodeC2s = 0x00000200,
+    DecodeSof = 0x00000400,
+    DecodeEof = 0x00000800,
+    DecodeGtp = 0x00001000,
+    DecodeTcpMss = 0x00002000,
+    DecodeTcpTs = 0x00004000,
+    DecodeTcpWs = 0x00008000,
+    DecodeErrLen = 0x00010000,
+}
+
+/// Decode data (ground: DecodeData).
+pub struct DecodeData {
+    pub tcph: *const c_void,
+    pub udph: *const c_void,
+    pub icmph: *const c_void,
+    pub sp: u16,
+    pub dp: u16,
+    pub decode_flags: u32,
+    pub pkt_type: PktType,
+    pub ip_api: *mut c_void,  // snort::ip::IpApi
+    pub mpls_hdr: *mut c_void,  // snort::mpls::MplsHdr
+}
+
+impl DecodeData {
+    pub fn new() -> Self {
+        Self {
+            tcph: std::ptr::null(),
+            udph: std::ptr::null(),
+            icmph: std::ptr::null(),
+            sp: 0,
+            dp: 0,
+            decode_flags: 0,
+            pkt_type: PktType::None,
+            ip_api: std::ptr::null_mut(),
+            mpls_hdr: std::ptr::null_mut(),
+        }
+    }
+
+    /// Reset (ground: reset).
+    pub fn reset(&mut self) {
+        self.tcph = std::ptr::null();
+        self.udph = std::ptr::null();
+        self.icmph = std::ptr::null();
+        self.sp = 0;
+        self.dp = 0;
+        self.decode_flags = 0;
+        self.pkt_type = PktType::None;
+        // ip_api.reset(); // TODO: implement when IpApi is ported
+        // mpls_hdr = {}; // TODO: implement when MplsHdr is ported
+    }
+
+    /// Set packet type (ground: set_pkt_type).
+    pub fn set_pkt_type(&mut self, pkt_type: PktType) {
+        self.pkt_type = pkt_type;
+    }
+
+    /// Get packet type (ground: get_pkt_type).
+    pub fn get_pkt_type(&self) -> PktType {
+        self.pkt_type
+    }
+}
+
+/// Get packet type from IP protocol (ground: get_pkt_type_from_ip_proto).
+pub fn get_pkt_type_from_ip_proto(_proto: u8) -> PktType {
+    // Stub for now — the ground has a switch statement
+    PktType::None
+}

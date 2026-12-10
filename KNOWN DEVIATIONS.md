@@ -17543,3 +17543,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **service_inspectors/sip/sip** (row 1054): SipFlowData, SIPData; twin pins .h 71 L / 2121 B / md5 1b08d73a80bee33db99d173c78e31308. Ground has a .cc body (sip.cc); the Rust landing is a stub-face port (SipFlowData with stub methods).
 
+
+
+## framework/decode_data (row 1055)
+
+- **framework/decode_data** (row 1055): DecodeData, PktType, LRUType; twin pins .h 199 L / 6659 B / md5 cb7d98c20cbbe9e742e6d8be5dcfd89f. Ground has a .cc body (decode_data.cc); the Rust landing is a stub-face port (DecodeData with stub methods).
+
