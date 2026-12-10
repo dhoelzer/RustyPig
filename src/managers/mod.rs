@@ -14,3 +14,5 @@ pub mod policy_selector_manager;
 pub mod script_manager;
 pub mod so_manager;
 pub mod trace_logger_manager;
+
+pub mod module_manager; // row 1056 — managers/module_manager.h (106 L)

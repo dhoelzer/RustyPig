@@ -17549,3 +17549,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **framework/decode_data** (row 1055): DecodeData, PktType, LRUType; twin pins .h 199 L / 6659 B / md5 cb7d98c20cbbe9e742e6d8be5dcfd89f. Ground has a .cc body (decode_data.cc); the Rust landing is a stub-face port (DecodeData with stub methods).
 
+
+
+## managers/module_manager (row 1056)
+
+- **managers/module_manager** (row 1056): ModuleManager; twin pins .h 106 L / 3744 B / md5 44c529b85cf12cbb9a323cbed87de383. Ground has a .cc body (module_manager.cc); the Rust landing is a stub-face port (ModuleManager with stub methods).
+

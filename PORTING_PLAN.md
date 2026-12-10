@@ -976,6 +976,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 961 | row 1053 - connectors/file_connector/file_connector | 68+0 | DONE | file connector (NEW LANDING; ground-identity twin; FileConnector, FileConnectorMsgHdr) |
 | 962 | row 1054 - service_inspectors/sip/sip | 71+0 | DONE | SIP service inspector (NEW LANDING; ground-identity twin; SipFlowData, SIPData) |
 | 963 | row 1055 - framework/decode_data | 199+0 | DONE | decode data (NEW LANDING; ground-identity twin; DecodeData, PktType, LRUType) |
+| 964 | row 1056 - managers/module_manager | 106+0 | DONE | module manager (NEW LANDING; ground-identity twin; ModuleManager) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
