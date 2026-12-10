@@ -17216,3 +17216,14 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `ControlConn` (h :58; cc :46-:51) not landed — the C face has ControlConn pointers; the Rust face uses *mut c_void placeholders.
 - `LRUType` (h :66; cc :58-:65) not landed — the C face has LRUType enums; the Rust face uses u32 placeholders.
 - `Analyzer` (h :78; cc :103-:136) not landed — the C face has Analyzer references; the Rust face uses *mut c_void placeholders.
+
+
+## framework/mp_data_bus.h (row 966, the mp data bus)
+
+- `PubKey` (h :140; cc :80-:94) not landed — the C face has PubKey references; the Rust face uses *mut c_void placeholders.
+- `DataHandler` (h :149; cc :116-:128) not landed — the C face has DataHandler pointers; the Rust face uses *mut c_void placeholders.
+- `DataEvent` (h :105; cc :150-:168) not landed — the C face has DataEvent shared_ptr; the Rust face uses *mut c_void placeholders.
+- `Flow` (h :163; cc :150-:168) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `MPTransport` (h :136; cc :66-:78) not landed — the C face has MPTransport pointers; the Rust face uses *mut c_void placeholders.
+- `ControlConn` (h :179; cc :248-:266) not landed — the C face has ControlConn pointers; the Rust face uses *mut c_void placeholders.
+- `LocklessRing` (h :120; cc :184-:206) not landed — the C face has LocklessRing; the Rust face uses *mut c_void placeholders.
