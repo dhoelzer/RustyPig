@@ -17006,3 +17006,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `PluginManager::load_plugins` (cc :35-:36, :40-:42) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
 - `se_ac_bnfa`, `se_ac_full`, `se_hyperscan` (cc :27-:28, :31-:33) not landed — the search engine API arrays are not yet exported from their respective modules.
+
+
+## stream/stream_inspectors.h (row 941, the stream inspector loader)
+
+- `PluginManager::load_plugins` (cc :59) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
+- `nin_stream_base`, `nin_stream_ip`, `nin_stream_icmp`, `nin_stream_tcp`, `nin_stream_udp`, `nin_stream_user`, `nin_stream_file`, `ips_stream_size` (cc :28-:37) not landed — the stream inspector APIs are not yet exported from their respective modules.
