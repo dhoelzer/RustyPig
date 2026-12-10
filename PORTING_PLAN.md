@@ -863,6 +863,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 848 | row 939 - tracer/trace_loader | 26+43 | DONE | trace loader (NEW LANDING; the trace logger loader; load_trace_loggers placeholder) |
 | 849 | row 940 - search_engines/search_engines | 30+49 | DONE | search engines (NEW LANDING; the search engine loader; load_search_engines placeholder) |
 | 850 | row 941 - stream/stream_inspectors | 26+61 | DONE | stream inspectors (NEW LANDING; the stream inspector loader; load_stream_inspectors placeholder) |
+| 851 | row 942 - service_inspectors/service_inspectors | 26+110 | DONE | service inspectors (NEW LANDING; the service inspector loader; load_service_inspectors placeholder) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
