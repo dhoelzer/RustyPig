@@ -17555,3 +17555,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **managers/module_manager** (row 1056): ModuleManager; twin pins .h 106 L / 3744 B / md5 44c529b85cf12cbb9a323cbed87de383. Ground has a .cc body (module_manager.cc); the Rust landing is a stub-face port (ModuleManager with stub methods).
 
+
+
+## network_inspectors/normalize/norm (row 1057)
+
+- **network_inspectors/normalize/norm** (row 1057): NormalizerConfig, Norm_* functions; twin pins .h 93 L / 2914 B / md5 9fcc81dd759ca2855b90adeb8650c035. Ground has a .cc body (norm.cc); the Rust landing is a stub-face port (NormalizerConfig with stub methods).
+
