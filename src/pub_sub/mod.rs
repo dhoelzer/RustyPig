@@ -25,6 +25,7 @@ pub mod dns_payload_event;
 pub mod eof_event;
 pub mod expect_events;
 pub mod file_events_ids;
+pub mod file_events;
 pub mod finalize_packet_event;
 pub mod ftp_events;
 pub mod http_events;
