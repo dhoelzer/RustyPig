@@ -17168,3 +17168,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `convert_milliseconds_to_timeval` (cc :85-:88) not landed — the Rust face uses [i64; 2] placeholders.
 - `ha_params`, `ha_pegs` (cc :34-:64) not landed — the C face has static parameter and peg arrays; the Rust face is a placeholder.
 - `THREAD_LOCAL ha_stats`, `ha_perf_stats` (h :100-:101) not landed — the Rust face is a placeholder.
+
+
+## flow/flow_stash.h (row 962, the flow stash)
+
+- `Flow` (h :38; cc :33-:50) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `SnortConfig` (h :40; cc :33-:50) not landed — the C face has SnortConfig pointers; the Rust face uses *mut c_void placeholders.
+- `SfIp` (h :36; cc :175-:214) not landed — the C face has SfIp types; the Rust face uses *mut c_void placeholders.
+- `DataBus` (cc :207) not landed — the C face calls DataBus::publish(); the Rust face is a placeholder.
+- `AuxiliaryIpEvent` (cc :206) not landed — the C face has AuxiliaryIpEvent types; the Rust face is a placeholder.
