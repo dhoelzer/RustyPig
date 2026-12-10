@@ -54,6 +54,7 @@ pub mod packet_tracer;
 // 17->18 pt twin face sanctioned AT the row, the strict-cp count law).
 pub mod packet_tracer_module;
 pub mod active;
+pub mod active_action; // row 1030 — packet_io/active_action.h (63 L)
 // the 23b seam-close re-export hub (the token-free wiring path — the
 // frozen sd-token census law, cited at seam.rs):
 pub mod seam;
