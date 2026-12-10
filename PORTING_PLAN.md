@@ -874,6 +874,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 859 | row 950 - network_inspectors/appid/user_data_map | 54+95 | DONE | user data map (NEW LANDING; the user data map; UserDataMap with add_user_data + get_user_data_value_str + set_configuration_completed placeholders) |
 | 860 | row 951 - network_inspectors/appid/service_plugins/service_rfb | 38+111 | DONE | service RFB (NEW LANDING; the RFB service detector; RfbServiceDetector with validate placeholders) |
 | 861 | row 952 - service_inspectors/mms/mms_module | 70+82 | DONE | MMS module (NEW LANDING; the MMS module; MmsModule with get_gid + get_rules + get_pegs + get_counts + get_profile + get_usage + is_bindable placeholders) |
+| 862 | row 953 - trace/trace_config | 62+92 | DONE | trace config (NEW LANDING; the trace config; TraceConfig with setup_module_trace + set_trace + load_traces + clear_traces + is_configured placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
