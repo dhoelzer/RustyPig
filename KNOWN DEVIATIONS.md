@@ -16347,3 +16347,61 @@ identity + line counts + SplitterSlot constants + HttpSplitterSnapshot defaults
 + set_raw_request_line + truncation + HttpPendingSizeReport defaults + init()
 + ips_id + clear() + save/clear_snapshot + latch_pending_sizes + first-write-wins
 + tmp_buffers + pending_section_buffer save/claim.
+
+## service_inspectors/http_inspect/http_transaction.h (row 904, the HTTP transaction seat)
+
+Ground: http_transaction.h 211 L / 7786 B / md5 a700e09c7dc7f0bf245167a9853e32e1
+@ fe29cbe7403a; http_transaction.cc 485 L / 19110 B / md5
+06473d74536215f25a047ce6c14f945b @ fe29cbe7403a.
+The HTTP transaction seat: 7 consumers; gates http_msg_section (11 cons) ->
+the whole http_msg_* family.
+
+Port: src/service_inspectors/http_inspect/http_transaction.rs. Faces landed:
+TransactionFlag enum (h:159-:173); MAX_ATTACHMENT_SIZE = 4096 (h:203);
+SMALL_THINGS = 400 (h:207); get_publish_body_flag (h:175-:180); to_mask
+(h:182-:183); has_flag/set_flag/clear_flag (h:185-:192); HttpTransaction struct
+(h:39-:209) with session_data, flow, next, active_sections, request, status,
+header[2], trailer[2], body_list, archive_status_list, infractions[2],
+pending_size_report, counted_298, flags, pub_id, body_len[2], filename[2],
+content_type[2], capped_attachment[2]; get_request/set_request (h:47-:48,
+cc:350-:356); get_status/set_status (h:50-:51); get_header/set_header (h:53-:54,
+cc:358-:362); get_trailer/set_trailer (h:56-:59); set_body (cc:364-:368);
+get_infractions (cc:370-:373); set_pending_size_298/has_pending_size_298/
+get_pending_size_298 (h:64-:73); claim_size_298_count (h:76-:77);
+set_pending_length_299/has_pending_length_299/get_pending_length_299 (h:79-:88);
+set_one_hundred_response (cc:375-:385); final_response (h:91-:92);
+should_publish_on_sse_event_boundary/set_publish_on_sse_event_boundary (h:94-:98);
+should_publish_body/set_should_publish_body (h:100-:109); add_body_len/
+get_body_len (h:113-:116); get_info_code (cc:392-:411); get_info_msg (cc:413-:432);
+add_filename (cc:434-:475); get_filename/get_content_type (h:123-:126);
+is_for_httpx (cc:102-:103); clear_section (cc:304-:308); is_clear (h:129);
+garbage_collect (cc:310-:324); get_hx_stream_id (cc:326-:329); archive_status
+(cc:295-:302); publish_end_of_transaction (cc:70-:100); get_message_length
+(cc:477-:485).
+
+Deviations:
+- The C HttpTransaction class becomes a struct with raw-pointer seats for the
+  unlanded-class fields (HttpMsgRequest*, HttpMsgStatus*, HttpMsgHeader*,
+  HttpMsgTrailer*, HttpMsgBody*, HttpMsgSection*, HttpInfractions*, HttpFlowData*,
+  snort::Flow*) (the RAW-POINTER LAW).
+- The C attach_my_transaction factory method (173 lines) depends on many
+  unlanded faces (HttpFlowData::section_type, HttpFlowData::transaction,
+  HttpFlowData::pipeline_*, HttpFlowData::params, HttpInspect::get_pub_id, etc.).
+  The Rust face rides the presence but the body folds to the null arm.
+- The C delete_transaction method depends on HttpFlowData::discard_list.
+  The Rust face rides the presence but the body folds.
+- The C publish_end_of_transaction method depends on HttpTransactionEndEvent
+  and DataBus::publish (unlanded).  The Rust face rides the presence but
+  the body folds.
+- The C archive_status, garbage_collect, get_info_code, get_info_msg,
+  get_message_length methods depend on unlanded HttpMsgSection/HttpMsgStatus
+  faces.  The Rust faces ride the presence but the bodies fold.
+- get_publish_body_flag is not const (SourceId's PartialEq is not const).
+
+Twin tests/http_transaction_parity_test.rs 19/0: ground-header + ground-cc md5
+identity + line counts + TransactionFlag constants + MAX_ATTACHMENT_SIZE +
+SMALL_THINGS + get_publish_body_flag + to_mask + flag operations + new defaults +
+request/status/header/trailer + pending_size_298 + pending_length_299 +
+final_response + publish_on_sse_event_boundary + should_publish_body +
+body_len + add_filename + add_filename_capped + is_clear +
+set_one_hundred_response.
