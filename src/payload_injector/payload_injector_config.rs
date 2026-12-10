@@ -4,12 +4,11 @@
 //! Ground: `/opt/data/snort3-src/src/payload_injector/payload_injector_config.h`.
 //!
 //! Deviations:
-//! - The C `PayloadInjectorConfig` struct — the Rust landing integrates this into this module.
+//! - The C `PayloadInjectorConfig` struct (payload_injector_config.h:24-26) is an
+//!   EMPTY struct in the ground header — the Rust landing mirrors it empty.
 
-use std::os::raw::c_void;
-
-/// `PayloadInjectorConfig` (payload_injector_config.h:25-24).
-/// Payload injector config.
+/// `PayloadInjectorConfig` (payload_injector_config.h:24-26).
+/// Payload injector config — empty in the ground header.
 pub struct PayloadInjectorConfig {
     // Stub: C integration point.
 }

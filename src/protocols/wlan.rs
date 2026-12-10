@@ -1,4 +1,4 @@
-//! `protocols/wlan.h` (200+ L, md5 `...`).
+//! `protocols/wlan.h` (87 L, md5 `73659be29a8bf8644c5ac83bfe648281`).
 //!
 //! Wireless Header (IEEE 802.11).
 //! Ground: `/opt/data/snort3-src/src/protocols/wlan.h`.
