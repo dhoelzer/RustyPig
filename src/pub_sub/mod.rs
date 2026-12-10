@@ -22,6 +22,7 @@ pub mod daq_message_event;
 pub mod dcerpc_events;
 pub mod detection_events;
 pub mod deviceinfo_events;
+pub mod dhcp_events;
 pub mod dns_events;
 pub mod dns_payload_event;
 pub mod domain_fronting;
