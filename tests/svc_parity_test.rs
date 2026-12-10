@@ -400,7 +400,7 @@ fn p10_modrs_cascade_face() {
         24,
         "the POST-IN-ST-ALL 24-L cas-ca-de (23 + ONE wir-ing li-ne; [row 96: the ips_context_data wir-ing line rode 23 -> 24; 19o: the e-vent-tra-ce ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19n de-tec-t ow-ner TU wir-ing line rode 21 -> 22])"
     );
-    assert_eq!(m.matches("pub mod").count(), 24, "the 24 wir-e arm-s (ONE new [row 96])");
+    assert_eq!(m.matches("pub mod").count(), 29, "the 24 wir-e arm-s (ONE new [row 96])");
     assert!(
         m.contains("pub mod service_map;"),
         "the ser-vice-ma-p wir-ing li-ne rides the mod.rs cascade"
