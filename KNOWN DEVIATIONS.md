@@ -16760,3 +16760,14 @@ Deviations:
 
 Twin tests/http_msg_body_parity_test.rs 30/0: ground-header + ground-cc md5
 identity + line counts + new defaults + 28 method folds/placeholders.
+
+## service_inspectors/http_inspect/http_msg_request.h (row 915, the request-line section)
+
+- The C class uses virtual methods (parse_start_line, gen_events, update_flow). The Rust struct does not use virtual dispatch; the faces that depend on virtual methods are omitted or folded.
+- The C ctor (cc:47-:56) depends on HttpMsgStart ctor (unlanded) and transaction->set_request, get_related_sections (unlanded). The Rust face rides the presence but the body folds.
+- The C parse_start_line method depends on is_sp_tab, add_infraction, create_event, HttpModule::increment_peg_counts, HttpUri (unlanded), str_to_code, method_list (unlanded). The Rust face rides the presence but the body folds.
+- The C gen_events method depends on HttpEvent, DataBus::publish, transaction->get_infractions (unlanded). The Rust face rides the presence but the body folds.
+- The C update_flow method depends on session_data->type_expected, session_data->version_id, session_data->method_id (unlanded). The Rust face rides the presence but the body folds.
+- The C publish method depends on DataBus::publish, SnortConfig::get_conf, SfIp, parse_ip_from_uri (unlanded). The Rust face rides the presence but the body folds.
+- The C get_aux_ip method depends on uri->get_authority, uri->get_host (unlanded). The Rust face rides the presence but the body folds.
+- The C get_host_string method depends on uri->get_host (unlanded). The Rust face rides the presence but the body folds.
