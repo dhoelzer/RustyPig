@@ -5,3 +5,5 @@
 pub mod connector;
 pub mod file_connector_config;
 pub mod file_connector_module;
+
+pub mod file_connector; // row 1053 — connectors/file_connector/file_connector.h (68 L)
