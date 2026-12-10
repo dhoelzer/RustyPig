@@ -1,11 +1,15 @@
-// payload_injector_config helpers - ported from payload_injector/payload_injector_config.h
+//! `payload_injector/payload_injector_config.h` (28 L, md5 `e1cb48bdd20692c8b2ce3997b245784b`).
+//!
+//! Payload injector config.
+//! Ground: `/opt/data/snort3-src/src/payload_injector/payload_injector_config.h`.
+//!
+//! Deviations:
+//! - The C `PayloadInjectorConfig` struct — the Rust landing integrates this into this module.
 
+use std::os::raw::c_void;
+
+/// `PayloadInjectorConfig` (payload_injector_config.h:25-24).
+/// Payload injector config.
 pub struct PayloadInjectorConfig {
     // Stub: C integration point.
-}
-
-impl PayloadInjectorConfig {
-    pub fn new() -> Self {
-        Self {}
-    }
 }
