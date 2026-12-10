@@ -17142,3 +17142,16 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `Active` (h :33; cc :25-:53, :55-:76) not landed — the C face has Active references; the Rust face uses *mut c_void placeholders.
 - The C face uses forward_list<u32> for deferred_trust_modules; the Rust face uses Vec<u32>.
+
+
+## framework/pig_pen.h (row 959, the pig pen)
+
+- `Module` (h :37; cc :46-:47) not landed — the C face returns Module pointers via PluginManager::get_module(); the Rust face uses *mut c_void placeholders.
+- `Inspector` (h :40-:57; cc :53-:78) not landed — the C face returns Inspector pointers via InspectorManager; the Rust face uses *mut c_void placeholders.
+- `SnortConfig` (h :42; cc :56-:57) not landed — the C face has SnortConfig pointers; the Rust face uses *mut c_void placeholders.
+- `Packet` (h :69; cc :116-:119) not landed — the C face constructs DetectionEngine and inspects; the Rust face is a placeholder.
+- `DetectionEngine` (cc :117) not landed — the C face constructs a local DetectionEngine.
+- `pc.analyzed_pkts` (cc :127) — the C face reads the global PacketCount; the Rust face returns 0.
+- `Profiler::show_runtime_memory_stats` (cc :130) not landed — the Rust face is a no-op.
+- `Snort::add_shutdown_hook` (cc :144) not landed — the Rust face is a no-op.
+- `openlog`/`closelog` with the `s_opens` counter (cc :96-:109) — the Rust faces are no-ops.

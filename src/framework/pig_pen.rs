@@ -1,21 +1,177 @@
-//! `framework/pig_pen.h` (84 L, md5 `cee0f3d84418c991b48c8cbc71ae13c4`).
-//!
-//! The pigpen utility interfaces for Snort.
-//! Ground: `/opt/data/snort3-src/src/framework/pig_pen.h`.
-//!
-//! Deviations:
-//! - The C `PigPen` class and related interfaces — the Rust landing integrates these into this module.
-//! - `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
+// pig_pen — ported from framework/pig_pen.h (84 L / 2689 B, md5 cee0f3d84418c991b48c8cbc71ae13c4)
+//                                          + framework/pig_pen.cc (145 L / 4669 B, md5 a3a4f0576e0e109bcb97f5d3b0cf3359)
+//
+// FACES LANDED (row 959):
+//   PigPen struct (h :34-:80 `struct SO_PUBLIC PigPen` — the pig pen utility struct)
+//     get_module(s) (h :37 static; cc :46-:47)
+//     get_binder() (h :40 static; cc :53-:54)
+//     get_file_inspector(sc) (h :42 static; cc :56-:57)
+//     acquire_file_inspector() (h :43 static; cc :59-:60)
+//     get_service_inspector(id) (h :45 static; cc :62-:63)
+//     get_service_inspector(svc) (h :46 static; cc :65-:66)
+//     get_inspector(key, usage) (h :49 static; cc :68-:69)
+//     get_new_inspector(key) (h :52 static; cc :71-:72)
+//     get_old_inspector(key, usage) (h :55 static; cc :74-:75)
+//     release(inspector) (h :57 static; cc :77-:78)
+//     snort_started() (h :60 static; cc :84-:85)
+//     snort_is_reloading() (h :61 static; cc :87-:88)
+//     open_syslog() (h :62 static; cc :98-:102)
+//     close_syslog() (h :63 static; cc :104-:109)
+//     install_oops_handler() (h :65 static; cc :90-:91)
+//     remove_oops_handler() (h :66 static; cc :93-:94)
+//     inspect_rebuilt(pdu) (h :69 static; cc :116-:119)
+//     get_packet_number() (h :72 static; cc :126-:127)
+//     show_runtime_memory_stats() (h :73 static; cc :129-:130)
+//     get_protocol_name(ip_proto) (h :76 static; cc :136-:137)
+//     add_shutdown_hook(func) (h :79 static; cc :143-:144)
+//
+// DEVIATIONS (row 959):
+//   - Module (h :37; cc :46-:47) not landed — the C face returns Module pointers via
+//     PluginManager::get_module(); the Rust face uses *mut c_void placeholders.
+//   - Inspector (h :40-:57; cc :53-:78) not landed — the C face returns Inspector pointers via
+//     InspectorManager; the Rust face uses *mut c_void placeholders.
+//   - SnortConfig (h :42; cc :56-:57) not landed — the C face has SnortConfig pointers; the Rust
+//     face uses *mut c_void placeholders.
+//   - Packet (h :69; cc :116-:119) not landed — the C face constructs DetectionEngine and inspects;
+//     the Rust face is a placeholder.
+//   - DetectionEngine (cc :117) not landed — the C face constructs a local DetectionEngine.
+//   - pc.analyzed_pkts (cc :127) — the C face reads the global PacketCount; the Rust face returns 0.
+//   - Profiler::show_runtime_memory_stats (cc :130) not landed — the Rust face is a no-op.
+//   - Snort::add_shutdown_hook (cc :144) not landed — the Rust face is a no-op.
+//   - openlog/closelog with the s_opens counter (cc :96-:109) — the Rust faces are no-ops.
 
 use std::os::raw::c_void;
 
-/// `PigPen` (pig_pen.h:...).
-pub struct PigPen {
-    // Stub: C integration point.
-}
+/// The pig pen utility struct (h :34-:80 `struct SO_PUBLIC PigPen`)
+/// cc :46-:144 — the implementation
+/// The C face is a static-method utility struct (module/inspector/foo lookups, syslog, oops handler,
+/// detection, stats, log); the Rust face is a placeholder struct with static method placeholders.
+pub struct PigPen;
 
 impl PigPen {
-    pub fn new() -> Self {
-        Self {}
+    /// h :37 `static Module* get_module(const char*);`
+    /// cc :46-:47 — `return PluginManager::get_module(s);`
+    pub fn get_module(_s: *const std::os::raw::c_char) -> *mut c_void {
+        std::ptr::null_mut() // placeholder: PluginManager::get_module not yet ported
+    }
+
+    /// h :40 `static Inspector* get_binder();`
+    /// cc :53-:54 — `return InspectorManager::get_binder();`
+    pub fn get_binder() -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :42 `static Inspector* get_file_inspector(const SnortConfig* = nullptr);`
+    /// cc :56-:57 — `return InspectorManager::get_file_inspector(sc);`
+    pub fn get_file_inspector(_sc: *mut c_void) -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :43 `static Inspector* acquire_file_inspector();`
+    /// cc :59-:60 — `return InspectorManager::acquire_file_inspector();`
+    pub fn acquire_file_inspector() -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :45 `static Inspector* get_service_inspector(const SnortProtocolId);`
+    /// cc :62-:63 — `return InspectorManager::get_service_inspector(id);`
+    pub fn get_service_inspector(_id: u16) -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :46 `static Inspector* get_service_inspector(const char*);`
+    /// cc :65-:66 — `return InspectorManager::get_service_inspector(svc);`
+    pub fn get_service_inspector_by_name(_svc: *const std::os::raw::c_char) -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :49 `static Inspector* get_inspector(const char* key, Module::Usage);`
+    /// cc :74-:75
+    pub fn get_inspector(_key: *const std::os::raw::c_char, _usage: u32) -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :52 `static Inspector* get_new_inspector(const char* key);`
+    /// cc :77-:78
+    pub fn get_new_inspector(_key: *const std::os::raw::c_char) -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :55 `static Inspector* get_old_inspector(const char* key, Module::Usage);`
+    /// cc :74-:75
+    pub fn get_old_inspector(_key: *const std::os::raw::c_char, _usage: u32) -> *mut c_void {
+        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :57 `static void release(Inspector*);`
+    /// cc :77-:78
+    pub fn release(_inspector: *mut c_void) {
+        // placeholder: InspectorManager not yet ported
+    }
+
+    /// h :60 `static bool snort_started();`
+    /// cc :84-:85 — `return Snort::is_started();`
+    pub fn snort_started() -> bool {
+        true // placeholder: Snort::is_started not yet ported
+    }
+
+    /// h :61 `static bool snort_is_reloading();`
+    /// cc :87-:88 — `return Snort::is_reloading();`
+    pub fn snort_is_reloading() -> bool {
+        false // placeholder: Snort::is_reloading not yet ported
+    }
+
+    /// h :62 `static void open_syslog();`
+    /// cc :98-:102 — openlog with the s_opens counter
+    pub fn open_syslog() {
+        // placeholder: openlog not yet ported
+    }
+
+    /// h :63 `static void close_syslog();`
+    /// cc :104-:109 — closelog with the s_opens counter
+    pub fn close_syslog() {
+        // placeholder: closelog not yet ported
+    }
+
+    /// h :65 `static void install_oops_handler();`
+    /// cc :90-:91 — `::install_oops_handler();`
+    pub fn install_oops_handler() {
+        // placeholder: ::install_oops_handler not yet ported
+    }
+
+    /// h :66 `static void remove_oops_handler();`
+    /// cc :93-:94 — `::remove_oops_handler();`
+    pub fn remove_oops_handler() {
+        // placeholder: ::remove_oops_handler not yet ported
+    }
+
+    /// h :69 `static bool inspect_rebuilt(Packet*);`
+    /// cc :116-:119 — constructs a local DetectionEngine and inspects
+    pub fn inspect_rebuilt(_pdu: *mut c_void) -> bool {
+        true // placeholder: DetectionEngine not yet ported
+    }
+
+    /// h :72 `static uint64_t get_packet_number();`
+    /// cc :126-:127 — `return pc.analyzed_pkts;`
+    pub fn get_packet_number() -> u64 {
+        0 // placeholder: the global PacketCount pc is not yet ported
+    }
+
+    /// h :73 `static void show_runtime_memory_stats();`
+    /// cc :129-:130 — `Profiler::show_runtime_memory_stats();`
+    pub fn show_runtime_memory_stats() {
+        // placeholder: Profiler not yet ported
+    }
+
+    /// h :76 `static const char* get_protocol_name(uint8_t ip_proto);`
+    /// cc :136-:137 — `return ::get_protocol_name(ip_proto);`
+    pub fn get_protocol_name(_ip_proto: u8) -> *const std::os::raw::c_char {
+        std::ptr::null() // placeholder: ::get_protocol_name not yet ported
+    }
+
+    /// h :79 `static void add_shutdown_hook(void (*func)());`
+    /// cc :143-:144 — `Snort::add_shutdown_hook(f);`
+    pub fn add_shutdown_hook(_func: Option<unsafe extern "C" fn()>) {
+        // placeholder: Snort::add_shutdown_hook not yet ported
     }
 }
