@@ -1,12 +1,6 @@
-// http2_varlen_int_decode helpers - ported from service_inspectors/http2_inspect/http2_varlen_int_decode.h
-use std::os::raw::c_void;
+//! http2_varlen_int_decode.h — http2_varlen_int_decode (row 1012).
+//!
+//! Ground: http2_varlen_int_decode.h :1-:39 (39 L).
 
-pub struct Http2VarlenIntDecode {
-    // Stub: C integration point.
-}
-
-impl Http2VarlenIntDecode {
-    pub fn new() -> Self {
-        Self {}
-    }
-}
+// Placeholder - no content extracted from ground header
+// Header includes main/snort_types.h (see ground .h)
