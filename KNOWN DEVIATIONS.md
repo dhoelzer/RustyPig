@@ -17018,3 +17018,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `PluginManager::load_plugins` (cc :108) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
 - `sin_dns`, `sin_file`, `sin_http`, `sin_http2`, `sin_sip`, `sin_socks` and the STATIC_INSPECTORS array (cc :29-:58) not landed — the service inspector APIs are not yet exported from their respective modules.
+
+
+## main/swapper.h (row 943, the config swapper)
+
+- `SnortConfig` (h :27-:28, :38-:40, :50-:52) not fully landed — the C face uses snort::SnortConfig pointers; the Rust face uses *mut c_void placeholders.
+- `InspectorManager` (cc :24, :36, :42, :53-:54, :57-:58, :69-:70, :76, :83) not fully landed — the C face calls InspectorManager::get_map, set_map, revert_map, restore_map, thread_term_removed; the Rust face is a placeholder.
+- `PluginManager` (cc :51, :55) not fully landed — the C face calls PluginManager::set_plugins and clear_plugins; the Rust face is a placeholder.
+- `Analyzer` (h :31, :45; cc :66) not fully landed — the C face calls analyzer.reinit; the Rust face is a placeholder.
+- `InspectorVector` (h :32, :51) not landed — the C face uses InspectorVector* pointers; the Rust face uses *mut c_void placeholders.
