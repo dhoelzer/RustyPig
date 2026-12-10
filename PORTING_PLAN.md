@@ -884,6 +884,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 869 | row 960 - flow/ha_module | 103+170 | DONE | high availability module (NEW LANDING; the high availability module; HighAvailabilityModule with begin + set + end + get_pegs + get_counts + get_profile + get_usage placeholders) |
 | 870 | row 962 - flow/flow_stash | 182+215 | DONE | flow stash (NEW LANDING; the flow stash; FlowStash with reset + get + store + get_aux_ip_list placeholders) |
 | 871 | row 963 - framework/inspector | 289+175 | DONE | inspector (NEW LANDING; the inspector; Inspector with disable + show + tinit + tterm + likes + eval + clear + get_ref + set_ref + add_ref + rem_ref + add_global_ref + rem_global_ref + is_inactive + get_buf + get_buf_id + get_fp_buf + get_splitter + get_api + get_name + is_control_channel + can_carve_files + can_start_tls + supports_no_ips + can_decrypt + allocate_thread_storage + set_thread_specific_data + get_thread_specific_data + copy_thread_storage + install_reload_handler + register_reload_survivor_handlers + adjust_log_packet placeholders) |
+| 872 | row 964 - flow/expect_cache | 95+484 | DONE | expect cache (NEW LANDING; the expect cache; ExpectCache with add_flow + check + get_expects + get_realized + get_prunes + get_overflows + reset_stats placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
