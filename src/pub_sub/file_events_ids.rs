@@ -4,12 +4,23 @@
 //! Ground: `/opt/data/snort3-src/src/pub_sub/file_events_ids.h`.
 //!
 //! Deviations:
-//! - The C `FileEventIds` struct — folded as raw pointer per the KD sections.
+//! - `snort::PubKey` (ground :51-52) — NOT landed (needs data_bus.h).
 
-use std::os::raw::c_void;
+/// `FileMPEvents` (file_events_ids.h:33-39).
+/// C++ anonymous enum `: unsigned` — file multi-processor event IDs.
+pub struct FileMPEvents;
 
-/// `FileEventIds` (file_events_ids.h:25-35).
-/// File event IDs.
-pub struct FileEventIds {
-    // Stub: C integration point.
+impl FileMPEvents {
+    pub const FILE_SHARE: u32 = 0;
+    pub const FILE_SHARE_SYNC: u32 = 1;
+    pub const NUM_IDS: u32 = 2;
+}
+
+/// `FileEventIds` (file_events_ids.h:42-46).
+/// C++ anonymous enum `: unsigned` — file event IDs.
+pub struct FileEventIds;
+
+impl FileEventIds {
+    pub const FILE_COMPLETE: u32 = 0;
+    pub const NUM_IDS: u32 = 1;
 }
