@@ -937,6 +937,15 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 922 | row 1014 - search_engines/search_common | 42+0 | DONE | search common (NEW LANDING; ground-identity twin; SearchCommon) |
 | 923 | row 1015 - service_inspectors/http_inspect/http_stream_splitter_base | 42+0 | DONE | http stream splitter base (NEW LANDING; ground-identity twin; HttpStreamSplitterBase) |
 | 924 | row 1016 - managers/codec_manager | 90+271 | DONE | codec manager (NEW LANDING; ground-identity twin; CodecManager; factory faces left-open) |
+| 925 | row 1017 - pub_sub/data_decrypt_event | 46+0 | DONE | data decrypt event (NEW LANDING; ground-identity twin; DataDecryptEvent) |
+| 926 | row 1018 - pub_sub/mcp_detection_event | 53+0 | DONE | mcp detection event (NEW LANDING; ground-identity twin; McpDetectionEvent) |
+| 927 | row 1019 - pub_sub/intrinsic_event_ids | 74+0 | DONE | intrinsic event ids (NEW LANDING; ground-identity twin; IntrinsicEventIds 25 consts) |
+| 928 | row 1020 - pub_sub/domain_fronting | 55+0 | DONE | domain fronting (NEW LANDING; ground-identity twin; DomainFrontingStatus + TLSDomainFrontCheckEvent) |
+| 929 | row 1021 - pub_sub/smb_events | 56+0 | DONE | smb events (NEW LANDING; ground-identity twin; FpSMBDataEvent) |
+| 930 | row 1022 - pub_sub/appid_debug_log_event | 50+0 | DONE | appid debug log event (NEW LANDING; ground-identity twin; AppIdDebugLogEvent) |
+| 931 | row 1023 - pub_sub/eve_process_event | 112+0 | DONE | eve process event (NEW LANDING; ground-identity twin; EveProcessEvent 3 ctors 13 accessors) |
+| 932 | row 1024 - pub_sub/dhcp_events | 112+0 | DONE | dhcp events (NEW LANDING; ground-identity twin; DHCPInfoEvent + DHCPDataEvent) |
+| 933 | row 1025 - pub_sub/appid_events | 159+0 | DONE | appid events (NEW LANDING; ground-identity twin; AppidChangeBit 24 variants + AppidEvent) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
