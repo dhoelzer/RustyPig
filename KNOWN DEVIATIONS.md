@@ -17136,3 +17136,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `DumpFlowsDescriptor` (h :54; cc :37-:92) not landed — the C face has a DumpFlowsDescriptor field; the Rust face uses *mut c_void placeholders.
 - `Flow` (h :30; cc :37-:92) not landed — the C face has Flow references; the Rust face uses *mut c_void placeholders.
 - `TcpSession` (cc :62-:65) not landed — the C face has TcpSession pointers; the Rust face uses *mut c_void placeholders.
+
+
+## flow/deferred_trust.h (row 958, the deferred trust)
+
+- `Active` (h :33; cc :25-:53, :55-:76) not landed — the C face has Active references; the Rust face uses *mut c_void placeholders.
+- The C face uses forward_list<u32> for deferred_trust_modules; the Rust face uses Vec<u32>.
