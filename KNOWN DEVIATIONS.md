@@ -16141,3 +16141,20 @@ Deviations (documented):
 - The C `delete searcher` in the dtor becomes Rust drop (the port owns the LiteralSearchImpl engine).
 
 Twin tests/http_param_parity_test.rs 6/0: ground-header md5 identity + ctor uppercasing + independent nocase-flag storage + the hardcoded-nocase engine quirk (case-insensitive hit regardless of flag) + search offset/miss + operator== param/nocase-only comparison.
+
+## service_inspectors/http_inspect/http_cursor_data.h + framework/cursor.h CursorData base (row 899, the http cursor data seat)
+
+Ground identities @ fe29cbe7403a: http_cursor_data.h 51 L / 1694 B / md5 b2840d1f9c70a9ce9203b685e21a148f (header-only, NO .cc); framework/cursor.h 219 L / 5466 B / md5 e35df8f75d2695c4fc7a024b83effad1 (the CursorData base block cursor.h:40-56). HttpCursorData is the ONLY CursorData subclass in the entire ground tree (repo-wide grep `: CursorData` / `: public CursorData` returns exactly this one header).
+
+Landing: src/service_inspectors/http_inspect/http_cursor_data.rs (the HttpCursorData seat) + framework/cursor.rs (the CursorData base block appended: CursorData { id }, new(id), get_id(), create_cursor_data_id() over a process-global AtomicU32). The C ctor `HttpCursorData() : CursorData(id)` (http_cursor_data.h:27) binds the static id; init() (h:29-30) hands out a fresh id from the base counter; clone() (h:32-33); retry() (h:35-38) walks query_index < num_query_params || body_index < num_body_params; the four counter fields (h:40-43) ride u32 seats.
+
+DEVIATIONS:
+- The C CursorData base's `static unsigned cursor_data_id` (cursor.cc:35, zero-init) rides a process-global AtomicU32 in framework/cursor.rs (the C single-threaded counter has no Send+Sync Rust equivalent; AtomicU32 is the faithful monotonic counter).
+- The C HttpCursorData `static unsigned id` (http_cursor_data.h:40, zero-init http_api.cc:35, set by init() at http_api.cc:47) rides a module-level AtomicU32 shared by init() (the setter) and new() (the getter). The C class static is ONE variable; a function-local `static` would be scoped to that function and NOT be shared — the port lands it at module scope.
+- The C `virtual CursorData* clone() = 0` becomes a Rust Clone derive on HttpCursorData (the ground's only use of the virtual is the clone; HttpCursorData is Clone-friendly).
+- The C `CursorData(unsigned u) : id(u)` ctor becomes the inherent new(id).
+- The C public members (h:40-43) ride explicit getter/setter faces.
+
+LEFT-OPEN (walled): the CursorData id is consumed by the unported Cursor::get_data(HttpCursorData::id) registry walk (http_msg_section.cc:384, ips_http_param.cc:102) — the cursor side-table getter rides the future Cursor/HttpInspect rows.
+
+Twin tests/http_cursor_data_parity_test.rs 6/0: ground-header md5 identity (http_cursor_data.h + cursor.h) + CursorData id counter monotonicity + init() hands out a fresh positive id + clone copies the four counters + retry() walks the query/body counters.
