@@ -848,6 +848,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 833 | row 924 - managers/policy_selector_manager | 44+76 | DONE | policy selector manager (NEW LANDING; the policy selector manager; PolicySelectorManager with get_interface + print_config placeholders) |
 | 834 | row 925 - network_inspectors/reputation/reputation_commands | 28+93 | DONE | reputation commands (NEW LANDING; the reputation reload commands; reputation_cmds placeholder) |
 | 835 | row 926 - service_inspectors/mms/tpkt/cotp_decode | 50+72 | DONE | cotp decode (NEW LANDING; the COTP message identification and parsing; COTP_PDU_TYPE_DT_DATA + CotpHdr + tpkt_internal_search_from_cotp_layer placeholder) |
+| 836 | row 927 - mitigator/mitigator_exception | 46+78 | DONE | mitigator exception (NEW LANDING; the mitigation exception; MitigationException with print_mitigation_info + new placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

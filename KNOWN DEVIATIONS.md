@@ -16885,3 +16885,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `CotpHdr` struct (h :37-:43) landed locally — the C struct uses packed attributes and bitfields; the Rust struct uses `#[repr(C, packed)]` and `u8` fields.
 - `MMS_MSG__*` enums (cc :40-:50) folded to `u8` constants — the enum is not yet landed.
 - The C function uses a switch statement on the MMS message type; the Rust face returns `TpktAppliSearchStateType::TPKT_APPLI_SEARCH_STATE__EXIT` (stub).
+
+
+## mitigator/mitigator_exception.h (row 927, the mitigation exception)
+
+- `SIGILL`, `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGSEGV` (cc :33-:53) folded to `i32` constants — the C face uses POSIX signal numbers which are not yet landed.
+- `SigSafePrinter` (cc :55) not landed — the C face uses `SigSafePrinter` which is not yet ported; the Rust face is a no-op placeholder.
+- `print_backtrace` (cc :72) not landed — the C face calls `print_backtrace` which is not yet ported; the Rust face is a no-op placeholder.
+- `OopsHandler::handle_crash` (cc :76) not landed — the C face calls `OopsHandler::handle_crash` which is landed but the mitigation-specific logic is stubs.
+- The C face prints mitigation info to stderr and handles crashes; the Rust face is a no-op placeholder (the signal handling and backtrace infrastructure is not yet ported).
