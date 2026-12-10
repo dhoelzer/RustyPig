@@ -16934,3 +16934,11 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `dnsstats.aborted_sessions++` (cc :42, :54, :72) folded — the C face increments a stats counter; the Rust face is a no-op placeholder (the stats system is not yet fully integrated).
 - `StreamSplitter::Status` enum (h :30) folded to `i32` — the enum is landed as `StreamSplitterBase::Status` but the C face uses `ABORT`, `FLUSH`, `SEARCH` which are not yet fully integrated.
 - The C face uses `DnsFlowData::inspector_id` and `flow->get_flow_data`; the Rust face is a no-op placeholder (the flow data system is not yet fully integrated).
+
+
+## ports/rule_port_tables.h (row 932, the rule port tables)
+
+- `PortProto` (h :28-:37) landed at `port_table.rs:75-:107` — re-exported from `rule_port_tables.rs`.
+- `RulePortTables` (h :39-:48) landed at `port_table.rs:111-:140` — re-exported from `rule_port_tables.rs`.
+- `PortTablesNew` (h :50, cc :62-:70) landed as `RulePortTables::new` at `port_table.rs:123` — re-exported as `port_tables_new` in `rule_port_tables.rs`.
+- `PortTablesFree` (h :51, cc :72-:79) not landed — Rust ownership drops the struct and its `Rc<RefCell<PortObject>>` handles automatically; an explicit free function would be a no-op.
