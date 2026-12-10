@@ -408,8 +408,8 @@ fn p10_modrs_cascade_face() {
     let pm: Vec<String> = m.lines().filter(|l| l.contains("pub mod")).map(String::from).collect();
     assert_eq!(
         pm.len(),
-        24,
-        "the detection cascade rode 9 -> 10 -> ... -> 24; the 62d6fac com-plete-fl-ip law: EX-A-C-T-L-Y-1 new at row 96"
+        29,
+        "the detection cascade rode 9 -> 10 -> ... -> 29; the 62d6fac com-plete-fl-ip law: EX-A-C-T-L-Y-1 new at row 96"
     );
 }
 
