@@ -876,6 +876,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 861 | row 952 - service_inspectors/mms/mms_module | 70+82 | DONE | MMS module (NEW LANDING; the MMS module; MmsModule with get_gid + get_rules + get_pegs + get_counts + get_profile + get_usage + is_bindable placeholders) |
 | 862 | row 953 - trace/trace_config | 62+92 | DONE | trace config (NEW LANDING; the trace config; TraceConfig with setup_module_trace + set_trace + load_traces + clear_traces + is_configured placeholders) |
 | 863 | row 954 - service_inspectors/http_inspect/http_normalizers | 44+116 | DONE | HTTP normalizers (NEW LANDING; the HTTP normalizers; HttpNormalizers with norm_to_lower + norm_remove_lws + norm_remove_quotes_lws + get_last_token + norm_decimal_integer + has_consecutive_commas placeholders) |
+| 864 | row 955 - main/oops_handler | 55+105 | DONE | oops handler (NEW LANDING; the oops handler; OopsHandler with handle_crash + tinit + set_current_message + tterm + eternalize placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
