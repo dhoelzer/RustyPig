@@ -17447,3 +17447,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **dump_config/config_data** (row 1038): BaseConfigNode, TreeConfigNode, ValueConfigNode, ConfigData; twin pins .h 122 L / 3461 B / md5 605243b40fbf3309d9b17c8136a2a3dc. Ground has a .cc body (config_data.cc); the Rust landing is a stub-face port (BaseConfigNode, TreeConfigNode, ValueConfigNode, ConfigData structs with stub methods).
 
+
+
+## detection/pattern_match_data (row 1039)
+
+- **detection/pattern_match_data** (row 1039): PatternMatchData; twin pins .h 166 L / 4864 B / md5 455e984c04d3d2121ab7b5904f9f1f6f. Ground has no .cc body; the Rust landing is a complete port (PatternMatchData struct with inline methods).
+
