@@ -972,6 +972,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 957 | row 1049 - utils/safec | 42+0 | DONE | safe C compatibility (NEW LANDING; ground-identity twin; memcpy_s, memmove_s, set_mem_constraint_handler_s, set_str_constraint_handler_s) |
 | 958 | row 1050 - utils/dnet_header | 52+0 | DONE | dnet compatibility (NEW LANDING; ground-identity twin; DnetHeader) |
 | 959 | row 1051 - network_inspectors/normalize/norm_module | 65+0 | DONE | normalizer module (NEW LANDING; ground-identity twin; NormalizeModule) |
+| 960 | row 1052 - main.h | 67+0 | DONE | main header (NEW LANDING; ground-identity twin; main_* functions) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
