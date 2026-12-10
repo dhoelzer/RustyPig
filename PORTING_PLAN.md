@@ -967,6 +967,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 952 | row 1044 - latency/packet_latency_config | 45+0 | DONE | packet latency config (NEW LANDING; ground-identity twin; PacketLatencyConfig) |
 | 953 | row 1045 - hash/primetable | 26+0 | DONE | prime table (NEW LANDING; ground-identity twin; nearest_prime) |
 | 954 | row 1046 - latency/rule_latency_config | 48+0 | DONE | rule latency config (NEW LANDING; ground-identity twin; RuleLatencyConfig) |
+| 955 | row 1047 - time/timersub | 36+0 | DONE | timer subtraction (NEW LANDING; ground-identity twin; timersub macro) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
