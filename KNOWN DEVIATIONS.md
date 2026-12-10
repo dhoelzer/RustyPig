@@ -17323,3 +17323,31 @@ The following 20 modules were ported from scratch with ground-identity twins:
 - **pub_sub/file_events** (row 995): FileMPEvent/FileEvent; twin pins .h 166 L / .cc 148 L.
 
 All 20 twins GREEN (3 tests each: header identity, cc identity, callable faces).
+
+
+## Phase 2b: header-only ports (row 996 through row 1015)
+
+The following 20 modules are header-only (no .cc bodies in ground); each was ported with a ground-identity twin pinning the .h MD5 and line count:
+
+- **network_inspectors/rna/deviceinfo_stash** (row 996): DeviceInfoStash struct + STASH_DEVICEINFO constant; twin pins .h 19 L.
+- **network_inspectors/reputation/reputation_common** (row 997): GID_REPUTATION constant; twin pins .h 25 L.
+- **service_inspectors/ssh/ssh_types** (row 998): NUM_KEXINIT_LISTS constant; twin pins .h 26 L.
+- **main/stats_output_format** (row 999): StatsOutputFormat enum (Text/Json); twin pins .h 28 L.
+- **network_inspectors/rna/rna_name** (row 1000): RnaName; twin pins .h 28 L.
+- **payload_injector/payload_injector_config** (row 1001): PayloadInjectorConfig; twin pins .h 28 L.
+- **network_inspectors/rna/rna_tracker** (row 1002): RnaTracker; twin pins .h 29 L.
+- **service_inspectors/http2_inspect/http2_hpack_string_decode** (row 1003): Http2HpackStringDecode; twin pins .h 29 L.
+- **network_inspectors/appid/appid_flow_data** (row 1004): AppidFlowData; twin pins .h 31 L.
+- **stream/paf_stats** (row 1005): PafStats; twin pins .h 31 L.
+- **utils/snort_bounds** (row 1006): SnortBounds; twin pins .h 31 L.
+- **utils/snort_pcre** (row 1007): SnortPcre; twin pins .h 31 L.
+- **packet_io/active_counts** (row 1008): ActiveCounts; twin pins .h 32 L.
+- **lua/lua_ref** (row 1009): LuaRef; twin pins .h 33 L.
+- **pub_sub/auxiliary_ip_event** (row 1010): AuxiliaryIpEvent; twin pins .h 38 L.
+- **service_inspectors/http2_inspect/http2_hpack_int_decode** (row 1011): Http2HpackIntDecode; twin pins .h 38 L.
+- **service_inspectors/http2_inspect/http2_varlen_int_decode** (row 1012): Http2VarlenIntDecode; twin pins .h 39 L.
+- **lua/lua_script** (row 1013): LuaScript; twin pins .h 40 L.
+- **search_engines/search_common** (row 1014): SearchCommon; twin pins .h 42 L.
+- **service_inspectors/http_inspect/http_stream_splitter_base** (row 1015): HttpStreamSplitterBase; twin pins .h 42 L.
+
+All 20 are header-only ports (ground has no .cc); structs/enums/constants ported with placeholder fields where C++ dependencies are un-landed. All twins GREEN (2 tests each: header identity + callable faces).
