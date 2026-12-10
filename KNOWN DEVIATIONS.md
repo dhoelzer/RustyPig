@@ -16812,3 +16812,16 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - The C ctor (cc :32-:35) uses `THREAD_LOCAL client_module_index`; the Rust face uses a `thread_local` static to mirror the semantics.
 - `register_appid` (cc :37-:58) creates a `ParseWarning` if no entry exists; the Rust face is a no-op placeholder (the warning infrastructure is stubs).
 - `GENERIC_APP_OFFSET` (h :25) is a direct constant port, no deviation.
+
+
+## service_inspectors/http2_inspect/http2_start_line.h (row 920, the HTTP/2 start line base)
+
+- `Http2EventGen*` (h :55) folded to `*mut c_void` — the event generator is not yet ported; the C class uses it to create events on invalid start lines.
+- `Http2Infractions*` (h :56) folded to `*mut c_void` — the infractions are not yet ported; the C class uses them to record infractions on invalid start lines.
+- `Field&` (h :47) folded to `*mut c_void` — the field is not yet ported.
+- `HttpInspect*` (h :47) folded to `*mut c_void` — the HTTP inspector is not yet ported.
+- `snort::Flow*` (h :47) folded to `*mut c_void` — the flow is not yet ported.
+- The C class uses virtual dispatch (`generate_start_line` and `process_pseudo_header` are pure virtual); the Rust struct implements the trait `Http2StartLineVirtual`.
+- The C dtor (cc :36-:39) deletes[] `start_line_buffer`; the Rust `Drop` face is a no-op (the buffer is a raw pointer; the caller owns the allocation).
+- `http_version_string` (cc :34) is `"HTTP/1.1"` — direct port, no deviation.
+- `http_version_length` (h :61) is `8` — direct port, no deviation.
