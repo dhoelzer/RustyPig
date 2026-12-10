@@ -17373,3 +17373,9 @@ The following 9 pub_sub modules are header-only (no .cc bodies in ground); each 
 - **pub_sub/appid_events** (row 1025): AppidChangeBit enum (24 variants) + AppidChangeBits + change_bits_to_string + AppidEvent; twin pins .h 159 L.
 
 All 9 are header-only ports (ground has no .cc); structs/enums/events ported with placeholder fields where C++ dependencies (snort::DataEvent, snort::Packet, snort::AppIdSessionApi) are un-landed. All twins GREEN (2 tests each: header identity + callable faces).
+
+
+## framework/data_bus (row 1026)
+
+- **framework/data_bus** (row 1026): PubKey, DataEvent, BareDataEvent, DataHandler, DataBus; twin pins .h 140 L / 4332 B / md5 660e23764fa763498136435f0fb0815c. Ground has a .cc body (data_bus.cc); the Rust landing is a stub-face port (all faces callable, bodies left-open).
+

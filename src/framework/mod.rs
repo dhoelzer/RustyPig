@@ -29,4 +29,5 @@ pub mod reload_survivor_subscriptions;
 pub mod survivor_flow_data;
 pub mod tracer;
 
+pub mod data_bus;
 pub mod mpse;
