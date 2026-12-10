@@ -16858,3 +16858,13 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `MMS_MSG__*` enums (cc :44-:56) folded to `u8` constants — the enum is not yet landed.
 - The C function uses a switch statement on the MMS message type; the Rust face is a no-op placeholder returning `false` (the packet and flow data are stubs).
 - `MMS_MIN_LEN` (h :39) direct port — `3`, no deviation.
+
+
+## managers/policy_selector_manager.h (row 924, the policy selector manager)
+
+- `snort::PolicySelectorApi*` (h :35) folded to `*mut c_void` — the policy selector API is not yet ported; the C face calls `api->ctor(mod)` which is stubs.
+- `snort::SnortConfig*` (h :37) folded to `*mut c_void` — the config is not yet ported; the C face accesses `sc->policy_map->get_policy_selector()` which is stubs.
+- `PlugInterface*` (h :35) folded to `*mut c_void` — the plug interface is landed but the C face uses virtual dispatch (`instantiate`) which is not yet ported.
+- `PsPlugIntf` inner class (cc :37-:50) not landed — the C face uses virtual dispatch (`instantiate`) which is not yet ported; the Rust face returns a raw pointer placeholder.
+- `get_interface` (cc :55-:56) returns a raw pointer placeholder (the C face allocates `PsPlugIntf`).
+- `print_config` (cc :58-:69) accesses `sc->policy_map` and calls `ps->show()` which are stubs; the Rust face is a no-op placeholder.
