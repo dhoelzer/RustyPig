@@ -4,17 +4,31 @@
 //! Ground: `/opt/data/snort3-src/src/pub_sub/opportunistic_tls_event.h`.
 //!
 //! Deviations:
-//! - The C `OpportunisticTlsEvent` class inherits from `DataEvent` — folded as raw pointer per the KD sections.
-//! - `Packet` — folded as raw pointer per the KD sections.
+//! - `snort::DataEvent` base class (ground :32) — NOT landed (framework/data_bus.h not ported); folded as raw pointer.
+//! - `snort::Packet` (ground :35, :44) — folded as raw pointer.
 
 use std::os::raw::c_void;
 
-/// `OpportunisticTlsEvent` (opportunistic_tls_event.h:24-48).
-/// Opportunistic TLS event.
+/// `OpportunisticTlsEvent` (opportunistic_tls_event.h:32-48).
+/// Inherits from `snort::DataEvent` — base NOT landed; pkt folded as raw pointer.
 pub struct OpportunisticTlsEvent {
-    // Stub: C integration point.
+    pkt: *const c_void, // const snort::Packet* (ground :44)
+    next_service: *const i8, // const char* (ground :45)
 }
 
 impl OpportunisticTlsEvent {
-    // Stub: C integration point.
+    /// Constructor (opportunistic_tls_event.h:35-36).
+    pub fn new(p: *const c_void, service: *const i8) -> Self {
+        Self { pkt: p, next_service: service }
+    }
+
+    /// `get_packet` (opportunistic_tls_event.h:38-39, override).
+    pub fn get_packet(&self) -> *const c_void {
+        self.pkt
+    }
+
+    /// `get_next_service` (opportunistic_tls_event.h:41).
+    pub fn get_next_service(&self) -> *const i8 {
+        self.next_service
+    }
 }
