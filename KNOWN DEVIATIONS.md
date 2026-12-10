@@ -17267,3 +17267,17 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `ProfileStats` (h :45; cc :100-:102) not landed — the C face has ProfileStats pointers; the Rust face uses *mut c_void placeholders.
 - `HighAvailabilityConfig` (h :30; cc :100-:102) not landed — the C face has HighAvailabilityConfig pointers; the Rust face uses *mut c_void placeholders.
 - `timeval` (h :82; cc :100-:102) not landed — the C face has timeval; the Rust face uses u64 placeholders.
+
+
+## flow/flow_cache.h (row 970, the flow cache)
+
+- `FlowCacheConfig` (h :62; cc :68-:70) not landed — the C face has FlowCacheConfig pointers; the Rust face uses *mut c_void placeholders.
+- `ZHash` (h :67; cc :76-:78) not landed — the C face has ZHash pointers; the Rust face uses *mut c_void placeholders.
+- `Flow` (h :69; cc :80-:82) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `FlowKey` (h :69; cc :80-:82) not landed — the C face has FlowKey pointers; the Rust face uses *mut c_void placeholders.
+- `Packet` (h :78; cc :104-:106) not landed — the C face has Packet pointers; the Rust face uses *mut c_void placeholders.
+- `PruneReason` (h :80; cc :112-:114) not landed — the C face has PruneReason; the Rust face uses u8 placeholders.
+- `PktType` (h :98; cc :148-:150) not landed — the C face has PktType; the Rust face uses u32 placeholders.
+- `FlowDeleteState` (h :104; cc :156-:158) not landed — the C face has FlowDeleteState; the Rust face uses u8 placeholders.
+- `PegCount` (h :92; cc :140-:142) not landed — the C face has PegCount; the Rust face uses u64 placeholders.
+- `FlowUniList` (h :57; cc :68-:70) not landed — the C face has FlowUniList pointers; the Rust face uses *mut c_void placeholders.
