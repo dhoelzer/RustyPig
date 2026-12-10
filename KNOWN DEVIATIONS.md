@@ -17034,3 +17034,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `MPTransportApi` (h :26; cc :31-:67) not landed — the C face uses MPTransportApi pointers with pinit, pterm, tinit, tterm, ctor function pointers; the Rust face uses *mut c_void placeholders.
 - `MPTPlugInterface` (cc :31-:67) not landed — the C face has a nested class MPTPlugInterface with global_init, global_term, thread_init, thread_term, instantiate methods; the Rust face is a placeholder.
 - `PluginManager::get_interface` (cc :69, :75) not landed — the C face calls PluginManager::get_interface to look up the transport; the Rust face is a placeholder.
+
+
+## host_tracker/cache_allocator.h (row 945, the cache allocator templates)
+
+- `CacheInterface` (h :28, :38, :41, :42; cc :30) not landed — the C face uses CacheInterface pointers with update() method; the Rust face uses *mut c_void placeholders.
+- `default_host_cache` (cc :30) not landed — the C face has a global default_host_cache; the Rust face is a placeholder.
