@@ -17073,3 +17073,11 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `HttpTestInput` (h :31; cc :24, :52-:63) not fully landed — the C face has HttpTestInput pointers; the Rust face uses *mut c_void placeholders.
 - `test_out` (h :41; cc :29, :36-:45) not landed — the C face has FILE* test_out; the Rust face uses *mut c_void placeholders.
 - `INPUT_TYPE` enum (h :37) not landed — the C face has an enum; the Rust face uses u32 constants.
+
+
+## network_inspectors/appid/user_data_map.h (row 950, the user data map)
+
+- `UserDataMaps` typedef (h :36-:37) not landed — the C face uses unordered_map; the Rust face uses *mut c_void placeholders.
+- `APPID_LOG` (cc :36, :52, :61) not landed — the C face uses APPID_LOG macro; the Rust face is a placeholder.
+- `configuration_completed` (cc :25) not landed — the C face has a THREAD_LOCAL bool; the Rust face uses *mut c_void placeholders.
+- `snort::get_thread_type()` (cc :34) not landed — the C face checks thread type; the Rust face is a placeholder.

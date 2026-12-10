@@ -871,6 +871,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 856 | row 947 - service_inspectors/wizard/curse_book | 80+66 | DONE | curse book (NEW LANDING; the curse book; CurseBook with add_curse + get_curses placeholders) |
 | 857 | row 948 - service_inspectors/http2_inspect/http2_api | 48+98 | DONE | HTTP/2 API (NEW LANDING; the HTTP/2 inspector API; Http2Api with get_name + get_help + init + term placeholders) |
 | 858 | row 949 - service_inspectors/http_inspect/http_test_manager | 78+68 | DONE | HTTP test manager (NEW LANDING; the HTTP test manager; HttpTestManager with use_test_input + activate_test_input + get_test_number + set_print_amount + get_print_amount + set_print_hex + get_print_hex placeholders) |
+| 859 | row 950 - network_inspectors/appid/user_data_map | 54+95 | DONE | user data map (NEW LANDING; the user data map; UserDataMap with add_user_data + get_user_data_value_str + set_configuration_completed placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
