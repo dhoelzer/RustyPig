@@ -17112,3 +17112,11 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `HttpInfractions` (h :33; cc :39, :57, :70) not fully landed — the C face has HttpInfractions pointers; the Rust face uses *mut c_void placeholders.
 - `HttpEventGen` (h :33; cc :39, :57, :70) not fully landed — the C face has HttpEventGen pointers; the Rust face uses *mut c_void placeholders.
 - `is_sp_tab` (cc :59) not landed — the C face has an is_sp_tab lookup table; the Rust face is a placeholder.
+
+
+## main/oops_handler.h (row 955, the oops handler)
+
+- `DAQ_Msg_h` (h :47; cc :35, :57-:67) not landed — the C face has DAQ_Msg_h handles; the Rust face uses *mut c_void placeholders.
+- `DAQ_MsgType` (h :49) not landed — the C face has DAQ_MsgType enums; the Rust face uses u32 constants.
+- `SFDAQInstance` (h :34; cc :57-:67) not fully landed — the C face has SFDAQInstance pointers; the Rust face uses *mut c_void placeholders.
+- `DIOCTL_GetPrivDataLen` (cc :62) not landed — the C face has DIOCTL_GetPrivDataLen structs; the Rust face is a placeholder.
