@@ -17081,3 +17081,11 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `APPID_LOG` (cc :36, :52, :61) not landed — the C face uses APPID_LOG macro; the Rust face is a placeholder.
 - `configuration_completed` (cc :25) not landed — the C face has a THREAD_LOCAL bool; the Rust face uses *mut c_void placeholders.
 - `snort::get_thread_type()` (cc :34) not landed — the C face checks thread type; the Rust face is a placeholder.
+
+
+## network_inspectors/appid/service_plugins/service_rfb.h (row 951, the RFB service detector)
+
+- `ServiceDetector` (h :29; cc :31-:42) not fully landed — the C face inherits ServiceDetector; the Rust face uses *mut c_void placeholders.
+- `ServiceDiscovery` (h :27; cc :31, :35, :65) not fully landed — the C face has ServiceDiscovery pointers; the Rust face uses *mut c_void placeholders.
+- `AppIdDiscoveryArgs` (h :35; cc :70-:111) not landed — the C face has AppIdDiscoveryArgs references; the Rust face uses *mut c_void placeholders.
+- `RFB_BANNER` (cc :28-:29) not landed — the C face has a RFB_BANNER constant; the Rust face is a placeholder.
