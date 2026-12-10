@@ -37,3 +37,5 @@ pub mod http2_window_update_frame;
 pub mod ips_http2;
 
 pub mod http2_enum; // row 1060 — service_inspectors/http2_inspect/http2_enum.h (207 L)
+
+pub mod http2_flow_data; // row 1061 — service_inspectors/http2_inspect/http2_flow_data.h (233 L)
