@@ -183,10 +183,10 @@ pub fn dce2_smb_parse_os(native_os: &[u8]) -> Option<u8> {
 
 /// SMB COM_OPEN command handler (ground dce_smb_commands.cc:180-220)
 pub fn dce2_smb_open(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB open request
@@ -198,10 +198,10 @@ pub fn dce2_smb_open(
 
 /// SMB COM_CREATE command handler (ground dce_smb_commands.cc:225-260)
 pub fn dce2_smb_create(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB create request
@@ -213,10 +213,10 @@ pub fn dce2_smb_create(
 
 /// SMB COM_CLOSE command handler (ground dce_smb_commands.cc:265-290)
 pub fn dce2_smb_close(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB close request
@@ -228,10 +228,10 @@ pub fn dce2_smb_close(
 
 /// SMB COM_RENAME command handler (ground dce_smb_commands.cc:295-330)
 pub fn dce2_smb_rename(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB rename request
@@ -243,10 +243,10 @@ pub fn dce2_smb_rename(
 
 /// SMB COM_READ command handler (ground dce_smb_commands.cc:335-380)
 pub fn dce2_smb_read(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB read request
@@ -258,10 +258,10 @@ pub fn dce2_smb_read(
 
 /// SMB COM_WRITE command handler (ground dce_smb_commands.cc:385-430)
 pub fn dce2_smb_write(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB write request
@@ -273,10 +273,10 @@ pub fn dce2_smb_write(
 
 /// SMB COM_OPEN_ANDX command handler (ground dce_smb_commands.cc:435-480)
 pub fn dce2_smb_open_andx(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB open-andx request
@@ -287,10 +287,10 @@ pub fn dce2_smb_open_andx(
 
 /// SMB COM_READ_ANDX command handler (ground dce_smb_commands.cc:485-530)
 pub fn dce2_smb_read_andx(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB read-andx request
@@ -301,11 +301,11 @@ pub fn dce2_smb_read_andx(
 
 /// SMB COM_WRITE_ANDX command handler (ground dce_smb_commands.cc:535-650)
 pub fn dce2_smb_write_andx(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
     com_info: &Dce2SmbComInfo,
     nb_ptr: &[u8],
-    nb_len: u32,
+    _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB write-andx request
     // Extract FID, offset, count, data
@@ -319,9 +319,9 @@ pub fn dce2_smb_write_andx(
     }
     
     // Validate data bounds (ground dce_smb_commands.cc:250-280)
-    let byte_count = 0u16;  // Would parse from nb_ptr
+    let _byte_count = 0u16;  // Would parse from nb_ptr
     let dcnt = 0u32;        // Would parse from nb_ptr
-    let doff = 0u16;        // Would parse from nb_ptr
+    let _doff = 0u16;        // Would parse from nb_ptr
     
     let nb_end = nb_ptr.len();
     let offset = com_size as usize;
@@ -344,10 +344,10 @@ pub fn dce2_smb_write_andx(
 
 /// SMB COM_SESSION_SETUP_ANDX command handler (ground dce_smb_commands.cc:655-750)
 pub fn dce2_smb_session_setup_andx(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB session setup-andx request
@@ -360,10 +360,10 @@ pub fn dce2_smb_session_setup_andx(
 
 /// SMB COM_NEGOTIATE command handler (ground dce_smb_commands.cc:755-820)
 pub fn dce2_smb_negotiate(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB negotiate request
@@ -375,10 +375,10 @@ pub fn dce2_smb_negotiate(
 
 /// SMB COM_TREE_CONNECT_ANDX command handler (ground dce_smb_commands.cc:825-900)
 pub fn dce2_smb_tree_connect_andx(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB tree connect-andx request
@@ -390,10 +390,10 @@ pub fn dce2_smb_tree_connect_andx(
 
 /// SMB COM_NT_CREATE_ANDX command handler (ground dce_smb_commands.cc:905-1050)
 pub fn dce2_smb_nt_create_andx(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB NT create-andx request
@@ -405,10 +405,10 @@ pub fn dce2_smb_nt_create_andx(
 
 /// SMB COM_TREE_DISCONNECT command handler (ground dce_smb_commands.cc:1055-1080)
 pub fn dce2_smb_tree_disconnect(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB tree disconnect request
@@ -419,10 +419,10 @@ pub fn dce2_smb_tree_disconnect(
 
 /// SMB COM_LOGOFF_ANDX command handler (ground dce_smb_commands.cc:1085-1110)
 pub fn dce2_smb_logoff_andx(
-    ssd: &mut Dce2SmbSsnData,
-    smb_hdr: &SmbNtHdr,
-    com_info: &Dce2SmbComInfo,
-    nb_ptr: &[u8],
+    _ssd: &mut Dce2SmbSsnData,
+    _smb_hdr: &SmbNtHdr,
+    _com_info: &Dce2SmbComInfo,
+    _nb_ptr: &[u8],
     _nb_len: u32,
 ) -> Dce2Ret {
     // Parse SMB logoff-andx request

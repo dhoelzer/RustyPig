@@ -10,9 +10,8 @@
 //   implementations are in this file; ported with ground cites.
 // - ground Flow (flow/flow.h) stubbed; the Rust port uses the Flow stub.
 
-use crate::stream::stream_splitter::{StreamSplitter, StreamSplitterStatus, StreamBuffer};
+use crate::stream::stream_splitter::{StreamSplitterStatus, StreamBuffer};
 use crate::flow::flow::Flow;
-use crate::protocols::packet::Packet;
 
 /// AtomSplitter::scan - ground: stream_splitter.cc:29-55
 /// (StreamSplitter::Status AtomSplitter::scan)

@@ -258,7 +258,7 @@ impl HttpContextData {
     /// h:83 `static void clear_tmp_buffers(snort::IpsContext* context = nullptr);` (cc:176-:180).
     /// The C's `find_tmp_buffers(context)` + `tmp->clear()` rides.
     pub fn clear_tmp_buffers(&mut self) {
-        if let Some(tmp) = self.find_tmp_buffers() {
+        if let Some(_tmp) = self.find_tmp_buffers() {
             // Safety: we need mutable access; the C's find returns const, but
             // clear needs &mut.  The Rust face takes &mut self to ride the clear.
             // Actually, the C's find_tmp_buffers returns HttpTmpBufferCache*, not const.

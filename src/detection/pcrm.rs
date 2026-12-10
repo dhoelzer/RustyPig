@@ -5,8 +5,6 @@
 //!
 //! Rule groups by source and dest ports as well as any (generic refers to any).
 
-use crate::ports::port_item::SFPO_MAX_PORTS;
-use crate::ports::port_group::RuleGroup;
 
 /// ANYPORT constant (pcrm.h :35).
 pub const ANYPORT: i32 = -1;

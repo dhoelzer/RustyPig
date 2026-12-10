@@ -7,7 +7,6 @@
 // - ground uses Module base class; the Rust port uses a struct.
 // - ground IcmpModule (icmp_module.h) ported separately.
 
-use crate::stream::icmp::icmp_module::IcmpModule;
 
 /// IcmpModule::get_name - ground: icmp_module.cc:35-40
 pub fn icmp_module_get_name() -> &'static str {

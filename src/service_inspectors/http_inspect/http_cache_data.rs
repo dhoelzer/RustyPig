@@ -26,9 +26,6 @@
 //!     debug_assert (Rust const fn cannot assert at compile time without
 //!     unstable features).
 
-use crate::service_inspectors::http_inspect::http_enum::{
-    HttpRuleOpt, HTTP__BUFFER_MAX, HTTP__TMP_BUFFER_MAX,
-};
 use crate::service_inspectors::http_inspect::http_field::Field;
 
 /// h:31 `static constexpr int32_t MAX_REQUEST_LINE_LOG_LEN = 256;`

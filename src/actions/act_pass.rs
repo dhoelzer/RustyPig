@@ -39,7 +39,7 @@ impl PassAction {
     }
 
     /// ground: void exec(Packet*, const ActInfo&) override
-    pub fn exec(&mut self, pkt_data: Option<&[u8]>, ai: &ActInfo) {
+    pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: pass(p); ++pass_stats.pass;
         // Rust: pass() function not ported; no-op with ground cite
     }

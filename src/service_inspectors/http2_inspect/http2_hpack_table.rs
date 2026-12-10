@@ -1,5 +1,4 @@
 // http2_hpack_table helpers - ported from service_inspectors/http2_inspect/http2_hpack_table.h
-use std::os::raw::c_void;
 
 pub struct Http2HpackTable {
     // Stub: C integration point.

@@ -12,8 +12,7 @@
 // - ground uses MIME/JS normalization; Rust integration deferred
 // - ground uses DataBus::publish; Rust pub-sub layer unported
 
-use crate::detection::detection_engine::{de_queue_event_ids, DetectionEngineRuntime};
-use crate::flow::flow::Flow;
+use crate::detection::detection_engine::DetectionEngineRuntime;
 use crate::protocols::packet::Packet;
 use std::collections::HashMap;
 
@@ -273,7 +272,7 @@ pub fn http_handle_zero_nine_request(start_line: &[u8], request: &mut HttpReques
 }
 
 /// Main HTTP eval entry point (simplified from http_inspect.cc:566-650)
-pub fn http_eval(p: &mut Packet, der: &mut DetectionEngineRuntime) {
+pub fn http_eval(p: &mut Packet, _der: &mut DetectionEngineRuntime) {
     HTTP_STATS.with(|stats| {
         stats.borrow_mut().packets += 1;
     });

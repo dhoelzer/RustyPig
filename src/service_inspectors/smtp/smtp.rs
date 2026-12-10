@@ -12,13 +12,10 @@
 // - ground uses p->flow->get_flow_data/set_flow_data; Rust flow is a stub
 // - ground uses SearchTool for command/response matching; Rust uses simpler string matching
 
-use crate::detection::detection_engine::{de_queue_event_ids, DetectionEngineRuntime};
+use crate::detection::detection_engine::DetectionEngineRuntime;
 use crate::framework::counts::PegCount;
 use crate::flow::flow::Flow;
 use crate::protocols::packet::Packet;
-use crate::service_inspectors::smtp::smtp_module::*;
-use crate::service_inspectors::smtp::smtp_config::*;
-use std::collections::HashMap;
 
 /// cc:54-56 Direction flags
 pub const SMTP_PKT_FROM_UNKNOWN: u8 = 0;
@@ -307,7 +304,7 @@ pub fn smtp_reset_state(_flow: &mut Flow) {
 }
 
 /// Setup first packet (smtp.cc:619-655)
-pub fn smtp_setup(p: &mut Packet, ssn: &mut SmtpData) -> u8 {
+pub fn smtp_setup(_p: &mut Packet, ssn: &mut SmtpData) -> u8 {
     // cc:625-629 Determine packet direction
     let pkt_dir = SMTP_PKT_FROM_CLIENT; // TODO: implement direction detection
 
@@ -418,7 +415,7 @@ pub fn smtp_find_eol(data: &[u8]) -> Option<(usize, SMTPEol)> {
 /// Handle SMTP command (smtp.cc:724-895) - simplified
 pub fn smtp_handle_command(
     _config: &SmtpProtoConf,
-    p: &mut Packet,
+    _p: &mut Packet,
     ssn: &mut SmtpData,
     ptr: &[u8],
     _end: &[u8],
@@ -428,7 +425,7 @@ pub fn smtp_handle_command(
     let eol_pos = eol_result.map(|(pos, _)| pos).unwrap_or(ptr.len());
     
     // cc:737 Command line length
-    let cmd_line_len = eol_pos;
+    let _cmd_line_len = eol_pos;
     
     // cc:741-745 Check for command line exceeding maximum (deferred - config not available)
     let _alert_long_command_line = false;
@@ -517,7 +514,7 @@ pub fn smtp_handle_command(
 }
 
 /// Main SMTP eval entry point (smtp.cc:1611-1622)
-pub fn smtp_eval(p: &mut Packet, der: &mut DetectionEngineRuntime) {
+pub fn smtp_eval(p: &mut Packet, _der: &mut DetectionEngineRuntime) {
     // cc:1613 `Profile profile(smtpPerfStats);` - no-op
     SMTP_STATS.with(|stats| {
         stats.borrow_mut().packets += 1;
@@ -533,7 +530,7 @@ pub fn smtp_eval(p: &mut Packet, der: &mut DetectionEngineRuntime) {
     let data = p.data();
     if !data.is_empty() {
         // Create a temporary session for parsing
-        let mut session = SmtpData::default();
+        let _session = SmtpData::default();
         
         // Handle the packet as a command or response
         if data.len() >= 3 && data[0].is_ascii_digit() && data[1].is_ascii_digit() && data[2].is_ascii_digit() {

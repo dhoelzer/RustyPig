@@ -35,11 +35,9 @@ where
 
 
 use crate::detection::detection_engine::{de_queue_event_ids, DetectionEngineRuntime};
-use crate::flow::flow::Flow;
 use crate::protocols::packet::Packet;
 use crate::sfip::sf_ip::SfIp;
 use crate::service_inspectors::dns::dns::*;
-use crate::service_inspectors::dns::dns_config::DnsConfig;
 use crate::service_inspectors::dns::dns_module::*;
 
 /// cc:46 `#define MAX_UDP_PAYLOAD 0x1FFF`
@@ -131,7 +129,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
         match dns_session_data.state as u8 {
             DNS_RESP_STATE_LENGTH => {
                 // cc:175-177 `dnsSessionData->length = ((uint8_t)*data) << 8; data++;`
-                dns_session_data.length = ((data[idx] as u16) << 8);
+                dns_session_data.length = (data[idx] as u16) << 8;
                 idx += 1;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 if bytes_unused == 0 {
@@ -142,7 +140,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
             }
             DNS_RESP_STATE_LENGTH_PART => {
                 // cc:186-188 `dnsSessionData->length |= ((uint8_t)*data); data++;`
-                dns_session_data.length |= (data[idx] as u16);
+                dns_session_data.length |= data[idx] as u16;
                 idx += 1;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 if bytes_unused == 0 {
@@ -164,7 +162,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
             }
             DNS_RESP_STATE_HDR_ID_PART => {
                 // cc:208-210 `dnsSessionData->hdr.id |= (uint8_t)*data; data++;`
-                dns_session_data.hdr.id |= (data[idx] as u16);
+                dns_session_data.hdr.id |= data[idx] as u16;
                 idx += 1;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 if bytes_unused == 0 {
@@ -186,7 +184,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
             }
             DNS_RESP_STATE_HDR_FLAGS_PART => {
                 // cc:230-232 `dnsSessionData->hdr.flags |= (uint8_t)*data; data++;`
-                dns_session_data.hdr.flags |= (data[idx] as u16);
+                dns_session_data.hdr.flags |= data[idx] as u16;
                 idx += 1;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 if bytes_unused == 0 {
@@ -208,7 +206,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
             }
             DNS_RESP_STATE_HDR_QS_PART => {
                 // cc:252-254 `dnsSessionData->hdr.questions |= (uint8_t)*data; data++;`
-                dns_session_data.hdr.questions |= (data[idx] as u16);
+                dns_session_data.hdr.questions |= data[idx] as u16;
                 idx += 1;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 if bytes_unused == 0 {
@@ -230,7 +228,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
             }
             DNS_RESP_STATE_HDR_ANSS_PART => {
                 // cc:274-276 `dnsSessionData->hdr.answers |= (uint8_t)*data; data++;`
-                dns_session_data.hdr.answers |= (data[idx] as u16);
+                dns_session_data.hdr.answers |= data[idx] as u16;
                 idx += 1;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 if bytes_unused == 0 {
@@ -252,7 +250,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
             }
             DNS_RESP_STATE_HDR_AUTHS_PART => {
                 // cc:296-298 `dnsSessionData->hdr.authorities |= (uint8_t)*data; data++;`
-                dns_session_data.hdr.authorities |= (data[idx] as u16);
+                dns_session_data.hdr.authorities |= data[idx] as u16;
                 idx += 1;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 if bytes_unused == 0 {
@@ -274,7 +272,7 @@ pub fn parse_dns_header(data: &[u8], mut bytes_unused: u16, dns_session_data: &m
             }
             DNS_RESP_STATE_HDR_ADDS_PART => {
                 // cc:318-322 `dnsSessionData->hdr.additionals |= (uint8_t)*data; dnsSessionData->state = DNS_RESP_STATE_QUESTION; bytes_unused--; break;`
-                dns_session_data.hdr.additionals |= (data[idx] as u16);
+                dns_session_data.hdr.additionals |= data[idx] as u16;
                 dns_session_data.state = DNS_RESP_STATE_QUESTION as u32;
                 bytes_unused = bytes_unused.wrapping_sub(1);
                 return bytes_unused;
@@ -482,7 +480,7 @@ pub fn parse_dns_question(
             dns_session_data.curr_rec_state = DNS_RESP_STATE_Q_TYPE_PART;
         }
         DNS_RESP_STATE_Q_TYPE_PART => {
-            dns_session_data.curr_q.type_ |= (data[idx] as u16);
+            dns_session_data.curr_q.type_ |= data[idx] as u16;
             idx += 1;
             bytes_unused = bytes_unused.wrapping_sub(1);
             if bytes_unused == 0 {
@@ -502,7 +500,7 @@ pub fn parse_dns_question(
             dns_session_data.curr_rec_state = DNS_RESP_STATE_Q_CLASS_PART;
         }
         DNS_RESP_STATE_Q_CLASS_PART => {
-            dns_session_data.curr_q.dns_class |= (data[idx] as u16);
+            dns_session_data.curr_q.dns_class |= data[idx] as u16;
             dns_session_data.curr_rec_state = DNS_RESP_STATE_Q_COMPLETE;
             bytes_unused = bytes_unused.wrapping_sub(1);
         }
@@ -517,7 +515,7 @@ pub fn parse_dns_answer(
     data: &[u8],
     mut bytes_unused: u16,
     dns_session_data: &mut DNSData,
-    p: &Packet,
+    _p: &Packet,
     tabs: &mut Vec<u16>,
 ) -> u16 {
     if bytes_unused == 0 {
@@ -556,7 +554,7 @@ pub fn parse_dns_answer(
             dns_session_data.curr_rec_state = DNS_RESP_STATE_RR_TYPE_PART;
         }
         DNS_RESP_STATE_RR_TYPE_PART => {
-            dns_session_data.curr_rr.type_ |= (data[idx] as u16);
+            dns_session_data.curr_rr.type_ |= data[idx] as u16;
             idx += 1;
             bytes_unused = bytes_unused.wrapping_sub(1);
             if bytes_unused == 0 {
@@ -576,7 +574,7 @@ pub fn parse_dns_answer(
             dns_session_data.curr_rec_state = DNS_RESP_STATE_RR_CLASS_PART;
         }
         DNS_RESP_STATE_RR_CLASS_PART => {
-            dns_session_data.curr_rr.dns_class |= (data[idx] as u16);
+            dns_session_data.curr_rr.dns_class |= data[idx] as u16;
             idx += 1;
             bytes_unused = bytes_unused.wrapping_sub(1);
             if bytes_unused == 0 {
@@ -618,7 +616,7 @@ pub fn parse_dns_answer(
             dns_session_data.curr_rec_state = DNS_RESP_STATE_RR_RDLENGTH_PART;
         }
         DNS_RESP_STATE_RR_RDLENGTH_PART => {
-            dns_session_data.curr_rr.length |= (data[idx] as u16);
+            dns_session_data.curr_rr.length |= data[idx] as u16;
             dns_session_data.curr_rec_state = DNS_RESP_STATE_RR_RDATA_START;
             bytes_unused = bytes_unused.wrapping_sub(1);
         }

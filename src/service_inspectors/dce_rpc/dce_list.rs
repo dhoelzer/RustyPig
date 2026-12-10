@@ -356,16 +356,16 @@ pub fn dce2_ctx_id_map_clear(map: &mut Dce2CtxIdMap) {
 }
 
 /// Free list (ground dce_list.cc:555-580)
-pub fn dce2_list_free(list: Dce2List) {
+pub fn dce2_list_free(_list: Dce2List) {
     // Rust handles this automatically with Drop
 }
 
 /// Free queue (ground dce_list.cc:585-600)
-pub fn dce2_queue_free(queue: Dce2Queue) {
+pub fn dce2_queue_free(_queue: Dce2Queue) {
     // Rust handles this automatically with Drop
 }
 
 /// Free stack (ground dce_list.cc:605-620)
-pub fn dce2_stack_free(stack: Dce2Stack) {
+pub fn dce2_stack_free(_stack: Dce2Stack) {
     // Rust handles this automatically with Drop
 }

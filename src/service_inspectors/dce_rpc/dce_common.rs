@@ -7,7 +7,6 @@
 // - ground uses dce2CommonProtoConf for config; Rust uses simplified struct
 // - ground uses policy name strings; Rust uses enum
 
-use std::collections::HashMap;
 
 // DCE/RPC policy enum (ground dce_common.h)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

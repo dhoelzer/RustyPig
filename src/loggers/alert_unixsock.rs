@@ -17,7 +17,7 @@
 //   a parameter.
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_ALERT, LOGAPI_VERSION};
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::base_api::{BaseApi, PlugType};
 
 /// UNSOCK_FILE - ground: alert_unixsock.cc:36 `#define UNSOCK_FILE "snort_alert"`

@@ -1,5 +1,4 @@
 // so_manager helpers - ported from managers/so_manager.h
-use std::os::raw::c_void;
 
 pub struct SoManager {
     // Stub: C integration point.

@@ -26,7 +26,6 @@
 //   - The C face uses mutable std::string for form_data_uri; the Rust face uses String.
 //   - The C face uses isspace (cc :32); the Rust face uses char::is_ascii_whitespace.
 
-use std::os::raw::c_void;
 
 use crate::service_inspectors::http_inspect::http_inspect_impl::MethodId;
 

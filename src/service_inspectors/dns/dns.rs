@@ -12,7 +12,6 @@
 // - DnsFlowData and DnsUdpFlowData inherit from snort::FlowData; Rust port uses composition.
 // - Dns inherits from snort::Inspector; Rust port uses a struct with Inspector methods.
 
-use crate::flow::flow::Flow;
 use crate::protocols::packet::Packet;
 use crate::service_inspectors::dns::dns_config::DnsConfig;
 use crate::service_inspectors::dns::dns_module::DnsModule;

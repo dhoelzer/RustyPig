@@ -10,7 +10,6 @@
 //! - The C implementation interfaces — the Rust landing integrates these into this module.
 //! - `SnortConfig`, `Packet` — folded as raw pointers or omitted per the KD sections.
 
-use std::os::raw::c_void;
 
 /// `RsSubsImpl` (the header's impl face).
 pub struct RsSubsImpl {

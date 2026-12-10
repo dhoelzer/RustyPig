@@ -16,7 +16,6 @@
 //   - RFB_BANNER (cc :28-:29) not landed — the C face has a RFB_BANNER constant; the Rust face is a
 //     placeholder.
 
-use std::os::raw::c_void;
 
 /// The RFB service detector (h :30-:38 `class RfbServiceDetector`)
 /// cc :31-:111 — the implementation

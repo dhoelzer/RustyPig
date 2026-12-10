@@ -7,7 +7,6 @@
 // - ground uses Module base class; the Rust port uses a struct.
 // - ground IpModule (ip_module.h) ported separately.
 
-use crate::stream::ip::ip_module::IpModule;
 
 /// IpModule::get_name - ground: ip_module.cc:35-40
 pub fn ip_module_get_name() -> &'static str {

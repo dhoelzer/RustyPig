@@ -33,7 +33,7 @@ use crate::detection::rtn_checks::{PROTO_BIT__TCP, PROTO_BIT__UDP};
 use crate::framework::cursor::Cursor;
 use crate::framework::ips_info::IpsInfo;
 use crate::framework::ips_option::{
-    CursorActionType, EvalStatus, IpsApiRecord, IpsApiTable, IpsOption, IPSAPI_SIZEOF_IPS_API,
+    EvalStatus, IpsApiRecord, IpsApiTable, IpsOption, IPSAPI_SIZEOF_IPS_API,
     IPSAPI_VERSION, OptionType, PT_IPS_OPTION, RuleOptType,
 };
 use crate::framework::module::{Module, ModuleVirt};

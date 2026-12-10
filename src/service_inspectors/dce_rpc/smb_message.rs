@@ -8,7 +8,6 @@
 // - ground uses SmbNtHdr struct; Rust uses parsed header fields
 // - ground uses function pointers for command dispatch; Rust uses enum match
 
-use std::collections::HashMap;
 
 // SMB protocol constants from smb_common.h
 pub const SMB_MAX_NUM_COMS: usize = 256;

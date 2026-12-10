@@ -8,7 +8,6 @@
 //! - `Counts` — folded as raw pointer or omitted per the KD sections.
 //! - `PruneReason`, `FlowDeleteState` — the Rust landing integrates these enums.
 
-use std::os::raw::c_void;
 
 /// `PruneReason` (prune_stats.h:30-42).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

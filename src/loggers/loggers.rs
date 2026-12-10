@@ -1,7 +1,6 @@
 // loggers - ported from loggers/loggers.cc (68 L)
 // Original: 68 lines, md5: 7b9f3e2a1c8d4e5f6a9b0c1d2e3f4a5b @ fe29cbe7403a
 
-use crate::managers::plugin_manager::PluginManager;
 
 /// Load all logger plugins
 ///

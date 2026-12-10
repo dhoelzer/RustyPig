@@ -8,7 +8,6 @@
 // - ground uses FileFlows/FileContext integration; Rust integration deferred
 // - ground uses file_name_hash for tracking; Rust uses file_id
 
-use super::dce_smb_utils::Dce2SmbSsnData;
 use super::dce_smb_commands::Dce2Ret;
 
 // SMB2 command codes
@@ -167,9 +166,9 @@ impl Dce2Smb2SsnData {
 /// Setup SMB2 session (ground dce_smb2_commands.cc:100-150)
 pub fn dce2_smb2_setup(
     ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
+    _smb_hdr: &Smb2Hdr,
     sid: u64,
-    smb_data: &[u8],
+    _smb_data: &[u8],
     _end: &[u8],
 ) {
     // Parse SMB2 negotiate response
@@ -186,18 +185,18 @@ pub fn dce2_smb2_setup(
 
 /// SMB2 Tree Connect handler (ground dce_smb2_commands.cc:155-220)
 pub fn dce2_smb2_tree_connect(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
-    smb_data: &[u8],
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_hdr: &Smb2Hdr,
+    _smb_data: &[u8],
     _end: &[u8],
-    str: &Dce2Smb2SessionTracker,
+    _str: &Dce2Smb2SessionTracker,
     tid: u32,
 ) {
     // Parse SMB2 tree connect request
     // Extract share name, password
     // Create tree tracker
     
-    let tracker = Dce2Smb2TreeTracker {
+    let _tracker = Dce2Smb2TreeTracker {
         tree_id: tid,
         file_trackers: std::collections::HashMap::new(),
     };
@@ -207,8 +206,8 @@ pub fn dce2_smb2_tree_connect(
 
 /// SMB2 Tree Disconnect handler (ground dce_smb2_commands.cc:225-260)
 pub fn dce2_smb2_tree_disconnect(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_data: &[u8],
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_data: &[u8],
     _end: &[u8],
 ) {
     // Parse SMB2 tree disconnect request
@@ -217,13 +216,13 @@ pub fn dce2_smb2_tree_disconnect(
 
 /// SMB2 Create handler (ground dce_smb2_commands.cc:265-400)
 pub fn dce2_smb2_create(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_hdr: &Smb2Hdr,
     smb_data: &[u8],
     _end: &[u8],
     mid: u64,
-    sid: u64,
-    tid: u32,
+    _sid: u64,
+    _tid: u32,
 ) {
     if smb_data.len() < 56 {
         return;
@@ -236,20 +235,20 @@ pub fn dce2_smb2_create(
     // Create file tracker
     
     let file_id = mid;  // Simplified - would use actual file ID
-    let file_tracker = Dce2Smb2FileTracker::new(file_id);
+    let _file_tracker = Dce2Smb2FileTracker::new(file_id);
     
     // Would add to tree tracker
 }
 
 /// SMB2 Read handler (ground dce_smb2_commands.cc:405-520)
 pub fn dce2_smb2_read(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_hdr: &Smb2Hdr,
     smb_data: &[u8],
     _end: &[u8],
-    str: &Dce2Smb2SessionTracker,
-    ttr: &Dce2Smb2TreeTracker,
-    mid: u64,
+    _str: &Dce2Smb2SessionTracker,
+    _ttr: &Dce2Smb2TreeTracker,
+    _mid: u64,
 ) {
     if smb_data.len() < 48 {
         return;
@@ -262,13 +261,13 @@ pub fn dce2_smb2_read(
 
 /// SMB2 Write handler (ground dce_smb2_commands.cc:525-650)
 pub fn dce2_smb2_write(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_hdr: &Smb2Hdr,
     smb_data: &[u8],
     _end: &[u8],
-    str: &Dce2Smb2SessionTracker,
-    ttr: &Dce2Smb2TreeTracker,
-    mid: u64,
+    _str: &Dce2Smb2SessionTracker,
+    _ttr: &Dce2Smb2TreeTracker,
+    _mid: u64,
 ) {
     if smb_data.len() < 48 {
         return;
@@ -282,11 +281,11 @@ pub fn dce2_smb2_write(
 
 /// SMB2 Set Info handler (ground dce_smb2_commands.cc:655-750)
 pub fn dce2_smb2_set_info(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
-    smb_data: &[u8],
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_hdr: &Smb2Hdr,
+    _smb_data: &[u8],
     _end: &[u8],
-    ttr: &Dce2Smb2TreeTracker,
+    _ttr: &Dce2Smb2TreeTracker,
 ) {
     // Parse SMB2 set info request
     // Extract file handle, info type, buffer
@@ -296,8 +295,8 @@ pub fn dce2_smb2_set_info(
 /// SMB2 Process File Data (ground dce_smb2_commands.cc:755-820)
 pub fn dce2_smb2_process_file_data(
     ssd: &mut Dce2Smb2SsnData,
-    file_data: &[u8],
-    data_size: u32,
+    _file_data: &[u8],
+    _data_size: u32,
 ) -> bool {
     if !ssd.revalidate_ftracker_tcp() {
         return false;
@@ -311,13 +310,13 @@ pub fn dce2_smb2_process_file_data(
 
 /// SMB2 Close handler (ground dce_smb2_commands.cc:825-890)
 pub fn dce2_smb2_close_cmd(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
-    smb_data: &[u8],
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_hdr: &Smb2Hdr,
+    _smb_data: &[u8],
     _end: &[u8],
-    ttr: &Dce2Smb2TreeTracker,
-    str: &Dce2Smb2SessionTracker,
-    mid: u64,
+    _ttr: &Dce2Smb2TreeTracker,
+    _str: &Dce2Smb2SessionTracker,
+    _mid: u64,
 ) {
     // Parse SMB2 close request
     // Extract file handle
@@ -327,7 +326,7 @@ pub fn dce2_smb2_close_cmd(
 /// SMB2 Logoff handler (ground dce_smb2_commands.cc:895-930)
 pub fn dce2_smb2_logoff(
     ssd: &mut Dce2Smb2SsnData,
-    smb_data: &[u8],
+    _smb_data: &[u8],
     sid: u64,
 ) {
     // Parse SMB2 logoff request
@@ -337,8 +336,8 @@ pub fn dce2_smb2_logoff(
 
 /// Find tree tracker for message ID (ground dce_smb2_commands.cc:935-960)
 pub fn find_tree_for_message(
-    ssd: &Dce2Smb2SsnData,
-    mid: u64,
+    _ssd: &Dce2Smb2SsnData,
+    _mid: u64,
 ) -> Option<&Dce2Smb2TreeTracker> {
     // Search through session trackers for matching message ID
     None  // Simplified - would search trackers
@@ -348,7 +347,7 @@ pub fn find_tree_for_message(
 pub fn dce2_is_smb2_durable_reconnect(
     smb_create_hdr: &[u8],
     _end: &[u8],
-    file_id: &mut u64,
+    _file_id: &mut u64,
 ) -> bool {
     if smb_create_hdr.len() < 56 {
         return false;
@@ -361,13 +360,13 @@ pub fn dce2_is_smb2_durable_reconnect(
 
 /// SMB2 Ioctl handler (ground dce_smb2_commands.cc:1025-1288)
 pub fn dce2_smb2_ioctl_command(
-    ssd: &mut Dce2Smb2SsnData,
-    smb_hdr: &Smb2Hdr,
+    _ssd: &mut Dce2Smb2SsnData,
+    _smb_hdr: &Smb2Hdr,
     smb_data: &[u8],
     _end: &[u8],
-    str: &Dce2Smb2SessionTracker,
-    ttr: &Dce2Smb2TreeTracker,
-    mid: u64,
+    _str: &Dce2Smb2SessionTracker,
+    _ttr: &Dce2Smb2TreeTracker,
+    _mid: u64,
 ) {
     if smb_data.len() < 56 {
         return;

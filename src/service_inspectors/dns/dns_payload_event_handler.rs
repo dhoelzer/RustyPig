@@ -6,7 +6,6 @@
 // Deviations (documented):
 // - Stub implementation; full event handling deferred.
 
-use crate::protocols::packet::Packet;
 
 /// DNS payload event handler (stub)
 pub struct DnsPayloadEventHandler {

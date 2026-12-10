@@ -9,7 +9,7 @@
 // - ground uses shared_ptr for trackers; Rust uses owned structs
 
 use std::collections::HashMap;
-use super::dce_smb2_commands::{Dce2Smb2SsnData, Dce2Smb2SessionTracker, Dce2Smb2TreeTracker, Dce2Smb2FileTracker};
+use super::dce_smb2_commands::{Dce2Smb2SsnData, Dce2Smb2SessionTracker, Dce2Smb2TreeTracker};
 
 // SMB2 command string table (ground dce_smb2.cc:32-52)
 pub const SMB2_COMMAND_STRINGS: [&str; 19] = [
@@ -124,8 +124,8 @@ pub fn get_smb2_command_string(command: u16) -> &'static str {
 /// Process SMB2 file data (ground dce_smb2.cc:125-200)
 pub fn dce2_smb2_process_file_data(
     ssd: &mut Dce2Smb2SsnData,
-    file_data: &[u8],
-    data_size: u32,
+    _file_data: &[u8],
+    _data_size: u32,
 ) -> bool {
     if !ssd.revalidate_ftracker_tcp() {
         return false;
@@ -139,14 +139,14 @@ pub fn dce2_smb2_process_file_data(
 
 /// Track SMB2 file operation (ground dce_smb2.cc:205-280)
 pub fn dce2_smb2_track_file_operation(
-    ssd: &mut Dce2Smb2SsnData,
+    _ssd: &mut Dce2Smb2SsnData,
     file_id: u64,
-    offset: u64,
-    length: u32,
-    is_write: bool,
+    _offset: u64,
+    _length: u32,
+    _is_write: bool,
 ) {
     // Find or create file tracker
-    let tracker = SMB2_FTRACKER_LRU.with(|lru| {
+    let _tracker = SMB2_FTRACKER_LRU.with(|lru| {
         let mut lru = lru.borrow_mut();
         
         lru.entry(file_id).or_insert_with(|| Dce2Smb2FileTrackerExt::new(file_id))
@@ -182,14 +182,14 @@ pub fn dce2_smb2_clear_file_tracker_lru() {
 }
 
 /// Initialize SMB2 session (ground dce_smb2.cc:375-420)
-pub fn dce2_smb2_init_session(ssd: &mut Dce2Smb2SsnData) {
+pub fn dce2_smb2_init_session(_ssd: &mut Dce2Smb2SsnData) {
     // Initialize session trackers
     // Initialize file trackers
     // Reset statistics
 }
 
 /// Finalize SMB2 session (ground dce_smb2.cc:425-470)
-pub fn dce2_smb2_finalize_session(ssd: &mut Dce2Smb2SsnData) {
+pub fn dce2_smb2_finalize_session(_ssd: &mut Dce2Smb2SsnData) {
     // Cleanup session trackers
     // Cleanup file trackers
     // Update statistics
@@ -232,9 +232,9 @@ pub fn dce2_smb2_get_file_direction(command: u16) -> u8 {
 
 /// Process SMB2 create response (ground dce_smb2.cc:575-620)
 pub fn dce2_smb2_process_create_response(
-    ssd: &mut Dce2Smb2SsnData,
+    _ssd: &mut Dce2Smb2SsnData,
     smb_data: &[u8],
-    mid: u64,
+    _mid: u64,
 ) -> bool {
     if smb_data.len() < 16 {
         return false;
@@ -249,7 +249,7 @@ pub fn dce2_smb2_process_create_response(
 
 /// Process SMB2 close request (ground dce_smb2.cc:625-660)
 pub fn dce2_smb2_process_close_request(
-    ssd: &mut Dce2Smb2SsnData,
+    _ssd: &mut Dce2Smb2SsnData,
     smb_data: &[u8],
 ) -> bool {
     if smb_data.len() < 8 {
@@ -264,7 +264,7 @@ pub fn dce2_smb2_process_close_request(
 }
 
 /// Update SMB2 file tracker statistics (ground dce_smb2.cc:665-684)
-pub fn dce2_smb2_update_file_tracker_stats(file_id: u64, bytes_transferred: u64) {
+pub fn dce2_smb2_update_file_tracker_stats(_file_id: u64, _bytes_transferred: u64) {
     // Update statistics
     // In ground: would update dce2_smb_stats
 }

@@ -9,7 +9,6 @@
 // - ground uses THREAD_LOCAL ActionsModuleStats; the Rust port uses a
 //   thread-local static.
 
-use crate::framework::ips_action::{IpsAction, IpsActionPriority};
 use crate::framework::module::Module;
 
 /// module_name - ground: actions_module.cc:25

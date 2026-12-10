@@ -19,7 +19,6 @@
 //   - curse_alg (h :45) not landed — the C face has a function pointer typedef; the Rust face uses
 //     *mut c_void placeholders.
 
-use std::os::raw::c_void;
 
 /// The curse tracker (h :34-:43 `class CurseTracker`)
 /// The C face has DceTracker, MmsTracker, OpcuaTracker, S7commplusTracker, SocksTracker, SslTracker

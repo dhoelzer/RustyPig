@@ -17,7 +17,7 @@
 //   caller-supplied for the fields that exist.
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_ALERT, LOGAPI_VERSION};
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 
@@ -226,7 +226,7 @@ impl CsvLogger {
         event: &Event,
         out: &mut dyn FnMut(&str),
     ) {
-        let a = Args { pkt_data, pkt_len, msg, event };
+        let _a = Args { pkt_data, pkt_len, msg, event };
         let mut first = true;
 
         // ground :647-654: for ( CsvFunc f : fields )

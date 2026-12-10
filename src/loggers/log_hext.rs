@@ -17,7 +17,7 @@
 //   caller-supplied.
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_ALERT, LOGAPI_VERSION};
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 
@@ -210,7 +210,7 @@ pub fn log_data(p: &[u8], n: usize, width: usize, out: &mut dyn FnMut(&str)) {
     let mut odx = 0;
 
     // ground :169-185: for ( idx = 0; idx < n; idx++ )
-    for (idx, &byte) in p.iter().take(n).enumerate() {
+    for (_idx, &byte) in p.iter().take(n).enumerate() {
         // ground :171-172: if ( !odx ) TextLog_Putc(hext_log, 'x');
         if odx == 0 {
             out("x");

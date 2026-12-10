@@ -69,7 +69,6 @@
 //   - ExpectCache (h :96-:97; cc :72-:74) not landed — the C face has ExpectCache pointers; the
 //     Rust face uses *mut c_void placeholders.
 
-use std::os::raw::c_void;
 
 /// Flow control class (h :55-:134 `class FlowControl`)
 /// cc :50-:216 — the implementation

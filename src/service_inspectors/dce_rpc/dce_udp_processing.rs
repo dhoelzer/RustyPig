@@ -21,14 +21,13 @@
 // - ground ground CATCH_TEST_BUILD unit tests; none exist in this file
 
 use super::dce_utils::{
-    dce_rpc_byte_order, dce_rpc_ntohs, dce_rpc_ntohl, dce_rpc_htons, dce_rpc_htonl,
+    dce_rpc_byte_order, dce_rpc_ntohs, dce_rpc_ntohl,
     dce2_copy_uuid, Uuid, DceRpcBoFlag, DCE2_SENTINEL,
 };
 use super::dce_common::Dce2Policy;
 use super::dce_udp_module::{
     DCE2_CL_BAD_MAJOR_VERSION, DCE2_CL_BAD_PDU_TYPE, DCE2_CL_DATA_LT_HDR,
     DCE2_CL_EXCESSIVE_ACTIVITY_TRACKERS, DCE2_CL_EXCESSIVE_FRAGMENTS,
-    DCE2_CL_DEFAULT_MAX_ACTIVITY_TRACKERS, DCE2_CL_DEFAULT_MAX_FRAG_TRACKER_NODES,
 };
 use super::dce_http_server_module::GID_DCE2;
 
@@ -506,7 +505,7 @@ fn cl_handle_frag(
 fn cl_frag_reassemble(
     ctx: &mut ClProcessContext,
     at: &mut ClActTracker,
-    cl_hdr: &DceRpcClHdr,
+    _cl_hdr: &DceRpcClHdr,
     outcome: &mut ClProcessOutcome,
 ) {
     let ft = &at.frag_tracker;

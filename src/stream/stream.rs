@@ -13,8 +13,6 @@
 // - ground ThreadLocalPerfStats not ported; stats are stubs.
 
 use crate::flow::flow::Flow;
-use crate::protocols::packet::Packet;
-use crate::stream::stream_splitter::{StreamSplitter, StreamSplitterStatus, StreamBuffer};
 
 /// Stream::Status - ground: stream.h:45-52 (enum Status)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

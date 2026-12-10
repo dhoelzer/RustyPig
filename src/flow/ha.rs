@@ -111,7 +111,6 @@
 //   - timeval (h :82; cc :100-:102) not landed — the C face has timeval; the Rust face uses u64
 //     placeholders.
 
-use std::os::raw::c_void;
 
 /// Flow HA client handle (h :45 `typedef uint16_t FlowHAClientHandle`)
 pub type FlowHAClientHandle = u16;

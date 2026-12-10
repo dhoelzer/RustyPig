@@ -6,7 +6,6 @@
 // Deviations (documented):
 // - ground uses TextLog; the Rust port uses the existing TextLog.
 
-use crate::log::text_log::TextLog;
 
 /// StreamLog trait - ground: stream_log.h:30-45 (class StreamLog)
 pub trait StreamLog {

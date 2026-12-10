@@ -81,7 +81,6 @@
 //   - PegCount (h :183; cc :642-:646) not landed — the C face has PegCount; the Rust face uses
 //     u64 placeholders.
 
-use std::os::raw::c_void;
 
 /// SFRF max genid (h :39 `#define SFRF_MAX_GENID 8129`)
 pub const SFRF_MAX_GENID: u32 = 8129;

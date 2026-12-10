@@ -58,7 +58,6 @@
 //   - LocklessRing (h :120; cc :184-:206) not landed — the C face has LocklessRing; the Rust face
 //     uses *mut c_void placeholders.
 
-use std::os::raw::c_void;
 
 /// MP data bus stats struct (h :66-:88 `struct MPDataBusStats`)
 /// The C face has constructor and 5 PegCount fields; the Rust face is a placeholder struct.

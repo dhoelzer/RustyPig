@@ -12,10 +12,8 @@
 // - ground uses PigPen for protocol events; Rust integration deferred
 // - ground uses StreamSplitter; Rust splitter integration deferred
 
-use crate::detection::detection_engine::{de_queue_event_ids, DetectionEngineRuntime};
-use crate::flow::flow::Flow;
+use crate::detection::detection_engine::DetectionEngineRuntime;
 use crate::protocols::packet::Packet;
-use std::collections::HashMap;
 
 /// FTP source IDs
 pub const SRC_CLIENT: u8 = 0;
@@ -291,7 +289,7 @@ pub fn ftp_requires_auth(cmd: FtpCmd) -> bool {
 /// Handle FTP command (simplified from ftp.cc:200-350)
 pub fn ftp_handle_command(
     _config: &FtpProtoConf,
-    p: &mut Packet,
+    _p: &mut Packet,
     ssn: &mut FtpFlowData,
     ptr: &[u8],
 ) -> usize {
@@ -342,7 +340,7 @@ pub fn ftp_handle_command(
 /// Handle FTP response (simplified from ftp.cc:350-450)
 pub fn ftp_handle_response(
     _config: &FtpProtoConf,
-    p: &mut Packet,
+    _p: &mut Packet,
     ssn: &mut FtpFlowData,
     ptr: &[u8],
 ) -> usize {
@@ -387,7 +385,7 @@ pub fn ftp_handle_response(
 }
 
 /// Main FTP eval entry point (simplified from ftp.cc:240-260)
-pub fn snort_ftp(p: &mut Packet, der: &mut DetectionEngineRuntime) {
+pub fn snort_ftp(p: &mut Packet, _der: &mut DetectionEngineRuntime) {
     FTP_STATS.with(|stats| {
         stats.borrow_mut().packets += 1;
     });

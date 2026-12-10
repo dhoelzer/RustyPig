@@ -71,7 +71,6 @@
 //   - Analyzer (h :78; cc :103-:136) not landed — the C face has Analyzer references; the Rust
 //     face uses *mut c_void placeholders.
 
-use std::os::raw::c_void;
 
 /// Dump flows control struct (h :44-:54 `class DumpFlowsControl`)
 /// cc :42-:484 — the implementation

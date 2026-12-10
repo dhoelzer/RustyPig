@@ -17,7 +17,7 @@
 //   dispatch is deferred.
 
 use crate::events::event::Event;
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_ALERT, LOGAPI_VERSION};
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 
@@ -160,11 +160,11 @@ impl LuaLogLogger {
     /// dispatch is deferred.
     pub fn alert(
         &mut self,
-        pkt_data: Option<&[u8]>,
-        pkt_len: u32,
+        _pkt_data: Option<&[u8]>,
+        _pkt_len: u32,
         msg: Option<&str>,
         event: &Event,
-        out: &mut dyn FnMut(&str),
+        _out: &mut dyn FnMut(&str),
     ) {
         // ground :231: event = &event; packet = p;
         // Rust: the THREAD_LOCAL shims are populated below

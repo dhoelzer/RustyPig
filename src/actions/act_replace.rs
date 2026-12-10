@@ -41,7 +41,7 @@ impl ReplaceAction {
     }
 
     /// ground: void exec(Packet*, const ActInfo&) override
-    pub fn exec(&mut self, pkt_data: Option<&[u8]>, ai: &ActInfo) {
+    pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: p->rewrite(p); ++replace_stats.replace;
         // Rust: p->rewrite not ported; no-op with ground cite
     }
