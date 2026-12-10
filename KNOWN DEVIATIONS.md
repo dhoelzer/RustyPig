@@ -17012,3 +17012,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `PluginManager::load_plugins` (cc :59) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
 - `nin_stream_base`, `nin_stream_ip`, `nin_stream_icmp`, `nin_stream_tcp`, `nin_stream_udp`, `nin_stream_user`, `nin_stream_file`, `ips_stream_size` (cc :28-:37) not landed — the stream inspector APIs are not yet exported from their respective modules.
+
+
+## service_inspectors/service_inspectors.h (row 942, the service inspector loader)
+
+- `PluginManager::load_plugins` (cc :108) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
+- `sin_dns`, `sin_file`, `sin_http`, `sin_http2`, `sin_sip`, `sin_socks` and the STATIC_INSPECTORS array (cc :29-:58) not landed — the service inspector APIs are not yet exported from their respective modules.
