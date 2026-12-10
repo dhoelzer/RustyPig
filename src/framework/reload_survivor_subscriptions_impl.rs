@@ -14,7 +14,7 @@
 
 use std::os::raw::c_void;
 
-/// `RssPeg` (reload_survivor_subscriptions_impl.h:43-58).
+/// `RssPeg` (reload-survivor-subscriptions_impl.h:43-58).
 /// Order must match RssStats and rss_pegs[] exactly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(usize)]
@@ -34,7 +34,7 @@ pub enum RssPeg {
     Count = 12,
 }
 
-/// `RssStats` (reload_survivor_subscriptions_impl.h:61-89).
+/// `RssStats` (reload-survivor-subscriptions_impl.h:61-89).
 /// Atomic, not thread-local: written from both main and packet threads.
 #[derive(Default)]
 pub struct RssStats {
@@ -53,7 +53,7 @@ pub struct RssStats {
 }
 
 impl RssStats {
-    /// `reset` (reload_survivor_subscriptions_impl.h:76-88).
+    /// `reset` (reload-survivor-subscriptions_impl.h:76-88).
     pub fn reset(&mut self) {
         self.installed = 0;
         self.retired = 0;
@@ -68,14 +68,14 @@ impl RssStats {
     }
 }
 
-/// `DedupClass` (reload_survivor_subscriptions_impl.h:97-101).
+/// `DedupClass` (reload-survivor-subscriptions_impl.h:97-101).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DedupClass {
     SameTuple,
     MismatchTuple,
 }
 
-/// `RssSurvivorView` (reload_survivor_subscriptions_impl.h:109-114).
+/// `RssSurvivorView` (reload-survivor-subscriptions_impl.h:109-114).
 /// One row per survivor inspector tracked in the registry.
 #[derive(Default)]
 pub struct RssSurvivorView {
@@ -84,21 +84,21 @@ pub struct RssSurvivorView {
     pub ip_user_id: u64,
 }
 
-/// `SurvivorFlowData` (reload_survivor_subscriptions_impl.h:138-152).
+/// `SurvivorFlowData` (reload-survivor-subscriptions_impl.h:138-152).
 /// Pins a survivor Inspector alive across mid-flow gadget rebinds.
 pub struct SurvivorFlowData {
     pinned: Vec<*mut c_void>,  // Inspector*
 }
 
 impl SurvivorFlowData {
-    /// Constructor (reload_survivor_subscriptions_impl.h:141).
+    /// Constructor (reload-survivor-subscriptions_impl.h:141).
     pub fn new(pin: *mut c_void) -> Self {
         Self {
             pinned: vec![pin],
         }
     }
 
-    /// `add_pin` (reload_survivor_subscriptions_impl.h:145).
+    /// `add_pin` (reload-survivor-subscriptions_impl.h:145).
     /// Idempotent: adding an already-held pin is a no-op.
     pub fn add_pin(&mut self, pin: *mut c_void) {
         if !self.pinned.contains(&pin) {
@@ -106,7 +106,7 @@ impl SurvivorFlowData {
         }
     }
 
-    /// `get_flow_data_id` (reload_survivor_subscriptions_impl.h:147).
+    /// `get_flow_data_id` (reload-survivor-subscriptions_impl.h:147).
     pub fn get_flow_data_id() -> u32 {
         // In a full implementation, this would return a static flow_data_id.
         // For now, return a placeholder.
