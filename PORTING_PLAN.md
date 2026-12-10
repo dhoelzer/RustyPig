@@ -832,6 +832,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 817 | row 908 - service_inspectors/http_inspect/http_msg_header | 93+1004 | DONE | http message header (NEW LANDING; the header section; inherits HttpMsgHeadShared; gates http_msg_body via prepare_body; HttpMsgHeader with mime_boundary_found + encoding_supported + host_name + true_ip + true_ip_addr + num_cookies + multi_file_processing_id + 20 methods) |
 | 818 | row 909 - service_inspectors/http_inspect/http_msg_trailer | 49+104 | DONE | http message trailer (NEW LANDING; the trailer section; inherits HttpMsgHeadShared; terminal section; HttpMsgTrailer with base + get_inspection_section + detection_required + gen_events + update_flow) |
 | 819 | row 910 - service_inspectors/http_inspect/http_msg_body_old | 47+39 | DONE | http message body old (NEW LANDING; the old-style body section; inherits HttpMsgBody; terminal section for old-style responses; HttpMsgBodyOld with base + update_flow) |
+| 820 | row 911 - service_inspectors/http_inspect/http_msg_body_hx | 45+44 | DONE | http message body hx (NEW LANDING; the HTTP/2 body section; inherits HttpMsgBody; terminal section for HTTP/2 responses; HttpMsgBodyHx with base + update_flow) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
