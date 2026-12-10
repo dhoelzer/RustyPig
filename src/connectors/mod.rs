@@ -7,3 +7,5 @@ pub mod file_connector;
 pub mod std_connector;
 pub mod tcp_connector;
 pub mod unixdomain_connector;
+
+pub mod connectors; // row 1048 — connectors/connectors.h (25 L)

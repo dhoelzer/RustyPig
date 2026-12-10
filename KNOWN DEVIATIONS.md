@@ -17501,3 +17501,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **time/timersub** (row 1047): TIMERSUB macro; twin pins .h 36 L / 1674 B / md5 364d32e6bcc3e70ad688436e5648d83d. Ground has no .cc body; the Rust landing is a complete port (timersub macro).
 
+
+
+## connectors/connectors (row 1048)
+
+- **connectors/connectors** (row 1048): load_connectors; twin pins .h 25 L / 1079 B / md5 9c50327adae60bae57e7ade9f2317a6d. Ground has a .cc body (connectors.cc); the Rust landing is a stub-face port (load_connectors stub function).
+
