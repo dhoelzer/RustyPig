@@ -80,3 +80,44 @@ impl<const EVENT_MAX: i32, const EVENT_NONE: i32, const GID: u32>
         self.events_suppressed[(sid - 1) as usize] = true;
     }
 }
+
+// ---------------------------------------------------------------------------
+// HttpEventGen surface — http_event.h:40-64 — row 897 dependency.
+//
+// Ground `HttpEventGen : public EventGen<EVENT__MAX_VALUE, EVENT__NONE,
+// HTTP_GID>` adds create_event_if_new(sid) (http_event.h:46-54) +
+// is_event_suppressed(sid) (http_event.h:56-59). create_event_if_new mirrors
+// create_event's suppressed-bit READ but does NOT set the bit — the one-shot
+// marking lives in the caller (HttpTransaction::create_event). Both faces read
+// the SAME inherited events_suppressed store; these are inherent fns on the
+// EventGen instantiation so the protected bitset is reachable exactly as the
+// C++ protected member is.
+// ---------------------------------------------------------------------------
+
+/// http_event.h:46-54 `bool is_event_suppressed(int sid)` — reads the
+/// inherited suppressed bitset.
+impl<const EVENT_MAX: i32, const EVENT_NONE: i32, const GID: u32>
+    EventGen<EVENT_MAX, EVENT_NONE, GID>
+{
+    /// http_event.h:56 `bool is_event_suppressed(int sid) const` — reads the
+    /// inherited events_suppressed bitset (the protected member, via a member fn).
+    #[inline]
+    pub fn is_event_suppressed(&self, sid: i32) -> bool {
+        debug_assert!((sid > 0) && (sid <= EVENT_MAX));
+        self.events_suppressed[(sid - 1) as usize]
+    }
+
+    /// http_event.h:46-54 `void create_event_if_new(int sid)` — queues (via the
+    /// same DetectionEventSink seam create_event uses) when NOT suppressed, but
+    /// does NOT set the suppressed bit (one-shot marking is the caller's job).
+    /// The sid == EVENT_NONE early-return mirrors create_event's.
+    pub fn create_event_if_new(&self, sid: i32, de: &mut dyn DetectionEventSink) {
+        if sid == EVENT_NONE {
+            return;
+        }
+        debug_assert!((sid > 0) && (sid <= EVENT_MAX));
+        if !self.events_suppressed[(sid - 1) as usize] {
+            de.queue_event(GID, sid as u32);
+        }
+    }
+}

@@ -16105,3 +16105,22 @@ Deviations (documented):
 - cc:176 out.append(REDACTED, redacted_len) = "<redacted" (9 chars, NO closing >) — the twin pinned this.
 
 Twin tests/http_field_buffer_parity_test.rs 13/0: ground-pair md5 identity + the 3 string faces (append_escaped backslash/nonprintable/max_append, append_header_detail non-credential/credential/no-colon, append_content_type_detail basic/empty/obs-fold/trim).
+
+## service_inspectors/http_inspect/http_event.h + helpers/infractions.h (row 897, the http event gen seat)
+
+Ground: http_event.h 73 L (md5 f1d378c7927144402788389fcb9c584c) + infractions.h 58 L (md5 e8c678856991138004ab22303c3751ef) @ fe29cbe7403a. This seat lands the two using-aliases + the Infractions bitset that unblock the 8 downstream http seats (cutter, flow_data, js_norm, uri, uri_norm, transaction, normalized_header, normalizers).
+
+Landed faces:
+- helpers/infractions.rs — `Infractions<const N>` (ground `template <int MAX_VALUE> class Infractions`): default (all-clear), record_infraction (sets infractions[inf-1]=true), is_infraction_recorded (reads infractions[inf-1]), the (inf > 0) && (inf <= MAX_VALUE) bounds assert on both.
+- helpers/event_gen.rs — the HttpEventGen surface rides the existing EventGen port as inherent fns on the EventGen<EVENT__MAX_VALUE, EVENT__NONE, HTTP_GID> instantiation: is_event_suppressed(sid) (reads the inherited suppressed bitset, http_event.h:56-59) + create_event_if_new(sid) (queues when NOT suppressed but does NOT set the bit — the one-shot marking lives in the caller, http_event.h:46-54).
+- service_inspectors/http_inspect/http_event.rs — the two using-aliases: HttpInfractions = Infractions<INF__MAX_VALUE> (http_event.h:23) + HttpEventGen = EventGen<EVENT__MAX_VALUE, EVENT__NONE, HTTP_GID> (http_event.h:26), plus the local EVENT__NONE=-1 / EVENT__MAX_VALUE=307 const faces the const generics need.
+
+DEFERRED (the C integration seam):
+- The ground HttpEventGen::create_event_if_new calls snort::DetectionEngine::queue_event(GID, sid) inline; the port threads a DetectionEventSink parameter at the call (the same witness boundary the EventGen port already uses). The Detection Engine monolith is a later row.
+
+Deviations (documented):
+- ground `std::bitset<MAX_VALUE>` becomes a fixed-size `[bool; MAX_VALUE]` (std-only house law, no bitvec dep) — same index/bounds/zero-init semantics, different backing store.
+- The const generics ride local i32 consts (EVENT__NONE=-1, EVENT__MAX_VALUE=307) transcribed from http_enum's EventSid variants, NOT the enum itself — a const generic param needs a plain integer const (file_lib.rs:1734/1736 precedent). HTTP_GID=119 rides http_enum's pub const; INF__MAX_VALUE=149 rides http_enum's Infraction sentinel (#[repr(i32)], cast to usize at the alias).
+- create_event_if_new is `&self` (ground reads the inherited bitset without mutating it); the queue sink is a parameter (the EventGen DetectionEventSink seam), not the inline DetectionEngine::queue_event static.
+
+Twin tests/http_event_parity_test.rs 9/0: ground-pair md5 identity (http_event.h + infractions.h) + the Infractions bitset faces (default all-clear, record-then-read, 1..=MAX bounds) + the alias consts (EVENT__NONE/EVENT__MAX_VALUE) + the HttpInfractions bound (sid 149 legal, 150 panics) + the two EventGen faces (create_event_if_new reads-without-marking, is_event_suppressed reads the inherited bitset + suppressed sid does not queue).

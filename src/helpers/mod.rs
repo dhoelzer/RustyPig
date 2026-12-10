@@ -5,6 +5,7 @@ pub mod bitop;
 pub mod boyer_moore;
 pub mod boyer_moore_search;
 pub mod event_gen;
+pub mod infractions;  // row 897 dep — helpers/infractions.h (58 L), md5 e8c678856991138004ab22303c3751ef
 pub mod flag_context;  // row 128 — helpers/flag_context.h (36 L), md5 56a45ae99c545efe014e1ab16afe7f74
 pub mod grouped_list;
 pub mod lockless_ring;
