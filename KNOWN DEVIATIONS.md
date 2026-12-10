@@ -16994,3 +16994,9 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `PluginManager::load_plugins` (h :23, cc :39) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
 - `ps_address_space_selector`, `ps_tenant_selector` (cc :30-:31) not landed — the policy selector API arrays are not yet exported from their respective modules.
+
+
+## tracer/trace_loader.h (row 939, the trace logger loader)
+
+- `PluginManager::load_plugins` (cc :35-:37) not landed — the PluginManager is landed as a struct at `managers/plugin_manager.rs:4` but the `load_plugins` method is not yet implemented.
+- `STATIC_TRACERS` ifdef (cc :31-:38) not reproduced — the C face only loads trace loggers when `STATIC_TRACERS` is defined; the Rust face is always a no-op.
