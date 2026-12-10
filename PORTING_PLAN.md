@@ -974,6 +974,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 959 | row 1051 - network_inspectors/normalize/norm_module | 65+0 | DONE | normalizer module (NEW LANDING; ground-identity twin; NormalizeModule) |
 | 960 | row 1052 - main.h | 67+0 | DONE | main header (NEW LANDING; ground-identity twin; main_* functions) |
 | 961 | row 1053 - connectors/file_connector/file_connector | 68+0 | DONE | file connector (NEW LANDING; ground-identity twin; FileConnector, FileConnectorMsgHdr) |
+| 962 | row 1054 - service_inspectors/sip/sip | 71+0 | DONE | SIP service inspector (NEW LANDING; ground-identity twin; SipFlowData, SIPData) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

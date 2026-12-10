@@ -6,3 +6,5 @@ pub mod sip_parser;
 pub mod sip_roptions;
 pub mod sip_splitter;
 pub mod sip_utils;
+
+pub mod sip; // row 1054 — service_inspectors/sip/sip.h (71 L)
