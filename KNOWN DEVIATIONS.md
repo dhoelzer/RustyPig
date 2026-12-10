@@ -16849,3 +16849,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `valid_sequence` (cc :57-:60) has a FIXIT-E comment; the Rust face returns `true` (stub).
 - The C class uses virtual dispatch (`is_detection_required` and `valid_sequence` are virtual on `Http2Frame`); the Rust struct implements the methods directly.
 - `is_detection_required()` (h :31) returns `false` — direct port, no deviation.
+
+
+## service_inspectors/mms/mms_decode.h (row 923, the MMS message identification and parsing)
+
+- `snort::Packet*` (h :41) folded to `*mut c_void` — the packet is not yet ported; the C face accesses `p->dsize` and `p->data` which are stubs.
+- `MmsFlowData*` (h :41) folded to `*mut c_void` — the flow data is not yet ported; the C face calls `mmsfd->get_mms_offset()` which is stubs.
+- `MMS_MSG__*` enums (cc :44-:56) folded to `u8` constants — the enum is not yet landed.
+- The C function uses a switch statement on the MMS message type; the Rust face is a no-op placeholder returning `false` (the packet and flow data are stubs).
+- `MMS_MIN_LEN` (h :39) direct port — `3`, no deviation.
