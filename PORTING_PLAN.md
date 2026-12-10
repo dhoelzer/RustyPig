@@ -916,6 +916,26 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 901 | row 993 - trace/trace | 101+195 | DONE | trace (NEW LANDING; ground-identity twin; Trace/TraceOption + level constants) |
 | 902 | row 994 - profiler/profiler | 26+280 | DONE | profiler (NEW LANDING; ground-identity twin; re-exports profiler_defs) |
 | 903 | row 995 - pub_sub/file_events | 166+148 | DONE | file events (NEW LANDING; ground-identity twin; FileMPEvent/FileEvent) |
+| 904 | row 996 - network_inspectors/rna/deviceinfo_stash | 19+0 | DONE | deviceinfo stash (NEW LANDING; ground-identity twin; DeviceInfoStash + STASH_DEVICEINFO) |
+| 905 | row 997 - network_inspectors/reputation/reputation_common | 25+0 | DONE | reputation common (NEW LANDING; ground-identity twin; GID_REPUTATION) |
+| 906 | row 998 - service_inspectors/ssh/ssh_types | 26+0 | DONE | ssh types (NEW LANDING; ground-identity twin; NUM_KEXINIT_LISTS) |
+| 907 | row 999 - main/stats_output_format | 28+0 | DONE | stats output format (NEW LANDING; ground-identity twin; StatsOutputFormat enum) |
+| 908 | row 1000 - network_inspectors/rna/rna_name | 28+0 | DONE | rna name (NEW LANDING; ground-identity twin; RnaName) |
+| 909 | row 1001 - payload_injector/payload_injector_config | 28+0 | DONE | payload injector config (NEW LANDING; ground-identity twin; PayloadInjectorConfig) |
+| 910 | row 1002 - network_inspectors/rna/rna_tracker | 29+0 | DONE | rna tracker (NEW LANDING; ground-identity twin; RnaTracker) |
+| 911 | row 1003 - service_inspectors/http2_inspect/http2_hpack_string_decode | 29+0 | DONE | http2 hpack string decode (NEW LANDING; ground-identity twin; Http2HpackStringDecode) |
+| 912 | row 1004 - network_inspectors/appid/appid_flow_data | 31+0 | DONE | appid flow data (NEW LANDING; ground-identity twin; AppidFlowData) |
+| 913 | row 1005 - stream/paf_stats | 31+0 | DONE | paf stats (NEW LANDING; ground-identity twin; PafStats) |
+| 914 | row 1006 - utils/snort_bounds | 31+0 | DONE | snort bounds (NEW LANDING; ground-identity twin; SnortBounds) |
+| 915 | row 1007 - utils/snort_pcre | 31+0 | DONE | snort pcre (NEW LANDING; ground-identity twin; SnortPcre) |
+| 916 | row 1008 - packet_io/active_counts | 32+0 | DONE | active counts (NEW LANDING; ground-identity twin; ActiveCounts) |
+| 917 | row 1009 - lua/lua_ref | 33+0 | DONE | lua ref (NEW LANDING; ground-identity twin; LuaRef) |
+| 918 | row 1010 - pub_sub/auxiliary_ip_event | 38+0 | DONE | auxiliary ip event (NEW LANDING; ground-identity twin; AuxiliaryIpEvent) |
+| 919 | row 1011 - service_inspectors/http2_inspect/http2_hpack_int_decode | 38+0 | DONE | http2 hpack int decode (NEW LANDING; ground-identity twin; Http2HpackIntDecode) |
+| 920 | row 1012 - service_inspectors/http2_inspect/http2_varlen_int_decode | 39+0 | DONE | http2 varlen int decode (NEW LANDING; ground-identity twin; Http2VarlenIntDecode) |
+| 921 | row 1013 - lua/lua_script | 40+0 | DONE | lua script (NEW LANDING; ground-identity twin; LuaScript) |
+| 922 | row 1014 - search_engines/search_common | 42+0 | DONE | search common (NEW LANDING; ground-identity twin; SearchCommon) |
+| 923 | row 1015 - service_inspectors/http_inspect/http_stream_splitter_base | 42+0 | DONE | http stream splitter base (NEW LANDING; ground-identity twin; HttpStreamSplitterBase) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
