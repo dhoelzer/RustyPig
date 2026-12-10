@@ -17293,7 +17293,6 @@ The following modules were landed in bulk commits without dedicated parity tests
 - **sfip/sf_cidr** (row 974): SfCidr landed in 8b0a071 (SfIp/SfCidr address core); twin pins .h 185 L / .cc 80 L identities.
 - **ports/port_object** (row 975): PortObject landed in 3447a05 with parse_ports; twin pins .h 83 L / .cc 640 L identities.
 
-**network_module** (row 976 candidate): Already fully covered by nwmod_parity_test (row 24k); no additional twin needed.
 
 All 5 twins GREEN; chain 77 suites / 408 passed / 0 failed; full suite 361 result lines / 3088 passed / 0 failed.
 
