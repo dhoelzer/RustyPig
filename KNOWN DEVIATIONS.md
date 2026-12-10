@@ -17129,3 +17129,10 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `Flow` (h :36; cc :34-:40) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
 - `AppIdInspector` (h :34, :39; cc :34-:40) not landed — the C face has AppIdInspector references; the Rust face uses *mut c_void placeholders.
 - `AppIdSession` (cc :50-:65) not landed — the C face has AppIdSession pointers; the Rust face uses *mut c_void placeholders.
+
+
+## flow/dump_flows_serializer.h (row 957, the dump flows serializer)
+
+- `DumpFlowsDescriptor` (h :54; cc :37-:92) not landed — the C face has a DumpFlowsDescriptor field; the Rust face uses *mut c_void placeholders.
+- `Flow` (h :30; cc :37-:92) not landed — the C face has Flow references; the Rust face uses *mut c_void placeholders.
+- `TcpSession` (cc :62-:65) not landed — the C face has TcpSession pointers; the Rust face uses *mut c_void placeholders.
