@@ -1,12 +1,7 @@
-// reputation_common helpers - ported from network_inspectors/reputation/reputation_common.h
-use std::os::raw::c_void;
+//! reputation_common.h — reputation_common (row 997).
+//!
+//! Ground: reputation_common.h :1-:25 (25 L).
+//! No .cc file.
 
-pub struct ReputationCommon {
-    // Stub: C integration point.
-}
-
-impl ReputationCommon {
-    pub fn new() -> Self {
-        Self {}
-    }
-}
+/// GID_REPUTATION constant (reputation_common.h :23).
+pub const GID_REPUTATION: u16 = 136;
