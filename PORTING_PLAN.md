@@ -952,6 +952,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 937 | row 1029 - memory/memory_config | 38+0 | DONE | memory config (NEW LANDING; ground-identity twin; MemoryConfig) |
 | 938 | row 1030 - packet_io/active_action | 63+0 | DONE | active action (NEW LANDING; ground-identity twin; ActionPriority, ActiveAction) |
 | 939 | row 1031 - memory/memory_cap | 103+0 | DONE | memory cap (NEW LANDING; ground-identity twin; MemoryCounts, MemoryCap) |
+| 940 | row 1032 - log/log_errors | 30+0 | DONE | log errors (NEW LANDING; ground-identity twin; parse/reload error counters) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

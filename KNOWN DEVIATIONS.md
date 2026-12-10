@@ -17405,3 +17405,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **memory/memory_cap** (row 1031): MemoryCounts (20 PegCount fields), MemoryCap static class; twin pins .h 103 L / 3047 B / md5 bbcfbbce7aeddf9ba6efa60fba765b49. Ground has a .cc body (memory_cap.cc); the Rust landing is a stub-face port (MemoryCounts struct + MemoryCap static methods with get_mem_stats/get_global_stats/update_global_stats/etc).
 
+
+
+## log/log_errors (row 1032)
+
+- **log/log_errors** (row 1032): parse/reload error counters; twin pins .h 30 L / 1246 B / md5 ed87148df471f96a61c3ef3c44e6f02f. Ground has a .cc body (log_errors.cc); the Rust landing is a stub-face port (reset_parse_errors/get_parse_errors/get_parse_warnings/reset_reload_errors/get_reload_errors/get_reload_errors_description).
+
