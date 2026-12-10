@@ -30,3 +30,5 @@ pub mod hyper_search;
 pub mod literal_search;
 pub mod primed_allocator;
 pub mod sigsafe;
+
+pub mod ring_logic; // row 1037 — helpers/ring_logic.h (105 L)

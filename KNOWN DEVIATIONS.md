@@ -17435,3 +17435,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **framework/policy_selector** (row 1036): PolicySelectStats, PolicySelectUse, PolicySelector trait; twin pins .h 99 L / 2881 B / md5 5578833b5dfb688437c917dc12b5a1e6. Ground has a .cc body (policy_selector.cc); the Rust landing is a stub-face port (PolicySelectStats, PolicySelectUse, PolicySelector trait with default methods).
 
+
+
+## helpers/ring_logic (row 1037)
+
+- **helpers/ring_logic** (row 1037): RingLogic ring buffer; twin pins .h 105 L / 2329 B / md5 1cc5c0dc8b49ad3780fb596fb3647dfa. Ground has no .cc body; the Rust landing is a complete port (RingLogic struct with AtomicI32 for rx/wx).
+
