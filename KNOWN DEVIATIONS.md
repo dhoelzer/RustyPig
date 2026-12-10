@@ -16444,3 +16444,40 @@ Deviations:
 Twin tests/http_msg_section_parity_test.rs 10/0: ground-header + ground-cc md5
 identity + line counts + new defaults + source_id + clear + get_length +
 get_section_len null/valid + set_and_get_related + next_pointer.
+
+## service_inspectors/http_inspect/http_msg_start.h (row 906, the start-line base)
+
+Ground: http_msg_start.h 65 L / 2716 B / md5 fc5d7a47e9b2c0525442edab4cb16d74;
+http_msg_start.cc 123 L / 4216 B / md5 a0c04da8621c6db78e270615c9b587b8.
+The start-line base: gates http_msg_request, http_msg_status, http_msg_header,
+http_msg_trailer.
+
+Port: src/service_inspectors/http_inspect/http_msg_start.rs. Faces landed:
+HttpMsgStart struct (h:28-:63) with base (HttpMsgSection), start_line, version,
+own_msg_buffer, request_line_invalid_reason; detection_required (h:33);
+get_version (h:34); get_version_id (h:35); get_length (h:37-:38);
+get_start_line_length (h:40-:41); get_request_line_invalid_reason (h:42-:43);
+derive_version_id (cc:62-:122); create_event_request_line_not_valid (cc:47-:59);
+analyze (cc:42-:46).
+
+Deviations:
+- The C class uses virtual methods (parse_start_line, analyze).  The Rust
+  struct does not use virtual dispatch; the faces that depend on virtual
+  methods are omitted or folded.
+- The C ctor (cc:34-:38) depends on HttpMsgSection ctor (unlanded).  The Rust
+  face rides the presence but the body folds.
+- The C derive_version_id method depends on session_data->for_httpx,
+  flow->get_flow_data, Http2FlowData, HttpModule::increment_peg_counts,
+  add_infraction, create_event, create_event_request_line_not_valid (all
+  unlanded).  The Rust face rides the presence but the body folds.
+- The C create_event_request_line_not_valid method depends on
+  HttpModule::increment_peg_counts, session_data->events[source_id]->
+  create_event_if_new (all unlanded).  The Rust face rides the presence but
+  the body folds.
+- The C analyze method depends on parse_start_line() (virtual, unlanded).
+  The Rust face rides the presence but the body folds.
+
+Twin tests/http_msg_start_parity_test.rs 8/0: ground-header + ground-cc md5
+identity + line counts + new defaults + detection_required_false +
+get_length_with_content + analyze_copies_msg_text + derive_version_id_folds +
+create_event_request_line_not_valid_folds.
