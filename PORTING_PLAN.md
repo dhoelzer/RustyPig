@@ -855,6 +855,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 840 | row 931 - service_inspectors/dns/dns_splitter | 46+84 | DONE | dns splitter (NEW LANDING; the DNS splitter; DNS_SPLITTER_MIN_USEFUL_LENGTH + DNS_SPLITTER_MAX_TINY_MSGS + DnsSplitter with new + scan + is_paf) |
 | 841 | row 932 - ports/rule_port_tables | 53+80 | DONE | rule port tables (NEW LANDING; the rule port tables; PortProto + RulePortTables re-exported from port_table.rs + port_tables_new) |
 | 842 | row 933 - service_inspectors/http2_inspect/http2_status_line | 47+89 | DONE | http2 status line (NEW LANDING; the HTTP/2 status line; Http2StatusLine with process_pseudo_header + generate_start_line placeholders) |
+| 843 | row 934 - helpers/hyper_scratch_allocator | 70+66 | DONE | hyper scratch allocator (NEW LANDING; the Hyperscan scratch allocator; HyperScratchAllocator with allocate + setup + cleanup + update + get placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
