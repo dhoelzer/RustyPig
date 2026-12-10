@@ -17120,3 +17120,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `DAQ_MsgType` (h :49) not landed — the C face has DAQ_MsgType enums; the Rust face uses u32 constants.
 - `SFDAQInstance` (h :34; cc :57-:67) not fully landed — the C face has SFDAQInstance pointers; the Rust face uses *mut c_void placeholders.
 - `DIOCTL_GetPrivDataLen` (cc :62) not landed — the C face has DIOCTL_GetPrivDataLen structs; the Rust face is a placeholder.
+
+
+## network_inspectors/appid/appid_service_event_handler.h (row 956, the AppID service event handler)
+
+- `DataHandler` (h :32; cc :34-:40) not landed — the C face inherits DataHandler; the Rust face is a placeholder.
+- `DataEvent` (h :36; cc :34-:40) not landed — the C face has DataEvent references; the Rust face uses *mut c_void placeholders.
+- `Flow` (h :36; cc :34-:40) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `AppIdInspector` (h :34, :39; cc :34-:40) not landed — the C face has AppIdInspector references; the Rust face uses *mut c_void placeholders.
+- `AppIdSession` (cc :50-:65) not landed — the C face has AppIdSession pointers; the Rust face uses *mut c_void placeholders.
