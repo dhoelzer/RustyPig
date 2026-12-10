@@ -17411,3 +17411,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **log/log_errors** (row 1032): parse/reload error counters; twin pins .h 30 L / 1246 B / md5 ed87148df471f96a61c3ef3c44e6f02f. Ground has a .cc body (log_errors.cc); the Rust landing is a stub-face port (reset_parse_errors/get_parse_errors/get_parse_warnings/reset_reload_errors/get_reload_errors/get_reload_errors_description).
 
+
+
+## detection/rule_option_types (row 1033)
+
+- **detection/rule_option_types** (row 1033): option_type_t enum (LEAF_NODE, CONTENT, FLOWBIT, OTHER); twin pins .h 32 L / 1419 B / md5 db6362429da2f560a64ce3ad52ec7148. Ground has no .cc body; the Rust landing is a complete port (enum only).
+
