@@ -16954,3 +16954,13 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `HttpInspect*` (h :34) folded to `*mut c_void` — the HTTP inspector is landed but the C++ class is not yet fully ported.
 - `snort::Flow*` (h :34) folded to `*mut c_void` — the flow is not yet ported.
 - The C face uses `INF_INVALID_PSEUDO_HEADER`, `EVENT_INVALID_PSEUDO_HEADER`, `INF_RESPONSE_WITHOUT_STATUS`, `EVENT_RESPONSE_WITHOUT_STATUS`; these are folded to `i32` constants.
+
+
+## helpers/hyper_scratch_allocator.h (row 934, the Hyperscan scratch allocator)
+
+- `ScratchAllocator` base folded — the C class inherits from `ScratchAllocator`; the Rust struct includes the base fields directly (`ScratchAllocator` is landed as `ScratchAllocatorFace` trait at `snort_configp.rs:362` but the C++ class is not yet fully ported).
+- `hs_scratch_t*` (h :46, :67) folded to `*mut c_void` — the Hyperscan scratch type is not yet landed; the C face uses `hs_alloc_scratch`, `hs_clone_scratch`, `hs_free_scratch` from the Hyperscan library.
+- `const hs_database_t*` (h :44) folded to `*const c_void` — the Hyperscan database type is not yet landed.
+- `SnortConfig*` (h :41, :42, :43) folded to `*mut c_void` — the config is landed as a struct but the C++ class is not yet fully ported.
+- `snort::get_instance_id()` (h :47) folded to `0` — the thread-local instance ID is not yet landed.
+- The C face uses `sc->state[idx][id]` and `sc->num_slots`; the Rust face is a no-op placeholder (the state array and slot count are not yet fully integrated).
