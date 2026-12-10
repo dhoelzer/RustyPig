@@ -17465,3 +17465,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **file_api/file_service** (row 1041): FileService, FileCacheClearStatus; twin pins .h 112 L / 3540 B / md5 134ad315322b77e12d7d44ad8ee13cc0. Ground has a .cc body (file_service.cc); the Rust landing is a stub-face port (FileService struct with static methods, FileCacheClearStatus enum).
 
+
+
+## flow/flow_key (row 1042)
+
+- **flow/flow_key** (row 1042): FlowKey, FlowHashKeyOps; twin pins .h 127 L / 4250 B / md5 7b7521fecaacfaab4cf0eb5dcecbb17b. Ground has a .cc body (flow_key.cc); the Rust landing is a stub-face port (FlowKey struct with init methods, FlowHashKeyOps stub).
+
