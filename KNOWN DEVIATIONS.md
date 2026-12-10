@@ -17423,3 +17423,9 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **detection/detection_buf** (row 1034): DataPointer, DataBuffer, MatchedBuffer structs; twin pins .h 70 L / 2042 B / md5 4e6d791d46e32252eabb7fd3ffbbf000. Ground has no .cc body; the Rust landing is a complete port (structs only). Note: Rust DataBuffer uses Box<[u8]> for automatic memory management instead of raw pointers.
 
+
+
+## catch/snort_catch (row 1035)
+
+- **catch/snort_catch** (row 1035): TestCaseInstaller stub; twin pins .h 72 L / 2763 B / md5 9d4c41898691fc461b3f45240007803d. Ground has no .cc body; the Rust landing is a stub-face port (TestCaseInstaller struct with new/new_with_group; test infrastructure — Rust uses #[test] attribute).
+
