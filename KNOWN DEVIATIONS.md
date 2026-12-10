@@ -17040,3 +17040,13 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 
 - `CacheInterface` (h :28, :38, :41, :42; cc :30) not landed — the C face uses CacheInterface pointers with update() method; the Rust face uses *mut c_void placeholders.
 - `default_host_cache` (cc :30) not landed — the C face has a global default_host_cache; the Rust face is a placeholder.
+
+
+## service_inspectors/http2_inspect/http2_headers_frame_header.h (row 946, the HTTP/2 headers frame header)
+
+- `Http2Frame` (h :24; cc :27-:38) not fully landed — the C face inherits Http2Frame; the Rust face uses *mut c_void placeholders.
+- `Http2HeadersFrameWithStartline` (h :27; cc :30-:38) not fully landed — the C face inherits Http2HeadersFrameWithStartline; the Rust face uses *mut c_void placeholders.
+- `Http2StartLine` (h :28; cc :46-:50, :52-:56) not fully landed — the C face uses Http2StartLine pointers with generate_start_line() method; the Rust face uses *mut c_void placeholders.
+- `Http2Enums::StreamState` (h :37) not landed — the C face uses Http2Enums::StreamState enum; the Rust face uses *mut c_void placeholders.
+- `Http2FlowData` (cc :34-:35, :38, :46-:50, :52-:56) not landed — the C face uses Http2FlowData pointers with events and infractions fields; the Rust face uses *mut c_void placeholders.
+- `Http2Stream` (h :30, :33; cc :35) not fully landed — the C face uses Http2Stream pointers; the Rust face uses *mut c_void placeholders.
