@@ -17296,3 +17296,31 @@ The following modules were landed in bulk commits without dedicated parity tests
 **network_module** (row 976 candidate): Already fully covered by nwmod_parity_test (row 24k); no additional twin needed.
 
 All 5 twins GREEN; chain 77 suites / 408 passed / 0 failed; full suite 361 result lines / 3088 passed / 0 failed.
+
+
+## Phase 2: new ports (rows 976-995)
+
+The following 20 modules were ported from scratch with ground-identity twins:
+
+- **hash/hashes** (row 976): re-exports Md5Ctx/Sha256Ctx/Sha512Ctx from helpers; twin pins .h 38 L / .cc 77 L.
+- **events/event_queue** (row 977): EventQueueConfig + EventNode; twin pins .h 46 L / .cc 92 L.
+- **stream/tcp/test/stream_tcp_test_utils** (row 978): test utilities; twin pins .h 37 L / .cc 101 L.
+- **dump_config/text_config_output** (row 979): TextConfigOutput placeholder; twin pins .h 39 L / .cc 106 L.
+- **lua/lua** (row 980): close-out twin; lua module already ported in row 17k; twin pins .h 74 L / .cc 85 L.
+- **detection/ips_context_chain** (row 981): IpsContextChain; twin pins .h 54 L / .cc 120 L.
+- **detection/event_trace** (row 982): event_trace_init/term/log/is_enabled; twin pins .h 42 L / .cc 136 L.
+- **ports/port_group** (row 983): RuleNode/PatternMatcher/RuleGroup; twin pins .h 94 L / .cc 103 L.
+- **detection/pcrm** (row 984): ANYPORT + PortRuleMap; twin pins .h 59 L / .cc 143 L.
+- **detection/detect** (row 985): snort_ignore/log + call_log/alert_funcs; twin pins .h 50 L / .cc 155 L.
+- **dump_config/json_config_output** (row 986): JsonAllConfigOutput/JsonTopConfigOutput; twin pins .h 56 L / .cc 151 L.
+- **search_engines/search_tool** (row 987): SearchTool with add/prep/reload/find/find_all; twin pins .h 70 L / .cc 176 L.
+- **framework/mpse** (row 988): Mpse/MpseType/MpseRespType/PatternDescriptor/MpseApi; twin pins .h 153 L / .cc 113 L.
+- **detection/detect_trace** (row 989): trace types + print/dump/eval faces; twin pins .h 63 L / .cc 203 L.
+- **search_engines/test/mpse_test_stubs** (row 990): test stubs for MPSE; twin pins .h 70 L / .cc 197 L.
+- **flow/flow_data** (row 991): FlowData/FlowDataStore/FlowDataHandlerType; twin pins .h 122 L / .cc 161 L.
+- **mime/file_mime_config** (row 992): DecodeConfig with depth/decompress faces; twin pins .h 97 L / .cc 191 L.
+- **trace/trace** (row 993): Trace/TraceOption + level constants; twin pins .h 101 L / .cc 195 L.
+- **profiler/profiler** (row 994): re-exports profiler_defs; twin pins .h 26 L / .cc 280 L.
+- **pub_sub/file_events** (row 995): FileMPEvent/FileEvent; twin pins .h 166 L / .cc 148 L.
+
+All 20 twins GREEN (3 tests each: header identity, cc identity, callable faces).
