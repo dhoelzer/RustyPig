@@ -17104,3 +17104,11 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `Traces` (h :61; cc :65-:71) not landed — the C face has a Traces field; the Rust face uses *mut c_void placeholders.
 - `PacketConstraints` (h :50; cc :37-:45) not fully landed — the C face has PacketConstraints pointers; the Rust face uses *mut c_void placeholders.
 - `PluginManager` (cc :67-:69) not landed — the C face calls PluginManager::get_module() and get_all_modules(); the Rust face is a placeholder.
+
+
+## service_inspectors/http_inspect/http_normalizers.h (row 954, the HTTP normalizers)
+
+- `NormFunc` typedef (h :33) not landed — the C face has a function pointer typedef; the Rust face uses *mut c_void placeholders.
+- `HttpInfractions` (h :33; cc :39, :57, :70) not fully landed — the C face has HttpInfractions pointers; the Rust face uses *mut c_void placeholders.
+- `HttpEventGen` (h :33; cc :39, :57, :70) not fully landed — the C face has HttpEventGen pointers; the Rust face uses *mut c_void placeholders.
+- `is_sp_tab` (cc :59) not landed — the C face has an is_sp_tab lookup table; the Rust face is a placeholder.
