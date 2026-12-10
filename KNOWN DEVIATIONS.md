@@ -17057,3 +17057,12 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `CurseTracker` (h :34-:43) not landed — the C face has DceTracker, MmsTracker, OpcuaTracker, S7commplusTracker, SocksTracker, SslTracker fields; the Rust face uses *mut c_void placeholders.
 - `CurseDetails` (h :47-:54) not landed — the C face has name, service, alg, is_tcp fields; the Rust face is a placeholder struct.
 - `curse_alg` (h :45) not landed — the C face has a function pointer typedef; the Rust face uses *mut c_void placeholders.
+
+
+## service_inspectors/http2_inspect/http2_api.h (row 948, the HTTP/2 inspector API)
+
+- `InspectApi` (h :27; cc :27-:30, :71-:97) not landed — the C face uses InspectApi struct; the Rust face uses *mut c_void placeholders.
+- `Http2FlowData` (h :42; cc :42) not landed — the C face calls Http2FlowData::init; the Rust face is a placeholder.
+- `Http2Module` (h :38; cc :38, :33-:35) not fully landed — the C face has Http2Module constructors; the Rust face uses *mut c_void placeholders.
+- `Inspector` (h :45; cc :33-:35, :45-:46) not landed — the C face has Inspector constructors; the Rust face uses *mut c_void placeholders.
+- `Http2Inspect` (h :45; cc :33-:35) not fully landed — the C face has Http2Inspect constructors; the Rust face uses *mut c_void placeholders.

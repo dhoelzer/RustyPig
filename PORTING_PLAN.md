@@ -869,6 +869,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 854 | row 945 - host_tracker/cache_allocator | 108+37 | DONE | cache allocator (NEW LANDING; the cache allocator templates; CacheAllocator + HostCacheAllocIp with static method placeholders) |
 | 855 | row 946 - service_inspectors/http2_inspect/http2_headers_frame_header | 47+98 | DONE | HTTP/2 headers frame header (NEW LANDING; the HTTP/2 headers frame header; Http2HeadersFrameHeader with valid_sequence + analyze_http1 + update_stream_state placeholders) |
 | 856 | row 947 - service_inspectors/wizard/curse_book | 80+66 | DONE | curse book (NEW LANDING; the curse book; CurseBook with add_curse + get_curses placeholders) |
+| 857 | row 948 - service_inspectors/http2_inspect/http2_api | 48+98 | DONE | HTTP/2 API (NEW LANDING; the HTTP/2 inspector API; Http2Api with get_name + get_help + init + term placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
