@@ -896,6 +896,26 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 881 | row 973 - target_based/snort_protocols | 98+132 | DONE | snort protocols (CLOSE-OUT; ground-identity twin; ProtocolReference landed in 731eaaf) |
 | 882 | row 974 - sfip/sf_cidr | 185+80 | DONE | sf cidr (CLOSE-OUT; ground-identity twin; SfCidr landed in 8b0a071) |
 | 883 | row 975 - ports/port_object | 83+640 | DONE | port object (CLOSE-OUT; ground-identity twin; PortObject landed in 3447a05) |
+| 884 | row 976 - hash/hashes | 38+77 | DONE | hashes (NEW LANDING; ground-identity twin; re-exports Md5Ctx/Sha256Ctx/Sha512Ctx from helpers) |
+| 885 | row 977 - events/event_queue | 46+92 | DONE | event queue (NEW LANDING; ground-identity twin; EventQueueConfig + EventNode) |
+| 886 | row 978 - stream/tcp/test/stream_tcp_test_utils | 37+101 | DONE | stream tcp test utils (NEW LANDING; ground-identity twin; get_syn_packet/get_syn_ack_packet/release_packet) |
+| 887 | row 979 - dump_config/text_config_output | 39+106 | DONE | text config output (NEW LANDING; ground-identity twin; TextConfigOutput placeholder) |
+| 888 | row 980 - lua/lua | 74+85 | DONE | lua (CLOSE-OUT; ground-identity twin; lua module already ported in row 17k) |
+| 889 | row 981 - detection/ips_context_chain | 54+120 | DONE | ips context chain (NEW LANDING; ground-identity twin; IpsContextChain) |
+| 890 | row 982 - detection/event_trace | 42+136 | DONE | event trace (NEW LANDING; ground-identity twin; event_trace_init/term/log/is_enabled) |
+| 891 | row 983 - ports/port_group | 94+103 | DONE | port group (NEW LANDING; ground-identity twin; RuleNode/PatternMatcher/RuleGroup) |
+| 892 | row 984 - detection/pcrm | 59+143 | DONE | pcrm (NEW LANDING; ground-identity twin; ANYPORT + PortRuleMap) |
+| 893 | row 985 - detection/detect | 50+155 | DONE | detect (NEW LANDING; ground-identity twin; snort_ignore/log + call_log/alert_funcs) |
+| 894 | row 986 - dump_config/json_config_output | 56+151 | DONE | json config output (NEW LANDING; ground-identity twin; JsonAllConfigOutput/JsonTopConfigOutput) |
+| 895 | row 987 - search_engines/search_tool | 70+176 | DONE | search tool (NEW LANDING; ground-identity twin; SearchTool with add/prep/reload/find/find_all) |
+| 896 | row 988 - framework/mpse | 153+113 | DONE | mpse (NEW LANDING; ground-identity twin; Mpse/MpseType/MpseRespType/PatternDescriptor/MpseApi) |
+| 897 | row 989 - detection/detect_trace | 63+203 | DONE | detect trace (NEW LANDING; ground-identity twin; trace types + print/dump/eval faces) |
+| 898 | row 990 - search_engines/test/mpse_test_stubs | 70+197 | DONE | mpse test stubs (NEW LANDING; ground-identity twin; test stubs for MPSE) |
+| 899 | row 991 - flow/flow_data | 122+161 | DONE | flow data (NEW LANDING; ground-identity twin; FlowData/FlowDataStore/FlowDataHandlerType) |
+| 900 | row 992 - mime/file_mime_config | 97+191 | DONE | file mime config (NEW LANDING; ground-identity twin; DecodeConfig with depth/decompress faces) |
+| 901 | row 993 - trace/trace | 101+195 | DONE | trace (NEW LANDING; ground-identity twin; Trace/TraceOption + level constants) |
+| 902 | row 994 - profiler/profiler | 26+280 | DONE | profiler (NEW LANDING; ground-identity twin; re-exports profiler_defs) |
+| 903 | row 995 - pub_sub/file_events | 166+148 | DONE | file events (NEW LANDING; ground-identity twin; FileMPEvent/FileEvent) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |
