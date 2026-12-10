@@ -16158,3 +16158,60 @@ DEVIATIONS:
 LEFT-OPEN (walled): the CursorData id is consumed by the unported Cursor::get_data(HttpCursorData::id) registry walk (http_msg_section.cc:384, ips_http_param.cc:102) — the cursor side-table getter rides the future Cursor/HttpInspect rows.
 
 Twin tests/http_cursor_data_parity_test.rs 6/0: ground-header md5 identity (http_cursor_data.h + cursor.h) + CursorData id counter monotonicity + init() hands out a fresh positive id + clone copies the four counters + retry() walks the query/body counters.
+
+## service_inspectors/http_inspect/http_module.h + http_module.cc (row 900, the http module seat)
+
+Ground: http_module.h 240 L / 7773 B / md5 56f0e0d42508e919727e7732f71cc5c3;
+http_module.cc 657 L / 25099 B / md5 e051191020891bd6a8f91e0ee48f4f7c @ fe29cbe7403a.
+The real gate: 26 consumers; gates flow_data, cutter, js_norm, uri, msg_section,
+query_parser, uri_norm, compress_stream, http_inspect.
+
+Port: src/service_inspectors/http_inspect/http_module.rs (698 L). Faces landed:
+HTTP_NAME/HTTP_HELP (h:38-:39); HttpParaList (h:49-:154) w/ nested JsNormParam
+(h:78-:90), UriParam (h:93-:115), DecompressionParam (h:118-:124); ScriptFinder
+(h:156-:171) case-insensitive "</SCRIPT>" search; HttpModule (h:173-:237, .cc)
+embedding framework::module::Module w/ the param table (cc:60-:214 HTTP_PARAMS),
+peg counters (cc:193-:225 module-level AtomicU64[56]), begin (cc:223-:231),
+store_tokens/store_media_types (cc:233-:265), set (cc:267-:498), end
+(cc:525-:561), get_once_params (h:184-:189), get_gid/get_usage/is_bindable.
+
+Deviations:
+- The C HttpParaList owns raw pointers (mime_decode_conf, script_detection_handle,
+  unicode_map, xff/header_list char* names); the Rust port rides owned
+  Vec/String/HashSet seats and drops the raw-pointer faces (the C new/delete
+  lifecycle has no Rust equivalent).
+- The C HttpModule : Module subclass becomes a struct EMBEDDING
+  framework::module::Module (the house Module-composition posture).
+- The C static THREAD_LOCAL peg_counts[] rides a module-level AtomicU64[56] array
+  (the C single-threaded peg counter has no Send+Sync Rust equivalent).
+- default_unreserved_char (cc:598-:607) rides a [bool;256] built from the exact
+  256-char ground initializer string (the ground reverses element 255 = first
+  char); verified byte-perfect: 66 chars set = -.0-9A-Z_a-z~ (RFC 3986 unreserved
+  + '-' + '.').
+- store_tokens (cc:233-:239) splits on COMMA (get_next_csv_token = getline(',')),
+  NOT whitespace — the ground face; store_media_types (cc:242-:265) splits on
+  comma-or-whitespace + validates at most one '*' per entry.
+
+LEFT-OPEN (deps not landed):
+- xff_headers/header_list config faces (set cc:409-:444, prepare_http_header_list
+  cc:500-:523) depend on HttpMsgHeadShared::header_list (http_msg_head_shared,
+  not landed).
+- get_pegs/get_rules ride the http_tables deferred faces (http_events/peg_names).
+- JsNormParam mpse_otag/mpse_type/mpse_attr SearchTool faces (SearchTool not
+  landed).
+- UriNormalizer::load_unicode_map / load_default_unicode_map (end cc:539-:548)
+  depend on http_uri_norm (not landed).
+- mime DecodeConfig faces (end cc:554-:558) depend on mime/file_mime_config
+  (not landed).
+- ScriptFinder's LiteralSearch::setup handle (the C LiteralSearch::Handle* face)
+  is left-open (boyer_moore_search.rs has no setup/cleanup handle API); the Rust
+  ScriptFinder rides a byte-pattern search face.
+
+Twin tests/http_module_parity_test.rs 20/0: ground-header + ground-cc md5
+identity + line counts + HTTP_NAME/HTTP_HELP + HttpParaList defaults (h:53-:76) +
+UriParam defaults (h:98-:109) + default_unreserved_char RFC-3986 set (66 chars) +
+uri_char table (cc:615-:655) + ScriptFinder case-insensitive search + peg counter
+faces (increment/increment_by/decrement/get/reset) + begin/get_once_params +
+get_gid/get_usage/is_bindable + set scalar/bool/bad_characters/allowed_methods +
+end method-conflict + end bare-byte coercion + backslash_to_slash/simplify_path
+uri_char flips + ignore_unreserved bit clear.
