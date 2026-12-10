@@ -16924,3 +16924,13 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `snort::DataEvent&` (h :29) folded to `*mut c_void` — the event is landed as a trait but the C++ class is not yet fully ported.
 - `snort::Flow*` (h :29) folded to `*mut c_void` — the flow is not yet landed.
 - The C face uses `DetectionEngine::get_current_packet()`, `appid_api.get_appid_session()`, `AppIdSession::allocate_session()`, and `appidDebug`; these are not yet landed; the Rust face is a no-op placeholder.
+
+
+## service_inspectors/dns/dns_splitter.h (row 931, the DNS splitter)
+
+- `StreamSplitter` base folded — the C class inherits from `snort::StreamSplitter`; the Rust struct includes the base fields directly (`StreamSplitter` is landed as `StreamSplitterBase` but the C++ class is not yet fully ported).
+- `snort::Packet*` (h :30) folded to `*mut c_void` — the packet is landed as `SnortPacket` but the C++ class is not yet fully ported.
+- `DnsFlowData*` (cc :38-:39) folded to `*mut c_void` — the flow data is landed but the C++ class is not yet fully ported.
+- `dnsstats.aborted_sessions++` (cc :42, :54, :72) folded — the C face increments a stats counter; the Rust face is a no-op placeholder (the stats system is not yet fully integrated).
+- `StreamSplitter::Status` enum (h :30) folded to `i32` — the enum is landed as `StreamSplitterBase::Status` but the C face uses `ABORT`, `FLUSH`, `SEARCH` which are not yet fully integrated.
+- The C face uses `DnsFlowData::inspector_id` and `flow->get_flow_data`; the Rust face is a no-op placeholder (the flow data system is not yet fully integrated).
