@@ -17177,3 +17177,19 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `SfIp` (h :36; cc :175-:214) not landed — the C face has SfIp types; the Rust face uses *mut c_void placeholders.
 - `DataBus` (cc :207) not landed — the C face calls DataBus::publish(); the Rust face is a placeholder.
 - `AuxiliaryIpEvent` (cc :206) not landed — the C face has AuxiliaryIpEvent types; the Rust face is a placeholder.
+
+
+## framework/inspector.h (row 963, the inspector)
+
+- `BaseApi` (h :33; cc :245) not landed — the C face has BaseApi; the Rust face uses *mut c_void.
+- `Session` (h :36; cc :243) not landed — the C face has Session pointers; the Rust face uses *mut c_void placeholders.
+- `DataHandler` (h :47; cc :211) not landed — the C face has DataHandler pointers; the Rust face uses *mut c_void placeholders.
+- `SnortConfig` (h :48; cc :101, :103, :197) not landed — the C face has SnortConfig pointers; the Rust face uses *mut c_void placeholders.
+- `Packet` (h :49; cc :112, :117-:118, :140, :146-:147, :149, :203) not landed — the C face has Packet pointers; the Rust face uses *mut c_void placeholders.
+- `PubKey` (h :50; cc :217) not landed — the C face has PubKey types; the Rust face uses *mut c_void placeholders.
+- `ThreadSpecificData` (h :78; cc :30-:36) not landed — the C face has ThreadSpecificData; the Rust face uses *mut c_void placeholders.
+- `StreamSplitter` (h :153; cc :103-:108) not landed — the C face has StreamSplitter pointers; the Rust face uses *mut c_void placeholders.
+- `AtomSplitter` (cc :107) not landed — the C face creates AtomSplitter; the Rust face is a placeholder.
+- `Module` (h :241 typedef) not landed — the C face has Module pointers; the Rust face uses *mut c_void placeholders.
+- `Flow` (h :243 typedef) not landed — the C face has Flow pointers; the Rust face uses *mut c_void placeholders.
+- `NetworkPolicy`, `InspectionPolicy` (h :210-:211; cc :213) not landed — the C face has NetworkPolicy and InspectionPolicy references; the Rust face uses *mut c_void placeholders.
