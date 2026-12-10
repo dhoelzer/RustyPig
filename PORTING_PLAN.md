@@ -865,6 +865,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 850 | row 941 - stream/stream_inspectors | 26+61 | DONE | stream inspectors (NEW LANDING; the stream inspector loader; load_stream_inspectors placeholder) |
 | 851 | row 942 - service_inspectors/service_inspectors | 26+110 | DONE | service inspectors (NEW LANDING; the service inspector loader; load_service_inspectors placeholder) |
 | 852 | row 943 - main/swapper | 55+87 | DONE | swapper (NEW LANDING; the config swapper; Swapper with new + new_with_old + get_new_conf placeholders) |
+| 853 | row 944 - managers/mp_transport_manager | 50+94 | DONE | MP transport manager (NEW LANDING; the MP transport manager; MPTransportManager with get_transport + get_interface + thread_init + thread_term + term placeholders) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

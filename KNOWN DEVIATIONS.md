@@ -17027,3 +17027,10 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - `PluginManager` (cc :51, :55) not fully landed — the C face calls PluginManager::set_plugins and clear_plugins; the Rust face is a placeholder.
 - `Analyzer` (h :31, :45; cc :66) not fully landed — the C face calls analyzer.reinit; the Rust face is a placeholder.
 - `InspectorVector` (h :32, :51) not landed — the C face uses InspectorVector* pointers; the Rust face uses *mut c_void placeholders.
+
+
+## managers/mp_transport_manager.h (row 944, the MP transport manager)
+
+- `MPTransportApi` (h :26; cc :31-:67) not landed — the C face uses MPTransportApi pointers with pinit, pterm, tinit, tterm, ctor function pointers; the Rust face uses *mut c_void placeholders.
+- `MPTPlugInterface` (cc :31-:67) not landed — the C face has a nested class MPTPlugInterface with global_init, global_term, thread_init, thread_term, instantiate methods; the Rust face is a placeholder.
+- `PluginManager::get_interface` (cc :69, :75) not landed — the C face calls PluginManager::get_interface to look up the transport; the Rust face is a placeholder.
