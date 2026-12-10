@@ -16825,3 +16825,14 @@ identity + line counts + new defaults + 28 method folds/placeholders.
 - The C dtor (cc :36-:39) deletes[] `start_line_buffer`; the Rust `Drop` face is a no-op (the buffer is a raw pointer; the caller owns the allocation).
 - `http_version_string` (cc :34) is `"HTTP/1.1"` — direct port, no deviation.
 - `http_version_length` (h :61) is `8` — direct port, no deviation.
+
+
+## network_inspectors/appid/appid_data_decrypt_event_handler.h (row 921, the AppID data decrypt event handler)
+
+- `snort::DataHandler` base (h :26) folded — the C class inherits `DataHandler` which is a trait in `framework/reload_survivor_subscriptions.rs`; the Rust struct carries the `inspector` field directly.
+- `AppIdInspector&` (h :35) folded to `*mut c_void` — the AppID inspector is not yet ported; the C face calls `inspector.get_ctxt().config.log_all_sessions` which is stubs.
+- `snort::DataEvent&` (h :31) folded to `*mut c_void` — the data event is not yet ported.
+- `snort::Flow*` (h :31) folded to `*mut c_void` — the flow is not yet ported.
+- `AppIdSession*` (cc :41) folded to `*mut c_void` — the AppID session is not yet ported; the C face calls `snort::appid_api.get_appid_session(*flow)` which is stubs.
+- The C handle (cc :39-:70) allocates an `AppIdSession` if none exists and checks session flags; the Rust face is a no-op placeholder (the session infrastructure is stubs).
+- `MOD_NAME` (h :28) folded to `"appid_data_decrypt_event_handler"` — the constant is not yet ported.
