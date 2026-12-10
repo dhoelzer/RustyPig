@@ -16405,3 +16405,42 @@ request/status/header/trailer + pending_size_298 + pending_length_299 +
 final_response + publish_on_sse_event_boundary + should_publish_body +
 body_len + add_filename + add_filename_capped + is_clear +
 set_one_hundred_response.
+
+## service_inspectors/http_inspect/http_msg_section.h (row 905, the section base class)
+
+Ground: http_msg_section.h 151 L / 5894 B / md5 5d2009f1740a53485a818f7b3a79152f;
+http_msg_section.cc 547 L / 18592 B / md5 93d68c64240aa114c17748c8a609a69d.
+The section base class: 11 consumers; gates the entire http_msg_* family.
+
+Port: src/service_inspectors/http_inspect/http_msg_section.rs. Faces landed:
+HttpMsgSection struct (h:36-:149) with msg_text, session_data, flow, params,
+transaction, trans_num, status_code_num, source_id, version_id, method_id,
+tcp_close, cleared, request, status, header[2], trailer[2], next;
+get_source_id (h:45); get_transaction (h:46); get_params (h:47); get_request
+(h:49); get_status (h:50); get_header (h:51); get_trailer (h:52-:53);
+get_session_data (h:99); get_transaction_id (h:94); is_clear (h:92); clear
+(h:91, cc:521-:525); get_section_len (h:95-:96); get_length (h:97-:98).
+
+Deviations:
+- The C class uses virtual methods (detection_required, analyze, gen_events,
+  update_flow, publish, run_detection, get_body, get_inspection_section,
+  print_section).  The Rust struct does not use virtual dispatch; the faces
+  that depend on virtual methods are omitted or folded.
+- The C ctor (cc:62-:90) depends on HttpTransaction::attach_my_transaction,
+  session_data->expected_trans_num, session_data->status_code_num,
+  session_data->version_id, session_data->method_id, session_data->tcp_close,
+  flow->stream_intf, HttpContextData::save_snapshot (all unlanded).  The Rust
+  face rides the presence but the body folds.
+- The C clear() method depends on HttpContextData::clear_tmp_buffers()
+  (unlanded) and transaction->clear_section() (transaction is a raw pointer).
+  The Rust face just sets cleared.
+- The C get_classic_buffer, get_param_buffer, classic_normalize,
+  get_num_headers, get_max_header_line, get_num_cookies, get_version_id,
+  add_infraction, create_event, update_depth, run_detection,
+  get_related_sections, print_section_title, print_section_wrapup,
+  print_peg_counts, get_tmp_buffer methods depend on many unlanded faces.
+  These faces are omitted.
+
+Twin tests/http_msg_section_parity_test.rs 10/0: ground-header + ground-cc md5
+identity + line counts + new defaults + source_id + clear + get_length +
+get_section_len null/valid + set_and_get_related + next_pointer.
