@@ -7,6 +7,7 @@
 //! stream_event_ids, 125 = http_event_ids.
 
 pub mod appid_event_ids;
+pub mod appid_debug_log_event;
 pub mod cip_events;
 pub mod external_event_ids;
 pub mod http_body_event;
