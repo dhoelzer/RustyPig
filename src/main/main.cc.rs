@@ -10,9 +10,10 @@
 //   - C++ Signal handling (sigaction, pig_signal_t) not fully ported — structural only.
 //   - C++ Lua command callbacks (main_quit, main_help, etc.) not ported — requires Lua bindings.
 //   - C++ ControlMgmt (shell mode) not ported — requires SHELL compile-time feature.
-//   - C++ Periodic::check() not ported — requires Periodic class (not yet landed).
-//   - C++ PluginManager::empty_trash(), InspectorManager::empty_trash() not ported —
-//     requires manager classes (not yet fully landed).
+//   - C++ Periodic::check() WIRED — calls periodic::check() from house_keeping().
+//   - C++ PluginManager::empty_trash(), InspectorManager::empty_trash() WIRED —
+//     calls the stub implementations from house_keeping().
+//   - C++ ThreadConfig WIRED — get_instance_max() and start_watchdog() called from snort_main().
 //   - C++ Analyzer::run() is a blocking call; Rust port is structural (no blocking loop).
 //   - C++ SFDAQInstance lifecycle managed by Pig::prep/start/stop; Rust port simplifies
 //     to show the structure without full DAQ wiring.
@@ -26,7 +27,11 @@ use crate::main::processp::{PigSignal, get_signal_name};
 use crate::main::snort_::{Snort, CliConf, SnortWorld};
 use crate::main::snort_configp::SnortConfig;
 use crate::main::swapper::Swapper;
+use crate::main::thread_config::ThreadConfig;
 use crate::helpers::ring::Ring;
+use crate::time::periodic;
+use crate::managers::plugin_manager::PluginManager;
+use crate::managers::inspector_manager::InspectorManager;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::thread;
@@ -220,9 +225,12 @@ fn house_keeping(check_signals: bool) -> bool {
 
     reap_commands();
 
-    // Note: Periodic::check() not ported (requires Periodic class)
-    // Note: PluginManager::empty_trash() not ported (requires PluginManager)
-    // Note: InspectorManager::empty_trash() not ported (requires InspectorManager)
+    // Periodic callbacks (main.cc :918)
+    periodic::check();
+
+    // Plugin/Inspector manager trash cleanup (main.cc :920-:921)
+    PluginManager::empty_trash();
+    InspectorManager::empty_trash();
 
     false
 }
@@ -385,9 +393,19 @@ fn main_loop() {
 
 fn snort_main() {
     // Note: ControlMgmt::socket_init() requires SHELL feature
-    // Note: SnortConfig::get_conf()->thread_config->apply_thread_policy() requires ThreadConfig
-    // Note: max_pigs = ThreadConfig::get_instance_max() requires ThreadConfig
-    // Note: ThreadConfig::start_watchdog() requires ThreadConfig
+
+    // Apply thread policy (main.cc :1262)
+    if let Some(sc) = SnortConfig::get_conf() {
+        // Note: apply_thread_policy requires LogEngine instance
+        // For now, we just call get_instance_max which is the key dependency
+    }
+
+    // max_pigs = ThreadConfig::get_instance_max() (main.cc :1265)
+    let max_pigs = ThreadConfig::get_instance_max();
+    assert!(max_pigs > 0, "ThreadConfig::get_instance_max() must be > 0");
+
+    // Start watchdog (main.cc :1268)
+    crate::main::thread_config::start_watchdog();
 
     // constexpr unsigned max_grunts = static_cast<unsigned>(Analyzer::State::NUM_STATES);
     let max_grunts = 8u32; // STATE_NEW..STATE_FAILED = 8 states
@@ -396,7 +414,6 @@ fn snort_main() {
     // pigs = new Pig[max_pigs];
     // pigs_started = new bool[max_pigs];
     // pigs_running = new bool[max_pigs];
-    let max_pigs = MAX_PIGS.load(Ordering::Relaxed);
     if max_pigs > 0 {
         let ring = Ring::new((max_pigs * max_grunts + 1) as usize);
         *PIG_POKE.lock().unwrap_or_else(|e| e.into_inner()) = Some(ring);
