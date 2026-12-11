@@ -112,6 +112,7 @@ fn actions_module_faces() {
 #[test]
 fn actions_module_functional() {
     use snort3::actions::actions_module::{ActionsModule, ACTIONS_ARRAY_SIZE, MAX_ACTIONS};
+    use snort3::framework::counts::{CountType, PegInfo};
 
     // Constants
     assert_eq!(ACTIONS_ARRAY_SIZE, u8::MAX);
@@ -120,18 +121,25 @@ fn actions_module_functional() {
     // Construct
     let mut module = ActionsModule::new();
 
-    // add_action (folded as no-op)
-    module.add_action("test", std::ptr::null_mut());
+    // add_action with real pegs
+    let test_pegs = [
+        PegInfo { peg_type: CountType::Sum, name: "test", help: "test peg" },
+        PegInfo { peg_type: CountType::End, name: "", help: "" },
+    ];
+    module.add_action("test", &test_pegs);
 
-    // get_counts (folded as no-op)
+    // get_counts returns a slice
     let counts = module.get_counts();
-    assert!(counts.is_null());
+    assert_eq!(counts.len(), ACTIONS_ARRAY_SIZE as usize);
+    assert_eq!(counts[0], 0); // initialized to 0
 
-    // get_pegs (folded as no-op)
+    // get_pegs returns a slice with the aggregated pegs
     let pegs = module.get_pegs();
-    assert!(pegs.is_null());
+    assert_eq!(pegs.len(), ACTIONS_ARRAY_SIZE as usize);
+    assert_eq!(pegs[0].name, "test");
+    assert_eq!(pegs[1].peg_type, CountType::End); // terminated with END
 
-    // prep_counts (folded as no-op)
+    // prep_counts (no-op stub for now)
     module.prep_counts(false);
 
     // counts_need_prep
@@ -140,6 +148,7 @@ fn actions_module_functional() {
     // is_aggregator
     assert!(module.is_aggregator());
 
-    // reset_stats (folded as no-op)
+    // reset_stats
     module.reset_stats();
+    assert_eq!(module.get_counts()[0], 0); // reset to 0
 }
