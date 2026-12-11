@@ -23,6 +23,14 @@ pub struct Packet {
     /// The active action context for detection/inspection.
     pub active: *mut crate::packet_io::active::Active,
 
+    /// ground: const DAQ_PktHdr_t* pkth = nullptr (packet.h:160)
+    /// Packet metadata from DAQ (timestamp, etc.)
+    pub pkth: *const crate::detection::ips_context::DAQ_PktHdr_t,
+
+    /// ground: uint16_t dsize = 0 (packet.h:166)
+    /// Packet payload size (set by PacketManager::decode())
+    pub dsize: u16,
+
     /// ground: DecodeData ptrs (packet.h:168) — convenience pointers used throughout Snort++
     /// The decoded protocol headers and metadata.
     pub ptrs: crate::framework::decode_data::DecodeData,
@@ -50,6 +58,8 @@ impl Packet {
             packet_flags: 0,
             context: std::ptr::null_mut(),
             active: std::ptr::null_mut(),
+            pkth: std::ptr::null(),
+            dsize: 0,
             ptrs: crate::framework::decode_data::DecodeData::new(),
         }
     }
