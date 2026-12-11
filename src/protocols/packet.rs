@@ -65,6 +65,15 @@ pub const PKT_FROM_CLIENT: u64 = 0x00000080;
 /// ground: #define PKT_STATELESS 0x00002000 (packet.h:65)
 pub const PKT_STATELESS: u64 = 0x00002000;
 
+/// ground: `#define PKT_STREAM_UNEST_UNI 0x00000004` (packet.h:49)
+pub const PKT_STREAM_UNEST_UNI: u64 = 0x00000004;
+
+/// ground: `#define PKT_STREAM_EST 0x00000008` (packet.h:51)
+pub const PKT_STREAM_EST: u64 = 0x00000008;
+
+/// ground: `#define PKT_TCP_PSEUDO_EST 0x80000000` (packet.h:92)
+pub const PKT_TCP_PSEUDO_EST: u64 = 0x80000000;
+
 
 impl Packet {
     /// Create a new packet from data
