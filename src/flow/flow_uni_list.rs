@@ -46,7 +46,7 @@ impl FlowUniList {
     ///
     /// # Safety
     /// Caller must ensure `flow` is a valid pointer with next/prev fields.
-    pub unsafe fn link_uni(&mut self, flow: *mut c_void) {
+    pub unsafe fn link_uni(&mut self, _flow: *mut c_void) {
         // In a full implementation, this would:
         // flow->next = head->next;
         // flow->prev = head;
@@ -63,7 +63,7 @@ impl FlowUniList {
     ///
     /// # Safety
     /// Caller must ensure `flow` is a valid pointer with next/prev fields.
-    pub unsafe fn unlink_uni(&mut self, flow: *mut c_void) -> bool {
+    pub unsafe fn unlink_uni(&mut self, _flow: *mut c_void) -> bool {
         // FIXIT-H: Checking flow->prev is a defensive fix but doesn't resolve the
         // root cause of how next and prev could be different.
         // In a full implementation:
@@ -90,7 +90,7 @@ impl FlowUniList {
 
     /// `move_to_prev` (flow_uni_list.h:74-77).
     /// Moves to the previous flow in the list.
-    pub fn move_to_prev(&self, flow: *mut c_void) -> *mut c_void {
+    pub fn move_to_prev(&self, _flow: *mut c_void) -> *mut c_void {
         // In a full implementation:
         // flow = ( flow->prev != head ) ? flow->prev : nullptr;
         

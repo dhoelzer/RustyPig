@@ -121,7 +121,7 @@ impl MagicSplitter {
     }
 
     /// Scan packet data
-    pub fn scan(&mut self, data: &[u8], flags: u32) -> ScanStatus {
+    pub fn scan(&mut self, data: &[u8], _flags: u32) -> ScanStatus {
         // Simplified scan - just track that we processed it
         self.wizard_processed_bytes += data.len() as u16;
         ScanStatus::Done
@@ -216,7 +216,7 @@ impl Wizard {
     }
 
     /// Cast a spell (match patterns)
-    pub fn cast_spell(&self, wand: &mut Wand, _data: &[u8], _len: usize) -> bool {
+    pub fn cast_spell(&self, _wand: &mut Wand, _data: &[u8], _len: usize) -> bool {
         // Simplified - just mark as processed
         true
     }

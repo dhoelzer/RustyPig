@@ -167,12 +167,12 @@ impl MpseBatch {
         false
     }
 
-    pub fn poll_responses(batch: *mut MpseBatch) -> MpseRespType {
+    pub fn poll_responses(_batch: *mut MpseBatch) -> MpseRespType {
         // Stub for now
         MpseRespType::Normal
     }
 
-    pub fn poll_offload_responses(batch: *mut MpseBatch) -> MpseRespType {
+    pub fn poll_offload_responses(_batch: *mut MpseBatch) -> MpseRespType {
         // Stub for now
         MpseRespType::Offload
     }

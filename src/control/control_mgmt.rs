@@ -10,6 +10,9 @@
 pub struct ControlMgmt;
 
 impl ControlMgmt {
+    // Ground-faithful stub signatures: params mirror control_mgmt.h verbatim.
+    // The stub bodies are unimplemented, so params are intentionally unused.
+    #[allow(unused_variables)]
     /// Add a control connection (h:36).
     pub fn add_control(fd: i32, local_control: bool) -> bool {
         unimplemented!()

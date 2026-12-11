@@ -38,11 +38,11 @@ impl BaseConfigNode {
         self.children.push(node);
     }
 
-    pub fn clear_nodes(root: *mut c_void) {
+    pub fn clear_nodes(_root: *mut c_void) {
         // Stub for now
     }
 
-    pub fn sort_nodes(node: *mut c_void) {
+    pub fn sort_nodes(_node: *mut c_void) {
         // Stub for now
     }
 }

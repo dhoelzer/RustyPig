@@ -81,7 +81,7 @@ pub fn sfeventq_reset(q: *mut SF_EVENTQ) -> u32 {
 }
 
 /// Add an event to the queue.
-pub fn sfeventq_add(q: *mut SF_EVENTQ, event: *mut c_void) -> i32 {
+pub fn sfeventq_add(q: *mut SF_EVENTQ, _event: *mut c_void) -> i32 {
     if q.is_null() {
         return -1;
     }
@@ -93,7 +93,7 @@ pub fn sfeventq_add(q: *mut SF_EVENTQ, event: *mut c_void) -> i32 {
 pub type ActionFunc = Option<unsafe extern "C" fn(event: *mut c_void, user: *mut c_void) -> i32>;
 
 /// Perform an action on each event in the queue.
-pub fn sfeventq_action(q: *mut SF_EVENTQ, action_func: ActionFunc, user: *mut c_void) -> i32 {
+pub fn sfeventq_action(q: *mut SF_EVENTQ, _action_func: ActionFunc, _user: *mut c_void) -> i32 {
     if q.is_null() {
         return -1;
     }

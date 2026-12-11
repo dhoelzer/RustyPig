@@ -35,103 +35,103 @@ impl HttpEvent {
     }
 
     /// `get_all_raw_headers` (http_events.h:43).
-    pub fn get_all_raw_headers(&self, length: &mut i32) -> *const u8 {
+    pub fn get_all_raw_headers(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_content_length` (http_events.h:44).
-    pub fn get_content_length(&self, value: &mut i64) -> ContentLengthStatus {
+    pub fn get_content_length(&self, _value: &mut i64) -> ContentLengthStatus {
         // Stub: C integration point.
         ContentLengthStatus::NOT_FOUND
     }
 
     /// `get_content_type` (http_events.h:45).
-    pub fn get_content_type(&self, length: &mut i32) -> *const u8 {
+    pub fn get_content_type(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_cookie` (http_events.h:46).
-    pub fn get_cookie(&self, length: &mut i32) -> *const u8 {
+    pub fn get_cookie(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_authority` (http_events.h:47).
-    pub fn get_authority(&self, length: &mut i32) -> *const u8 {
+    pub fn get_authority(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_uri_host` (http_events.h:48).
-    pub fn get_uri_host(&self, length: &mut i32) -> *const u8 {
+    pub fn get_uri_host(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_uri_query` (http_events.h:49).
-    pub fn get_uri_query(&self, length: &mut i32) -> *const u8 {
+    pub fn get_uri_query(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_location` (http_events.h:50).
-    pub fn get_location(&self, length: &mut i32) -> *const u8 {
+    pub fn get_location(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_method` (http_events.h:51).
-    pub fn get_method(&self, length: &mut i32) -> *const u8 {
+    pub fn get_method(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_referer` (http_events.h:52).
-    pub fn get_referer(&self, length: &mut i32) -> *const u8 {
+    pub fn get_referer(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_server` (http_events.h:53).
-    pub fn get_server(&self, length: &mut i32) -> *const u8 {
+    pub fn get_server(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_trueip_addr` (http_events.h:54).
-    pub fn get_trueip_addr(&self, length: &mut i32) -> *const u8 {
+    pub fn get_trueip_addr(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_uri` (http_events.h:55).
-    pub fn get_uri(&self, length: &mut i32) -> *const u8 {
+    pub fn get_uri(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_user_agent` (http_events.h:56).
-    pub fn get_user_agent(&self, length: &mut i32) -> *const u8 {
+    pub fn get_user_agent(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_via` (http_events.h:57).
-    pub fn get_via(&self, length: &mut i32) -> *const u8 {
+    pub fn get_via(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_x_working_with` (http_events.h:58).
-    pub fn get_x_working_with(&self, length: &mut i32) -> *const u8 {
+    pub fn get_x_working_with(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_response_phrase` (http_events.h:59).
-    pub fn get_response_phrase(&self, length: &mut i32) -> *const u8 {
+    pub fn get_response_phrase(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
