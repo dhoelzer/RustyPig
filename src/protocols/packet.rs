@@ -66,9 +66,38 @@ pub struct Packet {
     /// ground: `PduSection sect = PS_NONE` (packet.h:147) — PDU section marker.
     pub sect: PduSection,
 
+    /// ground: `PseudoPacketType pseudo_type = PSEUDO_PKT_MAX` (packet.h:171) —
+    /// valid only when PKT_PSEUDO is set.
+    pub pseudo_type: PseudoPacketType,
+
     /// ground: DecodeData ptrs (packet.h:168) — convenience pointers used throughout Snort++
     /// The decoded protocol headers and metadata.
     pub ptrs: crate::framework::decode_data::DecodeData,
+}
+
+/// ground: `enum PseudoPacketType` (packet.h:106-116).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum PseudoPacketType {
+    /// ground: PSEUDO_PKT_IP
+    Ip = 0,
+    /// ground: PSEUDO_PKT_TCP
+    Tcp = 1,
+    /// ground: PSEUDO_PKT_UDP_QUIC
+    UdpQuic = 2,
+    /// ground: PSEUDO_PKT_USER
+    User = 3,
+    /// ground: PSEUDO_PKT_DCE_SEG
+    DceSeg = 4,
+    /// ground: PSEUDO_PKT_DCE_FRAG
+    DceFrag = 5,
+    /// ground: PSEUDO_PKT_SMB_SEG
+    SmbSeg = 6,
+    /// ground: PSEUDO_PKT_SMB_TRANS
+    SmbTrans = 7,
+    /// ground: PSEUDO_PKT_MAX (default — invalid)
+    #[default]
+    Max = 8,
 }
 
 /// ground: `enum PduSection` (framework/pdu_section.h:39).
@@ -188,6 +217,7 @@ impl Packet {
             proto_bits: 0,
             ts_packet_flags: 0,
             sect: PduSection::default(),
+            pseudo_type: PseudoPacketType::default(),
             ptrs: crate::framework::decode_data::DecodeData::new(),
         }
     }
@@ -448,6 +478,12 @@ impl Packet {
         (self.proto_bits & crate::framework::decode_data::PROTO_BIT__UDP) != 0
             && !self.data.is_empty()
             && self.dsize != 0
+    }
+
+    /// ground: `bool has_udp_quic_data() const` (packet.h:251-252)
+    /// Body: `(is_cooked() and pseudo_type == PSEUDO_PKT_UDP_QUIC) and data and dsize`
+    pub fn has_udp_quic_data(&self) -> bool {
+        self.is_cooked() && self.pseudo_type == PseudoPacketType::UdpQuic && !self.data.is_empty() && self.dsize != 0
     }
 
     /// ground: `void set_pdu_section(PduSection pdu_sect)` (packet.h:415-416)
