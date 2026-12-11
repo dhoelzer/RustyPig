@@ -1059,24 +1059,26 @@ pub fn stream_delete_held_packet_queue() {
     });
 }
 
-/// Stream::daq_log_start - ground: stream.cc:872-873
+/// Stream::daq_log_start - ground: stream.cc:914-915
 /// (void Stream::daq_log_start())
 ///
-/// ground: start DAQ logging
-/// Rust: DAQ logging not available, no-op
+/// ground: stream_daq_log_start()
+/// ground: stream_daq_buf_len = 0; stream_daq_buf[0] = '\0'; (stream_log.cc:136-140)
 pub fn stream_daq_log_start() {
-    // ground :873: stream_daq_log_start()
-    // Rust: DAQ logging not available
+    // ground :915: stream_daq_log_start()
+    // ground: stream_daq_buf_len = 0; stream_daq_buf[0] = '\0'; (stream_log.cc:138-139)
+    // DEVIATION: stream_daq_buf not ported; no-op
 }
 
-/// Stream::daq_log_end - ground: stream.cc:875-876
+/// Stream::daq_log_end - ground: stream.cc:917-918
 /// (void Stream::daq_log_end(Packet* p))
 ///
-/// ground: end DAQ logging
-/// Rust: DAQ logging not available, no-op
+/// ground: stream_daq_log_end(p)
+/// ground: if ( stream_daq_buf_len == 0 or !PacketTracer::is_daq_activated() ) return; (stream_log.cc:144-145)
 pub fn stream_daq_log_end(_p: *mut crate::protocols::packet::Packet) {
-    // ground :876: stream_daq_log_end(p)
-    // Rust: DAQ logging not available
+    // ground :918: stream_daq_log_end(p)
+    // ground: if ( stream_daq_buf_len == 0 or !PacketTracer::is_daq_activated() ) return; (stream_log.cc:144-145)
+    // DEVIATION: stream_daq_buf not ported; PacketTracer not accessible from here
 }
 
 /// Stream::set_pub_id - ground: stream.cc:927-930
