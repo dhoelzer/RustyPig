@@ -99,6 +99,12 @@ pub const SSNFLAG_ESTABLISHED: u32 = 0x00000004;
 /// ground: `#define SSNFLAG_TCP_PSEUDO_EST 0x00008000` (flow.h:75)
 pub const SSNFLAG_TCP_PSEUDO_EST: u32 = 0x00008000;
 
+/// ground: `#define SSNFLAG_ABORT_CLIENT 0x10000000` (flow.h:88)
+pub const SSNFLAG_ABORT_CLIENT: u32 = 0x10000000;
+
+/// ground: `#define SSNFLAG_ABORT_SERVER 0x20000000` (flow.h:89)
+pub const SSNFLAG_ABORT_SERVER: u32 = 0x20000000;
+
 /// ground: `#define SSNFLAG_KEEP_FLOW 0x80000000` (flow.h:87)
 pub const SSNFLAG_KEEP_FLOW: u32 = 0x80000000;
 
@@ -447,6 +453,24 @@ impl Flow {
             if p.packet_flags & crate::protocols::packet::PKT_STREAM_UNEST_UNI != 0 {
                 p.packet_flags ^= crate::protocols::packet::PKT_STREAM_UNEST_UNI;
             }
+        }
+    }
+
+    /// ground: `uint32_t get_session_flags() const` (flow.h:263-264)
+    /// Body: `return ssn_state.session_flags;`
+    pub fn get_session_flags(&self) -> u32 {
+        self.ssn_state.session_flags
+    }
+
+    /// ground: `bool Flow::is_direction_aborted(bool from_client) const` (flow.cc:462-470)
+    /// Body: session_flags & SSNFLAG_ABORT_SERVER (from client) or
+    /// SSNFLAG_ABORT_CLIENT (from server).
+    pub fn is_direction_aborted(&self, from_client: bool) -> bool {
+        let session_flags = self.get_session_flags();
+        if from_client {
+            (session_flags & SSNFLAG_ABORT_SERVER) != 0
+        } else {
+            (session_flags & SSNFLAG_ABORT_CLIENT) != 0
         }
     }
 
