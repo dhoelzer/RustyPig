@@ -228,3 +228,48 @@ impl ActionApi {
         }
     }
 }
+
+// register_action_pegs - ground: ips_action.cc:101-106
+// void register_action_pegs(const char* s, const PegInfo* p)
+// {
+//     ActionsModule* am = static_cast<ActionsModule*>(PluginManager::get_module("ips_actions"));
+//     assert(am);
+//     am->add_action(s, p);
+// }
+//
+// Rust: PluginManager::get_module is a stub; we use a thread-local ActionsModule instance.
+
+use std::cell::RefCell;
+use crate::actions::actions_module::ActionsModule;
+use crate::framework::counts::PegInfo;
+
+thread_local! {
+    static ACTIONS_MODULE: RefCell<ActionsModule> = RefCell::new(ActionsModule::new());
+}
+
+/// Register action pegs with the ActionsModule aggregator.
+/// Ground: ips_action.cc:101-106
+pub fn register_action_pegs(module_name: &str, pegs: &[PegInfo]) {
+    ACTIONS_MODULE.with(|cell| {
+        let mut module = cell.borrow_mut();
+        module.add_action(module_name, pegs);
+    });
+}
+
+/// Get a reference to the thread-local ActionsModule (for testing).
+pub fn get_actions_module() -> &'static RefCell<ActionsModule> {
+    // Note: This is a workaround for the thread_local! macro limitation.
+    // In practice, you should use with_actions_module() instead.
+    unreachable!("Use with_actions_module() instead")
+}
+
+/// Execute a closure with access to the thread-local ActionsModule.
+pub fn with_actions_module<F, R>(f: F) -> R
+where
+    F: FnOnce(&mut ActionsModule) -> R,
+{
+    ACTIONS_MODULE.with(|cell| {
+        let mut module = cell.borrow_mut();
+        f(&mut module)
+    })
+}
