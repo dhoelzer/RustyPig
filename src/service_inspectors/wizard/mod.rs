@@ -11,3 +11,4 @@ pub mod s7commplus_curse;
 pub mod socks_curse;
 pub mod ssl_curse;
 pub mod wiz_module;
+pub mod hexes; // row 1080 — service_inspectors/wizard/hexes.cc (186 L)
