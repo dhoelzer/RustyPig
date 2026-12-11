@@ -2664,3 +2664,13 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 2. Same log/alert output formats (fast, unified, JSON) byte-for-byte where feasible.
 3. `KNOWN DEVIATIONS.md` lists every deliberate departure, each source-cited.
 4. CI = `cargo test` + end-to-end PCAP-vs-reference-alert diff (once layer 14+ done).
+
+**Step-3 verdict (2026-12-11, the 4-step campaign):** the full-app PCAP-vs-reference-alert diff is
+HONESTLY WALLED on three independent grounds, MEASURED at the staged face — (1) the packet spine
+(`src/main/spine_world.rs`) carries NO pcap-read / packet-loop leg (only the `Trough::setup` cite at
+:64; the `-r` face is parsed by `parser/cmd_line.rs` but the spine never reads a capture); (2) NO
+capture corpus on host (`find /opt/data -name '*.pcap*'` yields only row-23d walk-test scratch fixtures,
+NEVER a reference capture); (3) NO reference snort oracle to diff against (no built ground `snort`
+binary, no reference alert-log/unified2 corpus — the `loggers/alert_*` faces are SOURCE, not output).
+This is the layer-14+ CI item the plan gates ABOVE; it stays banked until a `CAP_NET_RAW` capture host
+AND a reference-alert corpus exist. NOT fabricated, NOT stubbed.
