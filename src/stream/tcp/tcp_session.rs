@@ -14,6 +14,15 @@
 
 use crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker;
 
+/// SSN_DIR_NONE - ground: stream/stream.h:56
+pub const SSN_DIR_NONE: u8 = 0x00;
+
+/// SSN_DIR_FROM_CLIENT - ground: stream/stream.h:57
+pub const SSN_DIR_FROM_CLIENT: u8 = 0x01;
+
+/// SSN_DIR_FROM_SERVER - ground: stream/stream.h:58
+pub const SSN_DIR_FROM_SERVER: u8 = 0x02;
+
 /// TcpSession - ground: stream/tcp/tcp_session.h:44-183 (class TcpSession)
 ///
 /// TCP session state: two TcpStreamTracker instances (client/server),

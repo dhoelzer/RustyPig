@@ -294,6 +294,18 @@ impl TcpStreamTracker {
     pub fn is_rst_pkt_sent(&self) -> bool {
         self.rst_pkt_sent
     }
+
+    /// ground: uint32_t perform_partial_flush();
+    /// (tcp_stream_tracker.h:333, tcp_stream_tracker.cc:1083-1104)
+    ///
+    /// Rust: STUB - full body requires reassembler (deferred).
+    /// Returns 0 (no packets flushed).
+    pub fn perform_partial_flush(&mut self) -> u32 {
+        // ground: uint32_t flushed = 0;
+        // ground: if ( is_holding_packet() ) { ... }
+        // Rust: STUB - reassembler not ported
+        0
+    }
 }
 
 impl Default for TcpStreamTracker {
