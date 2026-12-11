@@ -148,6 +148,9 @@ pub const PROTO_BIT__ETH: u32 = 0x000800;
 /// ground: `#define PROTO_BIT__UDP_TUNNELED 0x080000` (decode_data.h:106).
 pub const PROTO_BIT__UDP_TUNNELED: u32 = 0x080000;
 
+/// ground: `#define PROTO_BIT__TUNNEL_DECAP 0x800000` (decode_data.h:114).
+pub const PROTO_BIT__TUNNEL_DECAP: u32 = 0x800000;
+
 /// ground: `#define PROTO_BIT__IP 0x000001` (decode_data.h:87).
 pub const PROTO_BIT__IP: u32 = 0x000001;
 
@@ -484,6 +487,20 @@ impl Packet {
     /// Body: `(is_cooked() and pseudo_type == PSEUDO_PKT_UDP_QUIC) and data and dsize`
     pub fn has_udp_quic_data(&self) -> bool {
         self.is_cooked() && self.pseudo_type == PseudoPacketType::UdpQuic && !self.data.is_empty() && self.dsize != 0
+    }
+
+    /// ground: `bool is_udp_tunneled() const` (packet.h:224-233)
+    /// Body: if (proto_bits & PROTO_BIT__UDP_TUNNELED) { assert(ptrs.udph); return true; } return false;
+    /// DEVIATION: ground assert(ptrs.udph) dropped (Rust has no assert on raw
+    /// pointer; the flag itself is the discriminator).
+    pub fn is_udp_tunneled(&self) -> bool {
+        (self.proto_bits & PROTO_BIT__UDP_TUNNELED) != 0
+    }
+
+    /// ground: `bool is_tunnel_encapsulated() const` (packet.h:239-240)
+    /// Body: `(proto_bits & PROTO_BIT__TUNNEL_DECAP) != 0`
+    pub fn is_tunnel_encapsulated(&self) -> bool {
+        (self.proto_bits & PROTO_BIT__TUNNEL_DECAP) != 0
     }
 
     /// ground: `void set_pdu_section(PduSection pdu_sect)` (packet.h:415-416)
