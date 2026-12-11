@@ -271,9 +271,9 @@ pub struct Flow {
     pub suspended: bool,
 }
 
-/// ground: the anonymous `flags` bitfield struct (flow.h:553-580). Only the
-/// bits FlowCache / FlowControl read or write are landed here; the remaining
-/// 18 bits are omitted (documented per house deviation rules).
+/// ground: the anonymous `flags` bitfield struct (flow.h:553-580). All
+/// self-contained bool bits are landed here (ground defaults them to false
+/// via `flags = {}`, matching Rust's Default derive).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FlowFlags {
     /// ground: `bool in_allowlist : 1` (flow.h:577)
@@ -285,6 +285,46 @@ pub struct FlowFlags {
     /// ground: `bool client_initiated : 1` (flow.h:555) — set if the first packet on
     /// the flow was from the side that is considered the client.
     pub client_initiated: bool,
+    /// ground: `bool key_is_reversed : 1` (flow.h:557) — the _l members are the destinations.
+    pub key_is_reversed: bool,
+    /// ground: `bool app_direction_swapped : 1` (flow.h:558) — packet direction swapped
+    /// from application perspective.
+    pub app_direction_swapped: bool,
+    /// ground: `bool trigger_detained_packet_event : 1` (flow.h:560)
+    pub trigger_detained_packet_event: bool,
+    /// ground: `bool trigger_finalize_event : 1` (flow.h:561)
+    pub trigger_finalize_event: bool,
+    /// ground: `bool use_direct_inject : 1` (flow.h:562)
+    pub use_direct_inject: bool,
+    /// ground: `bool data_decrypted : 1` (flow.h:563) — current flow data is decrypted
+    /// TLS application data.
+    pub data_decrypted: bool,
+    /// ground: `bool snort_proto_id_set_by_ha : 1` (flow.h:564)
+    pub snort_proto_id_set_by_ha: bool,
+    /// ground: `bool efd_flow : 1` (flow.h:565) — current flow is an elephant flow.
+    pub efd_flow: bool,
+    /// ground: `bool svc_event_generated : 1` (flow.h:566) — FLOW_NO_SERVICE_EVENT
+    /// was generated for this flow.
+    pub svc_event_generated: bool,
+    /// ground: `bool retry_queued : 1` (flow.h:567) — a packet was queued for retry.
+    pub retry_queued: bool,
+    /// ground: `bool ha_flow : 1` (flow.h:568) — created by an HA message.
+    pub ha_flow: bool,
+    /// ground: `bool disable_reassembly_by_ips : 1` (flow.h:569) — IPS disabled
+    /// reassembly for this flow.
+    pub disable_reassembly_by_ips: bool,
+    /// ground: `bool ips_block_event_suppressed : 1` (flow.h:570)
+    pub ips_block_event_suppressed: bool,
+    /// ground: `bool ips_wblock_event_suppressed : 1` (flow.h:571)
+    pub ips_wblock_event_suppressed: bool,
+    /// ground: `bool ips_pblock_event_suppressed : 1` (flow.h:572)
+    pub ips_pblock_event_suppressed: bool,
+    /// ground: `bool binder_action_allow : 1` (flow.h:573)
+    pub binder_action_allow: bool,
+    /// ground: `bool binder_action_block : 1` (flow.h:574)
+    pub binder_action_block: bool,
+    /// ground: `bool do_not_decrypt : 1` (flow.h:578)
+    pub do_not_decrypt: bool,
 }
 
 /// ground: `struct FilteringState` (flow.h:122-142) — per-flow filtering
