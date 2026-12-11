@@ -1,8 +1,8 @@
 # Phase 7: End-to-End Validation — Status Report
 
 **Date:** 2026-12-11  
-**Latest Commit:** `fa30096` (Lua bindings)  
-**Status:** STRUCTURAL PORT COMPLETE + 5 of 7 dependencies landed
+**Latest Commit:** `781a737` (SendSwapper wrapper)  
+**Status:** STRUCTURAL PORT COMPLETE + 6 of 7 dependencies landed
 
 ## What Was Ported
 
@@ -49,19 +49,20 @@
 - **Rust:** `ThreadConfig` fully ported
 - **Impact:** Thread policy and watchdog are wired
 
+### ✅ 6. Swapper Send Wrapper (`781a737`)
+- **Ground:** `Swapper*` stored in `Pig`
+- **Rust:** `src/main/swapper.rs` — `SendSwapper` wrapper added
+- **API:** `SendSwapper::new()`, `as_ref()`, `as_mut()`, `into_inner()`
+- **Impact:** Swapper can now be used in contexts requiring Send (e.g., `Mutex<Option<Vec<Pig>>>`)
+
 ## Remaining Dependencies
 
-### ⏳ 6. ControlMgmt (Shell Mode)
+### ⏳ 7. ControlMgmt (Shell Mode)
 - **Ground:** `ControlMgmt::service_users()`, `ControlMgmt::add_control()`, etc.
 - **Rust:** `src/control/control.rs` and `src/control/control_mgmt.rs` exist as stubs
 - **Status:** Tests pass (4 + 4 tests), but methods are `unimplemented!()`
 - **Impact:** Shell mode not fully functional (requires SHELL feature + real implementation)
-
-### ⏳ 7. Swapper Send Wrapper
-- **Ground:** `Swapper*` stored in `Pig`
-- **Rust:** `Swapper` has `*mut c_void` fields (not `Send`)
-- **Impact:** Cannot store `Swapper` in `Mutex<Option<Vec<Pig>>>` (Send constraint)
-- **Status:** Deferred (Swapper remains omitted from `Pig`)
+- **Note:** In the ground code, ControlMgmt is gated behind `ENABLE_SHELL` which is OFF by default
 
 ## Build & Test Status
 
@@ -73,8 +74,7 @@
 
 To make this a **fully functional** port (not just structural), the following must land:
 
-1. **ControlMgmt** — Implement `ControlMgmt` methods (currently stubs)
-2. **Swapper Send Wrapper** — Create unsafe `Send` wrapper for `Swapper` or manage it outside `Pig`
+1. **ControlMgmt** — Implement `ControlMgmt` methods (currently stubs). This is a large undertaking requiring epoll, Unix sockets, and multiple control connection management. Note that in the ground code, this is gated behind `ENABLE_SHELL` which is OFF by default.
 
 ## Phase 7 Completion Criteria
 
@@ -88,13 +88,15 @@ To make this a **fully functional** port (not just structural), the following mu
 - [x] Periodic class landed
 - [x] Plugin/Inspector managers landed
 - [x] ThreadConfig landed
+- [x] Swapper Send wrapper landed
 - [ ] ControlMgmt fully implemented (stubs exist, tests pass)
-- [ ] Swapper Send wrapper (deferred)
 
-**Phase 7 is structurally complete and 5 of 7 dependencies are landed.** The port captures the architecture and the majority of the command execution infrastructure is functional. Remaining work is ControlMgmt implementation and Swapper Send wrapper.
+**Phase 7 is structurally complete and 6 of 7 dependencies are landed.** The port captures the architecture and the majority of the command execution infrastructure is functional. The remaining work is ControlMgmt implementation, which is gated behind `ENABLE_SHELL` in the ground code (OFF by default).
 
 ## Files Changed (Recent Commits)
 
+- `781a737` — SendSwapper wrapper (`src/main/swapper.rs`, +48 lines)
+- `7105af7` — Update PHASE7_STATUS.md (5 of 7 dependencies landed)
 - `fa30096` — Lua bindings (`src/main/lua_bindings.rs`, 313 lines)
 - `3e98cdf` — Command Registry (`src/main/command_registry.rs`, 236 lines)
 - `078aa6d` — Dependency wiring (Periodic, PluginManager, InspectorManager, ThreadConfig)
