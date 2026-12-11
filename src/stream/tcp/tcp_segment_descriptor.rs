@@ -440,4 +440,19 @@ impl SegmentDescriptor {
     pub fn set_packet_inorder(&mut self, inorder: bool) {
         self.packet_inorder = inorder;
     }
+
+    /// ground: `void TcpSegmentDescriptor::set_retransmit_flag()`
+    /// (tcp_segment_descriptor.cc:184-192)
+    /// Body: stream_log(...); if (!pkt->is_retry()) pkt->packet_flags |=
+    /// PKT_RETRANSMIT;
+    /// DEVIATION: stream_log() is a no-op in the Rust port (log face un-landed).
+    pub fn set_retransmit_flag(&mut self) {
+        if self.pkt.is_null() {
+            return;
+        }
+        let pkt = unsafe { &mut *self.pkt };
+        if !pkt.is_retry() {
+            pkt.packet_flags |= crate::protocols::packet::PKT_RETRANSMIT;
+        }
+    }
 }
