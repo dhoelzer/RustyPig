@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 #![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/http_events.h` (75 L, md5 `298a8916ca3ff34b686d4e3a2db1946a`).
 //!

@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 // ftp_impl - ported from service_inspectors/ftp_telnet/ftp.cc (445 L)
 // Original: 445 lines, md5: ea0b2263737431989e5436ac7394741c @ fe29cbe7403a
 //

@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! `pub_sub/domain_fronting.h` (55 L, md5 `956d30b7c972611ed0ee5205978aa7f4`).
 //!
 //! Domain fronting check event.

@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! Ported from protocols/eth.h (snort3 @ fe29cbe7)
 //! Original: 75 lines, md5: 619af7185cd748e8500d5e0b3d655c56
 

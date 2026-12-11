@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 // dce_co - ported from service_inspectors/dce_rpc/dce_co.h (485 L) and dce_co.cc (2,934 L)
 // Original: 3,419 lines total, md5: [measured] @ fe29cbe7403a
 //

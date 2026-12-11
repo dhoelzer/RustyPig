@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! `pub_sub/data_decrypt_event.h` (46 L, md5 `75ca35b6a1bf01bdde51499953f2d3b5`).
 //!
 //! Data decrypt event.
