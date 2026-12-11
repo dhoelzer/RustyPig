@@ -414,10 +414,11 @@ fn t10_zero_law_self_census() {
 #[test]
 fn t11_mod_rider_eleven_seats() {
     let mrs = read(&["/opt/data/snort3-rust/src/mai", "n/mod.rs"].concat());
-    assert_eq!(mrs.lines().count(), 28, "the LIVE face (the complete-flip law; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]# #   [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo-d-r-s (the 62d6fac complete-flip law, walked face)] + row 1052's main_header
+    assert_eq!(mrs.lines().count(), 29, "the LIVE face (the complete-flip law; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]# #   [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo-d-r-s (the 62d6fac complete-flip law, walked face)] + row 1052's main_header
     let seats: Vec<&str> = mrs.lines().collect();
-    let want: [&str; 11] = [
+    let want: [&str; 12] = [
         "pub mod analyzer;",
+        "pub mod command_registry; // Command Registry — the \"AC wall\"",
         "pub mod numa;",
         "pub mod policy;",
         "pub mod processp;",
@@ -430,7 +431,7 @@ fn t11_mod_rider_eleven_seats() {
         &["pub mod snort_mod", "ule;"].concat(),
     ];
     for (i, w) in want.iter().enumerate() {
-        assert_eq!(seats[i], *w, "seat {:02} EXACT (the full pinned 11-seat set)", i + 1);
+        assert_eq!(seats[i], *w, "seat {:02} EXACT (the full pinned 12-seat set)", i + 1);
     }
     assert_eq!(mrs.matches(&["pub mod snort_mod", "ule;"].concat()).count(), 1, "the ONE new wiring line EXACTLY-1");
 }

@@ -521,7 +521,7 @@ test "$(md5sum "$PT2"/vectors_faceA.txt | awk '{print $1}')"   = "3a9b0a4b31ba29
 # 'pub mod ne' rides the ne-twork line ONLY, MEASURED at the landed face).
 # NEVER hard-pin 14: the CURRENT disk face (14) simply SKIPS the block. ----
 if [ -f "$R"/src/main/network_module.rs ]; then
-    test "$(wc -l < "$R"/src/main/mod.rs)" -eq 16                             # the landing face (the 62d6fac law, walked when the twin lands)
+    test "$(wc -l < "$R"/src/main/mod.rs)" -eq 17                             # the landing face (the 62d6fac law, walked when the twin lands)
     test "$(grep -c 'pub mod network_module' "$R"/src/main/mod.rs)" -eq 1     # the GROUND-name wiring line (the carrier law)
     test "$(grep -c 'pub mod ne' "$R"/src/main/mod.rs)" -eq 1                 # the PREFIX-COLLISION face (the ONE 'ne' walker at the landed face)
 fi
