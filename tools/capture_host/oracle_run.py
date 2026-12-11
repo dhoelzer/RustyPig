@@ -33,12 +33,16 @@ DEFAULT_SNORT = f"{BUILD}/snort-build/src/snort"
 DAQ = f"{BUILD}/daq-prefix"
 LJPREFIX = f"{BUILD}/luajit-prefix"
 LZ = f"{BUILD}/lzma-prefix"
+# System shared libs (libdumbnet/libpcap/libhwloc/libnuma) staged out-of-tree
+# so the oracle runs without a root apt install.  Override with GROUND_SYSLIBS.
+SYSLIBS = os.environ.get("GROUND_SYSLIBS",
+                         f"{BUILD}/syslibs/usr/lib/x86_64-linux-gnu")
 DEFAULT_CORPUS = os.path.join(HERE, "corpus")
 
 
 def env():
     e = os.environ.copy()
-    e["LD_LIBRARY_PATH"] = f"{DAQ}/lib:{LJPREFIX}/lib:{LZ}/lib"
+    e["LD_LIBRARY_PATH"] = f"{DAQ}/lib:{LJPREFIX}/lib:{LZ}/lib:{SYSLIBS}"
     return e
 
 
