@@ -11,3 +11,4 @@ pub mod ips_cip_connpathclass; // row 1104 — service_inspectors/cip/ips_cip_co
 pub mod ips_cip_enipcommand; // row 1105 — service_inspectors/cip/ips_cip_enipcommand.cc (202 L)
 pub mod ips_cip_enipreq; // row 1106 — service_inspectors/cip/ips_cip_enipreq.cc (165 L)
 pub mod ips_cip_eniprsp; // row 1107 — service_inspectors/cip/ips_cip_eniprsp.cc (165 L)
+pub mod ips_cip_instance; // row 1108 — service_inspectors/cip/ips_cip_instance.cc (209 L)
