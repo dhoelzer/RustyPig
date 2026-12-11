@@ -78,7 +78,7 @@ impl DropAction {
         // ground :59-63: p->active->block(p, ai.otn); ++drop_stats.drop;
         // Rust: p->active not ported; no-op with ground cite
         // ground :62: ++drop_stats.drop;
-        // Rust: stats not ported; no-op with ground cite
+        increment_drop_stats();
     }
 
     /// ground: bool drops_traffic() override (act_drop.cc:65-66)

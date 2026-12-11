@@ -75,7 +75,8 @@ impl BlockAction {
     /// ground: void exec(Packet*, const ActInfo&) override
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: p->active->block(p, ai.otn); ++block_stats.block;
-        // Rust: deferred to world shim
+        // Rust: p->active not ported; no-op with ground cite
+        increment_block_stats();
     }
 
     /// ground: bool drops_traffic() override

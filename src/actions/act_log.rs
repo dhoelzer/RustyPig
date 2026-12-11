@@ -73,6 +73,7 @@ impl LogAction {
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: log(p, ai); ++log_stats.log;
         // Rust: log() function not ported; no-op with ground cite
+        increment_log_stats();
     }
 }
 
