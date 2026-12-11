@@ -226,6 +226,10 @@ pub const PKT_PDU_FULL: u64 = PKT_PDU_HEAD | PKT_PDU_TAIL;
 /// from the internal retry queue.
 pub const PKT_RETRY: u64 = 0x02000000;
 
+/// ground: `#define PKT_RETRANSMIT 0x01000000` (packet.h:82) — packet is a
+/// re-transmitted pkt.
+pub const PKT_RETRANSMIT: u64 = 0x01000000;
+
 /// ground: `#define PKT_HAS_PARENT 0x08000000` (packet.h:85) — derived pseudo
 /// packet from current wire packet.
 pub const PKT_HAS_PARENT: u64 = 0x08000000;
