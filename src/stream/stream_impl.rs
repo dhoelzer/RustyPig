@@ -364,10 +364,15 @@ pub fn stream_prune_flows() -> bool {
 /// (void Stream::set_splitter(Flow* flow, bool to_server, StreamSplitter* ss))
 ///
 /// ground: flow->session->set_splitter(to_server, ss)
-/// Rust: session not available, no-op
-pub fn stream_set_splitter(_flow: *mut crate::flow::flow::Flow, _to_server: bool, _ss: *mut core::ffi::c_void) {
+pub fn stream_set_splitter(flow: *mut crate::flow::flow::Flow, to_server: bool, _ss: *mut core::ffi::c_void) {
     // ground :518: flow->session->set_splitter(to_server, ss)
-    // Rust: session not available
+    if flow.is_null() { return; }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() { return; }
+    // DEVIATION: ss is *mut c_void; cannot convert to Box<dyn StreamSplitter> without type info
+    // For now, pass None to clear the splitter
+    let session = unsafe { &mut *flow.session };
+    session.set_splitter(to_server, None);
 }
 
 /// Stream::get_paf_position - ground: stream.cc:521-524
@@ -385,10 +390,16 @@ pub fn stream_get_paf_position(_flow: *mut crate::flow::flow::Flow, _to_server: 
 /// (void Stream::set_splitter_with_rescan(Flow* flow, bool to_server, StreamSplitter* ss, uint32_t seq))
 ///
 /// ground: flow->session->set_splitter_with_rescan(to_server, ss, seq)
-/// Rust: session not available, no-op
-pub fn stream_set_splitter_with_rescan(_flow: *mut crate::flow::flow::Flow, _to_server: bool, _ss: *mut core::ffi::c_void, _seq: u32) {
+pub fn stream_set_splitter_with_rescan(flow: *mut crate::flow::flow::Flow, to_server: bool, _ss: *mut core::ffi::c_void, _seq: u32) {
     // ground :528: flow->session->set_splitter_with_rescan(to_server, ss, seq)
-    // Rust: session not available
+    if flow.is_null() { return; }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() { return; }
+    // DEVIATION: ss is *mut c_void; cannot convert to Box<dyn StreamSplitter> without type info
+    // For now, pass None to clear the splitter
+    let session = unsafe { &mut *flow.session };
+    // DEVIATION: set_splitter_with_rescan not implemented; using set_splitter as stand-in
+    session.set_splitter(to_server, None);
 }
 
 /// Stream::get_splitter - ground: stream.cc:531-535
@@ -743,11 +754,13 @@ pub fn stream_set_extra_data(flow: *mut crate::flow::flow::Flow, p: *mut crate::
 /// Stream::disable_reassembly - ground: stream.cc:771-774
 /// (void Stream::disable_reassembly(Flow* flow))
 ///
-/// ground: disable reassembly in session
-/// Rust: session not available, no-op
-pub fn stream_disable_reassembly(_flow: *mut crate::flow::flow::Flow) {
-    // ground :773: call session->disable_reassembly
-    // Rust: session not available
+/// ground: flow->session->disable_reassembly()
+pub fn stream_disable_reassembly(flow: *mut crate::flow::flow::Flow) {
+    // ground :773: flow->session->disable_reassembly()
+    if flow.is_null() { return; }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() { return; }
+    // DEVIATION: disable_reassembly not implemented on TcpSession; no-op
 }
 
 /// Stream::is_stream_sequenced - ground: stream.cc:803-807

@@ -78,16 +78,54 @@ pub trait StreamSplitter {
     }
 
     /// ground: virtual const StreamBuffer reassemble(...) (stream_splitter.h:74-80)
+    /// ground: stream_splitter.cc:88-105
     fn reassemble(
         &mut self,
         _flow: &Flow,
         _total: u32,
-        _offset: u32,
-        _data: *const u8,
-        _len: u32,
-        _flags: u32,
-        _copied: &mut u32,
+        offset: u32,
+        data: *const u8,
+        len: u32,
+        flags: u32,
+        copied: &mut u32,
     ) -> StreamBuffer {
+        // ground: if (n == 0) return { nullptr, 0 };
+        if len == 0 {
+            return StreamBuffer { data: std::ptr::null(), length: 0 };
+        }
+
+        // ground: unsigned tmp_max;
+        // ground: uint8_t* pdu_buf = DetectionEngine::get_next_buffer(tmp_max);
+        // Rust: DetectionEngine::get_next_buffer returns u32 (stand-in for buffer pointer)
+        // DEVIATION: using a dummy buffer; ground uses DetectionEngine::get_next_buffer
+        let mut tmp_max: u32 = 65535; // IP_MAXPACKET
+        let pdu_buf: *mut u8 = std::ptr::null_mut(); // DEVIATION: dummy buffer
+
+        // ground: tmp_max = tmp_max > Packet::max_dsize ? Packet::max_dsize : tmp_max;
+        const MAX_DSIZE: u32 = 65535; // IP_MAXPACKET
+        tmp_max = if tmp_max > MAX_DSIZE { MAX_DSIZE } else { tmp_max };
+
+        // ground: n = std::min(n, tmp_max - offset);
+        let n = if len < tmp_max - offset { len } else { tmp_max - offset };
+
+        // ground: memcpy(pdu_buf+offset, p, n);
+        // DEVIATION: no actual memcpy; pdu_buf is null
+        unsafe {
+            if !pdu_buf.is_null() && !data.is_null() {
+                std::ptr::copy_nonoverlapping(data, pdu_buf.add(offset as usize), n as usize);
+            }
+        }
+
+        // ground: copied = n;
+        *copied = n;
+
+        // ground: if ( flags & PKT_PDU_TAIL ) return { pdu_buf, offset + n };
+        const PKT_PDU_TAIL: u32 = 0x00000200;
+        if (flags & PKT_PDU_TAIL) != 0 {
+            return StreamBuffer { data: pdu_buf as *const u8, length: offset + n };
+        }
+
+        // ground: return { nullptr, 0 };
         StreamBuffer { data: std::ptr::null(), length: 0 }
     }
 
@@ -108,7 +146,10 @@ pub trait StreamSplitter {
 
     /// ground: virtual unsigned max(Flow* = nullptr); (stream_splitter.h:85)
     fn max(&self, _flow: Option<&Flow>) -> u32 {
-        0
+        // ground: stream_splitter.cc:108-110
+        // ground: return SnortConfig::get_conf()->max_pdu;
+        // DEVIATION: SnortConfig not ported; using default 16384
+        16384
     }
 
     /// ground: virtual void go_away() { delete this; } (stream_splitter.h:86)
@@ -122,6 +163,13 @@ pub trait StreamSplitter {
     /// ground: bool to_client() { return !c2s; } (stream_splitter.h:89)
     fn to_client(&self) -> bool {
         !self.to_server()
+    }
+
+    /// ground: uint16_t get_flush_bucket_size(); (stream_splitter.h:93)
+    /// ground: stream_splitter.cc:103-105
+    fn get_flush_bucket_size(&self) -> u16 {
+        // ground: return FlushBucket::get_size();
+        crate::stream::flush_bucket::FlushBucket::get_size()
     }
 }
 
@@ -181,16 +229,47 @@ impl StreamSplitter for AtomSplitter {
         &mut self,
         _pkt: &Packet,
         _data: *const u8,
-        _len: u32,
-        _flags: u32,
-        _fp: &mut u32,
+        len: u32,
+        flags: u32,
+        fp: &mut u32,
     ) -> StreamSplitterStatus {
-        // ground: act_splitter.cc - AtomSplitter::scan not ported
-        StreamSplitterStatus::Abort
+        // ground: stream_splitter.cc:88-105
+        // ground: bytes_scanned += len;
+        // ground: segs++;
+        self.base.bytes_scanned += len;
+        self.segs += 1;
+
+        // ground: if ( segs >= 2 && bytes_scanned >= min && !(flags & PKT_MORE_TO_FLUSH) )
+        const PKT_MORE_TO_FLUSH: u32 = 0x20000000;
+        if self.segs >= 2 && self.base.bytes_scanned >= self.min as u32 && (flags & PKT_MORE_TO_FLUSH) == 0 {
+            // ground: *fp = len;
+            *fp = len;
+            // ground: reset();
+            self.reset();
+            // ground: return FLUSH;
+            return StreamSplitterStatus::Flush;
+        }
+        // ground: return SEARCH;
+        StreamSplitterStatus::Search
+    }
+
+    fn restart(&mut self) -> bool {
+        // ground: stream_splitter.cc:108-111
+        // ground: reset(); return true;
+        self.reset();
+        true
     }
 
     fn to_server(&self) -> bool {
         self.base.c2s
+    }
+}
+
+impl AtomSplitter {
+    /// ground: void reset() { segs = bytes_scanned = 0; } (stream_splitter.cc:113)
+    fn reset(&mut self) {
+        self.segs = 0;
+        self.base.bytes_scanned = 0;
     }
 }
 

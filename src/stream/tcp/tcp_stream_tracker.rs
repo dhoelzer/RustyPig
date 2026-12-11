@@ -182,6 +182,10 @@ pub struct TcpStreamTracker {
 
     /// ground: TcpAlerts tcp_alerts (tcp_stream_tracker.h:352, private)
     pub tcp_alerts: crate::stream::tcp::tcp_alerts::TcpAlerts,
+
+    /// ground: StreamSplitter* splitter = nullptr (tcp_stream_tracker.h:369, private)
+    /// Rust: boxed trait object for stream splitter
+    pub splitter: Option<Box<dyn crate::stream::stream_splitter::StreamSplitter>>,
 }
 
 impl TcpStreamTracker {
@@ -214,6 +218,8 @@ impl TcpStreamTracker {
             irs: 0,
             // ground: TcpAlerts() = default (tcp_alerts.h:40)
             tcp_alerts: crate::stream::tcp::tcp_alerts::TcpAlerts::new(),
+            // ground: splitter = nullptr (tcp_stream_tracker.h:369)
+            splitter: None,
         }
     }
 
@@ -311,6 +317,55 @@ impl TcpStreamTracker {
         // ground: if ( is_holding_packet() ) { ... }
         // Rust: STUB - reassembler not ported
         0
+    }
+
+    /// ground: void set_splitter(StreamSplitter* ss);
+    /// (tcp_stream_tracker.h:289, tcp_stream_tracker.cc:427-451)
+    ///
+    /// ground: if ( splitter ) { reassembler->release_splitter(); splitter->go_away(); }
+    /// ground: splitter = ss;
+    /// ground: Flow* flow = session ? session->flow : nullptr;
+    /// ground: service_search_byte_limit = ss and flow and flow->searching_for_service() and
+    ///         !flow->service and !flow->gadget and ss->is_paf() ? ss->max(flow) : 0;
+    /// ground: if ( ss ) {
+    /// ground:     if ( normalizer.is_tcp_ips_enabled() ) flush_policy = STREAM_FLPOLICY_ON_DATA;
+    /// ground:     else flush_policy = STREAM_FLPOLICY_ON_ACK;
+    /// ground: } else flush_policy = STREAM_FLPOLICY_IGNORE;
+    /// ground: update_flush_policy(ss);
+    ///
+    /// DEVIATIONS:
+    /// - reassembler->release_splitter() omitted (reassembler not ported)
+    /// - flow->searching_for_service(), flow->service, flow->gadget not ported
+    /// - normalizer.is_tcp_ips_enabled() not ported
+    /// - update_flush_policy(ss) not ported
+    pub fn set_splitter(&mut self, ss: Option<Box<dyn crate::stream::stream_splitter::StreamSplitter>>) {
+        // ground: if ( splitter ) { reassembler->release_splitter(); splitter->go_away(); }
+        if let Some(mut old_splitter) = self.splitter.take() {
+            // DEVIATION: reassembler->release_splitter() omitted
+            old_splitter.go_away();
+        }
+
+        // ground: splitter = ss;
+        self.splitter = ss;
+
+        // ground: service_search_byte_limit = ... (simplified: always 0 for now)
+        // DEVIATION: flow->searching_for_service() etc. not ported
+
+        // ground: if ( ss ) { ... } else flush_policy = STREAM_FLPOLICY_IGNORE;
+        if self.splitter.is_some() {
+            // DEVIATION: normalizer.is_tcp_ips_enabled() not ported; defaulting to ON_ACK
+            self.flush_policy = FlushPolicy::OnAck;
+        } else {
+            self.flush_policy = FlushPolicy::Ignore;
+        }
+
+        // DEVIATION: update_flush_policy(ss) not ported
+    }
+
+    /// ground: StreamSplitter* get_splitter();
+    /// (tcp_stream_tracker.h:294-295)
+    pub fn get_splitter(&self) -> Option<&dyn crate::stream::stream_splitter::StreamSplitter> {
+        self.splitter.as_ref().map(|b| b.as_ref())
     }
 }
 

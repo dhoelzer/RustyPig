@@ -325,6 +325,34 @@ impl TcpSession {
         alerts.set_xtradata_mask(alerts.get_xtradata_mask() | (1 << xid));
     }
 
+    /// ground: void TcpSession::set_splitter(bool to_server, StreamSplitter* ss);
+    /// (tcp_session.cc:1523-1528)
+    ///
+    /// ground: TcpStreamTracker& trk = to_server ? server : client;
+    /// ground: trk.set_splitter(ss);
+    pub fn set_splitter(&mut self, to_server: bool, ss: Option<Box<dyn crate::stream::stream_splitter::StreamSplitter>>) {
+        // ground: TcpStreamTracker& trk = to_server ? server : client;
+        if to_server {
+            // ground: trk.set_splitter(ss);
+            self.server.set_splitter(ss);
+        } else {
+            // ground: trk.set_splitter(ss);
+            self.client.set_splitter(ss);
+        }
+    }
+
+    /// ground: StreamSplitter* TcpSession::get_splitter(bool to_server) const;
+    /// (tcp_session.cc:1530-1535)
+    ///
+    /// ground: const TcpStreamTracker& trk = to_server ? server : client;
+    /// ground: return trk.get_splitter();
+    pub fn get_splitter(&self, to_server: bool) -> Option<&dyn crate::stream::stream_splitter::StreamSplitter> {
+        // ground: const TcpStreamTracker& trk = to_server ? server : client;
+        let trk = if to_server { &self.server } else { &self.client };
+        // ground: return trk.get_splitter();
+        trk.get_splitter()
+    }
+
 }
 
 impl Default for TcpSession {
