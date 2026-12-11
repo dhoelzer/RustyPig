@@ -97,6 +97,8 @@ pub enum FlushPolicy {
 
 /// TF_ flags - ground: tcp_defs.h:40-48
 pub mod tf_flags {
+    /// ground: TF_NONE (tcp_defs.h:39)
+    pub const TF_NONE: u16 = 0x0000;
     /// ground: TF_WSCALE (tcp_defs.h:40)
     pub const TF_WSCALE: u16 = 0x0001;
     /// ground: TF_TSTAMP (tcp_defs.h:41)
