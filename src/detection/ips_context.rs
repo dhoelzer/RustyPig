@@ -189,6 +189,10 @@ pub struct IpsContext {
     /// the cc :66 `new DAQ_PktHdr_t* pkth` presence face (the DAQ owner folds;
     /// the presence rides).
     pub pkth_present: bool,
+    /// ips_context.h :151 `const SnortConfig* conf = nullptr` — the config pointer
+    /// (the stream subsystem uses this to access max_responses, min_interval, etc.).
+    /// The C's raw pointer folds to a raw pointer (no ownership).
+    pub conf: *const crate::main::snort_configp::SnortConfig,
 }
 
 impl Default for IpsContext {
@@ -216,6 +220,7 @@ impl Default for IpsContext {
             packet_present: false, // h :154 (the nullptr NSDMI; cc :64 installs)
             buf_size: IPS_BUF_SIZE, // h :173 (the buf_size seat)
             pkth_present: false, // the cc :66 pkth face
+            conf: std::ptr::null(), // h :151 (the nullptr NSDMI)
         }
     }
 }
