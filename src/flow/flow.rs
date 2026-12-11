@@ -177,6 +177,24 @@ pub const STREAM_STATE_DROP_CLIENT: u16 = 0x0002;
 /// ground: #define STREAM_STATE_DROP_SERVER 0x0004 (flow.h:102)
 pub const STREAM_STATE_DROP_SERVER: u16 = 0x0004;
 
+/// ground: #define STREAM_STATE_NONE 0x0000 (flow.h:99)
+pub const STREAM_STATE_NONE: u16 = 0x0000;
+
+/// ground: #define STREAM_STATE_ESTABLISHED 0x0001 (flow.h:100)
+pub const STREAM_STATE_ESTABLISHED: u16 = 0x0001;
+
+/// ground: #define STREAM_STATE_MIDSTREAM 0x0008 (flow.h:103)
+pub const STREAM_STATE_MIDSTREAM: u16 = 0x0008;
+
+/// ground: #define STREAM_STATE_UNREACH 0x0020 (flow.h:105)
+pub const STREAM_STATE_UNREACH: u16 = 0x0020;
+
+/// ground: #define STREAM_STATE_CLOSED 0x0040 (flow.h:106)
+pub const STREAM_STATE_CLOSED: u16 = 0x0040;
+
+/// ground: #define STREAM_STATE_RELEASING 0x0100 (flow.h:108)
+pub const STREAM_STATE_RELEASING: u16 = 0x0100;
+
 /// ground: #define FROM_SERVER 0 (stream.h:48)
 pub const FROM_SERVER: u8 = 0;
 /// ground: #define FROM_CLIENT 1 (stream.h:49)
