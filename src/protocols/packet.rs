@@ -190,6 +190,12 @@ pub const PROTO_BIT__TUNNEL_DECAP: u32 = 0x800000;
 /// ground: `PROTO_NOT_SET = 255` (protocol_ids.h:85) — protocol not set.
 pub const PROTO_NOT_SET: u8 = 255;
 
+/// ground: `#define PKT_HTTP_INJECT_ALLOWED 0x0000000200000000ULL` (packet.h:98).
+pub const PKT_HTTP_INJECT_ALLOWED: u64 = 0x0000000200000000;
+
+/// ground: `#define PKT_HTTP_INJECT_BLOCKED 0x0000000400000000ULL` (packet.h:99).
+pub const PKT_HTTP_INJECT_BLOCKED: u64 = 0x0000000400000000;
+
 /// ground: `#define PROTO_BIT__IP 0x000001` (decode_data.h:87).
 pub const PROTO_BIT__IP: u32 = 0x000001;
 
@@ -551,6 +557,14 @@ impl Packet {
     /// Body: `(proto_bits & PROTO_BIT__TUNNEL_DECAP) != 0`
     pub fn is_tunnel_encapsulated(&self) -> bool {
         (self.proto_bits & PROTO_BIT__TUNNEL_DECAP) != 0
+    }
+
+    /// ground: `bool is_http_inject_permission_unset() const` (packet.h:361-365)
+    /// Body: !(packet_flags & PKT_HTTP_INJECT_BLOCKED) and
+    ///         !(packet_flags & PKT_HTTP_INJECT_ALLOWED)
+    pub fn is_http_inject_permission_unset(&self) -> bool {
+        (self.packet_flags & PKT_HTTP_INJECT_BLOCKED) == 0
+            && (self.packet_flags & PKT_HTTP_INJECT_ALLOWED) == 0
     }
 
     /// ground: `void set_pdu_section(PduSection pdu_sect)` (packet.h:415-416)
