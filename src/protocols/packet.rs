@@ -439,6 +439,12 @@ impl Packet {
         self.ptrs.get_pkt_type()
     }
 
+    /// ground: `IpProtocol get_ip_proto_next() const { return ip_proto_next; }`
+    /// (packet.h:278-279)
+    pub fn get_ip_proto_next(&self) -> u8 {
+        self.ip_proto_next
+    }
+
     /// ground: `bool is_eth() const` (packet.h:190-191)
     /// Body: `(proto_bits & PROTO_BIT__ETH) != 0`
     pub fn is_eth(&self) -> bool {
