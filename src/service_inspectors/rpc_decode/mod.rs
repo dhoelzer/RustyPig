@@ -4,3 +4,4 @@
 //! Rows: 98 = rpc_module.
 
 pub mod rpc_module;
+pub mod rpc_decode; // row 1066 — service_inspectors/rpc_decode/rpc_decode.cc (942 L)
