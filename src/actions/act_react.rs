@@ -10,9 +10,11 @@
 // - ground IpsAction base class (framework/ips_action.h) ported separately;
 //   this file provides the concrete ReactAction.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_react.cc:25
 pub const ACTION_NAME: &str = "react";
@@ -25,6 +27,52 @@ pub const MODULE_NAME: &str = "react";
 
 /// module_help - ground: act_react.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the react action";
+
+/// react_stats - ground: act_react.cc:133-137
+/// static THREAD_LOCAL struct ReactStats { PegCount react; PegCount non_supported_react; } react_stats;
+thread_local! {
+    static REACT_STATS: Cell<PegCount> = Cell::new(0);
+    static NON_SUPPORTED_REACT_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the react stats counter.
+/// Ground: ++react_stats.react;
+pub fn increment_react_stats() {
+    REACT_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current react stats value.
+pub fn get_react_stats() -> PegCount {
+    REACT_STATS.with(|c| c.get())
+}
+
+/// Reset the react stats counter.
+pub fn reset_react_stats() {
+    REACT_STATS.with(|c| c.set(0));
+}
+
+/// Increment the non_supported_react stats counter.
+/// Ground: ++react_stats.non_supported_react;
+pub fn increment_non_supported_react_stats() {
+    NON_SUPPORTED_REACT_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current non_supported_react stats value.
+pub fn get_non_supported_react_stats() -> PegCount {
+    NON_SUPPORTED_REACT_STATS.with(|c| c.get())
+}
+
+/// Reset the non_supported_react stats counter.
+pub fn reset_non_supported_react_stats() {
+    NON_SUPPORTED_REACT_STATS.with(|c| c.set(0));
+}
+
+/// react_pegs - ground: act_react.cc:139-144
+/// const PegInfo react_pegs[] = { { CountType::SUM, "react", "number of packets that matched an IPS react rule" }, { CountType::END, nullptr, nullptr } };
+pub static REACT_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "react", help: "number of packets that matched an IPS react rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// ReactAction - ground: act_react.cc:49-62
 pub struct ReactAction {
@@ -43,6 +91,7 @@ impl ReactAction {
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: react(p, ai); ++react_stats.react;
         // Rust: react() function not ported; no-op with ground cite
+        increment_react_stats();
     }
 }
 
