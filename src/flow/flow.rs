@@ -228,6 +228,10 @@ pub struct Flow {
     /// omitted. `in_allowlist` is the one FlowCache actually toggles.
     pub flags: FlowFlags,
 
+    /// ground: `FilteringState filtering_state` (flow.h:539) — per-flow
+    /// filtering generation bookkeeping.
+    pub filtering_state: FilteringState,
+
     /// ground: `SfIp client_ip = {};` (flow.h:523)
     /// The client-side IP of the flow. Used by the meta-ack pseudo-packet ctor.
     pub client_ip: crate::sfip::sf_ip::SfIp,
@@ -266,6 +270,36 @@ pub struct FlowFlags {
     pub client_initiated: bool,
 }
 
+/// ground: `struct FilteringState` (flow.h:122-142) — per-flow filtering
+/// generation bookkeeping (used by the allowlist/excess filtering path).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FilteringState {
+    /// ground: `uint8_t generation_id = 0` (flow.h:124)
+    pub generation_id: u8,
+    /// ground: `bool matched = false` (flow.h:125)
+    pub matched: bool,
+}
+
+impl FilteringState {
+    /// ground: `void clear()` (flow.h:127-130)
+    pub fn clear(&mut self) {
+        self.generation_id = 0;
+        self.matched = false;
+    }
+
+    /// ground: `bool was_checked(uint8_t id) const` (flow.h:132-135)
+    /// Body: `return generation_id and (generation_id == id);`
+    pub fn was_checked(&self, id: u8) -> bool {
+        self.generation_id != 0 && (self.generation_id == id)
+    }
+
+    /// ground: `void set_matched(uint8_t id, bool match)` (flow.h:137-140)
+    pub fn set_matched(&mut self, id: u8, match_: bool) {
+        self.generation_id = id;
+        self.matched = match_;
+    }
+}
+
 impl Flow {
     /// Create a new Flow (stub)
     pub fn new() -> Self {
@@ -297,6 +331,7 @@ impl Flow {
             mem_bytes: std::mem::size_of::<Flow>(),
             peak_mem_bytes: std::mem::size_of::<Flow>(),
             flags: FlowFlags::default(),
+            filtering_state: FilteringState::default(),
             client_ip: crate::sfip::sf_ip::SfIp::new(),
             server_ip: crate::sfip::sf_ip::SfIp::new(),
             client_port: 0,
