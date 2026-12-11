@@ -75,6 +75,10 @@ pub const SSNFLAG_DROP_SERVER: u32 = 0x00020000;
 /// SSNFLAG_BLOCK - ground: flow/flow.h:97
 pub const SSNFLAG_BLOCK: u32 = SSNFLAG_DROP_CLIENT | SSNFLAG_DROP_SERVER;
 
+/// STREAM_STATE_BLOCK_PENDING - ground: flow/flow.h:107
+pub const STREAM_STATE_BLOCK_PENDING: u16 = 0x0080;
+
+
 
 
 /// Flow - ground: flow/flow.h (class Flow)
@@ -92,6 +96,9 @@ pub struct Flow {
 
     /// ground: LwState ssn_state (flow.h:562)
     pub ssn_state: LwState,
+
+    /// ground: uint16_t session_state = 0 (flow.h:590)
+    pub session_state: u16,
 }
 
 impl Flow {
@@ -102,6 +109,7 @@ impl Flow {
             session: std::ptr::null_mut(),
             pkt_type: PktType::None as u8,
             ssn_state: LwState::default(),
+            session_state: 0,
         }
     }
 }
@@ -122,5 +130,13 @@ impl Flow {
         self.ssn_state.session_flags |= drop_flags;
         // Note: update_uni_candidacy omitted - needs key and flow_con
     }
+
+    /// ground: void disable_inspection() - flow.cc
+    /// Rust: stub - not yet implemented
+    pub fn disable_inspection(&mut self) {
+        // ground: disables inspection for this flow
+        // Note: implementation omitted - needs InspectorManager integration
+    }
+
 }
 
