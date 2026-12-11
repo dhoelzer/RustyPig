@@ -39,6 +39,7 @@
 
 use crate::log::messages::LogEngine;
 use crate::main::snort_::{CliConf, SnortWorld};
+use crate::main::snort_configp::{SnortConfig, SnortConfigWorld};
 use crate::packet_io::sfdaq::SFDaq;
 use crate::packet_io::sfdaq_config::SFDAQConfig;
 use crate::packet_io::trough::Trough;
@@ -66,6 +67,17 @@ pub struct SpineWorld {
     pub cmd: CliConf,
     /// true once `open_logger` has run (cc :430).
     pub logger_open: bool,
+    /// the SnortConfig the spine drives (cc :189 `sc->setup()` / :518).
+    /// The world OWNS it so `sc_setup_leg` / `sc_verify_leg` can drive the
+    /// real `SnortConfig::setup` / `verify` ladders over the `SnortConfigWorld`
+    /// seam (the second wall, now crossed). Held as `Option` so `sc_setup_leg`
+    /// can `take()` it to satisfy the setup's double-borrow (the ground sc is a
+    /// separate owned object, snort.cc :189).
+    pub sc: Option<SnortConfig>,
+    /// the policy map the world's `SnortConfigWorld::setup_network_policies`
+    /// REUSEs the landed policy.rs :745 ladder over (cc :522). The world
+    /// CARRIES it so the REUSE is over REAL owned state, never a fork.
+    pub policy_map: Option<crate::main::policy::PolicyMap>,
 }
 
 impl Default for SpineWorld {
@@ -85,6 +97,8 @@ impl Default for SpineWorld {
             trough: Trough::default(),
             cmd: CliConf::default(),
             logger_open: false,
+            sc: Some(SnortConfig::default()),
+            policy_map: None,
         }
     }
 }
@@ -301,17 +315,97 @@ impl SnortWorld for SpineWorld {
         prompt() // main.h :26 (cc :131/:346)
     }
 
-    // ---- the SnortConfig owner-home NEVER-land legs (DEV-001) — seats ----
-    fn sc_setup_leg(&mut self) {} // cc :518/:189 seat
-    fn sc_post_setup_leg(&mut self) {} // cc :222/:581 seat
-    fn sc_verify_leg(&mut self, _sc: &CliConf) -> bool {
-        true // cc :510 seat (the verify posture: no parse errors recorded)
+    // ---- the SnortConfig owner-home legs (DEV-001) — NOW DRIVEN (step 1) ----
+    // The second wall is crossed: the world OWNS an `sc` (SnortConfig) and the
+    // setup/verify/post_setup ladders run the REAL `SnortConfig::setup` /
+    // `verify` / `post_setup` bodies over the `SnortConfigWorld` seam (below).
+    // The seam's never-landed legs stay honest seams (default bodies); the
+    // landed-home legs REUSE (the DEV-019 posture).
+    //
+    // BORROW NOTE: `SnortConfig::setup<W>(&mut self, w: &mut W, log)` needs the
+    // sc as `&mut` AND the world as `&mut` at once (the ground sc->setup()
+    // pattern, snort.cc :189 — sc is a SEPARATE owned object there). The world
+    // therefore drives setup over a `take()`-then-restore of the owned sc, so
+    // the seam (self) and the config (self.sc) never alias. The setup ladder is
+    // IDENTICAL to the ground call; only the ownership hand-off differs (KD-D6).
+    fn sc_setup_leg(&mut self) {
+        // cc :189/:518 `sc->setup()` — the real SnortConfig::setup ladder
+        // (snort_configp.rs :1483). The world provides the seam; the parser /
+        // IpsManager / fp_create legs ride the default seam bodies (NEVER-land).
+        //
+        // BORROW NOTE: `setup<W>(&mut self, w: &mut W, log: &mut LogEngine)`
+        // needs the world AND the log as two distinct `&mut`. The world owns the
+        // log, so `sc.setup(self, &mut self.log)` double-borrows `self`. Ground
+        // (snort.cc :189) has sc/log/world as THREE separate owned objects, so
+        // no alias arises there. The honest Rust hand-off: the world's OWNED log
+        // is taken for the duration of the setup call (the world's seam legs
+        // read `daq`/`policy_map`, never `log`), so the seam (`self`) and the
+        // log (`log`) are two disjoint objects and setup runs over them. The
+        // log is restored after the ladder. KD-D6 cites this ownership hand-off.
+        let mut sc = self.sc.take().unwrap_or_default();
+        let mut log = std::mem::replace(&mut self.log, LogEngine::default());
+        sc.setup(self, &mut log);
+        self.log = log;
+        self.sc = Some(sc);
+    }
+    fn sc_post_setup_leg(&mut self) {
+        // cc :222/:581 `sc->post_setup()` — the real post_setup body
+        // (snort_configp.rs :1534): the handler-count read + per-slot resize +
+        // the copy_if filter, all REAL over the landed SCRATCH_HANDLERS face.
+        if let Some(sc) = self.sc.as_mut() {
+            sc.post_setup();
+        }
+    }
+    fn sc_verify_leg(&mut self, sc: &CliConf) -> bool {
+        // cc :510 verify() posture. The real SnortConfig::verify ladder
+        // (snort_configp.rs :1764) reads the get_conf() slot + the policy
+        // network-policy gate; the world's SnortConfigWorld::setup_network_policies
+        // REUSEs the landed policy.rs ladder, so the gate is REAL. The CLI
+        // record is carried for the face; the verify gate is what decides.
+        let _ = sc; // cc :510 the CliConf arg face (the verify reads the sc slot)
+        match self.sc.as_mut() {
+            Some(sc) => sc.verify(&mut self.log),
+            None => true, // the world has no sc -> the verify posture (no parse errors)
+        }
     }
     fn sc_set_conf(&mut self) {} // cc :125/:153/:365 seat
 
     // ---- the vectors-name-leg SEATS beside the LANDED-home REUSE (DEV-019) ----
     fn tc_init_leg(&mut self) {} // cc :109 seat (ThreadConfig::init REUSE)
     fn tc_term_leg(&mut self) {} // cc :471 seat (ThreadConfig::term REUSE)
+}
+
+// ======================================================================
+// SnortConfigWorld -- the SECOND wall (step 1). The world is now a real
+// provider for the SnortConfig seam (snort_configp.rs :872). Posture:
+//   * LANDED-home legs REUSE the landed face DIRECTLY (the DEV-019 law):
+//       - sf_daq_get_tunnel_bypass -> SFDaq::get_tunnel_bypass (the cc
+//         :1022 leg; sfdaq.rs :720).
+//       - setup_network_policies -> the landed policy.rs PolicyMap
+//         ladder (policy.rs :745 over the world's OWN PolicyMap seat).
+//   * NEVER-landed legs ride the trait's default bodies (honest seams,
+//     no fabricated work): the parser ladders, IpsManager::verify, the
+//     fp_create seat, the uid/gid name resolution, the dump_config walls.
+// ======================================================================
+impl SnortConfigWorld for SpineWorld {
+    /// cc :1022 `SFDAQ::get_tunnel_bypass(proto)` -- the landed sfdaq.rs
+    /// :720 REUSE (the instance-presence arm; the C null-instance arm ==
+    /// false, which the landed face already returns over an unloaded DAQ).
+    fn sf_daq_get_tunnel_bypass(&self, proto: u16) -> bool {
+        self.daq.get_tunnel_bypass(proto)
+    }
+
+    /// cc :522 `policy_map->setup_network_policies()` -- the landed
+    /// policy.rs :745 REUSE over the world's OWN PolicyMap seat (the real
+    /// network-policy ladder: the set_user_network walk over the owned
+    /// slots). The world carries the map so the REUSE is over REAL state,
+    /// never a fork.
+    fn setup_network_policies(&mut self) -> bool {
+        if self.policy_map.is_none() {
+            self.policy_map = Some(crate::main::policy::PolicyMap::new());
+        }
+        self.policy_map.as_mut().unwrap().setup_network_policies()
+    }
 }
 
 #[cfg(test)]

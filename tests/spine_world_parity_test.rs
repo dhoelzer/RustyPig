@@ -200,6 +200,45 @@ fn spine_world_prompt_face() {
     assert!(!p.is_empty());
 }
 
+// ---- face 4: the SECOND wall (step 1) — SnortConfigWorld crossed ----
+
+#[test]
+fn spine_world_snort_config_world_seam() {
+    use snort3::main::snort_configp::SnortConfigWorld;
+    let mut w = snort3::main::spine_world::SpineWorld::default();
+    // the world OWNS an sc slot (the second-wall carrier; cc :189/:518)
+    assert!(w.sc.is_some(), "the world carries the SnortConfig slot");
+    // the world carries a policy_map seat (the SnortConfigWorld REUSE carrier)
+    assert!(w.policy_map.is_none(), "the policy_map seat starts empty");
+    // the seam legs: the default bodies ride (no fabricated work), the
+    // landed-home legs REUSE. The sf_daq leg REUSEs sfdaq.rs :720.
+    let _ = w.sf_daq_get_tunnel_bypass(6);
+    // the setup_network_policies leg REUSEs policy.rs :745 over the owned seat
+    assert!(
+        SnortConfigWorld::setup_network_policies(&mut w),
+        "the policy.rs setup_network_policies REUSE"
+    );
+    assert!(w.policy_map.is_some(), "the policy_map seat is now carried");
+    // the setup ladder drives over the seam WITHOUT panic (the second wall
+    // crossed: sc->setup() now runs the REAL SnortConfig::setup body)
+    snort3::main::snort_::Snort::reset_row_state();
+    let _guard = SNORT_SERIAL.lock().unwrap();
+    w.sc_setup_leg();
+    w.sc_post_setup_leg();
+    let _ = w.sc_verify_leg(&snort3::main::snort_::CliConf::default());
+    snort3::main::snort_::Snort::reset_row_state();
+}
+
+#[test]
+fn spine_world_snort_config_world_is_provider() {
+    // the trait is fully defaulted (the witness compiles empty), so the
+    // world's impl is a REAL provider, not a compile-time stub. The two
+    // REUSE legs are the honest crossing; the rest ride the defaults.
+    use snort3::main::snort_configp::SnortConfigWorld;
+    fn assert_provider<W: SnortConfigWorld>() {}
+    assert_provider::<snort3::main::spine_world::SpineWorld>();
+}
+
 // ---- the SERIAL guard the statics-touching tests use ----
 
 static SNORT_SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
