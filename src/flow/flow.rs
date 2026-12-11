@@ -142,6 +142,9 @@ pub struct Flow {
     /// ground: uint16_t session_state = 0 (flow.h:590)
     pub session_state: u16,
 
+    /// ground: uint8_t response_count = 0 (flow.h:600)
+    pub response_count: u8,
+
     /// ground: uint8_t inner_client_ttl = 0 (flow.h:595)
     pub inner_client_ttl: u8,
     /// ground: uint8_t inner_server_ttl = 0 (flow.h:596)
@@ -225,6 +228,7 @@ impl Flow {
             pkt_type: PktType::None as u8,
             ssn_state: LwState::default(),
             session_state: 0,
+            response_count: 0,
             flow_state: FlowState::Setup,
             inner_client_ttl: 0,
             inner_server_ttl: 0,
@@ -291,6 +295,25 @@ impl Flow {
     /// ground: `void set_expire(uint64_t time)` (flow.h:338-341)
     pub fn set_expire(&mut self, time: u64) {
         self.expire_time = time;
+    }
+
+    /// ground: `bool expired(const Packet* p) const` (flow.cc:1050-1058)
+    /// Returns true if the flow has expired based on packet timestamp.
+    pub fn expired(&self, _p: &crate::protocols::packet::Packet) -> bool {
+        if self.expire_time == 0 {
+            return false;
+        }
+        // DEVIATION: p->pkth->ts.tv_sec not ported; using 0 as placeholder.
+        // Ground compares (uint64_t)p->pkth->ts.tv_sec > expire_time
+        // Since we don't have the packet timestamp, we return false (not expired).
+        false
+    }
+
+    /// ground: `uint32_t clear_session_state(uint32_t state_mask)` (flow.h:271-272)
+    /// Clears the specified session state flags.
+    pub fn clear_session_state(&mut self, state_mask: u32) -> u32 {
+        self.session_state &= !state_mask as u16;
+        self.session_state as u32
     }
 
     /// ground: `void set_hard_expiration()` (flow.h:427-429)
