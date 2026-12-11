@@ -358,6 +358,27 @@ pub struct Flow {
 
     /// ground: `struct timeval prev_packet_time = {0, 0}` (flow.h:545)
     pub prev_packet_time: crate::file_api::file_lib::TimeVal,
+
+    /// ground: `BitOp* bitop = nullptr` (flow.h:504) — IPS flow-bit set for this
+    /// flow. Null-pointer stand-in: BitOp is landed at helpers/bitop.rs but the
+    /// Flow face only needs the seat.
+    pub bitop: *mut crate::helpers::bitop::BitOp,
+
+    /// ground: `FlowHAState* ha_state = nullptr` (flow.h:505) — HA state for this
+    /// flow. FlowHAState is landed at flow/ha.rs (unit-struct placeholder face).
+    pub ha_state: *mut crate::flow::ha::FlowHAState,
+
+    /// ground: `LwState previous_ssn_state = {}` (flow.h:527) — the flow's
+    /// session state before the last direction swap.
+    pub previous_ssn_state: LwState,
+
+    /// ground: `DAQ_Verdict last_verdict = MAX_DAQ_VERDICT` (flow.h:540) — verdict
+    /// of the last action taken on the flow.
+    pub last_verdict: u32,
+
+    /// ground: `std::bitset<64> data_log_filtering_state` (flow.h:538) — per-bit
+    /// filtering state for data logging.
+    pub data_log_filtering_state: u64,
 }
 
 /// ground: the anonymous `flags` bitfield struct (flow.h:553-580). All
@@ -494,6 +515,11 @@ impl Flow {
             client_group: 0,
             server_group: 0,
             prev_packet_time: crate::file_api::file_lib::TimeVal::default(),
+            bitop: std::ptr::null_mut(),
+            ha_state: std::ptr::null_mut(),
+            previous_ssn_state: LwState::default(),
+            last_verdict: crate::packet_io::sfdaq::MAX_DAQ_VERDICT,
+            data_log_filtering_state: 0,
         }
     }
 }
