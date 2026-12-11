@@ -18,3 +18,4 @@ pub mod telnet_module;
 pub mod telnet_splitter;
 pub mod telnet;
 pub mod ftp_impl;
+pub mod ftp; // row 1097 — service_inspectors/ftp_telnet/ftp.cc (445 L)
