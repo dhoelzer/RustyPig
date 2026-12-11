@@ -98,6 +98,36 @@ pub struct FlowSnapshot {
 /// packet buffer size seat (the cc :67 `new uint8_t[buf_size]` face).
 pub const IPS_BUF_SIZE: usize = 14 + 4 + 1500 + 65535; // Codec::PKT_MAX (framework/codec.h :260)
 
+/// libdaq api/daq_common.h:134-148 `typedef struct _daq_pkt_hdr { ... } DAQ_PktHdr_t;`
+/// — the DAQ packet header structure.
+#[derive(Clone, Copy, Debug, Default)]
+#[repr(C)]
+pub struct DAQ_PktHdr_t {
+    /// Timestamp (struct timeval ts)
+    pub ts_sec: i64,
+    pub ts_usec: i64,
+    /// Original length of this packet (off the wire)
+    pub pktlen: u32,
+    /// Index of the inbound interface
+    pub ingress_index: i32,
+    /// Index of the outbound interface
+    pub egress_index: i32,
+    /// Index of the inbound group
+    pub ingress_group: i16,
+    /// Index of the outbound group
+    pub egress_group: i16,
+    /// Opaque context value from the DAQ module or underlying hardware
+    pub opaque: u32,
+    /// Flow ID value provided from the DAQ module or underlying hardware
+    pub flow_id: u32,
+    /// Flags for the packet (DAQ_PKT_FLAG_*)
+    pub flags: u32,
+    /// Unique ID of the address space
+    pub address_space_id: u32,
+    /// Unique ID of the tenant
+    pub tenant_id: u32,
+}
+
 /// the context-data slot (the C's `IpsContextData*` face; the data owner folds —
 /// the slot carries the ips_id seat + the value presence). The C's
 /// `data(size, nullptr)` (cc :49) rides `Vec<Option<...>>`.
@@ -193,6 +223,10 @@ pub struct IpsContext {
     /// (the stream subsystem uses this to access max_responses, min_interval, etc.).
     /// The C's raw pointer folds to a raw pointer (no ownership).
     pub conf: *const crate::main::snort_configp::SnortConfig,
+    /// ips_context.h :148 `DAQ_PktHdr_t* pkth = nullptr` — the DAQ packet header pointer
+    /// (the tcp_reassembler.cc:459 uses this to access packet metadata).
+    /// The C's raw pointer folds to a raw pointer (no ownership).
+    pub pkth: *mut DAQ_PktHdr_t,
 }
 
 impl Default for IpsContext {
@@ -221,6 +255,7 @@ impl Default for IpsContext {
             buf_size: IPS_BUF_SIZE, // h :173 (the buf_size seat)
             pkth_present: false, // the cc :66 pkth face
             conf: std::ptr::null(), // h :151 (the nullptr NSDMI)
+            pkth: std::ptr::null_mut(), // h :148 (the nullptr NSDMI)
         }
     }
 }
