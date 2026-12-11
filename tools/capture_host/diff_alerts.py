@@ -83,9 +83,12 @@ def main():
         detector_alerts = parse_alerts(open(args.ground).read())
         # Bucket alerts per case is not possible from a flat log without capture
         # timestamps; so GROUND mode reports the aggregate: how many distinct
-        # alerts fired vs how many positive cases exist.
+        # alerts fired vs how many positive cases exist. A case is positive
+        # unless its expected_alert marks it a negative control (matches the
+        # case_matches() negative-control predicate exactly).
         positive = [c for c in manifest["cases"]
-                    if "NO alert" not in c["expected_alert"]]
+                    if "NO alert" not in c["expected_alert"]
+                    and "NO detection" not in c["expected_alert"]]
         print(f"[{mode}] detector produced {len(detector_alerts)} alert(s); "
               f"corpus has {len(positive)} positive case(s).")
         for a in detector_alerts[:20]:
