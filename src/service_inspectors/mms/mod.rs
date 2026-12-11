@@ -5,3 +5,4 @@ pub mod mms_splitter;
 pub mod util_tpkt;
 
 pub mod tpkt;
+pub mod ips_mms_data; // row 1088 — service_inspectors/mms/ips_mms_data.cc (138 L)
