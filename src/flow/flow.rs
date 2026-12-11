@@ -123,6 +123,51 @@ pub const SSNFLAG_SEEN_BOTH: u32 = SSNFLAG_SEEN_SERVER | SSNFLAG_SEEN_CLIENT;
 /// ground: `#define SSNFLAG_KEEP_FLOW 0x80000000` (flow.h:87)
 pub const SSNFLAG_KEEP_FLOW: u32 = 0x80000000;
 
+/// ground: `#define SSNFLAG_ECN_CLIENT_QUERY 0x00000010` (flow.h:61)
+pub const SSNFLAG_ECN_CLIENT_QUERY: u32 = 0x00000010;
+
+/// ground: `#define SSNFLAG_ECN_SERVER_REPLY 0x00000020` (flow.h:62)
+pub const SSNFLAG_ECN_SERVER_REPLY: u32 = 0x00000020;
+
+/// ground: `#define SSNFLAG_CLIENT_FIN 0x00000040` (flow.h:63) — server sent fin
+pub const SSNFLAG_CLIENT_FIN: u32 = 0x00000040;
+
+/// ground: `#define SSNFLAG_SERVER_FIN 0x00000080` (flow.h:64) — client sent fin
+pub const SSNFLAG_SERVER_FIN: u32 = 0x00000080;
+
+/// ground: `#define SSNFLAG_COUNTED_INITIALIZE 0x00000100` (flow.h:66)
+pub const SSNFLAG_COUNTED_INITIALIZE: u32 = 0x00000100;
+
+/// ground: `#define SSNFLAG_COUNTED_ESTABLISH 0x00000200` (flow.h:67)
+pub const SSNFLAG_COUNTED_ESTABLISH: u32 = 0x00000200;
+
+/// ground: `#define SSNFLAG_COUNTED_CLOSING 0x00000400` (flow.h:68)
+pub const SSNFLAG_COUNTED_CLOSING: u32 = 0x00000400;
+
+/// ground: `#define SSNFLAG_COUNTED_CLOSED 0x00000800` (flow.h:69)
+pub const SSNFLAG_COUNTED_CLOSED: u32 = 0x00000800;
+
+/// ground: `#define SSNFLAG_RESET 0x00004000` (flow.h:73)
+pub const SSNFLAG_RESET: u32 = 0x00004000;
+
+/// ground: `#define SSNFLAG_STREAM_ORDER_BAD 0x00100000` (flow.h:80)
+pub const SSNFLAG_STREAM_ORDER_BAD: u32 = 0x00100000;
+
+/// ground: `#define SSNFLAG_CLIENT_SWAP 0x00200000` (flow.h:81)
+pub const SSNFLAG_CLIENT_SWAP: u32 = 0x00200000;
+
+/// ground: `#define SSNFLAG_CLIENT_SWAPPED 0x00400000` (flow.h:82)
+pub const SSNFLAG_CLIENT_SWAPPED: u32 = 0x00400000;
+
+/// ground: `#define SSNFLAG_NONE 0x00000000` (flow.h:94)
+pub const SSNFLAG_NONE: u32 = 0x00000000;
+
+/// ground: `#define SSNFLAG_SEEN_SENDER SSNFLAG_SEEN_CLIENT` (flow.h:54)
+pub const SSNFLAG_SEEN_SENDER: u32 = SSNFLAG_SEEN_CLIENT;
+
+/// ground: `#define SSNFLAG_SEEN_RESPONDER SSNFLAG_SEEN_SERVER` (flow.h:56)
+pub const SSNFLAG_SEEN_RESPONDER: u32 = SSNFLAG_SEEN_SERVER;
+
 /// ground: #define STREAM_STATE_TIMEDOUT 0x0010 (flow.h:104)
 pub const STREAM_STATE_TIMEDOUT: u16 = 0x0010;
 
