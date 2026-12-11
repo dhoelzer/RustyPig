@@ -13,9 +13,11 @@
 // - ground register_action_pegs (act_alert.cc:72) not ported; no-op with
 //   ground cite.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_alert.cc:25 `#define action_name "alert"`
 pub const ACTION_NAME: &str = "alert";
@@ -28,6 +30,35 @@ pub const MODULE_NAME: &str = "alert";
 
 /// module_help - ground: act_alert.cc:30-31 `#define module_help "manage the counters for the alert action"`
 pub const MODULE_HELP: &str = "manage the counters for the alert action";
+
+/// alert_stats - ground: act_alert.cc:37-40
+/// static THREAD_LOCAL struct AlertStats { PegCount alert; } alert_stats;
+thread_local! {
+    static ALERT_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the alert stats counter.
+/// Ground: ++alert_stats.alert;
+pub fn increment_alert_stats() {
+    ALERT_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current alert stats value.
+pub fn get_alert_stats() -> PegCount {
+    ALERT_STATS.with(|c| c.get())
+}
+
+/// Reset the alert stats counter.
+pub fn reset_alert_stats() {
+    ALERT_STATS.with(|c| c.set(0));
+}
+
+/// alert_pegs - ground: act_alert.cc:42-47
+/// const PegInfo alert_pegs[] = { { CountType::SUM, "alert", "number of packets that matched an IPS alert rule" }, { CountType::END, nullptr, nullptr } };
+pub static ALERT_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "alert", help: "number of packets that matched an IPS alert rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// AlertAction - ground: act_alert.cc:49-57 (class AlertAction : public IpsAction)
 pub struct AlertAction {

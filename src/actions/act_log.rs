@@ -9,9 +9,11 @@
 // - ground IpsAction base class (framework/ips_action.h) ported separately;
 //   this file provides the concrete LogAction.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_log.cc:25
 pub const ACTION_NAME: &str = "log";
@@ -24,6 +26,35 @@ pub const MODULE_NAME: &str = "log";
 
 /// module_help - ground: act_log.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the log action";
+
+/// log_stats - ground: act_log.cc:37-40
+/// static THREAD_LOCAL struct LogStats { PegCount log; } log_stats;
+thread_local! {
+    static LOG_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the log stats counter.
+/// Ground: ++log_stats.log;
+pub fn increment_log_stats() {
+    LOG_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current log stats value.
+pub fn get_log_stats() -> PegCount {
+    LOG_STATS.with(|c| c.get())
+}
+
+/// Reset the log stats counter.
+pub fn reset_log_stats() {
+    LOG_STATS.with(|c| c.set(0));
+}
+
+/// log_pegs - ground: act_log.cc:42-47
+/// const PegInfo log_pegs[] = { { CountType::SUM, "log", "number of packets that matched an IPS log rule" }, { CountType::END, nullptr, nullptr } };
+pub static LOG_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "log", help: "number of packets that matched an IPS log rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// LogAction - ground: act_log.cc:49-62
 pub struct LogAction {

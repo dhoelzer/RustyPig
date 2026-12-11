@@ -12,9 +12,11 @@
 //   action is a no-op with ground cite.
 // - ground register_action_pegs (act_drop.cc:72) not ported.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_drop.cc:25 `#define action_name "drop"`
 pub const ACTION_NAME: &str = "drop";
@@ -27,6 +29,35 @@ pub const MODULE_NAME: &str = "drop";
 
 /// module_help - ground: act_drop.cc:30-31 `#define module_help "manage the counters for the drop action"`
 pub const MODULE_HELP: &str = "manage the counters for the drop action";
+
+/// drop_stats - ground: act_drop.cc:37-40
+/// static THREAD_LOCAL struct DropStats { PegCount drop; } drop_stats;
+thread_local! {
+    static DROP_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the drop stats counter.
+/// Ground: ++drop_stats.drop;
+pub fn increment_drop_stats() {
+    DROP_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current drop stats value.
+pub fn get_drop_stats() -> PegCount {
+    DROP_STATS.with(|c| c.get())
+}
+
+/// Reset the drop stats counter.
+pub fn reset_drop_stats() {
+    DROP_STATS.with(|c| c.set(0));
+}
+
+/// drop_pegs - ground: act_drop.cc:42-47
+/// const PegInfo drop_pegs[] = { { CountType::SUM, "drop", "number of packets that matched an IPS drop rule" }, { CountType::END, nullptr, nullptr } };
+pub static DROP_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "drop", help: "number of packets that matched an IPS drop rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// DropAction - ground: act_drop.cc:49-62 (class DropAction : public IpsAction)
 pub struct DropAction {

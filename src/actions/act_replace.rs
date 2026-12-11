@@ -11,9 +11,11 @@
 // - ground Packet rewrite methods (protocols/packet.h) not ported; the
 //   replace action is a no-op with ground cite.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_replace.cc:25
 pub const ACTION_NAME: &str = "replace";
@@ -26,6 +28,35 @@ pub const MODULE_NAME: &str = "replace";
 
 /// module_help - ground: act_replace.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the replace action";
+
+/// replace_stats - ground: act_replace.cc:37-40
+/// static THREAD_LOCAL struct ReplaceStats { PegCount replace; } replace_stats;
+thread_local! {
+    static REPLACE_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the replace stats counter.
+/// Ground: ++replace_stats.replace;
+pub fn increment_replace_stats() {
+    REPLACE_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current replace stats value.
+pub fn get_replace_stats() -> PegCount {
+    REPLACE_STATS.with(|c| c.get())
+}
+
+/// Reset the replace stats counter.
+pub fn reset_replace_stats() {
+    REPLACE_STATS.with(|c| c.set(0));
+}
+
+/// replace_pegs - ground: act_replace.cc:42-47
+/// const PegInfo replace_pegs[] = { { CountType::SUM, "rewrite", "number of packets that matched an IPS rewrite rule" }, { CountType::END, nullptr, nullptr } };
+pub static REPLACE_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "rewrite", help: "number of packets that matched an IPS rewrite rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// ReplaceAction - ground: act_replace.cc:49-62
 pub struct ReplaceAction {

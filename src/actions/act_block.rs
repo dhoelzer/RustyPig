@@ -12,9 +12,11 @@
 // - ground ActiveAction (packet_io/active_action.h) not ported; the block
 //   action is a no-op with ground cite.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_block.cc:25
 pub const ACTION_NAME: &str = "block";
@@ -27,6 +29,35 @@ pub const MODULE_NAME: &str = "block";
 
 /// module_help - ground: act_block.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the block action";
+
+/// block_stats - ground: act_block.cc:37-40
+/// static THREAD_LOCAL struct BlockStats { PegCount block; } block_stats;
+thread_local! {
+    static BLOCK_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the block stats counter.
+/// Ground: ++block_stats.block;
+pub fn increment_block_stats() {
+    BLOCK_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current block stats value.
+pub fn get_block_stats() -> PegCount {
+    BLOCK_STATS.with(|c| c.get())
+}
+
+/// Reset the block stats counter.
+pub fn reset_block_stats() {
+    BLOCK_STATS.with(|c| c.set(0));
+}
+
+/// block_pegs - ground: act_block.cc:42-47
+/// const PegInfo block_pegs[] = { { CountType::SUM, "block", "number of packets that matched an IPS block rule" }, { CountType::END, nullptr, nullptr } };
+pub static BLOCK_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "block", help: "number of packets that matched an IPS block rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// BlockAction - ground: act_block.cc:49-62
 pub struct BlockAction {

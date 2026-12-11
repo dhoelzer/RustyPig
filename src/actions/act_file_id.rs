@@ -9,9 +9,11 @@
 // - ground IpsAction base class (framework/ips_action.h) ported separately;
 //   this file provides the concrete FileIdAction.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_file_id.cc:25
 pub const ACTION_NAME: &str = "file_id";
@@ -24,6 +26,35 @@ pub const MODULE_NAME: &str = "file_id";
 
 /// module_help - ground: act_file_id.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the file_id action";
+
+/// file_id_stats - ground: act_file_id.cc:37-40
+/// static THREAD_LOCAL struct File_IdStats { PegCount file_id; } file_id_stats;
+thread_local! {
+    static FILE_ID_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the file_id stats counter.
+/// Ground: ++file_id_stats.file_id;
+pub fn increment_file_id_stats() {
+    FILE_ID_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current file_id stats value.
+pub fn get_file_id_stats() -> PegCount {
+    FILE_ID_STATS.with(|c| c.get())
+}
+
+/// Reset the file_id stats counter.
+pub fn reset_file_id_stats() {
+    FILE_ID_STATS.with(|c| c.set(0));
+}
+
+/// file_id_pegs - ground: act_file_id.cc:42-47
+/// const PegInfo file_id_pegs[] = { { CountType::SUM, "file_id", "number of packets that matched an IPS file_id rule" }, { CountType::END, nullptr, nullptr } };
+pub static FILE_ID_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "file_id", help: "number of packets that matched an IPS file_id rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// FileIdAction - ground: act_file_id.cc:49-62
 pub struct FileIdAction {
