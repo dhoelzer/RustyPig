@@ -191,4 +191,44 @@ impl TCPHdr {
     pub fn is_fin(&self) -> bool {
         (self.th_flags & tcp_flags::FIN) != 0
     }
+
+    // ---- raw data access (ground: tcp.h:150-175) ----
+    // These return the RAW (network-order / on-wire) field values, NOT the
+    // byte-swapped accessors above. Needed by the TcpSegmentDescriptor meta-ack
+    // pseudo-packet ctor (raw_src_port / raw_dst_port / raw_ack).
+
+    /// Ground: tcp.h:151-152 — inline uint16_t raw_src_port() const { return th_sport; }
+    pub fn raw_src_port(&self) -> u16 {
+        self.th_sport
+    }
+
+    /// Ground: tcp.h:154-155 — inline uint16_t raw_dst_port() const { return th_dport; }
+    pub fn raw_dst_port(&self) -> u16 {
+        self.th_dport
+    }
+
+    /// Ground: tcp.h:158-159 — inline uint32_t raw_seq() const { return th_seq; }
+    pub fn raw_seq(&self) -> u32 {
+        self.th_seq
+    }
+
+    /// Ground: tcp.h:161-162 — inline uint32_t raw_ack() const { return th_ack; }
+    pub fn raw_ack(&self) -> u32 {
+        self.th_ack
+    }
+
+    /// Ground: tcp.h:166-167 — inline uint8_t raw_hlen() const { return th_offx2 >> 4; }
+    pub fn raw_hlen(&self) -> u8 {
+        self.th_offx2 >> 4
+    }
+
+    /// Ground: tcp.h:170-171 — inline uint16_t raw_win() const { return th_win; }
+    pub fn raw_win(&self) -> u16 {
+        self.th_win
+    }
+
+    /// Ground: tcp.h:174-175 — inline uint16_t raw_cksum() const { return th_sum; }
+    pub fn raw_cksum(&self) -> u16 {
+        self.th_sum
+    }
 }
