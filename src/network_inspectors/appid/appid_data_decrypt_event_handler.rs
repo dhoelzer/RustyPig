@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // appid_data_decrypt_event_handler — ported from network_inspectors/appid/appid_data_decrypt_event_handler.h (41 L / 1550 B, md5 210e6ddb08769c6a9309e18ed0249dda)
 //                                                     + network_inspectors/appid/appid_data_decrypt_event_handler.cc (70 L / 2980 B, md5 0e95cb856cf4a2f2e2d9c5d16aace771)
 //

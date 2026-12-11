@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // dce_expected_session - ported from service_inspectors/dce_rpc/dce_expected_session.cc (88 L) + .h (87 L)
 // Original: 175 lines total, md5: cc904226793e00b242c09738f7b0e222 (.cc) / 0ec8610a91a321e2ff5bab4883940ca3 (.h) @ fe29cbe7403a
 //

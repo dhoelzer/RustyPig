@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // http2_window_update_frame — ported from service_inspectors/http2_inspect/http2_window_update_frame.h (45 L / 1909 B, md5 82c426d11c91154e802a9c6c04fa7bfb)
 //                                          + service_inspectors/http2_inspect/http2_window_update_frame.cc (69 L / 2729 B, md5 4ae47890b59199767a560e0a1ad777ee)
 //

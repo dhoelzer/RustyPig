@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! ips_iec104_apci_type — ported from service_inspectors/iec104/ips_iec104_apci_type.cc (252 L)
 //! Original: 252 lines @ fe29cbe7403a
 //!

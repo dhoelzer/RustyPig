@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/http_transaction_end_event.h` (70 L, md5 `d32a1a1bd8f57a6251355b05854f4649`).
 //!
 //! HTTP transaction end event.

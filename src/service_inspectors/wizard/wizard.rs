@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! wizard — ported from service_inspectors/wizard/wizard.cc (458 L)
 //! Original: 458 lines @ fe29cbe7403a
 //!

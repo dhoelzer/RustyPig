@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! ips_opcua_msg_type — ported from service_inspectors/opcua/ips_opcua_msg_type.cc (281 L)
 //! Original: 281 lines @ fe29cbe7403a
 //!

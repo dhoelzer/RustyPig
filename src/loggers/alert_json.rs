@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // alert_json - ported from loggers/alert_json.cc (908 L)
 // Original: 908 lines, md5: 6799eed1c2cbe18a68d1fa7ebbabac4a @ fe29cbe7403a
 //

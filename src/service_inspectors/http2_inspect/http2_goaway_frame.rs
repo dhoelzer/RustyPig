@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // http2_goaway_frame — ported from service_inspectors/http2_inspect/http2_goaway_frame.h (40 L / 1748 B, md5 3dda882d1d61ff16b1a60733c080f421)
 //                                    + service_inspectors/http2_inspect/http2_goaway_frame.cc (52 L / 2175 B, md5 fa692043d88b60b1c4d6025bfa9931f5)
 //

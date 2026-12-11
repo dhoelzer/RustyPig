@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/dns_events.h` (125 L, md5 `3dcab83fdf8041280086da53213de4be`).
 //!
 //! DNS events.

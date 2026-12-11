@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // dce_udp_processing - ported from service_inspectors/dce_rpc/dce_udp_processing.cc (687 L)
 // Original: 687 lines, md5: dff84eed40290aeebbb173a69a7a2bf4 @ fe29cbe7403a
 // (no companion .h in ground)

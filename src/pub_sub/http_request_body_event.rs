@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/http_request_body_event.h` (61 L, md5 `42ce27b8848a10fa2e6d3b32ea0c9db5`).
 //!
 //! HTTP request body event.

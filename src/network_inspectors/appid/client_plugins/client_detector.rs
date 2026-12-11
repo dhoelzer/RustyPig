@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // client_detector — ported from network_inspectors/appid/client_plugins/client_detector.h (38 L / 1417 B, md5 ef2bc388e7dec5e62093fcc8e583ce2f)
 //                               + network_inspectors/appid/client_plugins/client_detector.cc (65 L / 2213 B, md5 6a617a1e6a809ca2912ca3327b14e7f6)
 //

@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/eof_event.h` (42 L, md5 `860ce7b8bb9c5492d1ca5d7536113170`).
 //!
 //! EOF event.

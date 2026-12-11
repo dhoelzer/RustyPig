@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // kmap - ported from service_inspectors/ftp_telnet/kmap.cc (347 L)
 // Original: 347 lines, md5: 4ff9cd3863f22ff1ff24d523e37ab1d8 @ fe29cbe7403a
 //

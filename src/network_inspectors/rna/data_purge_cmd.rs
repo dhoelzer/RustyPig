@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // data_purge_cmd — ported from network_inspectors/rna/data_purge_cmd.h (44 L / 1489 B, md5 e821f2dcf53b34edc5b428881eac06dc)
 //                          + network_inspectors/rna/data_purge_cmd.cc (46 L / 1507 B, md5 77348bae33a461e3ba53cb764361fdd0)
 //

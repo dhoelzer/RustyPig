@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // smtp - ported from service_inspectors/smtp/smtp.cc (2076 L) and smtp.h (223 L)
 // Original: 2299 lines total, md5: 6eb9897e3e27401942dca4a9c495cefb (smtp.cc) @ fe29cbe7403a
 //

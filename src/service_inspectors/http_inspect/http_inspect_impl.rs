@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // http_inspect_impl - ported from service_inspectors/http_inspect/http_inspect.cc (854 L)
 // Original: 854 lines, md5: 2d03ada8629d6b304da2cb27538ba591 @ fe29cbe7403a
 //

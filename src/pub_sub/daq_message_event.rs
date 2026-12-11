@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/daq_message_event.h` (66 L, md5 `fe3b8e72e1382def4281739174e5bc84`).
 //!
 //! DAQ message event.

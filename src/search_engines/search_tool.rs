@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! search_tool.h — search tool (row 987).
 //!
 //! Ground: search_tool.h :20-:70 (70 L),

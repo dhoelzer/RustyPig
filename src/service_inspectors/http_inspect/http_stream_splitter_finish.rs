@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! http_stream_splitter_finish — ported from service_inspectors/http_inspect/http_stream_splitter_finish.cc (265 L)
 //! Original: 265 lines @ fe29cbe7403a
 //!
