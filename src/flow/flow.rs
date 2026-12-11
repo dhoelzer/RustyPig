@@ -446,6 +446,19 @@ impl Flow {
         self.flow_state as u8 <= FlowState::Inspect as u8 && !self.is_inspection_disabled()
     }
 
+    /// ground: `void trust()` (flow.cc:249-255)
+    /// Body: `set_ignore_direction(SSN_DIR_BOTH); set_state(FlowState::ALLOW);
+    ///        disable_inspection();`
+    /// DEVIATION: SSN_DIR_BOTH (0x03) passed as i8 to match the Rust
+    /// set_ignore_direction signature (ground char).
+    pub fn trust(&mut self) {
+        self.set_ignore_direction(
+            crate::stream::tcp::tcp_session::SSN_DIR_BOTH as i8,
+        );
+        self.set_state(FlowState::Allow);
+        self.disable_inspection();
+    }
+
     /// ground: void set_state(FlowState fs) (flow.h:314-320, inline)
     /// DEV: inspected_packet_count leg deferred (flowstats not ported).
     pub fn set_state(&mut self, fs: FlowState) {
