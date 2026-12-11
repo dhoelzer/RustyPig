@@ -320,21 +320,23 @@ pub fn stream_drop_flow(p: *const crate::protocols::packet::Packet) {
 /// ground: if ( !flow ) return;
 /// ground: flow->response_count = 1;
 /// ground: if ( p->context->conf->max_responses > 1 ) flow->set_expire(p, p->context->conf->min_interval);
-pub fn stream_init_active_response(_p: *const crate::protocols::packet::Packet, flow: *mut crate::flow::flow::Flow) {
+pub fn stream_init_active_response(p: *const crate::protocols::packet::Packet, flow: *mut crate::flow::flow::Flow) {
     // ground :372-373: if ( !flow ) return;
     if flow.is_null() { return; }
 
     // ground :375: flow->response_count = 1;
-    // DEVIATION: response_count not ported on Flow; no-op
+    let flow = unsafe { &mut *flow };
+    flow.response_count = 1;
 
     // ground :377-378: if ( p->context->conf->max_responses > 1 ) flow->set_expire(p, p->context->conf->min_interval);
-    // DEVIATION: p->context not ported; using SnortConfig::get_conf() directly
-    if let Some(conf) = crate::main::snort_configp::SnortConfig::get_conf() {
-        let conf_borrow = conf.borrow();
-        if conf_borrow.max_responses > 1 {
-            // ground: flow->set_expire(p, p->context->conf->min_interval);
-            // DEVIATION: Flow::set_expire not ported; no-op
-        }
+    if p.is_null() { return; }
+    let p = unsafe { &*p };
+    if p.context.is_null() { return; }
+    let context = unsafe { &*p.context };
+    if context.conf.is_null() { return; }
+    let conf = unsafe { &*context.conf };
+    if conf.max_responses > 1 {
+        flow.set_expire(conf.min_interval as u64);
     }
 }
 
@@ -556,16 +558,18 @@ pub fn stream_blocked_flow(p: *mut crate::protocols::packet::Packet) -> bool {
     // drop_packet, active_response, stream_log) deferred - DetectionEngine,
     // Packet::active, and stream_log not ported. Only the predicate is wired.
     if p.is_null() { return false; }
-    let p = unsafe { &*p };
-    if p.flow.is_null() { return false; }
-    let flow = unsafe { &*p.flow };
+    let p_ref = unsafe { &*p };
+    if p_ref.flow.is_null() { return false; }
+    let flow = unsafe { &*p_ref.flow };
 
     if (flow.ssn_state.session_flags & (crate::flow::flow::SSNFLAG_DROP_CLIENT | crate::flow::flow::SSNFLAG_DROP_SERVER)) == 0 {
         return false;
     }
 
-    if ((p.is_from_server() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_SERVER) != 0) ||
-        (p.is_from_client() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_CLIENT) != 0)) {
+    if ((p_ref.is_from_server() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_SERVER) != 0) ||
+        (p_ref.is_from_client() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_CLIENT) != 0)) {
+        // ground :649: active_response(p, flow);
+        active_response(p, p_ref.flow);
         return true;
     }
     false
@@ -607,6 +611,62 @@ pub fn stream_expired_flow(flow: *mut crate::flow::flow::Flow, p: *mut crate::pr
         return true;
     }
     false
+}
+
+/// active_response - ground: stream.cc:608-630
+/// (static void active_response(Packet* p, Flow* lwssn))
+///
+/// ground: send active response if flow has expired and response_count < max
+fn active_response(p: *mut crate::protocols::packet::Packet, lwssn: *mut crate::flow::flow::Flow) {
+    if p.is_null() || lwssn.is_null() { return; }
+    let p = unsafe { &*p };
+    let lwssn = unsafe { &mut *lwssn };
+
+    // ground :610: uint8_t max = p->context->conf->max_responses;
+    if p.context.is_null() { return; }
+    let context = unsafe { &*p.context };
+    if context.conf.is_null() { return; }
+    let conf = unsafe { &*context.conf };
+    let max = conf.max_responses;
+
+    // ground :612-615: set DROP_CLIENT or DROP_SERVER based on direction
+    if p.is_from_client() {
+        lwssn.session_state |= crate::flow::flow::STREAM_STATE_DROP_CLIENT;
+    } else {
+        lwssn.session_state |= crate::flow::flow::STREAM_STATE_DROP_SERVER;
+    }
+
+    // ground :617: if ( (lwssn->response_count < max) && lwssn->expired(p) )
+    if (lwssn.response_count < max) && lwssn.expired(p) {
+        // ground :619: uint32_t delay = p->context->conf->min_interval;
+        let delay = conf.min_interval;
+
+        // ground :620-623: EncodeFlags flags = ...
+        let flags = if (lwssn.session_state & crate::flow::flow::STREAM_STATE_DROP_CLIENT) != 0
+            && (lwssn.session_state & crate::flow::flow::STREAM_STATE_DROP_SERVER) != 0 {
+            crate::framework::codec::ENC_FLAG_FWD
+        } else {
+            0
+        };
+
+        // ground :625: p->active->kill_session(p, flags);
+        // DEVIATION: kill_session requires ActiveCtx which needs ActiveWorld, SFDaq,
+        // DAQStats, LogEngine, etc. Not available in current context. Logging only.
+        if !p.active.is_null() {
+            // TODO: Call kill_session when ActiveCtx infrastructure is available
+        }
+
+        // ground :626: ++lwssn->response_count;
+        lwssn.response_count += 1;
+
+        // ground :627: lwssn->set_expire(p, delay);
+        lwssn.set_expire(delay as u64);
+
+        // ground :629: lwssn->clear_session_state(STREAM_STATE_DROP_CLIENT|STREAM_STATE_DROP_SERVER);
+        lwssn.clear_session_state(
+            (crate::flow::flow::STREAM_STATE_DROP_CLIENT | crate::flow::flow::STREAM_STATE_DROP_SERVER) as u32
+        );
+    }
 }
 
 /// Stream::set_ip_protocol - ground: stream.cc:692-708
