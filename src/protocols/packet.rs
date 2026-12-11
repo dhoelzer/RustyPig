@@ -14,6 +14,10 @@ pub struct Packet {
 
     /// ground: uint64_t packet_flags = 0 (packet.h:136)
     pub packet_flags: u64,
+
+    /// ground: IpsContext* context = nullptr (packet.h:150)
+    /// The context pointer for accessing SnortConfig and other detection state.
+    pub context: *mut crate::detection::ips_context::IpsContext,
 }
 
 /// Packet flags constants - ground: protocols/packet.h:48-56
@@ -36,6 +40,7 @@ impl Packet {
             len,
             flow: std::ptr::null_mut(),
             packet_flags: 0,
+            context: std::ptr::null_mut(),
         }
     }
     
