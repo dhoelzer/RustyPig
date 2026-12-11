@@ -106,7 +106,7 @@ impl Pig {
         // 3. Create Swapper(SnortConfig::get_main_conf())
         // 4. Spawn std::thread(ref(*analyzer), swapper, ++run_num)
         // For this structural port, we log the intent.
-        if let Some(ref analyzer) = self.analyzer {
+        if let Some(ref _analyzer) = self.analyzer {
             println!("Pig[{}]: start() — spawning analyzer thread", self.idx);
         }
     }
@@ -345,13 +345,13 @@ fn handle(pig: &mut Pig, swine: &mut u32, pending_privileges: &mut u32) {
 // ============================================================================
 
 fn main_loop() {
-    let mut max_swine = 0u32;
+    let mut _max_swine = 0u32;
     let mut swine = 0u32;
-    let mut pending_privileges = 0u32;
+    let mut _pending_privileges = 0u32;
 
     // Note: SnortConfig::get_conf()->change_privileges() requires full wiring
     // Note: max_pigs = ThreadConfig::get_instance_max() requires ThreadConfig
-    let max_pigs = MAX_PIGS.load(Ordering::Relaxed);
+    let _max_pigs = MAX_PIGS.load(Ordering::Relaxed);
 
     // Note: In read mode, prep all pigs from Trough
     // For this structural port, we skip the prep phase.
@@ -394,7 +394,7 @@ fn snort_main() {
     // Note: ControlMgmt::socket_init() requires SHELL feature
 
     // Apply thread policy (main.cc :1262)
-    if let Some(sc) = SnortConfig::get_conf() {
+    if let Some(_sc) = SnortConfig::get_conf() {
         // Note: apply_thread_policy requires LogEngine instance
         // For now, we just call get_instance_max which is the key dependency
     }

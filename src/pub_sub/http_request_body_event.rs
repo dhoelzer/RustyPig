@@ -34,13 +34,13 @@ impl HttpRequestBodyEvent {
     }
 
     /// `get_request_body_data` (http_request_body_event.h:46).
-    pub fn get_request_body_data(&self, length: &mut i32, offset: &mut i32) -> *const u8 {
+    pub fn get_request_body_data(&self, _length: &mut i32, _offset: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_client_body` (http_request_body_event.h:47).
-    pub fn get_client_body(&self, length: &mut i32) -> *const u8 {
+    pub fn get_client_body(&self, _length: &mut i32) -> *const u8 {
         // Stub: C integration point.
         std::ptr::null()
     }

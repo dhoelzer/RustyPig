@@ -166,7 +166,7 @@ pub fn parse_opnum_list(s: &str) -> Result<DCE2_Opnum, &'static str> {
                 let hi_opnum: u16 = hi_str.parse().map_err(|_| "invalid opnum number")?;
 
                 opnum_set_range(&mut opnum_mask, lo_opnum, hi_opnum);
-                for j in lo_opnum..=hi_opnum {
+                for _j in lo_opnum..=hi_opnum {
                     num_opnums += 1;
                 }
             }

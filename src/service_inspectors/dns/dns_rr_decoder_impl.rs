@@ -274,14 +274,14 @@ fn decode_sshfp(rdata: &[u8], rdlength: u16, rdata_str: &mut String) {
 }
 
 /// Decode SOA record
-fn decode_soa(rdata: &[u8], rdlength: u16, rdata_str: &mut String) {
+fn decode_soa(_rdata: &[u8], _rdlength: u16, rdata_str: &mut String) {
     // SOA: MNAME, RNAME, SERIAL, REFRESH, RETRY, EXPIRE, MINIMUM
     // Simplified: just show it's an SOA record
     *rdata_str = "SOA".to_string();
 }
 
 /// Decode SRV record
-fn decode_srv(rdata: &[u8], rdlength: u16, rdata_str: &mut String) -> Result<(), String> {
+fn decode_srv(_rdata: &[u8], _rdlength: u16, rdata_str: &mut String) -> Result<(), String> {
     // SRV: PRIORITY, WEIGHT, PORT, TARGET
     // Simplified implementation
     *rdata_str = "SRV".to_string();
@@ -289,12 +289,12 @@ fn decode_srv(rdata: &[u8], rdlength: u16, rdata_str: &mut String) -> Result<(),
 }
 
 /// Decode OPT record
-fn decode_opt(rdata: &[u8], rdata_str: &mut String) {
+fn decode_opt(_rdata: &[u8], rdata_str: &mut String) {
     *rdata_str = "OPT".to_string();
 }
 
 /// Decode RRSIG record
-fn decode_rrsig(rdata: &[u8], rdlength: u16, rdata_str: &mut String) {
+fn decode_rrsig(_rdata: &[u8], _rdlength: u16, rdata_str: &mut String) {
     *rdata_str = "RRSIG".to_string();
 }
 

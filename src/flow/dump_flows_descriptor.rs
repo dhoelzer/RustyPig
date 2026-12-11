@@ -118,7 +118,7 @@ impl Default for DumpFlowsFilterAnd {
 
 impl DumpFlowsFilterAnd {
     /// `filter_flow` (dump_flows_descriptor.h:237-256).
-    pub fn filter_flow(&self, server_ip: &[u32; 4], client_ip: &[u32; 4], 
+    pub fn filter_flow(&self, _server_ip: &[u32; 4], _client_ip: &[u32; 4], 
                        server_port: u16, client_port: u16, _proto_type: u8) -> bool {
         if self.base.port_a != 0 && self.base.port_a != server_port {
             return false;
@@ -154,8 +154,8 @@ impl Default for DumpFlowsFilterOr {
 
 impl DumpFlowsFilterOr {
     /// `filter_flow` (dump_flows_descriptor.h:270-318).
-    pub fn filter_flow(&self, server_ip: &[u32; 4], client_ip: &[u32; 4], 
-                       server_port: u16, client_port: u16, _proto_type: u8) -> bool {
+    pub fn filter_flow(&self, _server_ip: &[u32; 4], _client_ip: &[u32; 4], 
+                       _server_port: u16, _client_port: u16, _proto_type: u8) -> bool {
         // Simplified OR logic - full implementation would check all combinations
         // For now, return true if no filters are set
         if self.base.ip_a == [0; 4] && self.base.ip_b == [0; 4] 

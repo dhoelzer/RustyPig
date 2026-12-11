@@ -125,7 +125,7 @@ impl FlowKey {
         // Stub for now
     }
 
-    pub fn is_equal(k1: &FlowKey, k2: &FlowKey) -> bool {
+    pub fn is_equal(_k1: &FlowKey, _k2: &FlowKey) -> bool {
         // Stub for now — ground uses memcmp
         false
     }

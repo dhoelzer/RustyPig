@@ -124,7 +124,7 @@ impl HttpStreamSplitterReassemble {
     }
 
     /// Process a byte in the chunk number state (helper)
-    fn process_number_byte(&mut self, byte: u8, output: &mut Vec<u8>) {
+    fn process_number_byte(&mut self, byte: u8, _output: &mut Vec<u8>) {
         match byte {
             b'\r' => self.chunk_state = ChunkState::HCRLF,
             b'\n' => self.chunk_state = ChunkState::HCRLF,

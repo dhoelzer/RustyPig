@@ -86,7 +86,7 @@ impl OpcuaMsgTypeOption {
         self.msg_type == other.msg_type
     }
 
-    pub fn matches(&self, direction: OpcuaPacketDataDirectionType, session_msg_type: u8) -> bool {
+    pub fn matches(&self, _direction: OpcuaPacketDataDirectionType, session_msg_type: u8) -> bool {
         // In real implementation, this would check the session data
         // For now, simplified matching
         self.msg_type == session_msg_type

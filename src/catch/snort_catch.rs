@@ -12,11 +12,11 @@ pub struct TestCaseInstaller {
 }
 
 impl TestCaseInstaller {
-    pub fn new(fun: fn(), name: *const i8) -> Self {
+    pub fn new(_fun: fn(), name: *const i8) -> Self {
         Self { name, group: std::ptr::null() }
     }
 
-    pub fn new_with_group(fun: fn(), name: *const i8, group: *const i8) -> Self {
+    pub fn new_with_group(_fun: fn(), name: *const i8, group: *const i8) -> Self {
         Self { name, group }
     }
 }

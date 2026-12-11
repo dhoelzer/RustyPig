@@ -159,7 +159,7 @@ impl HttpStreamSplitter {
     }
 
     /// Compute request size (ground http_stream_splitter_scan.cc:554-570)
-    pub fn compute_request_size(&self, session_data: &HttpFlowData, section_type: SectionType, current_size: u32) -> u32 {
+    pub fn compute_request_size(&self, _session_data: &HttpFlowData, _section_type: SectionType, current_size: u32) -> u32 {
         let base_size = 0u64; // Simplified: no transaction tracking
 
         let total_size = current_size as u64 + base_size;

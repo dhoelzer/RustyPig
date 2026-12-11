@@ -42,7 +42,7 @@ impl OpcuaNodeIdOption {
         self.node_id == other.node_id
     }
 
-    pub fn matches(&self, direction: OpcuaPacketDataDirectionType, session_msg_type: u8, session_node_id: u32) -> bool {
+    pub fn matches(&self, _direction: OpcuaPacketDataDirectionType, session_msg_type: u8, session_node_id: u32) -> bool {
         // In real implementation, this would check the session data
         // For now, simplified matching: only matches if msg_type is MSG (6)
         const OPCUA_MSG_MSG: u8 = 6;

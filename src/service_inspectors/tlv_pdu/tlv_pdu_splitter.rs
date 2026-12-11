@@ -94,7 +94,7 @@ impl TlvPduSplitter {
     /// Scan for TLV PDUs (ground tlv_pdu_splitter.cc:72-138: scan)
     pub fn scan(&mut self, data: &[u8], len: u32) -> (StreamSplitterStatus, u32) {
         let mut fp: u32 = 0;
-        let guard = data.len();
+        let _guard = data.len();
         let prefix = self.config.offset + self.config.size;
         let header = self.config.offset + self.config.size + self.config.skip;
 

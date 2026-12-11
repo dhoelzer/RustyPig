@@ -111,13 +111,13 @@ impl HttpTransactionEndEvent {
     }
 
     /// `get_filename` (http_transaction_end_event.h:59).
-    pub fn get_filename(&self, source_id: *const c_void) -> *const c_void {
+    pub fn get_filename(&self, _source_id: *const c_void) -> *const c_void {
         // Stub: C integration point.
         std::ptr::null()
     }
 
     /// `get_content_type` (http_transaction_end_event.h:60).
-    pub fn get_content_type(&self, source_id: *const c_void) -> *const c_void {
+    pub fn get_content_type(&self, _source_id: *const c_void) -> *const c_void {
         // Stub: C integration point.
         std::ptr::null()
     }

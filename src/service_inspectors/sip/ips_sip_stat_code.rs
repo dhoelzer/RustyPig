@@ -58,8 +58,8 @@ impl SipStatCodeOption {
 
     pub fn hash(&self) -> u32 {
         // Simplified hash
-        let a = 0u32;
-        let b = 0u32;
+        let _a = 0u32;
+        let _b = 0u32;
         let mut c = 0u32;
         
         // Simple mix over stat codes

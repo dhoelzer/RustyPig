@@ -28,7 +28,7 @@ impl Dce2StubDataOption {
         true
     }
 
-    pub fn matches(&self, packet_dsize: usize, stub_data: Option<*const u8>, packet_data: Option<*const u8>) -> bool {
+    pub fn matches(&self, packet_dsize: usize, stub_data: Option<*const u8>, _packet_data: Option<*const u8>) -> bool {
         // Simplified matching: only check if stub_data is present
         // In real implementation, this would set cursor to stub data
         stub_data.is_some() && packet_dsize > 0

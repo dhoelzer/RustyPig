@@ -63,7 +63,7 @@ impl Iec104ApciTypeOption {
         
         // Simple mix (not the full Bob Jenkins mix)
         let a = a.wrapping_mul(31) + b;
-        let b = b.wrapping_mul(37) + c;
+        let _ = b.wrapping_mul(37) + c;
         let c = c.wrapping_mul(41) + a;
         
         c
