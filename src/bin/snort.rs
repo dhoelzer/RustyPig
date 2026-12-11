@@ -1,0 +1,124 @@
+//! snort — the real CLI entry point.
+//!
+//! Ground face: `main.cc:1295` `int main(int argc, char* argv[])` (ground
+//! `src/main.cc` 1315 L / md5 `48b9e248938bb9ab9510c05a57d5464a`,
+//! READ-ONLY). The ground `main()` is a thin orchestrator:
+//!
+//! ```cpp
+//! int main(int argc, char* argv[]) {
+//!     set_mem_constraint_handler_s(log_safec_error);   // NOT landed
+//!     set_str_constraint_handler_s(log_safec_error);   // NOT landed
+//!     const char* s = getenv("SNORT_PROMPT"); if (s) prompt = s;
+//!     set_thread_type(STHREAD_TYPE_MAIN);              // NOT landed
+//!     Snort::setup(argc, argv);                        // WALLED (see below)
+//!     if ( set_mode() ) snort_main();                  // WALLED (see below)
+//!     Snort::cleanup();                                // NOT landed
+//!     return main_exit_code;
+//! }
+//! ```
+//!
+//! This binary lands the ONE leg that has a landed Rust face today: the
+//! command-line driver `parse_cmd_line` (row 21, `src/parser/cmd_line.rs`,
+//! ground `parser/cmd_line.cc` 174 L / md5
+//! `921c7804db05a4f14cbae2cce5a4a11c`). It parses argv exactly as the ground
+//! driver does (two-pass ArgList walk, `MEDq` special gate, `set_arg` type
+//! switch, `check_flags`, terminal `FatalError` leg) over the landed
+//! `SnortModule::set` ladder, then reports the parsed config record and exits
+//! with the ground's exit discipline:
+//!
+//!   * 0 — argv parsed clean (the ground would proceed to `Snort::setup`).
+//!   * 1 — the terminal `FatalError` leg fired (parse errors present; the
+//!     ground `FatalError` exits the process — `cmd_line.cc:169-171`).
+//!
+//! WALLED legs (declared, NOT fabricated — each is a structural stub that
+//! reports honestly instead of pretending to run the IDS):
+//!
+//!   * `Snort::setup` / `snort_main` / `Snort::cleanup` — the packet-processing
+//!     orchestration (the `main.cc.rs` structural port). The DAQ / analyzer /
+//!     swapper pipeline is the layer-14+ item (plan row 20 / `packet_io`), so
+//!     this binary does NOT spin up a capture loop. It stops after the CLI leg
+//!     and says so.
+//!   * `set_mem_constraint_handler_s` / `set_str_constraint_handler_s` — C
+//!     SafeC constraint handlers, no Rust face.
+//!   * `set_thread_type(STHREAD_TYPE_MAIN)` — requires the ProcessState wiring.
+//!   * `VERSION` / `BUILD` — ground substitutes these from `config.cmake.h.in`
+//!     at build time; no version string is landed in the crate, so `-V` reports
+//!     the honest "VERSION not landed" face rather than inventing a number.
+//!
+//! A parity twin lives at `tests/snort_bin_parity_test.rs` (ground `main.cc`
+//! identity + the binary's exit-code discipline over the landed driver).
+
+use std::process::ExitCode;
+
+use snort3::main::snort_module::{NullWorld, RUN_FLAG__READ};
+use snort3::parser::cmd_line::parse_cmd_line;
+
+/// The ground `SNORT_PROMPT` env face (`main.cc:1300` / `snort.cc:131`).
+/// The ground default prompt is `o")~ ` (the Snort++ prompt). We mirror the
+/// env override; the default literal is a cite, not a re-fork.
+fn prompt() -> String {
+    std::env::var("SNORT_PROMPT").unwrap_or_else(|_| "o\")~ ".to_string())
+}
+
+/// Report the parsed config record the landed set-ladder wrote. This is the
+/// observable face of the CLI leg — what a real `snort` would carry into
+/// `Snort::setup`. Printed so the binary is auditable without running the IDS.
+fn report(r: &snort3::parser::cmd_line::CmdLineResult) {
+    let m = &r.mirror;
+
+    println!("argv tokens consumed : {}", r.count);
+    println!("quiet (-q)           : {}", m.log.log_quiet());
+    println!(
+        "read mode (-r)      : {}",
+        (m.run_flags & RUN_FLAG__READ) != 0
+    );
+
+    let lua = &m.conf_files.lua_conf;
+    if lua.is_empty() {
+        println!("config (-c)          : <none>");
+    } else {
+        println!("config (-c)          : {}", lua);
+    }
+
+    if let Some(dc) = m.daq_config.as_ref() {
+        if dc.inputs.is_empty() {
+            println!("daq inputs (-i)     : <none>");
+        } else {
+            println!("daq inputs (-i)     : {}", dc.inputs.join(", "));
+        }
+    }
+
+    let n_src = m.trough.object_list_len();
+    if n_src > 0 {
+        println!("trough sources       : {}", n_src);
+    }
+}
+
+fn main() -> ExitCode {
+    let argv: Vec<String> = std::env::args().collect();
+    // argv[0] is the program name; the ground ArgList walks the FULL argv
+    // (including argv[0]), and `parse_cmd_line` expects the same shape.
+    let argv_refs: Vec<&str> = argv.iter().map(|s| s.as_str()).collect();
+
+    let mut world = NullWorld::default();
+    let result = parse_cmd_line(&argv_refs, &mut world);
+
+    match result {
+        Some(r) => {
+            let _ = prompt(); // the SNORT_PROMPT face is carried, not re-printed
+            report(&r);
+            println!();
+            println!("CLI leg complete. Packet processing (Snort::setup / snort_main)");
+            println!("is WALLED — see the header cite; this binary stops after the CLI.");
+            ExitCode::SUCCESS
+        }
+        None => {
+            // The terminal FatalError leg fired inside parse_cmd_line (it has
+            // already emitted "see prior %d errors" through the LogEngine).
+            // The ground FatalError exits the process here.
+            eprintln!("{}", prompt());
+            eprintln!("Fatal: command-line parse failed — see prior errors.");
+            ExitCode::FAILURE
+        }
+    }
+}
