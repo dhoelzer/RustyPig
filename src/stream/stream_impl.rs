@@ -87,3 +87,59 @@ pub fn stream_restart(_stream: &mut Stream) -> bool {
     // Rust: splitter deferred
     false
 }
+
+/// Stream::is_active - ground: stream.cc:77-84
+/// (bool Stream::is_active())
+///
+/// ground: check if "stream" inspector is configured
+/// Rust: returns true (inspector manager not available)
+pub fn stream_is_active() -> bool {
+    // ground :79-82: check InspectorManager::get_inspector("stream", Module::GLOBAL)
+    // Rust: inspector manager not available, assume active
+    true
+}
+
+/// Stream::get_flow - ground: stream.cc:90-91
+/// (Flow* Stream::get_flow(const FlowKey* key))
+///
+/// ground: return flow_con->find_flow(key);
+/// Rust: flow_con not available, returns null
+pub fn stream_get_flow(_key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
+    // ground :91: return flow_con->find_flow(key);
+    // Rust: flow_con not available
+    std::ptr::null_mut()
+}
+
+/// Stream::new_flow - ground: stream.cc:93-94
+/// (Flow* Stream::new_flow(const FlowKey* key))
+///
+/// ground: return flow_con->new_flow(key);
+/// Rust: flow_con not available, returns null
+pub fn stream_new_flow(_key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
+    // ground :94: return flow_con->new_flow(key);
+    // Rust: flow_con not available
+    std::ptr::null_mut()
+}
+
+/// Stream::delete_flow - ground: stream.cc:96-97
+/// (void Stream::delete_flow(const FlowKey* key))
+///
+/// ground: flow_con->release_flow(key);
+/// Rust: flow_con not available, no-op
+pub fn stream_delete_flow(_key: *const crate::flow::flow_key::FlowKey) {
+    // ground :97: flow_con->release_flow(key);
+    // Rust: flow_con not available
+}
+
+/// Stream::delete_flow - ground: stream.cc:99-100
+/// (void Stream::delete_flow(Flow* flow, PruneReason reason))
+///
+/// ground: flow_con->release_flow(flow, reason);
+/// Rust: flow_con not available, no-op
+pub fn stream_delete_flow_with_reason(
+    _flow: *mut crate::flow::flow::Flow,
+    _reason: u8,
+) {
+    // ground :100: flow_con->release_flow(flow, reason);
+    // Rust: flow_con not available
+}
