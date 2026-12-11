@@ -84,6 +84,9 @@ pub const SSNFLAG_TIMEDOUT: u32 = 0x00001000;
 /// ground: `#define SSNFLAG_HARD_EXPIRATION 0x40000000` (flow.h:86)
 pub const SSNFLAG_HARD_EXPIRATION: u32 = 0x40000000;
 
+/// ground: `#define SSNFLAG_MIDSTREAM 0x00000008` (flow.h:59)
+pub const SSNFLAG_MIDSTREAM: u32 = 0x00000008;
+
 /// ground: `#define SSNFLAG_NO_DETECT_TO_CLIENT 0x02000000` (flow.h:85)
 pub const SSNFLAG_NO_DETECT_TO_CLIENT: u32 = 0x02000000;
 
@@ -726,6 +729,22 @@ impl Flow {
     /// ground: `bool is_hard_expiration() const` (flow.h:425)
     pub fn is_hard_expiration(&self) -> bool {
         (self.ssn_state.session_flags & SSNFLAG_HARD_EXPIRATION) != 0
+    }
+
+    /// ground: `bool Flow::is_pdu_inorder(uint8_t dir) const`
+    /// (flow.cc:455-460)
+    /// Body: ((session != nullptr) && session->is_sequenced(dir) &&
+    ///        (session->missing_in_reassembled(dir) == SSN_MISSING_NONE) &&
+    ///        !(ssn_state.session_flags & SSNFLAG_MIDSTREAM))
+    /// SSN_MISSING_NONE = 0x00 (tcp_session.rs:219).
+    pub fn is_pdu_inorder(&self, dir: u8) -> bool {
+        if self.session.is_null() {
+            return false;
+        }
+        let session = unsafe { &*self.session };
+        session.is_sequenced(dir)
+            && session.missing_in_reassembled(dir) == 0  // SSN_MISSING_NONE (session.rs:168)
+            && (self.ssn_state.session_flags & SSNFLAG_MIDSTREAM) == 0
     }
 
     /// ground: `bool is_suspended() const` (flow.h:415-417)
