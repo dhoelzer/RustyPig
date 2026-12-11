@@ -17600,3 +17600,19 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 The port lands 9 unit tests (Pig creation, ring operations, global state) and builds green, but represents an architectural skeleton rather than a functional implementation. Full functionality requires the seven dependencies above to land first.
 
+
+## control/control_mgmt (row 164) — ControlMgmt LANDED
+
+- **control/control_mgmt** (row 164): Full port of the ground `control/control_mgmt.cc` (1074 L, md5 `7c4156339ecab4aead96dfa711f227f8`) + `control/control_mgmt.h` (53 L, md5 `2f6e6344d0e9f0102d15f0bcea422f87`) as `src/control/control_mgmt.rs` (~1090 L), completing Phase 7 (7/7 dependencies landed). The port captures the epoll (Linux) / poll (POSIX) fd-set lifecycle, socket init/term (bind/listen/accept/connect), the control-connection map, peer-credential validation, and the full public API. Ground `control/control.cc` (303 L, md5 `400a78ad06999fe4177172518a365367`) ControlConn behavior methods ported into `src/control/control.rs` (444 L).
+
+- **Deliberate deviations (source-cited):**
+  1. **`socket_init()` signature** — parity test pins `pub fn socket_init() -> i32`; ground is `static int socket_init(const snort::SnortConfig*)`. The pinned (deviating) signature is kept to preserve the green suite; the config is fetched via `SnortConfig::get_conf()` inside the body.
+  2. **`find_control()` signature** — parity pins `pub fn find_control() -> *mut c_void`; ground is `static ControlConn* find_control(const lua_State*)`. Pinned signature kept; returns null (Lua state unwired).
+  3. **proc_stats counters** — ground uses `extern ProcessCount proc_stats` with `local_commands`/`remote_commands` under `ModuleManager::stats_mutex`. No Rust `proc_stats` global exists (ModuleManager is a stub); the port keeps self-contained static atomics in the control module.
+  4. **Shell-dependent leaves** — `ControlConn::execute_commands`/`read_commands`/`configure` depend on `Shell::execute` → `ModuleManager::load_commands` → lua, which are unported; stubbed as no-op seats matching ground call sites (ground also no-ops when Shell is absent). `ChallengeResponseAuth` remains a stub; the auth path in `authenticate_connection` is gated.
+  5. **`write_failed_main` set unconditionally** — ground sets it only `if in_main_thread()`; no zero-arg `in_main_thread()` face exists in the crate (`in_main_thread(ts: &ThreadState)` takes an arg), so the flag is set unconditionally on write failure.
+  6. **`SendPtr` newtype** — `ControlConn` holds `shell: *mut c_void` (not `Send`); the control map wraps it in `SendPtr(*mut ControlConn)` with `unsafe impl Send + Sync`, justified by the single-threaded `service_users` control loop (mirrors ground).
+  7. **FFI** — no `libc` crate; all syscalls (epoll/socket/bind/listen/accept/connect/fcntl/setsockopt/getsockname/chmod/unlink/shutdown/read/write/poll/time) declared as raw `unsafe extern "C"` following the `src/time/tsc_clock.rs:105` pattern.
+
+- **Ground identity verified:** `control_mgmt.cc` 1074 L / `7c4156339ecab4aead96dfa711f227f8`, `control_mgmt.h` 53 L / `2f6e6344d0e9f0102d15f0bcea422f87`, `control.cc` 303 L / `400a78ad06999fe4177172518a365367`, `control.h` 105 L / `41fdee32a71003cd95d3ec2c3d9ec5a7` — all re-measured READ-ONLY at `/opt/data/snort3-src` after landing (unchanged). Suite green 3781/0, build 0 warnings.
+

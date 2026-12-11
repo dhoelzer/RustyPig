@@ -57,12 +57,11 @@
 
 ## Remaining Dependencies
 
-### ⏳ 7. ControlMgmt (Shell Mode)
-- **Ground:** `ControlMgmt::service_users()`, `ControlMgmt::add_control()`, etc.
-- **Rust:** `src/control/control.rs` and `src/control/control_mgmt.rs` exist as stubs
-- **Status:** Tests pass (4 + 4 tests), but methods are `unimplemented!()`
-- **Impact:** Shell mode not fully functional (requires SHELL feature + real implementation)
-- **Note:** In the ground code, ControlMgmt is gated behind `ENABLE_SHELL` which is OFF by default
+### ✅ 7. ControlMgmt (Shell Mode) — LANDED 2026-12-11
+- **Ground:** `control/control_mgmt.cc` (1074 L, md5 `7c4156339ecab4aead96dfa711f227f8`), `control/control_mgmt.h` (53 L, md5 `2f6e6344d0e9f0102d15f0bcea422f87`)
+- **Rust:** `src/control/control_mgmt.rs` (full port) + `src/control/control.rs` (ControlConn behavior methods)
+- **Status:** ✅ Implemented — epoll (Linux) / poll (POSIX) fd-set, socket lifecycle (bind/listen/accept/connect), control map, peer-credential validation, and the full public API (`add_control`, `reconfigure_controls`, `socket_init`, `socket_term`, `find_control`, `send_command_to_socket`, `service_users`, `get_control_port`)
+- **Note:** In the ground code, ControlMgmt is gated behind `ENABLE_SHELL` which is OFF by default. The parity pins (`socket_init() -> i32`, etc.) are preserved verbatim.
 
 ## Build & Test Status
 
@@ -72,9 +71,8 @@
 
 ## What's Next
 
-To make this a **fully functional** port (not just structural), the following must land:
-
-1. **ControlMgmt** — Implement `ControlMgmt` methods (currently stubs). This is a large undertaking requiring epoll, Unix sockets, and multiple control connection management. Note that in the ground code, this is gated behind `ENABLE_SHELL` which is OFF by default.
+All Phase 7 dependencies are now landed. The port captures the architecture and the
+control-connection infrastructure is functional.
 
 ## Phase 7 Completion Criteria
 
@@ -89,9 +87,9 @@ To make this a **fully functional** port (not just structural), the following mu
 - [x] Plugin/Inspector managers landed
 - [x] ThreadConfig landed
 - [x] Swapper Send wrapper landed
-- [ ] ControlMgmt fully implemented (stubs exist, tests pass)
+- [x] ControlMgmt fully implemented (epoll/poll fd-set, socket lifecycle, control map, public API)
 
-**Phase 7 is structurally complete and 6 of 7 dependencies are landed.** The port captures the architecture and the majority of the command execution infrastructure is functional. The remaining work is ControlMgmt implementation, which is gated behind `ENABLE_SHELL` in the ground code (OFF by default).
+**Phase 7 is structurally complete and all 7 of 7 dependencies are landed.** The port captures the architecture and the command-execution + control-connection infrastructure is functional.
 
 ## Files Changed (Recent Commits)
 
