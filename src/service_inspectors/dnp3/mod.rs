@@ -4,3 +4,4 @@ pub mod dnp3_module;
 pub mod dnp3_paf;
 pub mod dnp3_reassembly;
 pub mod ips_dnp3_data; // row 1076 — service_inspectors/dnp3/ips_dnp3_data.cc (159 L)
+pub mod ips_dnp3_func; // row 1077 — service_inspectors/dnp3/ips_dnp3_func.cc (220 L)
