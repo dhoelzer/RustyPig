@@ -59,6 +59,42 @@ pub struct Packet {
     /// ground: uint32_t proto_bits (codec.h:44 region) — protocol decode bits.
     pub proto_bits: u32,
 
+    /// ground: `uint32_t xtradata_mask = 0` (packet.h:137).
+    pub xtradata_mask: u32,
+
+    /// ground: `uint8_t num_layers = 0` (packet.h:142) — index into layers for
+    /// next encap.
+    pub num_layers: u8,
+
+    /// ground: `IpProtocol ip_proto_next = IpProtocol::PROTO_NOT_SET`
+    /// (packet.h:144) — protocol ID after IP and all IP6 extension. Rust rides
+    /// it as u8 (PROTO_NOT_SET = 255, protocol_ids.h:85).
+    pub ip_proto_next: u8,
+
+    /// ground: `bool disable_inspect = false` (packet.h:145).
+    pub disable_inspect: bool,
+
+    /// ground: `mutable FilteringState filtering_state` (packet.h:146).
+    pub filtering_state: crate::flow::flow::FilteringState,
+
+    /// ground: `uint8_t vlan_idx = 0` (packet.h:178).
+    pub vlan_idx: u8,
+
+    /// ground: `uint8_t vlan_idx_outer = 0` (packet.h:179).
+    pub vlan_idx_outer: u8,
+
+    /// ground: `uint64_t user_inspection_policy_id = 0` (packet.h:173).
+    pub user_inspection_policy_id: u64,
+
+    /// ground: `uint64_t user_ips_policy_id = 0` (packet.h:174).
+    pub user_ips_policy_id: u64,
+
+    /// ground: `uint64_t user_network_policy_id = 0` (packet.h:175).
+    pub user_network_policy_id: u64,
+
+    /// ground: `uint64_t inspection_started_timestamp = 0` (packet.h:176).
+    pub inspection_started_timestamp: u64,
+
     /// ground: `uint8_t ts_packet_flags = 0` (packet.h:181) — thread-safe packet
     /// flags (offloaded/inject), separate from packet_flags.
     pub ts_packet_flags: u8,
@@ -151,6 +187,9 @@ pub const PROTO_BIT__UDP_TUNNELED: u32 = 0x080000;
 /// ground: `#define PROTO_BIT__TUNNEL_DECAP 0x800000` (decode_data.h:114).
 pub const PROTO_BIT__TUNNEL_DECAP: u32 = 0x800000;
 
+/// ground: `PROTO_NOT_SET = 255` (protocol_ids.h:85) — protocol not set.
+pub const PROTO_NOT_SET: u8 = 255;
+
 /// ground: `#define PROTO_BIT__IP 0x000001` (decode_data.h:87).
 pub const PROTO_BIT__IP: u32 = 0x000001;
 
@@ -218,6 +257,17 @@ impl Packet {
             dsize: 0,
             alt_dsize: 0,
             proto_bits: 0,
+            xtradata_mask: 0,
+            num_layers: 0,
+            ip_proto_next: PROTO_NOT_SET,
+            disable_inspect: false,
+            filtering_state: crate::flow::flow::FilteringState::default(),
+            vlan_idx: 0,
+            vlan_idx_outer: 0,
+            user_inspection_policy_id: 0,
+            user_ips_policy_id: 0,
+            user_network_policy_id: 0,
+            inspection_started_timestamp: 0,
             ts_packet_flags: 0,
             sect: PduSection::default(),
             pseudo_type: PseudoPacketType::default(),
@@ -506,6 +556,35 @@ impl Packet {
     /// ground: `void set_pdu_section(PduSection pdu_sect)` (packet.h:415-416)
     pub fn set_pdu_section(&mut self, pdu_sect: PduSection) {
         self.sect = pdu_sect;
+    }
+
+    /// ground: `void Packet::reset()` (packet.cc:77-101)
+    /// Body resets flow/flags/proto_bits/alt_dsize/num_layers/ip_proto_next/
+    /// disable_inspect, then release_helpers()+ptrs.reset(), then the policy ids
+    /// /vlan idx/filtering_state/sect/inspection_started_timestamp.
+    /// DEVIATION: release_helpers() (packet.cc:103) dropped — needs obfuscator/
+    /// endianness (unported). ExpectFlow::reset_expect_flows() (packet.cc:87)
+    /// dropped — ExpectFlow not ported. ptrs.reset() kept via ptrs field.
+    pub fn reset(&mut self) {
+        self.flow = std::ptr::null_mut();
+        self.packet_flags = 0;
+        self.ts_packet_flags = 0;
+        self.xtradata_mask = 0;
+        self.proto_bits = 0;
+        self.alt_dsize = 0;
+        self.num_layers = 0;
+        self.ip_proto_next = PROTO_NOT_SET;
+        self.disable_inspect = false;
+        // ground: release_helpers(); ptrs.reset();
+        self.ptrs.reset();
+        self.user_inspection_policy_id = 0;
+        self.user_ips_policy_id = 0;
+        self.user_network_policy_id = 0;
+        self.vlan_idx = 0;
+        self.vlan_idx_outer = 0;
+        self.filtering_state.clear();
+        self.sect = PduSection::None;
+        self.inspection_started_timestamp = 0;
     }
 
 }
