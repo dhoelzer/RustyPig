@@ -59,9 +59,35 @@ pub struct Packet {
     /// ground: uint32_t proto_bits (codec.h:44 region) — protocol decode bits.
     pub proto_bits: u32,
 
+    /// ground: `uint8_t ts_packet_flags = 0` (packet.h:181) — thread-safe packet
+    /// flags (offloaded/inject), separate from packet_flags.
+    pub ts_packet_flags: u8,
+
+    /// ground: `PduSection sect = PS_NONE` (packet.h:147) — PDU section marker.
+    pub sect: PduSection,
+
     /// ground: DecodeData ptrs (packet.h:168) — convenience pointers used throughout Snort++
     /// The decoded protocol headers and metadata.
     pub ptrs: crate::framework::decode_data::DecodeData,
+}
+
+/// ground: `enum PduSection` (framework/pdu_section.h:39).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum PduSection {
+    /// ground: PS_NONE = 0
+    #[default]
+    None = 0,
+    /// ground: PS_HEADER
+    Header = 1,
+    /// ground: PS_HEADER_BODY
+    HeaderBody = 2,
+    /// ground: PS_BODY
+    Body = 3,
+    /// ground: PS_TRAILER
+    Trailer = 4,
+    /// ground: PS_ERROR
+    Error = 6,
 }
 
 /// Packet flags constants - ground: protocols/packet.h:48-56
@@ -108,6 +134,24 @@ pub const PKT_PDU_TAIL: u64 = 0x00000200;
 /// ground: `#define PKT_PDU_FULL (PKT_PDU_HEAD | PKT_PDU_TAIL)` (packet.h:104).
 pub const PKT_PDU_FULL: u64 = PKT_PDU_HEAD | PKT_PDU_TAIL;
 
+/// ground: `#define PKT_RETRY 0x02000000` (packet.h:83) — being re-evaluated
+/// from the internal retry queue.
+pub const PKT_RETRY: u64 = 0x02000000;
+
+/// ground: `#define PKT_HAS_PARENT 0x08000000` (packet.h:85) — derived pseudo
+/// packet from current wire packet.
+pub const PKT_HAS_PARENT: u64 = 0x08000000;
+
+/// ground: `#define PKT_WAS_SET 0x10000000` (packet.h:87) — derived pseudo
+/// packet (PDU) from current wire packet.
+pub const PKT_WAS_SET: u64 = 0x10000000;
+
+/// ground: `#define TS_PKT_OFFLOADED 0x01` (packet.h:101) — ts_packet_flags bit.
+pub const TS_PKT_OFFLOADED: u8 = 0x01;
+
+/// ground: `#define TS_PKT_INJECT 0x02` (packet.h:102) — ts_packet_flags bit.
+pub const TS_PKT_INJECT: u8 = 0x02;
+
 
 impl Packet {
     /// Create a new packet from data
@@ -131,6 +175,8 @@ impl Packet {
             dsize: 0,
             alt_dsize: 0,
             proto_bits: 0,
+            ts_packet_flags: 0,
+            sect: PduSection::default(),
             ptrs: crate::framework::decode_data::DecodeData::new(),
         }
     }
@@ -324,6 +370,56 @@ impl Packet {
     /// Body: `(packet_flags & PKT_REBUILT_FRAG) != 0`
     pub fn is_defrag(&self) -> bool {
         (self.packet_flags & PKT_REBUILT_FRAG) != 0
+    }
+
+    /// ground: `bool is_retry() const` (packet.h:336-337)
+    /// Body: `(packet_flags & PKT_RETRY) != 0`
+    pub fn is_retry(&self) -> bool {
+        (self.packet_flags & PKT_RETRY) != 0
+    }
+
+    /// ground: `bool is_offloaded() const` (packet.h:339-340)
+    /// Body: `(ts_packet_flags & TS_PKT_OFFLOADED) != 0`
+    pub fn is_offloaded(&self) -> bool {
+        (self.ts_packet_flags & TS_PKT_OFFLOADED) != 0
+    }
+
+    /// ground: `void set_offloaded()` (packet.h:342-343)
+    pub fn set_offloaded(&mut self) {
+        self.ts_packet_flags |= TS_PKT_OFFLOADED;
+    }
+
+    /// ground: `void clear_offloaded()` (packet.h:345-346)
+    pub fn clear_offloaded(&mut self) {
+        self.ts_packet_flags &= !TS_PKT_OFFLOADED;
+    }
+
+    /// ground: `bool is_pkt_injected() const` (packet.h:349-350)
+    /// Body: `(ts_packet_flags & TS_PKT_INJECT) != 0`
+    pub fn is_pkt_injected(&self) -> bool {
+        (self.ts_packet_flags & TS_PKT_INJECT) != 0
+    }
+
+    /// ground: `void set_pkt_injected()` (packet.h:352-353)
+    pub fn set_pkt_injected(&mut self) {
+        self.ts_packet_flags |= TS_PKT_INJECT;
+    }
+
+    /// ground: `bool has_parent() const` (packet.h:355-356)
+    /// Body: `(packet_flags & PKT_HAS_PARENT) != 0`
+    pub fn has_parent(&self) -> bool {
+        (self.packet_flags & PKT_HAS_PARENT) != 0
+    }
+
+    /// ground: `bool was_set() const` (packet.h:358-359)
+    /// Body: `(packet_flags & PKT_WAS_SET) != 0`
+    pub fn was_set(&self) -> bool {
+        (self.packet_flags & PKT_WAS_SET) != 0
+    }
+
+    /// ground: `void set_pdu_section(PduSection pdu_sect)` (packet.h:415-416)
+    pub fn set_pdu_section(&mut self, pdu_sect: PduSection) {
+        self.sect = pdu_sect;
     }
 
 }
