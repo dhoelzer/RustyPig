@@ -87,6 +87,22 @@ impl ZHash {
         self.inner.save_free_node_pub(node);
     }
 
+    /// Key-aware insert for FlowCache. Ground `ZHash::push(Flow*)` calls
+    /// `XHash::push(void* key, void* data)` which hashes the inline key and
+    /// links the node into the bucket chain. The Rust `ZHash::push` above is
+    /// a test-stub that stores a zeroed key; this method is the faithful path
+    /// that FlowCache uses. Delegates to `XHash::insert(key, payload)`.
+    /// Returns the node's payload handle (the Flow pointer as usize) on
+    /// success, or None on nomem/dup.
+    pub fn push_key(&mut self, key: &[u8], payload: usize) -> Option<usize> {
+        let status = self.inner.insert(key, payload);
+        if status == super::hash_key_operations::HASH_OK || status == super::hash_key_operations::HASH_INTABLE {
+            self.inner.get_user_data_cursor()
+        } else {
+            None
+        }
+    }
+
     pub fn pop(&mut self) -> Option<usize> {
         let node = self.inner.get_free_node_pub()?;
         let pv = self.inner.nodes[node].data;
@@ -127,7 +143,38 @@ impl ZHash {
         self.inner.get_mem_used()
     }
 
-    /// C FlowHashKeyOps::do_hash is defined in flow/flow_key.cc (bob-jenkins
+    // ---- pass-throughs inherited from XHash (ground zhash.h inherits
+    //      `: public XHash`; these are the methods FlowCache/FlowControl
+    //      reach through ZHash) ----
+
+    /// C `Flow* XHash::get_user_data(const void* key, uint8_t typ, bool touch)`
+    /// (xhash.cc:308). Returns the payload (`usize`) or null.
+    pub fn get_user_data(&mut self, key: &[u8], typ: u8, touch: bool) -> Option<usize> {
+        self.inner.get_user_data(key, typ, touch)
+    }
+
+    /// C `void XHash::touch_last_found(uint8_t lru_idx)` (xhash.cc:410).
+    /// Touches the last-found node in the given LRU cache.
+    pub fn touch_last_found(&mut self, lru_idx: u8) {
+        self.inner.touch_last_found(lru_idx)
+    }
+
+    /// C `bool XHash::release_node(const void* key, uint8_t typ)`
+    /// (xhash.cc:349). Releases the node for the given key, recycling or
+    /// freeing it per the recycle_nodes flag. Rust `release_node_key` returns
+    /// an i32 status (ground returns bool); callers treat nonzero as success.
+    pub fn release_node_key(&mut self, key: &[u8], typ: u8) -> i32 {
+        self.inner.release_node_key(key, typ)
+    }
+
+    /// C `bool XHash::switch_lru_cache(const void* key, uint8_t old_type,
+    /// uint8_t new_type)` (xhash.cc:566). Moves the node for `key` from one
+    /// LRU cache to another.
+    pub fn switch_lru_cache(&mut self, key: &[u8], old_type: u8, new_type: u8) -> bool {
+        self.inner.switch_lru_cache(key, old_type, new_type)
+    }
+
+    /// C `FlowHashKeyOps::do_hash` is defined in flow/flow_key.cc (bob-jenkins
     /// mix over the FlowKey words) but is *stubbed* in zhash_test.cc as the
     /// unfinalized seed/scale/hardener accumulation. This struct pins the
     /// test-stub variant, which is what the ported test vectors replay.
