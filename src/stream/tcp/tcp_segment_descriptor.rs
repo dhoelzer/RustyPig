@@ -15,6 +15,35 @@ use crate::stream::tcp::tcp_event_logger::EventLogger;
 /// SESSION_EVENT_SYN_RX - ground: rules.h:39 `#define SESSION_EVENT_SYN_RX 1`
 pub const SESSION_EVENT_SYN_RX: u32 = 1;
 
+/// ground: tcp_segment_descriptor.cc:39 `static THREAD_LOCAL Packet* ma_pseudo_packet;`
+/// The meta-ack pseudo-packet, allocated once per thread by setup() (cc:116-119).
+static mut MA_PSEUDO_PACKET: *mut Packet = std::ptr::null_mut();
+
+/// ground: tcp_segment_descriptor.cc:40 `static THREAD_LOCAL tcp::TCPHdr ma_pseudo_tcph;`
+/// The meta-ack pseudo TCP header, filled in by the meta-ack ctor (cc:70-79).
+static mut MA_PSEUDO_TCPH: TCPHdr = TCPHdr {
+    th_sport: 0,
+    th_dport: 0,
+    th_seq: 0,
+    th_ack: 0,
+    th_offx2: 0,
+    th_flags: 0,
+    th_win: 0,
+    th_sum: 0,
+    th_urp: 0,
+};
+
+/// ground: tcp_segment_descriptor.cc:116-119 `void TcpSegmentDescriptor::setup() { ma_pseudo_packet = new Packet(false); }`
+/// Allocates the per-thread meta-ack pseudo-packet. MUST be called once before
+/// the meta-ack ctor runs (ground calls it from the stream setup path).
+/// DEVIATION: ground `new Packet(false)` (stateless flag); Rust Packet::new takes
+/// (data, linktype) — we build an empty stateless packet and set PKT_STATELESS.
+pub unsafe fn setup() {
+    let mut p = Box::new(Packet::new(Vec::new(), 0));
+    p.packet_flags |= crate::protocols::packet::PKT_STATELESS;
+    MA_PSEUDO_PACKET = Box::into_raw(p);
+}
+
 /// SegmentDescriptor - ground: stream/tcp/tcp_segment_descriptor.h:38-213 (class TcpSegmentDescriptor)
 ///
 /// The primary data structure for TCP stream processing. Encapsulates a TCP
@@ -139,6 +168,137 @@ impl SegmentDescriptor {
             }
         }
 
+        sd
+    }
+
+    /// ground: TcpSegmentDescriptor(Flow* f, Packet* p, uint32_t meta_ack, uint16_t window)
+    ///         meta-ack overload (tcp_segment_descriptor.cc:65-114)
+    ///
+    /// Builds a segment descriptor for a meta-ACK pseudo-packet: a packet
+    /// synthesized from the incoming Packet's ptrs and the supplied meta-ack
+    /// number + window, used by the stream subsystem to generate
+    /// acknowledgment-only packets. Depends on setup() having allocated
+    /// MA_PSEUDO_PACKET for this thread.
+    pub unsafe fn new_meta_ack(f: *mut Flow, p: *mut Packet, meta_ack: u32, window: u16) -> Self {
+        let flow = f;
+        let p_orig = p;
+        let real_tcph = unsafe { (*p_orig).ptrs.tcph };
+
+        // ground: pkt(ma_pseudo_packet), tcph(&ma_pseudo_tcph) (cc:67)
+        let ma_pkt = MA_PSEUDO_PACKET;
+
+        // ---- init ma_pseudo_tcph (cc:70-81) ----
+        // ground: ma_pseudo_tcph.th_dport = p->ptrs.tcph->raw_src_port(); (cc:71)
+        MA_PSEUDO_TCPH.th_dport = unsafe { (*real_tcph).raw_src_port() };
+        // ground: ma_pseudo_tcph.th_sport = p->ptrs.tcph->raw_dst_port(); (cc:72)
+        MA_PSEUDO_TCPH.th_sport = unsafe { (*real_tcph).raw_dst_port() };
+        // ground: ma_pseudo_tcph.th_seq = p->ptrs.tcph->raw_ack(); (cc:73)
+        MA_PSEUDO_TCPH.th_seq = unsafe { (*real_tcph).raw_ack() };
+        // ground: ma_pseudo_tcph.th_ack = meta_ack; (cc:74)
+        MA_PSEUDO_TCPH.th_ack = meta_ack;
+        // ground: ma_pseudo_tcph.th_offx2 = 0; (cc:75)
+        MA_PSEUDO_TCPH.th_offx2 = 0;
+        // ground: ma_pseudo_tcph.th_flags = TH_ACK; (cc:76)
+        MA_PSEUDO_TCPH.th_flags = crate::protocols::tcp::tcp_flags::ACK;
+        // ground: ma_pseudo_tcph.th_win = window; (cc:77)
+        MA_PSEUDO_TCPH.th_win = window;
+        // ground: ma_pseudo_tcph.th_sum = 0; (cc:78)
+        MA_PSEUDO_TCPH.th_sum = 0;
+        // ground: ma_pseudo_tcph.th_urp = 0; (cc:79)
+        MA_PSEUDO_TCPH.th_urp = 0;
+
+        // ---- init meta-ack Packet fields (cc:82-105) ----
+        // ground: pkt->pkth = p->pkth; (cc:83)
+        unsafe { (*ma_pkt).pkth = (*p_orig).pkth };
+        // ground: pkt->ptrs = p->ptrs; (cc:84)
+        unsafe { (*ma_pkt).ptrs = (*p_orig).ptrs.clone() };
+        // ground: pkt->ptrs.ip_api.set(*p->ptrs.ip_api.get_dst(), *p->ptrs.ip_api.get_src()); (cc:85)
+        // DEVIATION: swap dst->src (meta-ack reverses direction). get_dst/get_src return
+        // Option<&SfIp>; if unset, leave ip_api as copied.
+        unsafe {
+            let dst = (*p_orig).ptrs.ip_api.get_dst().copied();
+            let src = (*p_orig).ptrs.ip_api.get_src().copied();
+            if let (Some(d), Some(s)) = (dst, src) {
+                (*ma_pkt).ptrs.ip_api.set_addresses(&d, &s);
+            }
+        }
+        // ground: pkt->ptrs.dp = p->ptrs.sp; (cc:86)
+        // ground: pkt->ptrs.sp = p->ptrs.dp; (cc:87)
+        unsafe {
+            let sp = (*p_orig).ptrs.sp;
+            let dp = (*p_orig).ptrs.dp;
+            (*ma_pkt).ptrs.dp = sp;
+            (*ma_pkt).ptrs.sp = dp;
+        }
+        // ground: pkt->active = p->active_inst; (cc:88)
+        unsafe { (*ma_pkt).active = (*p_orig).active_inst };
+        // ground: pkt->action = &p->action_inst; (cc:89)
+        // DEVIATION: Rust Packet::action is *mut *mut ActiveAction (a pointer to the
+        // action pointer). Ground assigns &p->action_inst (address of the ActiveAction*
+        // member). Take the address of the member via addr_of_mut and cast.
+        unsafe {
+            let pa: *mut *mut crate::packet_io::active_action::ActiveAction =
+                std::ptr::addr_of_mut!((*p_orig).action_inst);
+            (*ma_pkt).action = pa;
+        }
+        // ground: if (p->is_from_client()) pkt->packet_flags = PKT_FROM_SERVER; else pkt->packet_flags = PKT_FROM_CLIENT; (cc:90-97)
+        unsafe {
+            (*ma_pkt).packet_flags = if (*p_orig).is_from_client() {
+                crate::protocols::packet::PKT_FROM_SERVER
+            } else {
+                crate::protocols::packet::PKT_FROM_CLIENT
+            };
+        }
+        // ground: pkt->flow = p->flow; (cc:98)
+        unsafe { (*ma_pkt).flow = (*p_orig).flow };
+        // ground: pkt->context = p->context; (cc:99)
+        unsafe { (*ma_pkt).context = (*p_orig).context };
+        // ground: pkt->dsize = 0; (cc:100)
+        unsafe { (*ma_pkt).dsize = 0 };
+        // ground: pkt->daq_msg = p->daq_msg; (cc:101)
+        unsafe { (*ma_pkt).daq_msg = (*p_orig).daq_msg };
+        // ground: pkt->daq_instance = p->daq_instance; (cc:102)
+        unsafe { (*ma_pkt).daq_instance = (*p_orig).daq_instance };
+
+        // ---- member init (cc:104-114) ----
+        // ground: seq = tcph->seq(); ack = tcph->ack(); wnd = tcph->win(); end_seq = seq; (cc:104-107)
+        // Rust 2024: take &raw const to the static mut before calling &self accessors.
+        let ma_tcph = unsafe { &*std::ptr::addr_of!(MA_PSEUDO_TCPH) };
+        let seq = ma_tcph.seq();
+        let ack = ma_tcph.ack();
+        let wnd = ma_tcph.win() as u32;
+        let end_seq = seq;
+
+        let mut sd = Self {
+            flow,
+            pkt: ma_pkt,
+            tcph: unsafe { std::ptr::addr_of!(MA_PSEUDO_TCPH) },
+            talker: std::ptr::null_mut(),
+            listener: std::ptr::null_mut(),
+            // ground: packet_number(p->context->packet_number) (cc:68)
+            packet_number: unsafe { (*p_orig).context.read().packet_number },
+            seq,
+            ack,
+            wnd,
+            end_seq,
+            // ground: timestamp_option = 0; (cc:108)
+            timestamp_option: 0,
+            // ground: src_port = tcph->dst_port(); (cc:109)
+            src_port: ma_tcph.dst_port(),
+            // ground: dst_port = tcph->src_port(); (cc:110)
+            dst_port: ma_tcph.src_port(),
+            // ground: packet_timestamp = p->pkth->ts.tv_sec; (cc:111)
+            packet_timestamp: if (*p_orig).pkth.is_null() {
+                0
+            } else {
+                (unsafe { (*(*p_orig).pkth).ts_sec }) as u32
+            },
+            // ground: packet_from_client = !p->is_from_client(); (cc:112)
+            packet_from_client: !unsafe { (*p_orig).is_from_client() },
+            packet_inorder: false,
+            // ground: meta_ack_packet = true; (cc:113)
+            meta_ack_packet: true,
+        };
         sd
     }
 
