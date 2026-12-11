@@ -551,6 +551,7 @@ fn p10_one_home_walk() {
             "src/main/ac_shell_cmd.rs",         // the ROW-105 land-i-ng (the AC-Shell-Cmd con-trol-cha-nnel wrap-Per; the Analyzer-Command sub-class, RE-U-SE-S the 24i own-er home — the ONE-HOME law, NO se-cond for-k)
             "src/main/analyzer.rs",            // the UN-com-pl-e-t-e-WR-AP-P-E bor-r-ow-er (the 24d hom-e, the ONE home re-u-s-e fa-ce)
             "src/main/analyzer_command.rs",    // the OW-ner land-i-ng
+            "src/main/command_registry.rs",      // the COM-MAND REG-ISTRY (the AC wa-l-l brid-ging Box<dyn Ana-ly-zer-Com-m-and-Vir-tu-al> to u64 IDs)
             "src/main/main.cc.rs",              // the PHASE-7 struct-ur-al port (row 1121; the Pig class, main_loop, snort_main; the Ana-ly-zer-Com-m-and ref-e-ren-ces ride the DE-VI-A-TIONS he-ad-er)
             "src/main/mod.rs",                 // the ON-E wir-ing lin-e seat
             // [24k rider 5 -> 6: the ne-twork own-er landing legit-i-mately RE-U-SE-
@@ -647,7 +648,7 @@ fn p11_census_walk_unmoved() {
 #[test]
 fn p12_mod_rs_cascade_fired_walk() {
     let mrs = read("/opt/data/snort3-rust/src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 28, "the mod.rs face ([24k rider 14->15: this row's ONE new wiring line, walked face]; [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s, the walked face]) + row 1052's main_header");
+    assert_eq!(mrs.lines().count(), 29, "the mod.rs face ([24k rider 14->15: this row's ONE new wiring line, walked face]; [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s, the walked face]) + row 1052's main_header + command_registry");
     let seat = ["pub mod anal", "yzer_command;"].concat();
     assert_eq!(mrs.matches(&seat).count(), 1, "the ONE new wiring line EXACTLY-1");
     assert_eq!(mrs.matches("pub mod analyzer;").count(), 1, "the OLD e-xa-ct-se-at fa-ce still EXAC-TLY-1");
@@ -668,14 +669,14 @@ fn p12_mod_rs_cascade_fired_walk() {
         let hn = h.concat();
         let b = read(&format!("/opt/data/snort3-rust/tools/{hn}/build.sh"));
         assert!(
-            b.contains("src/main/mod.rs)\" -eq 16"),  // [row 120 rider 15->16: the walker face re-pinned by walk]
+            b.contains("src/main/mod.rs)\" -eq 17"),  // [command_registry: the walker face re-pinned by walk]
             "the {hn} wc-arm reads 14 IN-COMMIT (the 62d6fac complete-flip law; [24j rider 13->14], the walked receipt)"
         );
     }
     for t in [["an", "zl"], ["hproce", "ss"], ["shel", "l"], ["snc", "onf"], ["snm", "od"], ["mo", "ds"], ["po", "lg"]] {
         let name = t.concat();
         let b = read(&format!("/opt/data/snort3-rust/tests/{name}_parity_test.rs"));
-        assert!(b.contains("lines().count(), 28"), "the {name} twin count/wc-arm reads 15 ([24k rider]), the 24j cite chain below (the mo-ds+po-lg twins rode mo-d-r-s wc faces SINCE 24f/24h — the walk cites them as pre-existing holders flipped by THIS row; the name spli-ts ride the self-h-it law)");
+        assert!(b.contains("lines().count(), 29"), "the {name} twin count/wc-arm reads 15 ([24k rider]), the 24j cite chain below (the mo-ds+po-lg twins rode mo-d-r-s wc faces SINCE 24f/24h — the walk cites them as pre-existing holders flipped by THIS row; the name spli-ts ride the self-h-it law)");
     }
     // the an-zl bui-ld.hol-d-er pre-fix ar-m re-pin (the 1->2 wal-k):
     let ab = read(&["/opt/data/snort3-rust/tools/anz", "l_harness/build.sh"].concat());
