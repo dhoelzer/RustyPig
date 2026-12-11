@@ -2705,3 +2705,28 @@ scapy clock + MACs → byte-identical re-runs), and a diff harness that re-check
 ground fast-alert lines `[gid:sid:rev] msg`. The ground snort oracle build remains blocked on this host
 (needs DAQ/DNET/FlexLexer/HWLOC/OpenSSL/PCAP/flex, no root to install); the corpus + diff harness are
 ready to consume a ground oracle the moment one exists.
+
+**Ground oracle OPERATIONAL (2026-12-11, commit `4569bd8`):** the host deps were installed
+(libdumbnet-dev/libhwloc-dev/libssl-dev/libpcap-dev/flex/bison) which UNBLOCKED the step-3 reference-alert
+oracle leg — NOT the step-2 live-capture leg, which stays hard-walled by the same CAP_NET_RAW policy
+above. Built out-of-tree from the read-only ground at `/opt/data/snort3-src` (trees unmodified): libdaq
+3.0.29.0 (from a copied source tree, since the ground libdaq is read-only), LuaJIT 2.1 staged under
+`luajit-5.1` names, LZMA headers + runtime symlink staged, prebuilt pcre2 at `/opt/data/tools/pcre2-10.46`;
+snort 3.13.2.0 configured via `configure_cmake.sh` + out-of-tree hints and built to a working `snort`
+binary (Snort++ 3.13.2.0, DAQ 3.0.29.0, libpcap 1.10.5, OpenSSL 3.5.10 — the `find_package(OpenSSL 1.1.1)`
+line is a minimum, satisfied). Landed under `tools/capture_host/` (no `src/` face touched, suite re-run
+green 3825/0/0): `oracle_snort.lua` (minimal snort3 config: HOME_NET 10.0.0.0/8, stream/tcp, wizard+binder,
+ips with 3 corpus rules, `alert_fast.file=true`), `oracle_rules.txt`, self-contained `oracle_run.py`
+(resolves config relative to its own dir; `--build-root`/`--snort` overrides), and the ground
+`snort_defaults.lua` include. The 3 corpus rules were corrected to the ACTUAL by-construction triggers
+measured from the corpus pcaps: tcp_syn_scan → dst ports 20-49 (not 80:110), http_traversal → content
+`..%2f` URL-encoded (not `../`), udp_netbios → dst port 137 netbios-ns (not 139). `diff_alerts.py`
+GROUND-mode positive-count fixed (the negative-control predicate now matches `case_matches()` exactly —
+it had been miscounting the icmp "NO detection alert" control as positive, 4 instead of 3). Measured
+oracle output over the 5-case corpus: tcp_syn_scan 30 alerts, http_traversal_uri 1, udp_netbios 1,
+icmp_echo_control 0 (negative control), benign_http_session 0 (negative control) = 32 alerts / 3 positive
+cases / integrity OK; `diff_alerts.py` GROUND mode confirms, SELF-ORACLE still 5/5. Step-3 leg (1) — the
+reference-alert oracle — is now a working, reproducible ground measurement; the remaining step-3 gap is
+only the Rust port's own pcap-read/packet-loop leg (row 30), which can now be diffed against real ground
+alerts. The ground build tree lives at `/opt/data/cache/scratch/ground_build` (scratch; rebuild steps are
+documented in the commit body).
