@@ -5,9 +5,13 @@
 //!
 //! Rule groups by source and dest ports as well as any (generic refers to any).
 
+use crate::ports::port_group::RuleGroup;
 
 /// ANYPORT constant (pcrm.h :35).
 pub const ANYPORT: i32 = -1;
+
+/// MAX_PORTS constant (packet.h).
+pub const MAX_PORTS: usize = 65536;
 
 /// Port rule map (pcrm.h :37-:49).
 #[derive(Debug)]
@@ -17,12 +21,16 @@ pub struct PortRuleMap {
     pub prm_num_generic_rules: i32,
     pub prm_num_dst_groups: i32,
     pub prm_num_src_groups: i32,
-    // src_port, dst_port, generic are un-landed (depend on RuleGroup)
-    pub _placeholder: *mut std::os::raw::c_void,
+    /// Source port rule groups (pcrm.h :46).
+    pub prm_src_port: [*mut RuleGroup; MAX_PORTS],
+    /// Destination port rule groups (pcrm.h :47).
+    pub prm_dst_port: [*mut RuleGroup; MAX_PORTS],
+    /// Generic rule group (pcrm.h :48).
+    pub prm_generic: *mut RuleGroup,
 }
 
 impl PortRuleMap {
-    /// Create a new port rule map (pcrm.cc).
+    /// Create a new port rule map (pcrm.cc :47-:50).
     pub fn new() -> Self {
         Self {
             prm_num_dst_rules: 0,
@@ -30,50 +38,138 @@ impl PortRuleMap {
             prm_num_generic_rules: 0,
             prm_num_dst_groups: 0,
             prm_num_src_groups: 0,
-            _placeholder: std::ptr::null_mut(),
+            prm_src_port: [std::ptr::null_mut(); MAX_PORTS],
+            prm_dst_port: [std::ptr::null_mut(); MAX_PORTS],
+            prm_generic: std::ptr::null_mut(),
         }
     }
 }
 
-/// Create a new port rule map (pcrm.h :51).
+/// Create a new port rule map (pcrm.h :51, pcrm.cc :47-:50).
 pub fn prm_new_map() -> *mut PortRuleMap {
     Box::into_raw(Box::new(PortRuleMap::new()))
 }
 
-/// Find rule group for TCP (pcrm.h :53).
-pub fn prm_find_rule_group_tcp(
-    _map: *mut PortRuleMap,
-    _src_port: i32,
-    _dst_port: i32,
+/// Find rule group (pcrm.cc :77-:111).
+///
+/// Given a PORT_RULE_MAP, this function selects the RuleGroup or
+/// RuleGroups necessary to fully match a given dport, sport pair.
+///
+/// Returns:
+/// - 0: Don't evaluate
+/// - 1: There are port groups to evaluate
+fn prm_find_rule_group(
+    p: *mut PortRuleMap,
+    dport: i32,
+    sport: i32,
+    src: *mut *mut RuleGroup,
+    dst: *mut *mut RuleGroup,
+    generic: *mut *mut RuleGroup,
 ) -> i32 {
-    // Placeholder — will be implemented when RuleGroup arrays are landed
+    if p.is_null() {
+        return 0;
+    }
+
+    unsafe {
+        let map = &*p;
+        
+        // Initialize output pointers to null
+        if !src.is_null() {
+            *src = std::ptr::null_mut();
+        }
+        if !dst.is_null() {
+            *dst = std::ptr::null_mut();
+        }
+        if !generic.is_null() {
+            *generic = std::ptr::null_mut();
+        }
+
+        // Check destination port
+        if dport != ANYPORT && (dport as usize) < MAX_PORTS {
+            if !dst.is_null() {
+                *dst = map.prm_dst_port[dport as usize];
+            }
+        }
+
+        // Check source port
+        if sport != ANYPORT && (sport as usize) < MAX_PORTS {
+            if !src.is_null() {
+                *src = map.prm_src_port[sport as usize];
+            }
+        }
+
+        // If no Src/Dst rules - use the generic set, if any exist
+        if !map.prm_generic.is_null() {
+            let generic_ref = &*map.prm_generic;
+            if generic_ref.rule_count > 0 {
+                // Note: The ground checks SnortConfig::get_conf()->fast_pattern_config->get_split_any_any()
+                // For now, we'll use the generic if there's no src or dst
+                let has_src = !src.is_null() && !(*src).is_null();
+                let has_dst = !dst.is_null() && !(*dst).is_null();
+                
+                if !has_src && !has_dst {
+                    if !generic.is_null() {
+                        *generic = map.prm_generic;
+                    }
+                }
+            }
+        }
+
+        // Return 1 if any rule group was found
+        let has_src = !src.is_null() && !(*src).is_null();
+        let has_dst = !dst.is_null() && !(*dst).is_null();
+        let has_gen = !generic.is_null() && !(*generic).is_null();
+
+        if has_src || has_dst || has_gen {
+            return 1;
+        }
+    }
+
     0
 }
 
-/// Find rule group for UDP (pcrm.h :54).
-pub fn prm_find_rule_group_udp(
-    _map: *mut PortRuleMap,
-    _src_port: i32,
-    _dst_port: i32,
-) -> i32 {
-    // Placeholder — will be implemented when RuleGroup arrays are landed
-    0
-}
-
-/// Find rule group for IP (pcrm.h :55).
+/// Find rule group for IP (pcrm.h :55, pcrm.cc :120-:124).
 pub fn prm_find_rule_group_ip(
-    _map: *mut PortRuleMap,
-    _proto: i32,
+    prm: *mut PortRuleMap,
+    ip_proto: i32,
+    ip_group: *mut *mut RuleGroup,
+    generic: *mut *mut RuleGroup,
 ) -> i32 {
-    // Placeholder — will be implemented when RuleGroup arrays are landed
-    0
+    let mut src: *mut RuleGroup = std::ptr::null_mut();
+    prm_find_rule_group(prm, ip_proto, ANYPORT, &mut src, ip_group, generic)
 }
 
-/// Find rule group for ICMP (pcrm.h :56).
+/// Find rule group for ICMP (pcrm.h :56, pcrm.cc :126-:130).
 pub fn prm_find_rule_group_icmp(
-    _map: *mut PortRuleMap,
-    _type_code: i32,
+    prm: *mut PortRuleMap,
+    type_: i32,
+    type_group: *mut *mut RuleGroup,
+    generic: *mut *mut RuleGroup,
 ) -> i32 {
-    // Placeholder — will be implemented when RuleGroup arrays are landed
-    0
+    let mut src: *mut RuleGroup = std::ptr::null_mut();
+    prm_find_rule_group(prm, type_, ANYPORT, &mut src, type_group, generic)
+}
+
+/// Find rule group for TCP (pcrm.h :53, pcrm.cc :132-:136).
+pub fn prm_find_rule_group_tcp(
+    prm: *mut PortRuleMap,
+    dport: i32,
+    sport: i32,
+    src: *mut *mut RuleGroup,
+    dst: *mut *mut RuleGroup,
+    generic: *mut *mut RuleGroup,
+) -> i32 {
+    prm_find_rule_group(prm, dport, sport, src, dst, generic)
+}
+
+/// Find rule group for UDP (pcrm.h :54, pcrm.cc :138-:142).
+pub fn prm_find_rule_group_udp(
+    prm: *mut PortRuleMap,
+    dport: i32,
+    sport: i32,
+    src: *mut *mut RuleGroup,
+    dst: *mut *mut RuleGroup,
+    generic: *mut *mut RuleGroup,
+) -> i32 {
+    prm_find_rule_group(prm, dport, sport, src, dst, generic)
 }
