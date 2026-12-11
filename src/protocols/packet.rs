@@ -22,6 +22,10 @@ pub struct Packet {
     /// ground: Active* active = nullptr (packet.h:151)
     /// The active action context for detection/inspection.
     pub active: *mut crate::packet_io::active::Active,
+
+    /// ground: DecodeData ptrs (packet.h:168) — convenience pointers used throughout Snort++
+    /// The decoded protocol headers and metadata.
+    pub ptrs: crate::framework::decode_data::DecodeData,
 }
 
 /// Packet flags constants - ground: protocols/packet.h:48-56
@@ -46,6 +50,7 @@ impl Packet {
             packet_flags: 0,
             context: std::ptr::null_mut(),
             active: std::ptr::null_mut(),
+            ptrs: crate::framework::decode_data::DecodeData::new(),
         }
     }
     
