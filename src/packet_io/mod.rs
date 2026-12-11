@@ -59,3 +59,14 @@ pub mod active_action; // row 1030 — packet_io/active_action.h (63 L)
 // frozen sd-token census law, cited at seam.rs):
 pub mod seam;
 pub mod active_counts;
+// row 20: the AF_PACKET live-capture leg — the hand-rolled-FFI port of the
+// REAL libdaq AF_PACKET DAQ module (/opt/data/libdaq/modules/afpacket/
+// daq_afpacket.c 1557 L / md5 996c817b25341c299d57b244e73f8e53). The crate
+// carries ZERO deps and the no-new-deps law declines the `libc` crate the
+// row-20 face once named, so the socket/bind/ioctl/setsockopt/getsockopt/
+// poll/mmap/close faces are declared directly (the crate's established
+// unsafe-extern-"C" idiom). The live-capture proof stays QUEUED for a host
+// with CAP_NET_RAW (this container: uid 10000, CapEff=0, no sudo — the
+// EPERM face the parity twin pins). See the module header for the D-afp1
+// limit + the measured ABI.
+pub mod afpacket;
