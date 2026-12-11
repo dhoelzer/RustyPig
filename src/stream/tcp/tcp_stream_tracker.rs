@@ -1,28 +1,303 @@
 // tcp_stream_tracker - ported from stream/tcp/tcp_stream_tracker.h (417 L)
 // Original: 417 lines, md5: 8a5406d76aa01bb0efe4528ef96406e2 @ fe29cbe7403a
 //
-// StreamTracker - TCP stream component.
+// TcpStreamTracker - tracks per-direction TCP stream state (mss, wscale,
+// tf_flags, flush policy, held packet seq, reassembly segments).
 //
 // Deviations (documented):
-// - ground uses base class; the Rust port uses a struct.
+// - ground uses a class with TcpState/TcpEvent/PacketOrder nested enums;
+//   the Rust port uses top-level enums with the same names.
+// - ground uses std::list<HeldPacket>; the Rust port defers held packets
+//   (only held_pkt_seq, which Stream::get_held_pkt_seq reads, is ported).
+// - ground uses TcpNormalizerPolicy/TcpReassemblySegments/TcpReassembler/
+//   TcpAlerts members; those are deferred (not needed by Stream integration).
+// - ground has a private splitter member; the Rust port omits it (Stream
+//   manages splitters at the Flow level, not the tracker).
 
-/// StreamTracker - ground: stream/tcp/tcp_stream_tracker.h:30-45 (class StreamTracker)
-pub struct StreamTracker {
-    // Stub fields - full implementation deferred
-    _placeholder: u32,
+/// TcpStreamTracker::TcpState - ground: tcp_stream_tracker.h:54-71
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum TcpState {
+    Listen = 0,
+    SynSent = 1,
+    SynRecv = 2,
+    Established = 3,
+    MidStreamSent = 4,
+    MidStreamRecv = 5,
+    FinWait1 = 6,
+    FinWait2 = 7,
+    CloseWait = 8,
+    Closing = 9,
+    LastAck = 10,
+    TimeWait = 11,
+    Closed = 12,
+    StateNone = 13,
+    MaxStates = 14,
 }
 
-impl StreamTracker {
-    /// ground: StreamTracker() { } (tcp_stream_tracker.h:35)
-    pub fn new() -> Self {
+/// TcpStreamTracker::TcpEvent - ground: tcp_stream_tracker.h:73-89
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum TcpEvent {
+    SynSentEvent = 0,
+    SynAckSentEvent = 1,
+    AckSentEvent = 2,
+    DataSegSentEvent = 3,
+    FinSentEvent = 4,
+    RstSentEvent = 5,
+    NoFlagsEvent = 6,
+    SynRecvEvent = 7,
+    SynAckRecvEvent = 8,
+    AckRecvEvent = 9,
+    DataSegRecvEvent = 10,
+    FinRecvEvent = 11,
+    RstRecvEvent = 12,
+    MaxEvents = 13,
+}
+
+/// TcpStreamTracker::PacketOrder - ground: tcp_stream_tracker.h:91
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum PacketOrder {
+    OutOfSequence = 0,
+    InSequence = 1,
+    None = 2,
+}
+
+/// FinSeqNumStatus - ground: tcp_stream_tracker.h:48
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum FinSeqNumStatus {
+    FinNotSeen = 0,
+    FinWithSeqSeen = 1,
+    FinWithSeqAcked = 2,
+}
+
+/// ValidSeqStatus - ground: tcp_stream_tracker.h:49
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ValidSeqStatus {
+    Valid = 0,
+    LeftInvalid = 1,
+    RightInvalid = 2,
+}
+
+/// FlushPolicy - ground: tcp_defs.h:142-146 (enum FlushPolicy)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum FlushPolicy {
+    /// ground: STREAM_FLPOLICY_IGNORE (tcp_defs.h:143)
+    Ignore = 0,
+    /// ground: STREAM_FLPOLICY_ON_ACK (tcp_defs.h:144) - protocol aware flushing (PAF)
+    OnAck = 1,
+    /// ground: STREAM_FLPOLICY_ON_DATA (tcp_defs.h:145) - protocol aware ips
+    OnData = 2,
+}
+
+/// TF_ flags - ground: tcp_defs.h:40-48
+pub mod tf_flags {
+    /// ground: TF_WSCALE (tcp_defs.h:40)
+    pub const TF_WSCALE: u16 = 0x0001;
+    /// ground: TF_TSTAMP (tcp_defs.h:41)
+    pub const TF_TSTAMP: u16 = 0x0002;
+    /// ground: TF_TSTAMP_ZERO (tcp_defs.h:42)
+    pub const TF_TSTAMP_ZERO: u16 = 0x0004;
+    /// ground: TF_MSS (tcp_defs.h:43)
+    pub const TF_MSS: u16 = 0x0008;
+    /// ground: TF_FORCE_FLUSH (tcp_defs.h:44)
+    pub const TF_FORCE_FLUSH: u16 = 0x0010;
+    /// ground: TF_PKT_MISSED (tcp_defs.h:45) - sticky
+    pub const TF_PKT_MISSED: u16 = 0x0020;
+    /// ground: TF_MISSING_PKT (tcp_defs.h:46) - used internally
+    pub const TF_MISSING_PKT: u16 = 0x0040;
+    /// ground: TF_MISSING_PREV_PKT (tcp_defs.h:47) - reset for each reassembled
+    pub const TF_MISSING_PREV_PKT: u16 = 0x0080;
+    /// ground: TF_RCV_WND_SEEN (tcp_defs.h:48)
+    pub const TF_RCV_WND_SEEN: u16 = 0x0100;
+}
+
+/// ACTION_NOTHING - ground: tcp_defs.h:33
+pub const ACTION_NOTHING: u32 = 0x00000000;
+
+/// TcpStreamTracker - ground: stream/tcp/tcp_stream_tracker.h:51-410 (class TcpStreamTracker)
+///
+/// Per-direction TCP stream state tracker. Ground constructs two instances
+/// per TcpSession: client(true) and server(false).
+pub struct TcpStreamTracker {
+    /// ground: bool client_tracker (tcp_stream_tracker.h:343)
+    pub client_tracker: bool,
+
+    /// ground: uint32_t held_pkt_seq = 0 (tcp_stream_tracker.h:341)
+    pub held_pkt_seq: u32,
+
+    /// ground: bool midstream_initial_ack_flush = false (tcp_stream_tracker.h:344)
+    pub midstream_initial_ack_flush: bool,
+
+    /// ground: TcpState tcp_state (tcp_stream_tracker.h:365, private)
+    /// Rust: made pub for Stream integration (ground sets via init_tcp_state)
+    pub tcp_state: TcpState,
+
+    /// ground: TcpEvent tcp_event = TCP_MAX_EVENTS (tcp_stream_tracker.h:367, private)
+    pub tcp_event: u8,
+
+    /// ground: uint16_t mss = 0 (tcp_stream_tracker.h:377, private)
+    pub mss: u16,
+
+    /// ground: uint16_t wscale = 0 (tcp_stream_tracker.h:378, private)
+    pub wscale: u16,
+
+    /// ground: uint16_t tf_flags = 0 (tcp_stream_tracker.h:379, private)
+    pub tf_flags: u16,
+
+    /// ground: uint8_t tcp_options_len = 0 (tcp_stream_tracker.h:380, private)
+    pub tcp_options_len: u8,
+
+    /// ground: FlushPolicy flush_policy = STREAM_FLPOLICY_IGNORE (tcp_stream_tracker.h:381, private)
+    pub flush_policy: FlushPolicy,
+
+    /// ground: bool rst_pkt_sent = false (tcp_stream_tracker.h:384, private)
+    pub rst_pkt_sent: bool,
+
+    /// ground: uint8_t order = IN_SEQUENCE (tcp_stream_tracker.h:386, private)
+    pub order: u8,
+
+    /// ground: uint32_t rcv_nxt = 0 (tcp_stream_tracker.h:388, private)
+    pub rcv_nxt: u32,
+
+    /// ground: uint32_t rcv_wnd = 0 (tcp_stream_tracker.h:389, private)
+    pub rcv_wnd: u32,
+
+    /// ground: uint32_t snd_una = 0 (tcp_stream_tracker.h:390, private)
+    pub snd_una: u32,
+
+    /// ground: uint32_t snd_nxt = 0 (tcp_stream_tracker.h:391, private)
+    pub snd_nxt: u32,
+
+    /// ground: uint32_t iss = 0 (tcp_stream_tracker.h:395, private)
+    pub iss: u32,
+
+    /// ground: uint32_t irs = 0 (tcp_stream_tracker.h:396, private)
+    pub irs: u32,
+}
+
+impl TcpStreamTracker {
+    /// ground: TcpStreamTracker(bool client) : client_tracker(client),
+    ///         tcp_state(client ? TCP_STATE_NONE : TCP_LISTEN) { ... }
+    ///         (tcp_stream_tracker.cc:72-80)
+    pub fn new(client: bool) -> Self {
         Self {
-            _placeholder: 0,
+            client_tracker: client,
+            held_pkt_seq: 0,
+            midstream_initial_ack_flush: false,
+            // ground: tcp_state(client ? TCP_STATE_NONE : TCP_LISTEN)
+            tcp_state: if client { TcpState::StateNone } else { TcpState::Listen },
+            // ground: tcp_event = TCP_MAX_EVENTS
+            tcp_event: TcpEvent::MaxEvents as u8,
+            mss: 0,
+            wscale: 0,
+            tf_flags: 0,
+            tcp_options_len: 0,
+            // ground: flush_policy = STREAM_FLPOLICY_IGNORE
+            flush_policy: FlushPolicy::Ignore,
+            rst_pkt_sent: false,
+            // ground: order = IN_SEQUENCE
+            order: PacketOrder::InSequence as u8,
+            rcv_nxt: 0,
+            rcv_wnd: 0,
+            snd_una: 0,
+            snd_nxt: 0,
+            iss: 0,
+            irs: 0,
         }
+    }
+
+    /// ground: bool is_client_tracker() const { return client_tracker; }
+    /// (tcp_stream_tracker.h:104-106)
+    pub fn is_client_tracker(&self) -> bool {
+        self.client_tracker
+    }
+
+    /// ground: bool is_server_tracker() const { return !client_tracker; }
+    /// (tcp_stream_tracker.h:107-109)
+    pub fn is_server_tracker(&self) -> bool {
+        !self.client_tracker
+    }
+
+    /// ground: uint16_t get_tf_flags() const { return tf_flags; }
+    /// (tcp_stream_tracker.h:246-247)
+    pub fn get_tf_flags(&self) -> u16 {
+        self.tf_flags
+    }
+
+    /// ground: void set_tf_flags(uint16_t flags) { this->tf_flags |= flags; }
+    /// (tcp_stream_tracker.h:249-251)
+    pub fn set_tf_flags(&mut self, flags: u16) {
+        self.tf_flags |= flags;
+    }
+
+    /// ground: void clear_tf_flags(uint16_t flags) { this->tf_flags &= ~flags; }
+    /// (tcp_stream_tracker.h:253-255)
+    pub fn clear_tf_flags(&mut self, flags: u16) {
+        self.tf_flags &= !flags;
+    }
+
+    /// ground: uint16_t get_mss() const { return mss; }
+    /// (tcp_stream_tracker.h:262-263)
+    pub fn get_mss(&self) -> u16 {
+        self.mss
+    }
+
+    /// ground: void set_mss(uint16_t value) { mss = value; }
+    /// (tcp_stream_tracker.h:266-267)
+    pub fn set_mss(&mut self, value: u16) {
+        self.mss = value;
+    }
+
+    /// ground: uint8_t get_tcp_options_len() const { return tcp_options_len; }
+    /// (tcp_stream_tracker.h:269-270)
+    pub fn get_tcp_options_len(&self) -> u8 {
+        self.tcp_options_len
+    }
+
+    /// ground: void set_tcp_options_len(uint8_t length) { tcp_options_len = length; }
+    /// (tcp_stream_tracker.h:272-273)
+    pub fn set_tcp_options_len(&mut self, length: u8) {
+        self.tcp_options_len = length;
+    }
+
+    /// ground: FlushPolicy get_flush_policy() const { return flush_policy; }
+    /// (tcp_stream_tracker.h:282-283)
+    pub fn get_flush_policy(&self) -> FlushPolicy {
+        self.flush_policy
+    }
+
+    /// ground: void set_flush_policy(FlushPolicy policy);
+    /// (tcp_stream_tracker.h:281) - Rust: inline (ground has a .cc body)
+    pub fn set_flush_policy(&mut self, policy: FlushPolicy) {
+        self.flush_policy = policy;
+    }
+
+    /// ground: uint16_t get_wscale() const { return wscale; }
+    /// (tcp_stream_tracker.h:255-256)
+    pub fn get_wscale(&self) -> u16 {
+        self.wscale
+    }
+
+    /// ground: void set_wscale(uint16_t value) { wscale = value; }
+    /// (tcp_stream_tracker.h:259-260)
+    pub fn set_wscale(&mut self, value: u16) {
+        self.wscale = value;
+    }
+
+    /// ground: bool is_rst_pkt_sent() const { return rst_pkt_sent; }
+    /// (tcp_stream_tracker.h:278-279)
+    pub fn is_rst_pkt_sent(&self) -> bool {
+        self.rst_pkt_sent
     }
 }
 
-impl Default for StreamTracker {
+impl Default for TcpStreamTracker {
     fn default() -> Self {
-        Self::new()
+        Self::new(true)
     }
 }

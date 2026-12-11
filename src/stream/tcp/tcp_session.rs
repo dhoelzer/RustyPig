@@ -5,19 +5,233 @@
 //
 // Deviations (documented):
 // - ground uses Session base class; the Rust port uses a struct.
+// - ground uses TcpStreamTracker client/server members; the Rust port
+//   uses the same names.
+// - ground uses TcpStateMachine/TcpStreamConfig/TcpEventLogger members;
+//   those are deferred (not needed by Stream integration).
+// - ground uses TcpSegmentDescriptor parameters in some methods; those
+//   are deferred.
 
-/// TcpSession - ground: stream/tcp/tcp_session.h:30-45 (class TcpSession)
+use crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker;
+
+/// TcpSession - ground: stream/tcp/tcp_session.h:44-183 (class TcpSession)
+///
+/// TCP session state: two TcpStreamTracker instances (client/server),
+/// plus TCP-specific fields (no_ack, held_packet_dir, ecn, etc.).
 pub struct TcpSession {
-    // Stub fields - full implementation deferred
-    _placeholder: u32,
+    /// ground: TcpStreamTracker client (tcp_session.h:135)
+    pub client: TcpStreamTracker,
+
+    /// ground: TcpStreamTracker server (tcp_session.h:136)
+    pub server: TcpStreamTracker,
+
+    /// ground: bool no_ack = false (tcp_session.h:134, private)
+    /// Rust: made pub for Stream integration (Stream::set_no_ack_mode)
+    pub no_ack: bool,
+
+    /// ground: uint8_t held_packet_dir = SSN_DIR_NONE (tcp_session.h:150)
+    /// Rust: made pub for Stream integration (Stream::get_held_pkt_seq)
+    pub held_packet_dir: u8,
+
+    /// ground: uint8_t ecn = 0 (tcp_session.h:151)
+    pub ecn: u8,
+
+    /// ground: bool tcp_init = false (tcp_session.h:139)
+    pub tcp_init: bool,
+
+    /// ground: uint32_t pkt_action_mask = ACTION_NOTHING (tcp_session.h:140)
+    pub pkt_action_mask: u32,
+
+    /// ground: uint32_t initiator_watermark = 0 (tcp_session.h:141)
+    pub initiator_watermark: u32,
+
+    /// ground: bool cleaning = false (tcp_session.h:148)
+    pub cleaning: bool,
+
+    /// ground: bool proxy_cutover_ooo_drop = false (tcp_session.h:149)
+    pub proxy_cutover_ooo_drop: bool,
+
+    /// ground: bool splitter_init = false (tcp_session.h:133, private)
+    pub splitter_init: bool,
 }
 
 impl TcpSession {
-    /// ground: TcpSession() { } (tcp_session.h:35)
+    /// ground: TcpSession(snort::Flow*) : Session(f), client(true), server(false) { ... }
+    /// (tcp_session.cc:89-96)
     pub fn new() -> Self {
         Self {
-            _placeholder: 0,
+            // ground: client(true), server(false)
+            client: TcpStreamTracker::new(true),
+            server: TcpStreamTracker::new(false),
+            // ground: no_ack = false
+            no_ack: false,
+            // ground: held_packet_dir = SSN_DIR_NONE
+            held_packet_dir: 0, // SSN_DIR_NONE
+            // ground: ecn = 0
+            ecn: 0,
+            // ground: tcp_init = false
+            tcp_init: false,
+            // ground: pkt_action_mask = ACTION_NOTHING
+            pkt_action_mask: 0, // ACTION_NOTHING
+            // ground: initiator_watermark = 0
+            initiator_watermark: 0,
+            // ground: cleaning = false
+            cleaning: false,
+            // ground: proxy_cutover_ooo_drop = false
+            proxy_cutover_ooo_drop: false,
+            // ground: splitter_init = false
+            splitter_init: false,
         }
+    }
+
+    /// ground: uint16_t TcpSession::get_mss(bool to_server) const
+    /// { const TcpStreamTracker& trk = (to_server) ? client : server;
+    ///   return trk.get_mss(); }
+    /// (tcp_session.cc:1543-1548)
+    pub fn get_mss(&self, to_server: bool) -> u16 {
+        // ground: const TcpStreamTracker& trk = (to_server) ? client : server;
+        let trk = if to_server { &self.client } else { &self.server };
+        // ground: return trk.get_mss();
+        trk.get_mss()
+    }
+
+    /// ground: uint8_t TcpSession::get_tcp_options_len(bool to_server) const
+    /// { const TcpStreamTracker& trk = (to_server) ? client : server;
+    ///   return trk.get_tcp_options_len(); }
+    /// (tcp_session.cc:1550-1555)
+    pub fn get_tcp_options_len(&self, to_server: bool) -> u8 {
+        // ground: const TcpStreamTracker& trk = (to_server) ? client : server;
+        let trk = if to_server { &self.client } else { &self.server };
+        // ground: return trk.get_tcp_options_len();
+        trk.get_tcp_options_len()
+    }
+
+    /// ground: bool TcpSession::can_set_no_ack()
+    /// { return ( server.get_flush_policy() == STREAM_FLPOLICY_ON_DATA and
+    ///            client.get_flush_policy() == STREAM_FLPOLICY_ON_DATA ); }
+    /// (tcp_session.cc:1316-1320)
+    pub fn can_set_no_ack(&self) -> bool {
+        // ground: server.get_flush_policy() == STREAM_FLPOLICY_ON_DATA and
+        //         client.get_flush_policy() == STREAM_FLPOLICY_ON_DATA
+        self.server.get_flush_policy() == crate::stream::tcp::tcp_stream_tracker::FlushPolicy::OnData
+            && self.client.get_flush_policy() == crate::stream::tcp::tcp_stream_tracker::FlushPolicy::OnData
+    }
+
+    /// ground: bool TcpSession::set_no_ack(bool b)
+    /// { if ( can_set_no_ack() ) { no_ack = b; return true; } else return false; }
+    /// (tcp_session.cc:1322-1331)
+    pub fn set_no_ack(&mut self, b: bool) -> bool {
+        // ground: if ( can_set_no_ack() )
+        if self.can_set_no_ack() {
+            // ground: no_ack = b; return true;
+            self.no_ack = b;
+            true
+        } else {
+            // ground: return false;
+            false
+        }
+    }
+
+    /// ground: bool TcpSession::is_sequenced(uint8_t dir) const
+    /// (tcp_session.cc:1339-1356)
+    pub fn is_sequenced(&self, dir: u8) -> bool {
+        // ground: if ( dir & SSN_DIR_FROM_CLIENT )
+        if dir & 0x01 != 0 {
+            // SSN_DIR_FROM_CLIENT
+            // ground: if ( server.get_tf_flags() & ( TF_MISSING_PREV_PKT | TF_PKT_MISSED ) )
+            //            return false;
+            if self.server.get_tf_flags() & (0x0080 | 0x0020) != 0 {
+                return false;
+            }
+        }
+
+        // ground: if ( dir & SSN_DIR_FROM_SERVER )
+        if dir & 0x02 != 0 {
+            // SSN_DIR_FROM_SERVER
+            // ground: if ( client.get_tf_flags() & ( TF_MISSING_PREV_PKT | TF_PKT_MISSED ) )
+            //            return false;
+            if self.client.get_tf_flags() & (0x0080 | 0x0020) != 0 {
+                return false;
+            }
+        }
+
+        // ground: return true;
+        true
+    }
+
+    /// ground: uint8_t TcpSession::missing_in_reassembled(uint8_t dir) const
+    /// (tcp_session.cc:1358-1382)
+    pub fn missing_in_reassembled(&self, dir: u8) -> u8 {
+        // ground: if ( dir & SSN_DIR_FROM_CLIENT )
+        if dir & 0x01 != 0 {
+            // SSN_DIR_FROM_CLIENT
+            // ground: if ( (server.get_tf_flags() & TF_MISSING_PKT)
+            //            && (server.get_tf_flags() & TF_MISSING_PREV_PKT) )
+            //            return SSN_MISSING_BOTH;
+            if self.server.get_tf_flags() & 0x0040 != 0 && self.server.get_tf_flags() & 0x0080 != 0 {
+                return 0x03; // SSN_MISSING_BOTH
+            }
+            // ground: else if ( server.get_tf_flags() & TF_MISSING_PREV_PKT )
+            //            return SSN_MISSING_BEFORE;
+            else if self.server.get_tf_flags() & 0x0080 != 0 {
+                return 0x01; // SSN_MISSING_BEFORE
+            }
+            // ground: else if ( server.get_tf_flags() & TF_MISSING_PKT )
+            //            return SSN_MISSING_AFTER;
+            else if self.server.get_tf_flags() & 0x0040 != 0 {
+                return 0x02; // SSN_MISSING_AFTER
+            }
+        }
+        // ground: else if ( dir & SSN_DIR_FROM_SERVER )
+        else if dir & 0x02 != 0 {
+            // SSN_DIR_FROM_SERVER
+            // ground: if ( (client.get_tf_flags() & TF_MISSING_PKT)
+            //            && (client.get_tf_flags() & TF_MISSING_PREV_PKT) )
+            //            return SSN_MISSING_BOTH;
+            if self.client.get_tf_flags() & 0x0040 != 0 && self.client.get_tf_flags() & 0x0080 != 0 {
+                return 0x03; // SSN_MISSING_BOTH
+            }
+            // ground: else if ( client.get_tf_flags() & TF_MISSING_PREV_PKT )
+            //            return SSN_MISSING_BEFORE;
+            else if self.client.get_tf_flags() & 0x0080 != 0 {
+                return 0x01; // SSN_MISSING_BEFORE
+            }
+            // ground: else if ( client.get_tf_flags() & TF_MISSING_PKT )
+            //            return SSN_MISSING_AFTER;
+            else if self.client.get_tf_flags() & 0x0040 != 0 {
+                return 0x02; // SSN_MISSING_AFTER
+            }
+        }
+
+        // ground: return SSN_MISSING_NONE;
+        0x00 // SSN_MISSING_NONE
+    }
+
+    /// ground: bool TcpSession::are_packets_missing(uint8_t dir) const
+    /// (tcp_session.cc:1384-1398)
+    pub fn are_packets_missing(&self, dir: u8) -> bool {
+        // ground: if ( dir & SSN_DIR_FROM_CLIENT )
+        if dir & 0x01 != 0 {
+            // SSN_DIR_FROM_CLIENT
+            // ground: if ( server.get_tf_flags() & TF_PKT_MISSED )
+            //            return true;
+            if self.server.get_tf_flags() & 0x0020 != 0 {
+                return true;
+            }
+        }
+
+        // ground: if ( dir & SSN_DIR_FROM_SERVER )
+        if dir & 0x02 != 0 {
+            // SSN_DIR_FROM_SERVER
+            // ground: if ( client.get_tf_flags() & TF_PKT_MISSED )
+            //            return true;
+            if self.client.get_tf_flags() & 0x0020 != 0 {
+                return true;
+            }
+        }
+
+        // ground: return false;
+        false
     }
 }
 
