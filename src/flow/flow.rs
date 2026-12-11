@@ -105,6 +105,12 @@ pub const SSNFLAG_ABORT_CLIENT: u32 = 0x10000000;
 /// ground: `#define SSNFLAG_ABORT_SERVER 0x20000000` (flow.h:89)
 pub const SSNFLAG_ABORT_SERVER: u32 = 0x20000000;
 
+/// ground: `#define SSNFLAG_PROXIED 0x01000000` (flow.h:84)
+pub const SSNFLAG_PROXIED: u32 = 0x01000000;
+
+/// ground: `#define SSNFLAG_SEEN_BOTH (SSNFLAG_SEEN_SERVER | SSNFLAG_SEEN_CLIENT)` (flow.h:96)
+pub const SSNFLAG_SEEN_BOTH: u32 = SSNFLAG_SEEN_SERVER | SSNFLAG_SEEN_CLIENT;
+
 /// ground: `#define SSNFLAG_KEEP_FLOW 0x80000000` (flow.h:87)
 pub const SSNFLAG_KEEP_FLOW: u32 = 0x80000000;
 
@@ -474,6 +480,37 @@ impl Flow {
     pub fn clear_session_flags(&mut self, ssn_flags: u32) -> u32 {
         self.ssn_state.session_flags &= !ssn_flags;
         self.ssn_state.session_flags
+    }
+
+    /// ground: `bool two_way_traffic() const` (flow.h:287-288)
+    /// Body: `(ssn_state.session_flags & SSNFLAG_SEEN_BOTH) == SSNFLAG_SEEN_BOTH`
+    pub fn two_way_traffic(&self) -> bool {
+        (self.ssn_state.session_flags & SSNFLAG_SEEN_BOTH) == SSNFLAG_SEEN_BOTH
+    }
+
+    /// ground: `void set_proxied()` (flow.h:294-295)
+    /// Body: `ssn_state.session_flags |= SSNFLAG_PROXIED;`
+    pub fn set_proxied(&mut self) {
+        self.ssn_state.session_flags |= SSNFLAG_PROXIED;
+    }
+
+    /// ground: `bool is_proxied() const` (flow.h:297-298)
+    /// Body: `(ssn_state.session_flags & SSNFLAG_PROXIED) != 0`
+    pub fn is_proxied(&self) -> bool {
+        (self.ssn_state.session_flags & SSNFLAG_PROXIED) != 0
+    }
+
+    /// ground: `bool is_stream() const` (flow.h:300-301)
+    /// Body: `return pkt_type == PktType::TCP or pkt_type == PktType::USER;`
+    pub fn is_stream(&self) -> bool {
+        self.pkt_type == crate::framework::decode_data::PktType::Tcp as u8
+            || self.pkt_type == crate::framework::decode_data::PktType::User as u8
+    }
+
+    /// ground: `void block()` (flow.h:303-304)
+    /// Body: `set_block_flags(SSNFLAG_BLOCK);`
+    pub fn block(&mut self) {
+        self.set_block_flags(SSNFLAG_BLOCK);
     }
 
     /// ground: `bool Flow::is_direction_aborted(bool from_client) const` (flow.cc:462-470)
