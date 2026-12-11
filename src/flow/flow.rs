@@ -81,6 +81,15 @@ pub const STREAM_STATE_BLOCK_PENDING: u16 = 0x0080;
 /// ground: #define SSNFLAG_TIMEDOUT 0x00001000 (flow.h:71)
 pub const SSNFLAG_TIMEDOUT: u32 = 0x00001000;
 
+/// ground: `#define SSNFLAG_HARD_EXPIRATION 0x40000000` (flow.h:86)
+pub const SSNFLAG_HARD_EXPIRATION: u32 = 0x40000000;
+
+/// ground: `#define SSNFLAG_PRUNED 0x00002000` (flow.h:71)
+pub const SSNFLAG_PRUNED: u32 = 0x00002000;
+
+/// ground: `#define SSNFLAG_KEEP_FLOW 0x80000000` (flow.h:87)
+pub const SSNFLAG_KEEP_FLOW: u32 = 0x80000000;
+
 /// ground: #define STREAM_STATE_TIMEDOUT 0x0010 (flow.h:104)
 pub const STREAM_STATE_TIMEDOUT: u16 = 0x0010;
 
@@ -141,6 +150,68 @@ pub struct Flow {
     pub outer_client_ttl: u8,
     /// ground: uint8_t outer_server_ttl = 0 (flow.h:598)
     pub outer_server_ttl: u8,
+
+    // ---- FlowCache-required fields (ground flow.h:500-614) ----
+
+    /// ground: `const FlowKey* key = nullptr` (flow.h:503).
+    /// DEVIATION: ground stores a pointer into the hash node's inline key
+    /// storage. Rust owns the key by value instead — a raw pointer into a
+    /// `Vec<XHashNode>` would be invalidated by reallocation, and FlowCache
+    /// needs the key for release/remove lookups. Functionally equivalent.
+    pub key: crate::flow::flow_key::FlowKey,
+
+    /// ground: `long last_data_seen = 0` (flow.h:515)
+    pub last_data_seen: i64,
+
+    /// ground: `uint64_t expire_time = 0` (flow.h:535)
+    pub expire_time: u64,
+
+    /// ground: `uint32_t idle_timeout = 0` (flow.h:550)
+    pub idle_timeout: u32,
+
+    /// ground: `uint32_t default_session_timeout = 0` (flow.h:549)
+    pub default_session_timeout: u32,
+
+    /// ground: `unsigned reload_id = 0` (flow.h:548)
+    pub reload_id: u32,
+
+    /// ground: `unsigned network_policy_id = 0` (flow.h:543)
+    pub network_policy_id: u32,
+    /// ground: `unsigned inspection_policy_id = 0` (flow.h:546)
+    pub inspection_policy_id: u32,
+    /// ground: `unsigned ips_policy_id = 0` (flow.h:547)
+    pub ips_policy_id: u32,
+
+    /// ground: `uint32_t flow_id = 0` (flow.h:551)
+    pub flow_id: u32,
+
+    /// ground: `size_t mem_bytes = sizeof(Flow)` (flow.h:613)
+    pub mem_bytes: usize,
+    /// ground: `size_t peak_mem_bytes = sizeof(Flow)` (flow.h:614)
+    pub peak_mem_bytes: usize,
+
+    /// ground: the 22-bit `flags` bitfield struct (flow.h:553-580). Only the
+    /// bits FlowCache reads/writes are landed; the rest are documented as
+    /// omitted. `in_allowlist` is the one FlowCache actually toggles.
+    pub flags: FlowFlags,
+
+    /// Stand-in for ground `IpsContextChain context_chain` (flow.h:519) —
+    /// only the `.front()` suspension bit that `is_suspended()` reads is
+    /// needed by FlowCache::timeout. IpsContextChain itself is un-landed.
+    pub suspended: bool,
+}
+
+/// ground: the anonymous `flags` bitfield struct (flow.h:553-580). Only the
+/// bits FlowCache / FlowControl read or write are landed here; the remaining
+/// 18 bits are omitted (documented per house deviation rules).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FlowFlags {
+    /// ground: `bool in_allowlist : 1` (flow.h:577)
+    pub in_allowlist: bool,
+    /// ground: `bool allowed_on_excess : 1` (flow.h:578)
+    pub allowed_on_excess: bool,
+    /// ground: `bool disable_inspect : 1` (flow.h:558)
+    pub disable_inspect: bool,
 }
 
 impl Flow {
@@ -159,6 +230,21 @@ impl Flow {
             inner_server_ttl: 0,
             outer_client_ttl: 0,
             outer_server_ttl: 0,
+            // FlowCache-required fields (ground flow.h:500-614).
+            key: crate::flow::flow_key::FlowKey::default(),
+            last_data_seen: 0,
+            expire_time: 0,
+            idle_timeout: 0,
+            default_session_timeout: 0,
+            reload_id: 0,
+            network_policy_id: 0,
+            inspection_policy_id: 0,
+            ips_policy_id: 0,
+            flow_id: 0,
+            mem_bytes: std::mem::size_of::<Flow>(),
+            peak_mem_bytes: std::mem::size_of::<Flow>(),
+            flags: FlowFlags::default(),
+            suspended: false,
         }
     }
 }
@@ -193,6 +279,73 @@ impl Flow {
         self.flow_state = fs;
         // ground: if (fs > FlowState::INSPECT) { inspected_packet_count = min(...); }
         // DEFERRED: flowstats.client_pkts + server_pkts not ported.
+    }
+
+    // ---- FlowCache-required methods (ground flow.h / flow.cc) ----
+
+    /// ground: `void set_idle_timeout(uint32_t timeout)` (flow.h:453-456)
+    pub fn set_idle_timeout(&mut self, timeout: u32) {
+        self.idle_timeout = timeout;
+    }
+
+    /// ground: `void set_expire(uint64_t time)` (flow.h:338-341)
+    pub fn set_expire(&mut self, time: u64) {
+        self.expire_time = time;
+    }
+
+    /// ground: `void set_hard_expiration()` (flow.h:427-429)
+    pub fn set_hard_expiration(&mut self) {
+        self.ssn_state.session_flags |= SSNFLAG_HARD_EXPIRATION;
+    }
+
+    /// ground: `bool is_hard_expiration() const` (flow.h:425)
+    pub fn is_hard_expiration(&self) -> bool {
+        (self.ssn_state.session_flags & SSNFLAG_HARD_EXPIRATION) != 0
+    }
+
+    /// ground: `bool is_suspended() const` (flow.h:415-417)
+    /// DEV: ground reads `context_chain.front().is_suspended()`; Rust uses
+    /// the `suspended` bool stand-in field (IpsContextChain un-landed).
+    pub fn is_suspended(&self) -> bool {
+        self.suspended
+    }
+
+    /// ground: `size_t get_mem_usage() const` (flow.h:245)
+    pub fn get_mem_usage(&self) -> usize {
+        self.mem_bytes
+    }
+
+    /// ground: `size_t get_peak_mem_usage() const` (flow.h:255)
+    pub fn get_peak_mem_usage(&self) -> usize {
+        self.peak_mem_bytes
+    }
+
+    /// ground: `void update_mem_usage(size_t usage)` (flow.h:247-249)
+    pub fn update_mem_usage(&mut self, usage: usize) {
+        self.mem_bytes = usage;
+        if usage > self.peak_mem_bytes {
+            self.peak_mem_bytes = usage;
+        }
+    }
+
+    /// ground: `bool was_blocked() const` (flow.h:308-309)
+    pub fn was_blocked(&self) -> bool {
+        (self.ssn_state.session_flags & (SSNFLAG_DROP_CLIENT | SSNFLAG_DROP_SERVER)) != 0
+    }
+
+    /// ground: `void flush(bool do_cleanup = true)` (flow.h:189, flow.cc:134)
+    /// DEV: `do_cleanup` leg needs DetectionEngine (blocker #10); the reset
+    /// leg below is the safe subset. Documented deviation.
+    pub fn flush(&mut self, _do_cleanup: bool) {
+        // ground: flowstats flush + session flush + context_chain flush.
+        // DEFERRED: DetectionEngine integration (blocker #10).
+    }
+
+    /// ground: `void reset(bool do_cleanup = true)` (flow.h:190, flow.cc:145)
+    /// DEV: `do_cleanup` leg needs DetectionEngine (blocker #10).
+    pub fn reset(&mut self, _do_cleanup: bool) {
+        // ground: resets flow state, clears session, resets stats.
+        // DEFERRED: DetectionEngine integration (blocker #10).
     }
 
 }

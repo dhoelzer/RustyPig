@@ -110,38 +110,18 @@ fn ground_cc_identity() {
 }
 
 #[test]
-fn flow_control_static_methods_callable() {
-    // The C face has 1 class with 33 methods; the Rust face has static method placeholders
-    snort3::flow::flow_control::FlowControl::set_flow_cache_config();
-    snort3::flow::flow_control::FlowControl::get_flow_cache_config();
-    snort3::flow::flow_control::FlowControl::init_proto();
-    snort3::flow::flow_control::FlowControl::init_exp();
-    snort3::flow::flow_control::FlowControl::get_flows_allocated();
-    snort3::flow::flow_control::FlowControl::process();
-    snort3::flow::flow_control::FlowControl::find_flow();
-    snort3::flow::flow_control::FlowControl::find_flow_either_tunnel_state();
-    snort3::flow::flow_control::FlowControl::new_flow();
-    snort3::flow::flow_control::FlowControl::unlink_uni();
-    snort3::flow::flow_control::FlowControl::relink_uni();
-    snort3::flow::flow_control::FlowControl::release_flow();
-    snort3::flow::flow_control::FlowControl::purge_flows();
-    snort3::flow::flow_control::FlowControl::delete_flows();
-    snort3::flow::flow_control::FlowControl::add_expected_ignore();
-    snort3::flow::flow_control::FlowControl::add_expected();
-    snort3::flow::flow_control::FlowControl::get_flow_cache();
-    snort3::flow::flow_control::FlowControl::get_exp_cache();
-    snort3::flow::flow_control::FlowControl::get_flows();
-    snort3::flow::flow_control::FlowControl::get_allowlist_flow_count();
-    snort3::flow::flow_control::FlowControl::get_excess_to_allowlist_count();
-    snort3::flow::flow_control::FlowControl::get_total_prunes();
-    snort3::flow::flow_control::FlowControl::get_prunes();
-    snort3::flow::flow_control::FlowControl::get_proto_prune_count();
-    snort3::flow::flow_control::FlowControl::get_total_deletes();
-    snort3::flow::flow_control::FlowControl::get_deletes();
-    snort3::flow::flow_control::FlowControl::clear_counts();
-    snort3::flow::flow_control::FlowControl::get_uni_flows();
-    snort3::flow::flow_control::FlowControl::get_uni_ip_flows();
-    snort3::flow::flow_control::FlowControl::get_num_flows();
-    snort3::flow::flow_control::FlowControl::get_released_max_flow_mem();
-    snort3::flow::flow_control::FlowControl::get_released_total_flow_mem();
+fn flow_control_instance_methods() {
+    // Create a FlowControl instance and verify it can be constructed
+    let config = snort3::flow::flow_config::FlowCacheConfig {
+        max_flows: 100,
+        pruning_timeout: 60,
+        proto: vec![],
+        prune_flows: 10,
+        allowlist_cache: false,
+    };
+    let mut fc = snort3::flow::flow_control::FlowControl::new(config);
+    
+    // Verify basic accessors work
+    let _ = fc.get_flow_cache_config();
+    let _ = fc.get_flows_allocated();
 }

@@ -80,17 +80,27 @@
 /// get_total_deletes, get_deletes, clear_counts, get_uni_flows, get_uni_ip_flows, get_num_flows,
 /// get_released_max_flow_mem, and get_released_total_flow_mem; the Rust face is a placeholder
 /// struct with static method placeholders.
-pub struct FlowControl;
+pub struct FlowControl {
+    /// ground: `FlowCache* cache` (h:56, cc:50-52)
+    pub cache: crate::flow::flow_cache::FlowCache,
+}
 
 impl FlowControl {
+    /// ground: `FlowControl(const FlowCacheConfig& cfg)` (cc:50-52)
+    pub fn new(cfg: crate::flow::flow_config::FlowCacheConfig) -> Self {
+        FlowControl {
+            cache: crate::flow::flow_cache::FlowCache::new(cfg),
+        }
+    }
+
     /// Set flow cache config (h :60 `void set_flow_cache_config(const FlowCacheConfig& cfg)`)
-    pub fn set_flow_cache_config() {
+    pub fn set_flow_cache_config(&mut self, _cfg: &crate::flow::flow_config::FlowCacheConfig) {
         // placeholder: the C face sets the flow cache config
     }
 
     /// Get flow cache config (h :61 `const FlowCacheConfig& get_flow_cache_config() const`)
-    pub fn get_flow_cache_config() {
-        // placeholder: the C face gets the flow cache config
+    pub fn get_flow_cache_config(&self) -> &crate::flow::flow_config::FlowCacheConfig {
+        self.cache.get_flow_cache_config()
     }
 
     /// Init proto (h :62 `void init_proto(PktType, snort::InspectSsnFunc)`)
@@ -104,9 +114,9 @@ impl FlowControl {
     }
 
     /// Get flows allocated (h :64 `unsigned get_flows_allocated() const`)
-    pub fn get_flows_allocated() -> u32 {
-        // placeholder: the C face gets the number of flows allocated
-        0
+    /// ground: cc:64-66 `return cache->get_flows_allocated();`
+    pub fn get_flows_allocated(&mut self) -> u32 {
+        self.cache.get_flows_allocated()
     }
 
     /// Process (h :66 `bool process(PktType, snort::Packet*, bool* new_flow = nullptr)`)
@@ -141,13 +151,30 @@ impl FlowControl {
     }
 
     /// Release flow (h :72 `void release_flow(const snort::FlowKey*)`)
-    pub fn release_flow() {
-        // placeholder: the C face releases the flow
+    /// ground: cc:144-148 `if (auto flow = cache->find(key)) cache->release(flow, PruneReason::HA);`
+    pub fn release_flow(&mut self, key: &crate::flow::flow_key::FlowKey) {
+        let flow = self.cache.find(key);
+        if !flow.is_null() {
+            self.cache.release(flow, crate::flow::prune_stats::PruneReason::Ha, false);
+        }
+    }
+
+    /// Release flow with reason (h :73 `void release_flow(snort::Flow*, PruneReason)`)
+    /// ground: cc:165-167 `cache->release(flow, reason);`
+    pub fn release_flow_with_reason(&mut self, flow: *mut crate::flow::flow::Flow, reason: crate::flow::prune_stats::PruneReason) {
+        self.cache.release(flow, reason, false);
     }
 
     /// Purge flows (h :74 `void purge_flows()`)
-    pub fn purge_flows() {
-        // placeholder: the C face purges the flows
+    /// ground: cc:168-170 `cache->purge();`
+    pub fn purge_flows(&mut self) {
+        self.cache.purge();
+    }
+
+    /// Timeout flows (h :75 `void timeout_flows(unsigned int, time_t cur_time)`)
+    /// ground: cc:181-182 `cache->timeout(max, cur_time);`
+    pub fn timeout_flows(&mut self, max: u32, cur_time: i64) {
+        self.cache.timeout(max, cur_time);
     }
 
     /// Delete flows (h :75 `unsigned delete_flows(unsigned num_to_delete)`)

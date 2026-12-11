@@ -22,6 +22,32 @@ thread_local! {
         UnsafeCell::new(std::ptr::null_mut());
 }
 
+/// ground: extern THREAD_LOCAL class FlowControl* flow_con; (stream.cc:60)
+/// Rust: thread_local FlowControl for the 4 stub functions.
+thread_local! {
+    static FLOW_CON: UnsafeCell<Option<crate::flow::flow_control::FlowControl>> =
+        UnsafeCell::new(None);
+}
+
+/// Initialize the global flow_con (called from StreamModule::init or similar).
+/// ground: flow_con = new FlowControl(cfg) (stream.cc:90-100)
+pub fn flow_con_init(cfg: crate::flow::flow_config::FlowCacheConfig) {
+    FLOW_CON.with(|cell| {
+        unsafe {
+            *cell.get() = Some(crate::flow::flow_control::FlowControl::new(cfg));
+        }
+    });
+}
+
+/// Get a mutable reference to the global flow_con, if initialized.
+pub fn flow_con_get() -> Option<&'static mut crate::flow::flow_control::FlowControl> {
+    FLOW_CON.with(|cell| {
+        unsafe {
+            (*cell.get()).as_mut()
+        }
+    })
+}
+
 /// ground: typedef int (* LogFunction)(Flow*, uint8_t** buf, uint32_t* len, uint32_t* type);
 /// (stream.h:85)
 pub type LogFunction = unsafe extern "C" fn(
@@ -181,9 +207,12 @@ pub fn stream_new_flow(_key: *const crate::flow::flow_key::FlowKey) -> *mut crat
 ///
 /// ground: flow_con->release_flow(key);
 /// Rust: flow_con not available, no-op
-pub fn stream_delete_flow(_key: *const crate::flow::flow_key::FlowKey) {
+pub fn stream_delete_flow(key: *const crate::flow::flow_key::FlowKey) {
     // ground :97: flow_con->release_flow(key);
-    // Rust: flow_con not available
+    if key.is_null() { return; }
+    if let Some(flow_con) = flow_con_get() {
+        flow_con.release_flow(unsafe { &*key });
+    }
 }
 
 /// Stream::delete_flow - ground: stream.cc:99-100
@@ -192,11 +221,15 @@ pub fn stream_delete_flow(_key: *const crate::flow::flow_key::FlowKey) {
 /// ground: flow_con->release_flow(flow, reason);
 /// Rust: flow_con not available, no-op
 pub fn stream_delete_flow_with_reason(
-    _flow: *mut crate::flow::flow::Flow,
-    _reason: u8,
+    flow: *mut crate::flow::flow::Flow,
+    reason: u8,
 ) {
     // ground :100: flow_con->release_flow(flow, reason);
-    // Rust: flow_con not available
+    if flow.is_null() { return; }
+    if let Some(flow_con) = flow_con_get() {
+        let prune_reason = crate::flow::prune_stats::PruneReason::from_u8(reason);
+        flow_con.release_flow_with_reason(flow, prune_reason);
+    }
 }
 
 /// Stream::get_packet_direction - ground: stream.cc:304-312
@@ -295,7 +328,9 @@ pub fn stream_init_active_response(_p: *const crate::protocols::packet::Packet, 
 /// Rust: flow_con not available, no-op
 pub fn stream_purge_flows() {
     // ground :376-378: if flow_con, purge_flows
-    // Rust: flow_con not available
+    if let Some(flow_con) = flow_con_get() {
+        flow_con.purge_flows();
+    }
 }
 
 /// Stream::handle_timeouts - ground: stream.cc:381-396
@@ -303,9 +338,15 @@ pub fn stream_purge_flows() {
 ///
 /// ground: timeout flows based on idle flag
 /// Rust: flow_con not available, no-op
-pub fn stream_handle_timeouts(_idle: bool) {
+pub fn stream_handle_timeouts(idle: bool) {
     // ground :383-395: get current time, timeout flows, release held packets
-    // Rust: flow_con not available
+    // DEVIATION: the Rust face only calls flow_con->timeout_flows; the
+    // held-packet release leg is omitted (blocker #7 — TcpSession::flush_tracker).
+    if let Some(flow_con) = flow_con_get() {
+        let cur_time = crate::time::packet_time::packet_time();
+        let num_flows = if idle { 100 } else { 10 };  // DEVIATION: ground uses different thresholds
+        flow_con.timeout_flows(num_flows, cur_time);
+    }
 }
 
 /// Stream::prune_flows - ground: stream.cc:398-403

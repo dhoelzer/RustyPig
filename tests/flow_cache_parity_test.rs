@@ -110,49 +110,32 @@ fn ground_cc_identity() {
 }
 
 #[test]
-fn flow_cache_static_methods_callable() {
-    // The C face has 1 class with 40+ methods; the Rust face has static method placeholders
-    snort3::flow::flow_cache::MAX_PROTOCOLS;
-    snort3::flow::flow_cache::ALLOWLIST_LRU_INDEX;
-    snort3::flow::flow_cache::TOTAL_LRU_COUNT;
-    snort3::flow::flow_cache::ALL_LRU_MASK;
-    snort3::flow::flow_cache::FIRST_PROTO;
-    snort3::flow::flow_cache::PROTO_LRU_MASK;
-    snort3::flow::flow_cache::ROTATED_LRU_COUNT;
-    snort3::flow::flow_cache::FlowCache::get_flow_table();
-    snort3::flow::flow_cache::FlowCache::find();
-    snort3::flow::flow_cache::FlowCache::allocate();
-    snort3::flow::flow_cache::FlowCache::release();
-    snort3::flow::flow_cache::FlowCache::find_flow();
-    snort3::flow::flow_cache::FlowCache::insert_flow();
-    snort3::flow::flow_cache::FlowCache::process();
-    snort3::flow::flow_cache::FlowCache::prune_excess();
-    snort3::flow::flow_cache::FlowCache::prune_one();
-    snort3::flow::flow_cache::FlowCache::timeout();
-    snort3::flow::flow_cache::FlowCache::delete_flows();
-    snort3::flow::flow_cache::FlowCache::prune_multiple();
-    snort3::flow::flow_cache::FlowCache::purge();
-    snort3::flow::flow_cache::FlowCache::get_count();
-    snort3::flow::flow_cache::FlowCache::get_max_flows();
-    snort3::flow::flow_cache::FlowCache::get_total_prunes();
-    snort3::flow::flow_cache::FlowCache::get_prunes();
-    snort3::flow::flow_cache::FlowCache::get_proto_prune_count();
-    snort3::flow::flow_cache::FlowCache::get_total_deletes();
-    snort3::flow::flow_cache::FlowCache::get_deletes();
-    snort3::flow::flow_cache::FlowCache::reset_stats();
-    snort3::flow::flow_cache::FlowCache::unlink_uni();
-    snort3::flow::flow_cache::FlowCache::relink_uni();
-    snort3::flow::flow_cache::FlowCache::set_flow_cache_config();
-    snort3::flow::flow_cache::FlowCache::get_flow_cache_config();
-    snort3::flow::flow_cache::FlowCache::move_to_allowlist();
-    snort3::flow::flow_cache::FlowCache::allowlist_on_excess_check();
-    snort3::flow::flow_cache::FlowCache::output_flow();
-    snort3::flow::flow_cache::FlowCache::get_flows_allocated();
-    snort3::flow::flow_cache::FlowCache::uni_flows_size();
-    snort3::flow::flow_cache::FlowCache::uni_ip_flows_size();
-    snort3::flow::flow_cache::FlowCache::flows_size();
-    snort3::flow::flow_cache::FlowCache::get_lru_flow_count();
-    snort3::flow::flow_cache::FlowCache::get_excess_to_allowlist_count();
-    snort3::flow::flow_cache::FlowCache::get_released_max_flow_mem();
-    snort3::flow::flow_cache::FlowCache::get_released_total_flow_mem();
+fn flow_cache_instance_methods() {
+    // Create a FlowCache instance and verify it can be constructed
+    let config = snort3::flow::flow_config::FlowCacheConfig {
+        max_flows: 100,
+        pruning_timeout: 60,
+        proto: vec![],
+        prune_flows: 10,
+        allowlist_cache: false,
+    };
+    let mut cache = snort3::flow::flow_cache::FlowCache::new(config);
+    
+    // Verify basic accessors work
+    let _ = cache.get_flow_cache_config();
+    let _ = cache.get_flows_allocated();
+    let _ = cache.flows_size();
+    let _ = cache.get_total_prunes();
+    let _ = cache.get_total_deletes();
+    let _ = cache.get_released_max_flow_mem();
+    let _ = cache.get_released_total_flow_mem();
+    
+    // Verify LRU constants are accessible
+    let _ = snort3::flow::flow_cache::MAX_PROTOCOLS;
+    let _ = snort3::flow::flow_cache::ALLOWLIST_LRU_INDEX;
+    let _ = snort3::flow::flow_cache::TOTAL_LRU_COUNT;
+    let _ = snort3::flow::flow_cache::ALL_LRU_MASK;
+    let _ = snort3::flow::flow_cache::FIRST_PROTO;
+    let _ = snort3::flow::flow_cache::PROTO_LRU_MASK;
+    let _ = snort3::flow::flow_cache::ROTATED_LRU_COUNT;
 }

@@ -8,7 +8,7 @@ pub mod lru_cache_shared;
 pub mod lru_segmented_cache_shared;
 pub mod primetables;
 mod xhash;
-mod zhash;
+pub mod zhash;
 pub mod hashes;
 
 pub mod primetable; // row 1045 — hash/primetable.h (26 L)
