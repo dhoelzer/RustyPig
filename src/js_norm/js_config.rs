@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `JsConfig` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `JsConfig` (js_config.h:25-34).
 /// JS configuration.

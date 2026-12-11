@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `IntSetToString` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `IntSetToString` (int_set_to_string.h:25-44).
 /// Integer set to string conversion.

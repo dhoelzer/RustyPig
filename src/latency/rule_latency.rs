@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `RuleLatency` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `RuleLatency` (rule_latency.h:25-54).
 /// Rule latency.

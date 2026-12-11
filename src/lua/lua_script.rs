@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `LuaScript` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `LuaScript` (lua_script.h:25-36).
 /// Lua script.

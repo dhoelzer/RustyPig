@@ -6,7 +6,7 @@
 #![allow(non_snake_case)]
 
 use std::os::raw::c_void;
-use std::sync::atomic::{AtomicU64, AtomicBool, Ordering};
+
 
 // Constants
 pub const LOG_BUFFER_THRESHOLD: usize = 8192;

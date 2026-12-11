@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `ReloadTuner` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `ReloadTuner` (reload_tuner.h:25-79).
 /// Reload tuner.

@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SideChannelModule` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SideChannelModule` (side_channel_module.h:25-59).
 /// Side channel module.

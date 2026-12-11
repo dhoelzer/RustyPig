@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SnortBounds` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SnortBounds` (snort_bounds.h:25-30).
 /// Snort bounds.

@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `TraceParser` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `TraceParser` (trace_parser.h:25-59).
 /// Trace parser.

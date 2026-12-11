@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `JsEnum` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `JsEnum` (js_enum.h:25-62).
 /// JS enum.

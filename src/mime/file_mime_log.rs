@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `FileMimeLog` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `FileMimeLog` (file_mime_log.h:25-81).
 /// File MIME log.

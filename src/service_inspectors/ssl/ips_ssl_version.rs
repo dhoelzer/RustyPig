@@ -8,7 +8,6 @@
 //! - Rule matching logic simplified for Rust integration
 //! - Hash function simplified
 
-use std::collections::HashMap;
 
 /// SSL/TLS version flags
 pub const SSL_VERSION_SSLV2: u32 = 0x0002;

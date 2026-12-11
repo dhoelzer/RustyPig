@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `FileMimePaf` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `FileMimePaf` (file_mime_paf.h:25-94).
 /// File MIME PAF.

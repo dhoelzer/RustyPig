@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `FileMimeDecode` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `FileMimeDecode` (file_mime_decode.h:25-98).
 /// File MIME decode.

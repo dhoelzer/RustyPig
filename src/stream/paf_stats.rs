@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `PafStats` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `PafStats` (paf_stats.h:25-27).
 /// PAF stats.

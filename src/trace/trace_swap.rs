@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `TraceSwap` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `TraceSwap` (trace_swap.h:25-48).
 /// Trace swap.

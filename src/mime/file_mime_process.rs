@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `FileMimeProcess` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `FileMimeProcess` (file_mime_process.h:25-179).
 /// File MIME process.

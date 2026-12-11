@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SigSafe` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SigSafe` (sigsafe.h:25-45).
 /// Signal-safe helpers.

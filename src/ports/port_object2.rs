@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `PortObject2` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `PortObject2` (port_object2.h:25-70).
 /// Port object2.

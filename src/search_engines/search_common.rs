@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SearchCommon` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SearchCommon` (search_common.h:25-38).
 /// Search common.

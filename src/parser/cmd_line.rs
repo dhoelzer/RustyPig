@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `CmdLine` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `CmdLine` (cmd_line.h:25-27).
 /// Command line.

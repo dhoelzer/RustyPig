@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `MitigatorModule` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `MitigatorModule` (mitigator_module.h:25-77).
 /// Mitigator module.

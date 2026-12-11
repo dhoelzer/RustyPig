@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `JsPdfNorm` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `JsPdfNorm` (js_pdf_norm.h:25-91).
 /// JS PDF normalization.

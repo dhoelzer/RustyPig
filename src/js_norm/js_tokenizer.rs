@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `JsTokenizer` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `JsTokenizer` (js_tokenizer.h:25-470).
 /// JS tokenizer.

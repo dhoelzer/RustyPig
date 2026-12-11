@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `TraceApi` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `TraceApi` (trace_api.h:25-244).
 /// Trace API.

@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `MitigatorActionException` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `MitigatorActionException` (mitigator_action_exception.h:25-47).
 /// Mitigator action exception.

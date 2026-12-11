@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `AltSignalStack` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `AltSignalStack` (alt_signal_stack.h:25-90).
 /// Alt signal stack.

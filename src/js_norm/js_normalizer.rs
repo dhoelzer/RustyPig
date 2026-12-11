@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `JsNormalizer` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `JsNormalizer` (js_normalizer.h:25-108).
 /// JS normalizer.

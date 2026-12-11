@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `ParseIntSet` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `ParseIntSet` (parse_int_set.h:25-58).
 /// Parse integer set.

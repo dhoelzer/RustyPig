@@ -8,7 +8,6 @@
 //! - `snort::PubKey shadowtraffic_pub_key` (ground :50, :54) — NOT landed (needs data_bus).
 //! - Shadow traffic type defines (ground :26-31) — folded as raw u32 constants.
 
-use std::os::raw::c_void;
 
 /// Shadow traffic type defines (shadowtraffic_aggregator.h:26-31).
 /// C `#define` macros; these are bitmaps for a single flow qualifying for multiple shadow traffic types.

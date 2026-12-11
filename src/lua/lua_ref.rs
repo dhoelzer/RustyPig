@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `LuaRef` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `LuaRef` (lua_ref.h:25-29).
 /// Lua reference.

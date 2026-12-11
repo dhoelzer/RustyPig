@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SfrtFlatDir` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SfrtFlatDir` (sfrt_flat_dir.h:25-66).
 /// SFRT flat directory.

@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `HostCacheSegmented` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `HostCacheSegmented` (host_cache_segmented.h:25-403).
 /// Host cache segmented.

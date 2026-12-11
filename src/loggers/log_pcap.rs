@@ -17,7 +17,7 @@
 //   caller supplies ts_sec/ts_usec.
 
 
-use crate::framework::logger::{Logger, LogApi, OUTPUT_TYPE_FLAG_LOG};
+use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_LOG};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 
