@@ -1,3 +1,4 @@
+#![allow(unused_assignments)]  // Phase 8: ground-faithful parser/hash dead stores preserved
 #![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // alert_json - ported from loggers/alert_json.cc (908 L)
 // Original: 908 lines, md5: 6799eed1c2cbe18a68d1fa7ebbabac4a @ fe29cbe7403a
@@ -218,6 +219,7 @@ impl JsonLogger {
     ///   TextLog_Putc(json_log, '{');
     ///   for ( JsonFunc f : fields ) { f(a); a.comma = true; }
     ///   TextLog_Print(json_log, " }\n"); TextLog_Flush(json_log);
+    #[allow(unused_variables)]  // Phase 8: ground :836 Args `a` — field formatters not yet wired to read it.
     pub fn alert(
         &mut self,
         pkt_data: Option<&[u8]>,

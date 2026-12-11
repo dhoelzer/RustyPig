@@ -1,3 +1,4 @@
+#![allow(unused_assignments)]  // Phase 8: ground-faithful parser/hash dead stores preserved
 #![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // ips_dce_opnum - ported from service_inspectors/dce_rpc/ips_dce_opnum.cc (569 L)
 // Original: 569 lines, md5: 7ec5dde5dee605d202731836a779a6be @ fe29cbe7403a

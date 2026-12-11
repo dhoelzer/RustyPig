@@ -27,7 +27,7 @@
 /// h :25 `#define GENERIC_APP_OFFSET 2000000000`
 pub const GENERIC_APP_OFFSET: u32 = 2000000000;
 
-/// cc :31 `static THREAD_LOCAL unsigned client_module_index = 0;`
+// cc :31 `static THREAD_LOCAL unsigned client_module_index = 0;`
 thread_local! {
     static CLIENT_MODULE_INDEX: std::cell::Cell<u32> = std::cell::Cell::new(0);
 }

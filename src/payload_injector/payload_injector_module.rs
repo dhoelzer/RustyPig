@@ -80,7 +80,7 @@ pub struct PayloadInjectorCounts {
     pub err_s2c_http2_proto: PegCount,
 }
 
-/// h :45 `extern THREAD_LOCAL PayloadInjectorCounts payload_injector_stats;`
+// h :45 `extern THREAD_LOCAL PayloadInjectorCounts payload_injector_stats;`
 thread_local! {
     /// The thread-local payload injector stats
     pub static PAYLOAD_INJECTOR_STATS: std::cell::RefCell<PayloadInjectorCounts> = std::cell::RefCell::new(PayloadInjectorCounts::default());

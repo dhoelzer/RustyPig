@@ -89,7 +89,7 @@ impl Dce2Smb2FileTrackerExt {
     }
 }
 
-/// Thread-local file tracker LRU
+// Thread-local file tracker LRU
 thread_local! {
     static SMB2_FTRACKER_LRU: std::cell::RefCell<HashMap<u64, Dce2Smb2FileTrackerExt>> = 
         std::cell::RefCell::new(HashMap::new());

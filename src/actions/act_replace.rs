@@ -87,7 +87,7 @@ pub fn act_replace_api() -> ActionApi {
         None, None, None, None,
         Some(|_mod: &mut Module| Box::into_raw(Box::new(ReplaceAction::new())) as *mut IpsAction),
         Some(|act: *mut IpsAction| {
-            unsafe { Box::from_raw(act as *mut ReplaceAction); }
+            unsafe { drop(Box::from_raw(act as *mut ReplaceAction)); }
         }),
     )
 }

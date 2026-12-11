@@ -18,7 +18,7 @@ pub struct DceHttpProxyStats {
     pub http_proxy_session_failures: u64,
 }
 
-/// Thread-local proxy statistics (ground dce_http_proxy.cc:30)
+// Thread-local proxy statistics (ground dce_http_proxy.cc:30)
 thread_local! {
     static DCE_HTTP_PROXY_STATS: std::cell::RefCell<DceHttpProxyStats> = std::cell::RefCell::new(DceHttpProxyStats::default());
 }

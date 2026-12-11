@@ -1,3 +1,4 @@
+#![allow(unused_assignments)]  // Phase 8: ground-faithful parser/hash dead stores preserved
 #![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // smtp - ported from service_inspectors/smtp/smtp.cc (2076 L) and smtp.h (223 L)
 // Original: 2299 lines total, md5: 6eb9897e3e27401942dca4a9c495cefb (smtp.cc) @ fe29cbe7403a
@@ -253,7 +254,7 @@ pub const SMTP_AUTH_NO_CTX: &[(&str, usize)] = &[
     ("LOGIN", 5),
 ];
 
-/// Global stats thread-local (smtp.cc:164)
+// Global stats thread-local (smtp.cc:164)
 thread_local! {
     pub static SMTP_STATS: std::cell::RefCell<SmtpStats> = std::cell::RefCell::new(SmtpStats::default());
 }

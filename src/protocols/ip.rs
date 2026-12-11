@@ -1,3 +1,4 @@
+#![allow(non_upper_case_globals)]  // Phase 8: ground-faithful C const names (ETHERTYPE_PPPoE, IPv6) preserved
 #![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! Ported from protocols/ip.h (snort3 @ fe29cbe7)
 //! Original: 250 lines, md5: 53197e83737680c7b1da234e164c7b42

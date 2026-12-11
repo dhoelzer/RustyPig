@@ -1,3 +1,4 @@
+#![allow(unused_assignments)]  // Phase 8: ground-faithful parser/hash dead stores preserved
 #![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! ips_dce_iface — ported from service_inspectors/dce_rpc/ips_dce_iface.cc (554 L)
 //! Original: 554 lines @ fe29cbe7403a
@@ -66,7 +67,7 @@ impl Dce2IfaceOption {
         a += (self.uuid.node[2] as u32) << 24;
         a += (self.uuid.node[3] as u32) << 16;
         a += (self.uuid.node[4] as u32) << 8;
-        a += (self.uuid.node[5] as u32);
+        a += self.uuid.node[5] as u32;
         
         // Add version hash and any_frag
         b += self.version.hash();

@@ -20,7 +20,7 @@ use crate::protocols::packet::Packet;
 pub const SRC_CLIENT: u8 = 0;
 pub const SRC_SERVER: u8 = 1;
 
-/// Global stats thread-local
+// Global stats thread-local
 thread_local! {
     pub static FTP_STATS: std::cell::RefCell<FtpStats> = std::cell::RefCell::new(FtpStats::default());
 }

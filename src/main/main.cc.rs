@@ -347,7 +347,7 @@ fn handle(pig: &mut Pig, swine: &mut u32, pending_privileges: &mut u32) {
 
 fn main_loop() {
     let mut _max_swine = 0u32;
-    let mut swine = 0u32;
+    let swine = 0u32;
     let mut _pending_privileges = 0u32;
 
     // Note: SnortConfig::get_conf()->change_privileges() requires full wiring

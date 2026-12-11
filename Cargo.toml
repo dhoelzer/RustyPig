@@ -3,4 +3,12 @@ name = "snort3"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = []
+# Ground: cmake/create_options.cmake `option ( ENABLE_SHELL "enable shell support" OFF )`.
+# Gates the interactive shell / control-connection code paths (main_show_control_port, etc.).
+shell = []
+# Ground: REG_TEST compile-time flag (shorter control idle timeout, test hooks).
+reg_test = []
+
 [dependencies]

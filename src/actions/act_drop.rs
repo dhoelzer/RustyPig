@@ -108,7 +108,7 @@ pub fn act_drop_api() -> ActionApi {
         None,  // tterm
         Some(|_mod: &mut Module| Box::into_raw(Box::new(DropAction::new())) as *mut IpsAction),  // ctor
         Some(|act: *mut IpsAction| {  // dtor
-            unsafe { Box::from_raw(act as *mut DropAction); }
+            unsafe { drop(Box::from_raw(act as *mut DropAction)); }
         }),
     )
 }
