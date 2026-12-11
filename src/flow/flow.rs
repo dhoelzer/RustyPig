@@ -78,6 +78,11 @@ pub const SSNFLAG_BLOCK: u32 = SSNFLAG_DROP_CLIENT | SSNFLAG_DROP_SERVER;
 /// STREAM_STATE_BLOCK_PENDING - ground: flow/flow.h:107
 pub const STREAM_STATE_BLOCK_PENDING: u16 = 0x0080;
 
+/// ground: #define FROM_SERVER 0 (stream.h:48)
+pub const FROM_SERVER: u8 = 0;
+/// ground: #define FROM_CLIENT 1 (stream.h:49)
+pub const FROM_CLIENT: u8 = 1;
+
 
 
 
@@ -99,6 +104,15 @@ pub struct Flow {
 
     /// ground: uint16_t session_state = 0 (flow.h:590)
     pub session_state: u16,
+
+    /// ground: uint8_t inner_client_ttl = 0 (flow.h:595)
+    pub inner_client_ttl: u8,
+    /// ground: uint8_t inner_server_ttl = 0 (flow.h:596)
+    pub inner_server_ttl: u8,
+    /// ground: uint8_t outer_client_ttl = 0 (flow.h:597)
+    pub outer_client_ttl: u8,
+    /// ground: uint8_t outer_server_ttl = 0 (flow.h:598)
+    pub outer_server_ttl: u8,
 }
 
 impl Flow {
@@ -110,6 +124,10 @@ impl Flow {
             pkt_type: PktType::None as u8,
             ssn_state: LwState::default(),
             session_state: 0,
+            inner_client_ttl: 0,
+            inner_server_ttl: 0,
+            outer_client_ttl: 0,
+            outer_server_ttl: 0,
         }
     }
 }

@@ -322,10 +322,18 @@ pub fn stream_reg_xtra_data_log() {
 ///
 /// ground: return TTL based on direction and outer flag
 /// Rust: flow not available, returns 0
-pub fn stream_get_flow_ttl(_flow: *mut crate::flow::flow::Flow, _dir: u8, _outer: bool) -> u8 {
-    // ground :583-588: check flow, return TTL based on dir and outer
-    // Rust: flow not available
-    0
+pub fn stream_get_flow_ttl(flow: *mut crate::flow::flow::Flow, dir: u8, outer: bool) -> u8 {
+    // ground stream.cc:590-598: check flow, return TTL based on dir and outer
+    if flow.is_null() {
+        return 0;
+    }
+    let flow = unsafe { &*flow };
+
+    if dir == crate::flow::flow::FROM_CLIENT {
+        if outer { flow.outer_client_ttl } else { flow.inner_client_ttl }
+    } else {
+        if outer { flow.outer_server_ttl } else { flow.inner_server_ttl }
+    }
 }
 
 /// Stream::blocked_flow - ground: stream.cc:632-654
