@@ -175,6 +175,15 @@ pub struct Flow {
     /// ground: uint8_t response_count = 0 (flow.h:600)
     pub response_count: u8,
 
+    /// ground: uint8_t dump_code = 0 (flow.h:601) — flow dump/debug code.
+    pub dump_code: u8,
+
+    /// ground: uint16_t ssn_policy = 0 (flow.h:589) — session policy id.
+    pub ssn_policy: u16,
+
+    /// ground: uint8_t ip_proto = 0 (flow.h:592) — the flow's IP protocol number.
+    pub ip_proto: u8,
+
     /// ground: uint8_t inner_client_ttl = 0 (flow.h:595)
     pub inner_client_ttl: u8,
     /// ground: uint8_t inner_server_ttl = 0 (flow.h:596)
@@ -320,6 +329,9 @@ impl Flow {
             ssn_state: LwState::default(),
             session_state: 0,
             response_count: 0,
+            dump_code: 0,
+            ssn_policy: 0,
+            ip_proto: 0,
             flow_state: FlowState::Setup,
             inner_client_ttl: 0,
             inner_server_ttl: 0,
