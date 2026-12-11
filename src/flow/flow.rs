@@ -320,11 +320,24 @@ impl Flow {
         // Note: update_uni_candidacy omitted - needs key and flow_con
     }
 
-    /// ground: void disable_inspection() - flow.cc
-    /// Rust: stub - not yet implemented
+    /// ground: `virtual void disable_inspection()` (flow.h:407-408)
+    /// Body: `flags.disable_inspect = true;`
     pub fn disable_inspection(&mut self) {
-        // ground: disables inspection for this flow
-        // Note: implementation omitted - needs InspectorManager integration
+        self.flags.disable_inspect = true;
+    }
+
+    /// ground: `bool is_inspection_disabled() const` (flow.h:412-413)
+    /// Body: `return flags.disable_inspect;`
+    pub fn is_inspection_disabled(&self) -> bool {
+        self.flags.disable_inspect
+    }
+
+    /// ground: `void set_default_session_timeout(uint32_t dst, bool force)` (flow.h:418-421)
+    /// Body: if (force || (default_session_timeout == 0)) default_session_timeout = dst;
+    pub fn set_default_session_timeout(&mut self, dst: u32, force: bool) {
+        if force || (self.default_session_timeout == 0) {
+            self.default_session_timeout = dst;
+        }
     }
 
     /// ground: void set_state(FlowState fs) (flow.h:314-320, inline)
