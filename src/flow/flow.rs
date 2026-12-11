@@ -93,6 +93,12 @@ pub const SSNFLAG_KEEP_FLOW: u32 = 0x80000000;
 /// ground: #define STREAM_STATE_TIMEDOUT 0x0010 (flow.h:104)
 pub const STREAM_STATE_TIMEDOUT: u16 = 0x0010;
 
+/// ground: #define STREAM_STATE_DROP_CLIENT 0x0002 (flow.h:101)
+pub const STREAM_STATE_DROP_CLIENT: u16 = 0x0002;
+
+/// ground: #define STREAM_STATE_DROP_SERVER 0x0004 (flow.h:102)
+pub const STREAM_STATE_DROP_SERVER: u16 = 0x0004;
+
 /// ground: #define FROM_SERVER 0 (stream.h:48)
 pub const FROM_SERVER: u8 = 0;
 /// ground: #define FROM_CLIENT 1 (stream.h:49)
