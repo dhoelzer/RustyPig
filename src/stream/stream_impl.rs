@@ -386,14 +386,42 @@ pub fn stream_flush_client(_p: *mut crate::protocols::packet::Packet) {
     // Rust: packet not available
 }
 
-/// Stream::flush_server - ground: stream.cc:726-734
+/// Stream::flush_server - ground: stream.cc:749-760
 /// (void Stream::flush_server(Packet* p))
 ///
-/// ground: flush server direction
-/// Rust: packet not available, no-op
-pub fn stream_flush_server(_p: *mut crate::protocols::packet::Packet) {
-    // ground :728-733: check ok_to_flush, flush listener or talker
-    // Rust: packet not available
+/// ground: if ok_to_flush(p) and p->is_from_client(), flush_listener; else if is_from_server, flush_talker
+pub fn stream_flush_server(p: *mut crate::protocols::packet::Packet) {
+    if p.is_null() {
+        return;
+    }
+    let p_ptr = p;
+    let p = unsafe { &*p_ptr };
+
+    // ground: ok_to_flush(p) - check PKT_REBUILT_STREAM and type()
+    if (p.packet_flags & crate::protocols::packet::PKT_REBUILT_STREAM) != 0 {
+        return;
+    }
+    // Note: p.type() check omitted - Packet doesn't have type() yet
+
+    // ground: if ( p->is_from_client() ) p->flow->session->flush_listener(p);
+    // ground: else if ( p->is_from_server() ) p->flow->session->flush_talker(p);
+    if p.is_from_client() {
+        if !p.flow.is_null() {
+            let flow = unsafe { &*p.flow };
+            if !flow.session.is_null() {
+                let session = unsafe { &mut *flow.session };
+                session.flush_listener(p_ptr, false);
+            }
+        }
+    } else if p.is_from_server() {
+        if !p.flow.is_null() {
+            let flow = unsafe { &*p.flow };
+            if !flow.session.is_null() {
+                let session = unsafe { &mut *flow.session };
+                session.flush_talker(p_ptr, false);
+            }
+        }
+    }
 }
 
 /// Stream::add_flow_alert - ground: stream.cc:737-744

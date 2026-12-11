@@ -242,6 +242,21 @@ impl TcpSession {
         // ground: return false;
         false
     }
+
+    /// ground: void flush_talker(Packet* p, bool final_flush) - tcp_session.cc
+    /// Rust: stub - not yet implemented
+    pub fn flush_talker(&mut self, _p: *mut crate::protocols::packet::Packet, _final_flush: bool) {
+        // ground: flush_tracker(server, p, PKT_FROM_CLIENT, final_flush)
+        // or flush_tracker(client, p, PKT_FROM_SERVER, final_flush)
+    }
+
+    /// ground: void flush_listener(Packet* p, bool final_flush) - tcp_session.cc
+    /// Rust: stub - not yet implemented
+    pub fn flush_listener(&mut self, _p: *mut crate::protocols::packet::Packet, _final_flush: bool) {
+        // ground: flush_tracker(client, p, PKT_FROM_SERVER, final_flush)
+        // or flush_tracker(server, p, PKT_FROM_CLIENT, final_flush)
+    }
+
 }
 
 impl Default for TcpSession {
