@@ -51,6 +51,8 @@
 use std::process::ExitCode;
 
 use snort3::main::snort_module::{NullWorld, RUN_FLAG__READ};
+use snort3::main::snort_::Snort;
+use snort3::main::spine_world::SpineWorld;
 use snort3::parser::cmd_line::parse_cmd_line;
 
 /// The ground `SNORT_PROMPT` env face (`main.cc:1300` / `snort.cc:131`).
@@ -108,8 +110,24 @@ fn main() -> ExitCode {
             let _ = prompt(); // the SNORT_PROMPT face is carried, not re-printed
             report(&r);
             println!();
-            println!("CLI leg complete. Packet processing (Snort::setup / snort_main)");
-            println!("is WALLED — see the header cite; this binary stops after the CLI.");
+            println!("CLI leg complete. Handing off to the packet spine (Snort::setup).");
+
+            // ---- Option A: drive the real Snort::setup / Snort::cleanup ----
+            // The CLI gate above is the ground's parse leg (main.cc :1301
+            // Snort::setup -> snort.cc :124 parse_cmd_line). Only a CLEAN
+            // parse proceeds (the None arm above is the ground FatalError
+            // exit). The spine world is the crate's first concrete SnortWorld;
+            // its legs ride the landed faces (PacketManager/SFDaq/Trough/
+            // LogEngine) or sit as honest seats (DEV-019), so the ladders run
+            // without fabricating capture work. The packet LOOP itself is the
+            // never-landed DAQ body (row 30) — this runs the setup/teardown
+            // spine over the landed faces, not a live capture.
+            let mut spine = SpineWorld::default();
+            Snort::setup(&mut spine, argv_refs.len() as i32, &argv_refs);
+            // set_mode() -> snort_main(): the packet loop is WALLED (row 30),
+            // so the spine stops at setup and tears the world back down.
+            Snort::cleanup(&mut spine);
+            println!("Packet spine complete (Snort::setup / Snort::cleanup ran the landed faces).");
             ExitCode::SUCCESS
         }
         None => {

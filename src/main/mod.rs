@@ -21,6 +21,7 @@ pub mod oops_handler;
 pub mod reload_tuner;
 pub mod stats_output_format;
 pub mod swapper;
+pub mod spine_world; // Option A packet spine — the crate's first concrete SnortWorld impl
 
 pub mod main_header; // row 1052 — main.h (67 L)
 
