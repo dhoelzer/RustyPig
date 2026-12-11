@@ -8,3 +8,4 @@ pub mod sip_splitter;
 pub mod sip_utils;
 
 pub mod sip; // row 1054 — service_inspectors/sip/sip.h (71 L)
+pub mod ips_sip_method; // row 1069 — service_inspectors/sip/ips_sip_method.cc (254 L)
