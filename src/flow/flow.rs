@@ -560,6 +560,38 @@ impl Flow {
         }
     }
 
+    /// ground: `void add_mem(size_t bytes)` (flow.h:242-246)
+    /// Body: mem_bytes += bytes; if (mem_bytes > peak_mem_bytes) peak_mem_bytes = mem_bytes;
+    pub fn add_mem(&mut self, bytes: usize) {
+        self.mem_bytes += bytes;
+        if self.mem_bytes > self.peak_mem_bytes {
+            self.peak_mem_bytes = self.mem_bytes;
+        }
+    }
+
+    /// ground: `void sub_mem(size_t bytes)` (flow.h:248-252)
+    /// Body: assert(bytes + sizeof(Flow) <= mem_bytes);
+    ///       mem_bytes -= (bytes <= mem_bytes) ? bytes : mem_bytes;
+    /// DEVIATION: the ground assert is preserved via debug_assert (panics in debug,
+    /// no-op in release, matching a non-fatal check).
+    pub fn sub_mem(&mut self, bytes: usize) {
+        debug_assert!(bytes + std::mem::size_of::<Flow>() <= self.mem_bytes);
+        self.mem_bytes -= if bytes <= self.mem_bytes { bytes } else { self.mem_bytes };
+    }
+
+    /// ground: `int get_ignore_direction() const` (flow.h:277-278)
+    /// Body: `return ssn_state.ignore_direction;`
+    pub fn get_ignore_direction(&self) -> i8 {
+        self.ssn_state.ignore_direction
+    }
+
+    /// ground: `int set_ignore_direction(char ignore_direction)` (flow.h:280-283)
+    /// Body: ssn_state.ignore_direction = ignore_direction; return it.
+    pub fn set_ignore_direction(&mut self, ignore_direction: i8) -> i8 {
+        self.ssn_state.ignore_direction = ignore_direction;
+        self.ssn_state.ignore_direction
+    }
+
     /// ground: `bool was_blocked() const` (flow.h:308-309)
     pub fn was_blocked(&self) -> bool {
         (self.ssn_state.session_flags & (SSNFLAG_DROP_CLIENT | SSNFLAG_DROP_SERVER)) != 0
