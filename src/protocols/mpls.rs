@@ -32,3 +32,17 @@ impl Mpls {
         (self.label & 0xFF) as u8
     }
 }
+
+/// ground: protocols/mpls.h:29-35 `struct MplsHdr { uint32_t label; uint8_t tc; uint8_t bos; uint8_t ttl; };`
+/// Faithful port of the ground MPLS header used by DecodeData (decode_data.h:177
+/// `snort::mpls::MplsHdr mplsHdr = {};`). NOTE: this is distinct from the `Mpls`
+/// struct above, whose field set / accessors do not match the ground MplsHdr layout.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct MplsHdr
+{
+    pub label: u32,
+    pub tc: u8,
+    pub bos: u8,
+    pub ttl: u8,
+}

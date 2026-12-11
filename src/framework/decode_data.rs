@@ -7,6 +7,7 @@
 use std::ffi::c_void;
 
 use crate::protocols::ip_api::IpApi;
+use crate::protocols::mpls::MplsHdr;
 
 /// Packet type enum (ground: PktType).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,7 +127,8 @@ pub struct DecodeData {
     pub pkt_type: PktType,
     /// ground: decode_data.h:176 `snort::ip::IpApi ip_api;` (held BY VALUE)
     pub ip_api: IpApi,
-    pub mpls_hdr: *mut c_void,  // snort::mpls::MplsHdr
+    /// ground: decode_data.h:177 `snort::mpls::MplsHdr mplsHdr = {};` (held BY VALUE)
+    pub mpls_hdr: MplsHdr,
 }
 
 impl DecodeData {
@@ -140,7 +142,7 @@ impl DecodeData {
             decode_flags: 0,
             pkt_type: PktType::None,
             ip_api: IpApi::new(),
-            mpls_hdr: std::ptr::null_mut(),
+            mpls_hdr: MplsHdr::default(),
         }
     }
 
@@ -155,7 +157,8 @@ impl DecodeData {
         self.pkt_type = PktType::None;
         // ground: decode_data.h:188 `ip_api.reset();`
         self.ip_api.reset();
-        // mpls_hdr = {}; // TODO: implement when MplsHdr is ported
+        // ground: decode_data.h:189 `mplsHdr = {};`
+        self.mpls_hdr = MplsHdr::default();
     }
 
     /// Set packet type (ground: set_pkt_type).
