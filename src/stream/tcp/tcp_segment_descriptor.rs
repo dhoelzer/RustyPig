@@ -44,6 +44,17 @@ pub unsafe fn setup() {
     MA_PSEUDO_PACKET = Box::into_raw(p);
 }
 
+/// ground: `void TcpSegmentDescriptor::clear()` (tcp_segment_descriptor.cc:122-125)
+/// Body: `delete ma_pseudo_packet; ma_pseudo_packet = nullptr;` (cc:123-124)
+/// Frees the meta-ack pseudo-packet allocated by setup(). Idempotent: nulling
+/// the static means a second clear() is a no-op, matching ground.
+pub unsafe fn clear() {
+    if !MA_PSEUDO_PACKET.is_null() {
+        drop(Box::from_raw(MA_PSEUDO_PACKET));
+    }
+    MA_PSEUDO_PACKET = std::ptr::null_mut();
+}
+
 /// SegmentDescriptor - ground: stream/tcp/tcp_segment_descriptor.h:38-213 (class TcpSegmentDescriptor)
 ///
 /// The primary data structure for TCP stream processing. Encapsulates a TCP
