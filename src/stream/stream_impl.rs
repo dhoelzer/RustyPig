@@ -383,14 +383,43 @@ pub fn stream_set_ip_protocol(flow: *mut crate::flow::flow::Flow) {
     }
 }
 
-/// Stream::flush_client - ground: stream.cc:716-724
+/// Stream::flush_client - ground: stream.cc:737-747
 /// (void Stream::flush_client(Packet* p))
 ///
-/// ground: flush client direction
-/// Rust: packet not available, no-op
-pub fn stream_flush_client(_p: *mut crate::protocols::packet::Packet) {
-    // ground :718-723: check ok_to_flush, flush talker or listener
-    // Rust: packet not available
+/// ground: ok_to_flush(p) then flush talker/listener by direction
+pub fn stream_flush_client(p: *mut crate::protocols::packet::Packet) {
+    // ground stream.cc:737-747: ok_to_flush(p) then flush talker/listener by direction
+    // ground: static ok_to_flush(Packet*) - PKT_REBUILT_STREAM check (stream.cc:726-735)
+    // DEV: p.type() != PktType::TCP check omitted - Packet has no codec/ptrs layer yet.
+    if p.is_null() {
+        return;
+    }
+    let p_ptr = p;
+    let p = unsafe { &*p_ptr };
+
+    if (p.packet_flags & crate::protocols::packet::PKT_REBUILT_STREAM) != 0 {
+        return;
+    }
+
+    // ground: if ( p->is_from_client() ) p->flow->session->flush_talker(p);
+    // ground: else if ( p->is_from_server() ) p->flow->session->flush_listener(p);
+    if p.is_from_client() {
+        if !p.flow.is_null() {
+            let flow = unsafe { &*p.flow };
+            if !flow.session.is_null() {
+                let session = unsafe { &mut *flow.session };
+                session.flush_talker(p_ptr, false);
+            }
+        }
+    } else if p.is_from_server() {
+        if !p.flow.is_null() {
+            let flow = unsafe { &*p.flow };
+            if !flow.session.is_null() {
+                let session = unsafe { &mut *flow.session };
+                session.flush_listener(p_ptr, false);
+            }
+        }
+    }
 }
 
 /// Stream::flush_server - ground: stream.cc:749-760
