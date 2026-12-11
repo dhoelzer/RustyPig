@@ -225,3 +225,98 @@ pub fn stream_prune_flows() -> bool {
     // Rust: flow_con not available
     false
 }
+
+/// Stream::set_splitter - ground: stream.cc:516-519
+/// (void Stream::set_splitter(Flow* flow, bool to_server, StreamSplitter* ss))
+///
+/// ground: flow->session->set_splitter(to_server, ss)
+/// Rust: session not available, no-op
+pub fn stream_set_splitter(_flow: *mut crate::flow::flow::Flow, _to_server: bool, _ss: *mut core::ffi::c_void) {
+    // ground :518: flow->session->set_splitter(to_server, ss)
+    // Rust: session not available
+}
+
+/// Stream::get_paf_position - ground: stream.cc:521-524
+/// (uint32_t Stream::get_paf_position(Flow* flow, bool to_server))
+///
+/// ground: flow->session->get_paf_position(to_server)
+/// Rust: session not available, returns 0
+pub fn stream_get_paf_position(_flow: *mut crate::flow::flow::Flow, _to_server: bool) -> u32 {
+    // ground :523: flow->session->get_paf_position(to_server)
+    // Rust: session not available
+    0
+}
+
+/// Stream::set_splitter_with_rescan - ground: stream.cc:526-529
+/// (void Stream::set_splitter_with_rescan(Flow* flow, bool to_server, StreamSplitter* ss, uint32_t seq))
+///
+/// ground: flow->session->set_splitter_with_rescan(to_server, ss, seq)
+/// Rust: session not available, no-op
+pub fn stream_set_splitter_with_rescan(_flow: *mut crate::flow::flow::Flow, _to_server: bool, _ss: *mut core::ffi::c_void, _seq: u32) {
+    // ground :528: flow->session->set_splitter_with_rescan(to_server, ss, seq)
+    // Rust: session not available
+}
+
+/// Stream::get_splitter - ground: stream.cc:531-535
+/// (StreamSplitter* Stream::get_splitter(Flow* flow, bool to_server))
+///
+/// ground: return flow->session->get_splitter(to_server)
+/// Rust: session not available, returns null
+pub fn stream_get_splitter(_flow: *mut crate::flow::flow::Flow, _to_server: bool) -> *mut core::ffi::c_void {
+    // ground :533-534: return flow->session->get_splitter(to_server)
+    // Rust: session not available
+    std::ptr::null_mut()
+}
+
+/// Stream::log_extra_data - ground: stream.cc:541-551
+/// (void Stream::log_extra_data(Flow* flow, uint32_t mask, const AlertInfo& alert_info))
+///
+/// ground: call extra_data_log callback if registered
+/// Rust: callback not available, no-op
+pub fn stream_log_extra_data(_flow: *mut crate::flow::flow::Flow, _mask: u32) {
+    // ground :543-550: check mask and extra_data_log, call callback
+    // Rust: callback not available
+}
+
+/// Stream::reg_xtra_data_cb - ground: stream.cc:553-566
+/// (uint32_t Stream::reg_xtra_data_cb(LogFunction f))
+///
+/// ground: register extra data callback
+/// Rust: callback registry not available, returns 0
+pub fn stream_reg_xtra_data_cb() -> u32 {
+    // ground :555-565: check existing, add to map
+    // Rust: callback registry not available
+    0
+}
+
+/// Stream::get_xtra_data_map - ground: stream.cc:568-571
+/// (uint32_t Stream::get_xtra_data_map(LogFunction*& f))
+///
+/// ground: return extra data callback map
+/// Rust: callback registry not available, returns 0
+pub fn stream_get_xtra_data_map() -> u32 {
+    // ground :570: return stream.xtradata_func_count
+    // Rust: callback registry not available
+    0
+}
+
+/// Stream::reg_xtra_data_log - ground: stream.cc:573-577
+/// (void Stream::reg_xtra_data_log(LogExtraData f, void* config))
+///
+/// ground: register extra data log callback
+/// Rust: callback registry not available, no-op
+pub fn stream_reg_xtra_data_log() {
+    // ground :574-576: set extra_data_log and extra_data_context
+    // Rust: callback registry not available
+}
+
+/// Stream::get_flow_ttl - ground: stream.cc:581-589
+/// (uint8_t Stream::get_flow_ttl(Flow* flow, char dir, bool outer))
+///
+/// ground: return TTL based on direction and outer flag
+/// Rust: flow not available, returns 0
+pub fn stream_get_flow_ttl(_flow: *mut crate::flow::flow::Flow, _dir: u8, _outer: bool) -> u8 {
+    // ground :583-588: check flow, return TTL based on dir and outer
+    // Rust: flow not available
+    0
+}
