@@ -109,6 +109,49 @@ impl Packet {
         (self.packet_flags & PKT_REBUILT_STREAM) != 0
     }
 
+    // ---- Boolean packet-type family (ground: packet.h:193-216) ----
+
+    /// ground: packet.h:193-194 `bool has_ip() const { return ptrs.ip_api.is_ip(); }`
+    pub fn has_ip(&self) -> bool {
+        self.ptrs.ip_api.is_ip()
+    }
+
+    /// ground: packet.h:196-197 `bool is_ip4() const { return ptrs.ip_api.is_ip4(); }`
+    pub fn is_ip4(&self) -> bool {
+        self.ptrs.ip_api.is_ip4()
+    }
+
+    /// ground: packet.h:199-200 `bool is_ip6() const { return ptrs.ip_api.is_ip6(); }`
+    pub fn is_ip6(&self) -> bool {
+        self.ptrs.ip_api.is_ip6()
+    }
+
+    /// ground: packet.h:202-203 `bool is_ip() const { return ptrs.get_pkt_type() == PktType::IP; }`
+    pub fn is_ip(&self) -> bool {
+        self.ptrs.get_pkt_type() == crate::framework::decode_data::PktType::Ip
+    }
+
+    /// ground: packet.h:205-206 `bool is_tcp() const { return ptrs.get_pkt_type() == PktType::TCP; }`
+    pub fn is_tcp(&self) -> bool {
+        self.ptrs.get_pkt_type() == crate::framework::decode_data::PktType::Tcp
+    }
+
+    /// ground: packet.h:208-209 `bool is_udp() const { return ptrs.get_pkt_type() == PktType::UDP; }`
+    pub fn is_udp(&self) -> bool {
+        self.ptrs.get_pkt_type() == crate::framework::decode_data::PktType::Udp
+    }
+
+    /// ground: packet.h:211-212 `bool is_icmp() const { return ptrs.get_pkt_type() == PktType::ICMP; }`
+    pub fn is_icmp(&self) -> bool {
+        self.ptrs.get_pkt_type() == crate::framework::decode_data::PktType::Icmp
+    }
+
+    /// ground: packet.h:255-256 `PktType type() const { return ptrs.get_pkt_type(); }`
+    /// (raw identifier r#type because `type` is a Rust keyword)
+    pub fn r#type(&self) -> crate::framework::decode_data::PktType {
+        self.ptrs.get_pkt_type()
+    }
+
 }
 
 /// Link-layer type constants
