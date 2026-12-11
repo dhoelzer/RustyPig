@@ -212,6 +212,14 @@ pub struct Flow {
     /// The server-side IP of the flow. Used by the meta-ack pseudo-packet ctor.
     pub server_ip: crate::sfip::sf_ip::SfIp,
 
+    /// ground: `uint16_t client_port = 0;` (flow.h:586)
+    /// The client-side port of the flow. Used by Flow::set_direction().
+    pub client_port: u16,
+
+    /// ground: `uint16_t server_port = 0;` (flow.h:587)
+    /// The server-side port of the flow. Used by Flow::set_direction().
+    pub server_port: u16,
+
     /// Stand-in for ground `IpsContextChain context_chain` (flow.h:519) —
     /// only the `.front()` suspension bit that `is_suspended()` reads is
     /// needed by FlowCache::timeout. IpsContextChain itself is un-landed.
@@ -264,6 +272,8 @@ impl Flow {
             flags: FlowFlags::default(),
             client_ip: crate::sfip::sf_ip::SfIp::new(),
             server_ip: crate::sfip::sf_ip::SfIp::new(),
+            client_port: 0,
+            server_port: 0,
             suspended: false,
         }
     }
@@ -340,6 +350,68 @@ impl Flow {
     pub fn clear_session_state(&mut self, state_mask: u32) -> u32 {
         self.session_state &= !state_mask as u16;
         self.session_state as u32
+    }
+
+    /// ground: `void Flow::set_direction(Packet* p)` (flow.cc:321-375)
+    /// Compares the packet's src/dst address against client_ip (fast_eq4 for v4,
+    /// fast_eq6 for v6) and sets PKT_FROM_CLIENT / PKT_FROM_SERVER on the packet's
+    /// packet_flags. For TCP/UDP the direction also consults client_port vs the
+    /// packet's src/dst port; for other protocol types the source-address match
+    /// alone decides.
+    /// DEVIATION: get_src()/get_dst() return Option<&SfIp> in Rust (ground returns
+    /// a raw pointer assumed non-null); the None arms fall through to no flag set.
+    pub fn set_direction(&self, p: &mut crate::protocols::packet::Packet) {
+        let ip_api = &p.ptrs.ip_api;
+        let pkt_type = p.r#type();
+        let is_tcp_udp = pkt_type == crate::framework::decode_data::PktType::Tcp
+            || pkt_type == crate::framework::decode_data::PktType::Udp;
+
+        if ip_api.is_ip4() {
+            if let Some(src) = ip_api.get_src() {
+                if src.fast_eq4(&self.client_ip) {
+                    if !is_tcp_udp {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
+                    } else if p.ptrs.sp == self.client_port {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
+                    } else {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_SERVER;
+                    }
+                }
+            } else if let Some(dst) = ip_api.get_dst() {
+                if dst.fast_eq4(&self.client_ip) {
+                    if !is_tcp_udp {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_SERVER;
+                    } else if p.ptrs.dp == self.client_port {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_SERVER;
+                    } else {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
+                    }
+                }
+            }
+        } else {
+            // ground: else /* IS_IP6(p) */ (flow.cc:352)
+            if let Some(src) = ip_api.get_src() {
+                if src.fast_eq6(&self.client_ip) {
+                    if !is_tcp_udp {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
+                    } else if p.ptrs.sp == self.client_port {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
+                    } else {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_SERVER;
+                    }
+                }
+            } else if let Some(dst) = ip_api.get_dst() {
+                if dst.fast_eq6(&self.client_ip) {
+                    if !is_tcp_udp {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_SERVER;
+                    } else if p.ptrs.dp == self.client_port {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_SERVER;
+                    } else {
+                        p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
+                    }
+                }
+            }
+        }
     }
 
     /// ground: `void set_hard_expiration()` (flow.h:427-429)
