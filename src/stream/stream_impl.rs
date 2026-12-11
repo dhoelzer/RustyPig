@@ -29,6 +29,9 @@ thread_local! {
         UnsafeCell::new(None);
 }
 
+/// ground: static unsigned stream_pub_id = 0; (stream.cc:924)
+static mut STREAM_PUB_ID: u32 = 0;
+
 /// Initialize the global flow_con (called from StreamModule::init or similar).
 /// ground: flow_con = new FlowControl(cfg) (stream.cc:90-100)
 pub fn flow_con_init(cfg: crate::flow::flow_config::FlowCacheConfig) {
@@ -1076,23 +1079,25 @@ pub fn stream_daq_log_end(_p: *mut crate::protocols::packet::Packet) {
     // Rust: DAQ logging not available
 }
 
-/// Stream::set_pub_id - ground: stream.cc:882-885
+/// Stream::set_pub_id - ground: stream.cc:927-930
 /// (void Stream::set_pub_id())
 ///
-/// ground: set pub id from DataBus
-/// Rust: DataBus not available, no-op
+/// ground: if ( !stream_pub_id ) stream_pub_id = DataBus::get_id(stream_pub_key);
 pub fn stream_set_pub_id() {
-    // ground :884-885: if not set, get from DataBus
-    // Rust: DataBus not available
+    // ground :928-929: if ( !stream_pub_id ) stream_pub_id = DataBus::get_id(stream_pub_key);
+    if unsafe { STREAM_PUB_ID } == 0 {
+        // ground: stream_pub_id = DataBus::get_id(stream_pub_key);
+        // ground: stream_pub_key is const snort::PubKey { "stream", StreamEventIds::num_ids }; (stream_event_ids.h:47)
+        let key = crate::framework::data_bus::PubKey { publisher: b"stream\0".as_ptr() as *const i8, num_events: 0 };
+        unsafe { STREAM_PUB_ID = crate::framework::data_bus::DataBus::get_id(&key); }
+    }
 }
 
-/// Stream::get_pub_id - ground: stream.cc:887-888
+/// Stream::get_pub_id - ground: stream.cc:932-933
 /// (unsigned Stream::get_pub_id())
 ///
-/// ground: return pub id
-/// Rust: DataBus not available, returns 0
+/// ground: return stream_pub_id
 pub fn stream_get_pub_id() -> u32 {
-    // ground :888: return stream_pub_id
-    // Rust: DataBus not available
-    0
+    // ground :933: return stream_pub_id
+    unsafe { STREAM_PUB_ID }
 }
