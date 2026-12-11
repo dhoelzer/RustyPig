@@ -204,6 +204,14 @@ pub struct Flow {
     /// omitted. `in_allowlist` is the one FlowCache actually toggles.
     pub flags: FlowFlags,
 
+    /// ground: `SfIp client_ip = {};` (flow.h:523)
+    /// The client-side IP of the flow. Used by the meta-ack pseudo-packet ctor.
+    pub client_ip: crate::sfip::sf_ip::SfIp,
+
+    /// ground: `SfIp server_ip = {};` (flow.h:524)
+    /// The server-side IP of the flow. Used by the meta-ack pseudo-packet ctor.
+    pub server_ip: crate::sfip::sf_ip::SfIp,
+
     /// Stand-in for ground `IpsContextChain context_chain` (flow.h:519) —
     /// only the `.front()` suspension bit that `is_suspended()` reads is
     /// needed by FlowCache::timeout. IpsContextChain itself is un-landed.
@@ -254,6 +262,8 @@ impl Flow {
             mem_bytes: std::mem::size_of::<Flow>(),
             peak_mem_bytes: std::mem::size_of::<Flow>(),
             flags: FlowFlags::default(),
+            client_ip: crate::sfip::sf_ip::SfIp::new(),
+            server_ip: crate::sfip::sf_ip::SfIp::new(),
             suspended: false,
         }
     }
