@@ -108,7 +108,7 @@ impl SegmentDescriptor {
     /// Constructs a segment descriptor from a Flow, Packet, and TcpEventLogger.
     /// Extracts seq/ack/wnd from the TCP header, sets end_seq, and logs
     /// SESSION_EVENT_SYN_RX if the packet is a SYN (without ACK).
-    pub unsafe fn new(f: *mut Flow, p: *mut Packet, _tel: &mut EventLogger) -> Self {
+    pub unsafe fn new(f: *mut Flow, p: *mut Packet, tel: &mut EventLogger) -> Self {
         let flow = f;
         let pkt = p;
         let tcph = unsafe { (*pkt).ptrs.tcph };
@@ -163,8 +163,11 @@ impl SegmentDescriptor {
         if unsafe { (*tcph).is_syn() } {
             sd.end_seq += 1;
             if !unsafe { (*tcph).is_ack() } {
-                // ground: tel.log_internal_event(SESSION_EVENT_SYN_RX, *flow);
-                // DEVIATION: EventLogger::log_internal_event not yet ported; no-op.
+                // ground: tel.log_internal_event(SESSION_EVENT_SYN_RX, *flow); (:61)
+                // SESSION_EVENT_SYN_RX = 1 (rules.h:39)
+                if !flow.is_null() {
+                    tel.log_internal_event(SESSION_EVENT_SYN_RX, unsafe { &*flow });
+                }
             }
         }
 
