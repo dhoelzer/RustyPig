@@ -341,6 +341,23 @@ pub struct Flow {
     /// only the `.front()` suspension bit that `is_suspended()` reads is
     /// needed by FlowCache::timeout. IpsContextChain itself is un-landed.
     pub suspended: bool,
+
+    /// ground: `uint64_t connection_id = 0` (flow.h:617) — Connection ID value
+    /// provided from a plugin.
+    pub connection_id: u64,
+
+    /// ground: `int32_t client_intf = 0` (flow.h:582)
+    pub client_intf: i32,
+    /// ground: `int32_t server_intf = 0` (flow.h:583)
+    pub server_intf: i32,
+
+    /// ground: `int16_t client_group = 0` (flow.h:585)
+    pub client_group: i16,
+    /// ground: `int16_t server_group = 0` (flow.h:586)
+    pub server_group: i16,
+
+    /// ground: `struct timeval prev_packet_time = {0, 0}` (flow.h:545)
+    pub prev_packet_time: crate::file_api::file_lib::TimeVal,
 }
 
 /// ground: the anonymous `flags` bitfield struct (flow.h:553-580). All
@@ -471,6 +488,12 @@ impl Flow {
             client_port: 0,
             server_port: 0,
             suspended: false,
+            connection_id: 0,
+            client_intf: 0,
+            server_intf: 0,
+            client_group: 0,
+            server_group: 0,
+            prev_packet_time: crate::file_api::file_lib::TimeVal::default(),
         }
     }
 }
