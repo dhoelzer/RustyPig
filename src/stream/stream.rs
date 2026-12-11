@@ -14,6 +14,69 @@
 
 use crate::flow::flow::Flow;
 
+/// snort::AlertInfo - ground: stream/stream.h:72-82 (struct AlertInfo)
+///
+/// Ground base alert record: gid/sid/event_id/event_second.
+/// Ported as a plain struct; StreamAlertInfo extends it with seq.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AlertInfo {
+    /// ground: uint32_t gid = 0 (stream.h:78)
+    pub gid: u32,
+    /// ground: uint32_t sid = 0 (stream.h:79)
+    pub sid: u32,
+    /// ground: uint32_t event_id = 0 (stream.h:81)
+    pub event_id: u32,
+    /// ground: uint32_t event_second = 0 (stream.h:82)
+    pub event_second: u32,
+}
+
+impl AlertInfo {
+    /// ground: AlertInfo(uint32_t gid, uint32_t sid, uint32_t id, uint32_t ts = 0)
+    ///         : gid(gid), sid(sid), event_id(id), event_second(ts) {} (stream.h:75-76)
+    pub fn new(gid: u32, sid: u32, event_id: u32, event_second: u32) -> Self {
+        Self { gid, sid, event_id, event_second }
+    }
+}
+
+impl Default for AlertInfo {
+    fn default() -> Self {
+        Self { gid: 0, sid: 0, event_id: 0, event_second: 0 }
+    }
+}
+
+/// StreamAlertInfo - ground: stream/tcp/tcp_alerts.h:29-36 (struct StreamAlertInfo)
+///
+/// Ground: struct StreamAlertInfo : snort::AlertInfo — adds seq.
+/// Rust: composition (no inheritance); holds the base AlertInfo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StreamAlertInfo {
+    /// ground: snort::AlertInfo (tcp_alerts.h:34)
+    pub info: AlertInfo,
+    /// ground: uint32_t seq (tcp_alerts.h:35)
+    pub seq: u32,
+}
+
+impl StreamAlertInfo {
+    /// ground: StreamAlertInfo(uint32_t gid_, uint32_t sid_, uint32_t seq_num_ = 0,
+    ///         uint32_t id_ = 0, uint32_t ts_ = 0)
+    ///         : snort::AlertInfo(gid_, sid_, id_, ts_), seq(seq_num_) { } (tcp_alerts.h:32-33)
+    pub fn new(gid: u32, sid: u32, seq: u32, event_id: u32, event_second: u32) -> Self {
+        Self {
+            info: AlertInfo::new(gid, sid, event_id, event_second),
+            seq,
+        }
+    }
+}
+
+/// SEQ_EQ - ground: protocols/tcp.h:73
+/// #define SEQ_EQ(a,b)  ((int)((a) - (b)) == 0)
+/// Ported as wrapping-subtract == 0 (identical semantics for all u32 pairs).
+#[inline]
+pub fn seq_eq(a: u32, b: u32) -> bool {
+    a.wrapping_sub(b) == 0
+}
+
+
 /// Stream::Status - ground: stream.h:45-52 (enum Status)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
