@@ -148,8 +148,12 @@ pub trait StreamSplitter {
     fn max(&self, _flow: Option<&Flow>) -> u32 {
         // ground: stream_splitter.cc:108-110
         // ground: return SnortConfig::get_conf()->max_pdu;
-        // DEVIATION: SnortConfig not ported; using default 16384
-        16384
+        // DEVIATION: get_conf() returns Option<Rc<RefCell<SnortConfig>>>; if the
+        // thread-local conf is unset we fall back to the ground default 16384
+        // (snort_config.h:400).
+        crate::main::snort_configp::SnortConfig::get_conf()
+            .map(|sc| sc.borrow().max_pdu)
+            .unwrap_or(16384)
     }
 
     /// ground: virtual void go_away() { delete this; } (stream_splitter.h:86)
