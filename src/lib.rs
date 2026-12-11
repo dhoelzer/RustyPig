@@ -57,3 +57,4 @@ pub mod search_engines;
 pub mod sfrt;
 pub mod side_channel;
 pub mod trace;
+pub mod control;  // control/control.h + control_mgmt.h (row 164)

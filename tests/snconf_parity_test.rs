@@ -574,10 +574,11 @@ fn t8_posture_faces() {
 #[test]
 fn t9_mod_seat_ladder_twelve() {
     let mrs = read("/opt/data/snort3-rust/src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 29, "the LIVE face (the 62d+6fac walk; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]  // [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo+d-r+s (the complete-flip law, walked face)] + row 1052's main_header
-    let want: [&str; 13] = [
+    assert_eq!(mrs.lines().count(), 30, "the LIVE face (the 62d+6fac walk; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]  // [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo+d-r+s (the complete-flip law, walked face)] + row 1052's main_header
+    let want: [&str; 14] = [
         "pub mod analyzer;",
         "pub mod command_registry; // Command Registry — the \"AC wall\"",
+        "pub mod lua_bindings; // Lua Bindings — main_* Lua C-function callbacks",
         "pub mod numa;",
         "pub mod policy;",
         "pub mod processp;",
@@ -907,7 +908,7 @@ fn t15_holder_ledger_faces() {
     let rd = |p: &str| std::fs::read_to_string(r.join(p)).unwrap();
     // the mod-r-s wc arms (all flipp+ed thi+s commit; the live f-a-c-e = 12):
     let mrs = rd("src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 29, "the cas-c-a+de's live face 15 [24k rider 14->15: the ne-twork row's ONE new wiring line] [24j rider 13->14: the he-lp own-er row's ONE new wiring line, the walk face] + row 1052's main_header");
+    assert_eq!(mrs.lines().count(), 30, "the cas-c-a+de's live face 15 [24k rider 14->15: the ne-twork row's ONE new wiring line] [24j rider 13->14: the he-lp own-er row's ONE new wiring line, the walk face] + row 1052's main_header");
     for f in [
         ["anz", "l_harness"].concat(), ["h", "process_harness"].concat(), ["sh", "ell_harness"].concat(),
         ["sn", "proc_harness"].concat(), ["sn", "mod_harness"].concat(),
@@ -918,7 +919,7 @@ fn t15_holder_ledger_faces() {
     }
     for f in [["mods", "_parity_test.rs"].concat(), ["sn", "mod_parity_test.rs"].concat()] {
         let t = rd(&format!("tests/{f}"));
-        assert!(t.contains("lines().count(), 29"), "the {f} tw-in arm flipped to 23 [24k rider] [24j rider, the twin-si+de ri+de law re-ridden] + command_registry");
+        assert!(t.contains("lines().count(), 30"), "the {f} tw-in arm flipped to 23 [24k rider] [24j rider, the twin-si+de ri+de law re-ridden] + command_registry");
     }
     // the st-r-i-c-t fam-i-ly live faces vs the fl-i-pp-i-n-g pi-ns (run-t-i-
     // me-bu-i-ll-t ne-edl-e-s; the arm+s' excl-usi-on s-e-ets re-ri-d-e):
@@ -957,7 +958,7 @@ fn t15_holder_ledger_faces() {
             n_sho_me_src += 1;
         }
     }
-    assert_eq!(n_sho_me_src, 17, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 -> 16 -> 17 (row 1052 main_header + Phase 7 main.cc.rs)");
+    assert_eq!(n_sho_me_src, 18, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 -> 16 -> 17 -> 18 (row 1052 main_header + Phase 7 main.cc.rs + lua_bindings.rs)");
 }
 
 
