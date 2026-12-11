@@ -982,8 +982,8 @@ fn p12_mod_cascade() {
     );
     // the main mod-rs-15 arms NEVER move:
     let mm = read("/opt/data/snort3-rust/src/main/mod.rs");
-    assert_eq!(mm.lines().count(), 29, "the main mod-rs wc NEVER moves (the 15 law) + row 1052's main_header + command_registry");
-    assert_eq!(mm.matches("pub mod").count(), 24, "the 16 wire arms + row 1052's main_header + command_registry");
+    assert_eq!(mm.lines().count(), 30, "the main mod-rs wc NEVER moves (the 15 law) + row 1052's main_header + command_registry");
+    assert_eq!(mm.matches("pub mod").count(), 25, "the 16 wire arms + row 1052's main_header + command_registry + lua_bindings");
     // the detection-mod.rs hard-count holder face EXACTLY-0 (re-walked):
     let needle = ["detection/mo", "d.rs"].concat();
     let excl = format!("ot{}ree_parity_test.rs|f{}cs_parity_test.rs|f{}cs_harness/build.sh|d{}tx_harness|cs{}w_harness/build.sh|i{}ps_harness/build.sh|dt{}t_harness|et{}r_harness", "", "p", "p", "e", "", "", "", "");

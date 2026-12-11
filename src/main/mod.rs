@@ -1,5 +1,6 @@
 pub mod analyzer;
 pub mod command_registry; // Command Registry — the "AC wall"
+pub mod lua_bindings; // Lua Bindings — main_* Lua C-function callbacks
 pub mod numa;
 pub mod policy;
 pub mod processp;

@@ -414,11 +414,12 @@ fn t10_zero_law_self_census() {
 #[test]
 fn t11_mod_rider_eleven_seats() {
     let mrs = read(&["/opt/data/snort3-rust/src/mai", "n/mod.rs"].concat());
-    assert_eq!(mrs.lines().count(), 29, "the LIVE face (the complete-flip law; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]# #   [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo-d-r-s (the 62d6fac complete-flip law, walked face)] + row 1052's main_header
+    assert_eq!(mrs.lines().count(), 30, "the LIVE face (the complete-flip law; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]# #   [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo-d-r-s (the 62d6fac complete-flip law, walked face)] + row 1052's main_header
     let seats: Vec<&str> = mrs.lines().collect();
-    let want: [&str; 12] = [
+    let want: [&str; 13] = [
         "pub mod analyzer;",
         "pub mod command_registry; // Command Registry — the \"AC wall\"",
+        "pub mod lua_bindings; // Lua Bindings — main_* Lua C-function callbacks",
         "pub mod numa;",
         "pub mod policy;",
         "pub mod processp;",
