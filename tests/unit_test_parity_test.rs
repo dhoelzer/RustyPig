@@ -119,7 +119,7 @@ fn mod_rs_wiring()
     let p = Path::new("/opt/data/snort3-rust/src/catch/mod.rs");
     let s = fs::read_to_string(p).unwrap();
     assert!(s.contains("pub mod unit_test;"));
-    assert_eq!(s.matches("pub mod").count(), 1);
+    assert_eq!(s.matches("pub mod").count(), 2); // row 1035 added snort_catch
     // lib.rs 29th arm
     let lib = fs::read_to_string("/opt/data/snort3-rust/src/lib.rs").unwrap();
     assert!(lib.contains("pub mod catch;"));
