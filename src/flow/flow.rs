@@ -66,6 +66,16 @@ pub const SNORT_PROTO_TCP: i16 = 3;
 pub const SNORT_PROTO_UDP: i16 = 4;
 pub const SNORT_PROTO_FILE: i16 = 5;
 
+/// SSNFLAG_DROP_CLIENT - ground: flow/flow.h:77
+pub const SSNFLAG_DROP_CLIENT: u32 = 0x00010000;
+
+/// SSNFLAG_DROP_SERVER - ground: flow/flow.h:78
+pub const SSNFLAG_DROP_SERVER: u32 = 0x00020000;
+
+/// SSNFLAG_BLOCK - ground: flow/flow.h:97
+pub const SSNFLAG_BLOCK: u32 = SSNFLAG_DROP_CLIENT | SSNFLAG_DROP_SERVER;
+
+
 
 /// Flow - ground: flow/flow.h (class Flow)
 /// Rust: STUB - minimal struct to satisfy dependencies.
@@ -101,3 +111,16 @@ impl Default for Flow {
         Self::new()
     }
 }
+
+impl Flow {
+    /// ground: void set_block_flags(uint32_t drop_flags) - flow.cc
+    /// Rust: stub - updates session_flags, defers update_uni_candidacy
+    pub fn set_block_flags(&mut self, drop_flags: u32) {
+        // ground: const uint32_t prev_session_flags = ssn_state.session_flags;
+        // ground: ssn_state.session_flags |= drop_flags;
+        // ground: update_uni_candidacy(prev_session_flags);
+        self.ssn_state.session_flags |= drop_flags;
+        // Note: update_uni_candidacy omitted - needs key and flow_con
+    }
+}
+
