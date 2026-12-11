@@ -9,8 +9,9 @@
 //   the Rust port uses top-level enums with the same names.
 // - ground uses std::list<HeldPacket>; the Rust port defers held packets
 //   (only held_pkt_seq, which Stream::get_held_pkt_seq reads, is ported).
-// - ground uses TcpNormalizerPolicy/TcpReassemblySegments/TcpReassembler/
-//   TcpAlerts members; those are deferred (not needed by Stream integration).
+// - ground uses TcpNormalizerPolicy/TcpReassemblySegments/TcpReassembler
+//   members; those are deferred (not needed by Stream integration).
+// - TcpAlerts is ported (tcp_alerts.rs) and wired as a member.
 // - ground has a private splitter member; the Rust port omits it (Stream
 //   manages splitters at the Flow level, not the tracker).
 
@@ -178,6 +179,9 @@ pub struct TcpStreamTracker {
 
     /// ground: uint32_t irs = 0 (tcp_stream_tracker.h:396, private)
     pub irs: u32,
+
+    /// ground: TcpAlerts tcp_alerts (tcp_stream_tracker.h:352, private)
+    pub tcp_alerts: crate::stream::tcp::tcp_alerts::TcpAlerts,
 }
 
 impl TcpStreamTracker {
@@ -208,6 +212,8 @@ impl TcpStreamTracker {
             snd_nxt: 0,
             iss: 0,
             irs: 0,
+            // ground: TcpAlerts() = default (tcp_alerts.h:40)
+            tcp_alerts: crate::stream::tcp::tcp_alerts::TcpAlerts::new(),
         }
     }
 

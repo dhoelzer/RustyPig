@@ -4,13 +4,13 @@
 // Alerts implementation.
 //
 // Deviations (documented):
-// - ground uses base class; the Rust port uses a struct.
-// - ground Alerts (tcp_alerts.h) ported separately.
+// - ground Alerts methods (add_alert/check_alerted/update_alert/purge_alerts)
+//   are now real methods on TcpAlerts in tcp_alerts.rs; this shim remains
+//   for module symmetry.
 
-use crate::stream::tcp::tcp_alerts::Alerts;
+use crate::stream::tcp::tcp_alerts::TcpAlerts;
 
-/// Alerts::process - ground: tcp_alerts.cc:35-50
-pub fn tcp_alerts_process(_obj: &mut Alerts) {
-    // ground :35-50: process logic
-    // Rust: deferred to world shim
+/// ground: TcpAlerts::process leg (tcp_alerts.cc:35-50) lives on TcpAlerts::add_alert
+pub fn tcp_alerts_add_alert(alerts: &mut TcpAlerts, gid: u32, sid: u32) -> bool {
+    alerts.add_alert(gid, sid)
 }

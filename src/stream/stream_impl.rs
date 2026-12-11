@@ -429,10 +429,14 @@ pub fn stream_flush_server(p: *mut crate::protocols::packet::Packet) {
 ///
 /// ground: add alert to flow session
 /// Rust: session not available, returns false
-pub fn stream_add_flow_alert(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::protocols::packet::Packet, _gid: u32, _sid: u32) -> bool {
-    // ground :739-743: check flow, call session->add_alert
-    // Rust: session not available
-    false
+pub fn stream_add_flow_alert(flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet, gid: u32, sid: u32) -> bool {
+    // ground stream.cc:761-769: if (!flow) return false; return flow->session->add_alert(p, gid, sid);
+    if flow.is_null() { return false; }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() || p.is_null() { return false; }
+    let p_ref = unsafe { &*p };
+    let session = unsafe { &mut *flow.session };
+    session.add_alert(p_ref, gid, sid)
 }
 
 /// Stream::check_flow_alerted - ground: stream.cc:747-754
@@ -440,10 +444,14 @@ pub fn stream_add_flow_alert(_flow: *mut crate::flow::flow::Flow, _p: *mut crate
 ///
 /// ground: check if flow has already alerted for gid/sid
 /// Rust: session not available, returns false
-pub fn stream_check_flow_alerted(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::protocols::packet::Packet, _gid: u32, _sid: u32) -> bool {
-    // ground :749-753: check flow, call session->check_alerted
-    // Rust: session not available
-    false
+pub fn stream_check_flow_alerted(flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet, gid: u32, sid: u32) -> bool {
+    // ground stream.cc:772-780: if (!flow) return false; return flow->session->check_alerted(p, gid, sid);
+    if flow.is_null() { return false; }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() || p.is_null() { return false; }
+    let p_ref = unsafe { &*p };
+    let session = unsafe { &*flow.session };
+    session.check_alerted(p_ref, gid, sid)
 }
 
 /// Stream::update_flow_alert - ground: stream.cc:756-763
@@ -451,10 +459,14 @@ pub fn stream_check_flow_alerted(_flow: *mut crate::flow::flow::Flow, _p: *mut c
 ///
 /// ground: update alert in flow session
 /// Rust: session not available, returns 0
-pub fn stream_update_flow_alert(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::protocols::packet::Packet, _gid: u32, _sid: u32, _event_id: u32, _event_second: u32) -> i32 {
-    // ground :758-762: call session->update_alert
-    // Rust: session not available
-    0
+pub fn stream_update_flow_alert(flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet, gid: u32, sid: u32, event_id: u32, event_second: u32) -> i32 {
+    // ground stream.cc:782-790: assert(flow && flow->session); return flow->session->update_alert(...)
+    if flow.is_null() || p.is_null() { return 0; }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() { return 0; }
+    let p_ref = unsafe { &*p };
+    let session = unsafe { &mut *flow.session };
+    session.update_alert(p_ref, gid, sid, event_id, event_second)
 }
 
 /// Stream::set_extra_data - ground: stream.cc:765-769
@@ -462,9 +474,14 @@ pub fn stream_update_flow_alert(_flow: *mut crate::flow::flow::Flow, _p: *mut cr
 ///
 /// ground: set extra data flag in session
 /// Rust: session not available, no-op
-pub fn stream_set_extra_data(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::protocols::packet::Packet, _flag: u32) {
-    // ground :767-768: call session->set_extra_data
-    // Rust: session not available
+pub fn stream_set_extra_data(flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet, flag: u32) {
+    // ground stream.cc:792-796: assert(flow && flow->session); flow->session->set_extra_data(p, flag);
+    if flow.is_null() || p.is_null() { return; }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() { return; }
+    let p_ref = unsafe { &*p };
+    let session = unsafe { &mut *flow.session };
+    session.set_extra_data(p_ref, flag)
 }
 
 /// Stream::disable_reassembly - ground: stream.cc:771-774

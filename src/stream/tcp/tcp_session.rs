@@ -257,6 +257,71 @@ impl TcpSession {
         // or flush_tracker(server, p, PKT_FROM_CLIENT, final_flush)
     }
 
+    /// ground: bool TcpSession::add_alert(Packet* p, uint32_t gid, uint32_t sid)
+    /// (tcp_session.cc:1411-1416)
+    ///
+    /// DEV: ground selects tracker via p->ptrs.ip_api.get_src()->equals(flow->client_ip)
+    /// (parser layer, not ported). Rust uses PKT_FROM_CLIENT/PKT_FROM_SERVER flags
+    /// (same semantic source, set at decode time).
+    pub fn add_alert(&mut self, p: &crate::protocols::packet::Packet, gid: u32, sid: u32) -> bool {
+        // ground: TcpStreamTracker& trk = src.equals(client_ip) ? server : client;
+        let alerts = if p.is_from_client() {
+            &mut self.client.tcp_alerts
+        } else {
+            &mut self.server.tcp_alerts
+        };
+        alerts.add_alert(gid, sid)
+    }
+
+    /// ground: bool TcpSession::check_alerted(Packet* p, uint32_t gid, uint32_t sid)
+    /// (tcp_session.cc:1418-1427)
+    ///
+    /// DEV: tracker selection via packet flags (see add_alert).
+    pub fn check_alerted(&self, p: &crate::protocols::packet::Packet, gid: u32, sid: u32) -> bool {
+        // ground: if ( !(p->packet_flags & PKT_REBUILT_STREAM) ) return false;
+        // NOTE: ground returns false for NON-rebuilt packets (comment says "only
+        // check for alert on wire packet" but the code skips rebuilt). Port faithfully.
+        if (p.packet_flags & crate::protocols::packet::PKT_REBUILT_STREAM) == 0 {
+            return false;
+        }
+
+        let alerts = if p.is_from_client() {
+            &self.client.tcp_alerts
+        } else {
+            &self.server.tcp_alerts
+        };
+        alerts.check_alerted(gid, sid)
+    }
+
+    /// ground: int TcpSession::update_alert(Packet* p, uint32_t gid, uint32_t sid,
+    ///         uint32_t event_id, uint32_t event_second)
+    /// (tcp_session.cc:1429-1436)
+    ///
+    /// DEV: tracker selection via packet flags (see add_alert).
+    pub fn update_alert(&mut self, p: &crate::protocols::packet::Packet, gid: u32, sid: u32, event_id: u32, event_second: u32) -> i32 {
+        let alerts = if p.is_from_client() {
+            &mut self.client.tcp_alerts
+        } else {
+            &mut self.server.tcp_alerts
+        };
+        alerts.update_alert(gid, sid, event_id, event_second)
+    }
+
+    /// ground: void TcpSession::set_extra_data(Packet* p, uint32_t xid)
+    /// (tcp_session.cc — set_xtradata_mask leg)
+    ///
+    /// DEV: ground selects tracker via src IP equals client_ip (parser layer).
+    /// Rust uses packet flags (see add_alert).
+    pub fn set_extra_data(&mut self, p: &crate::protocols::packet::Packet, xid: u32) {
+        let alerts = if p.is_from_client() {
+            &mut self.client.tcp_alerts
+        } else {
+            &mut self.server.tcp_alerts
+        };
+        // ground: st.tcp_alerts.set_xtradata_mask(st.tcp_alerts.get_xtradata_mask() | BIT(xid));
+        alerts.set_xtradata_mask(alerts.get_xtradata_mask() | (1 << xid));
+    }
+
 }
 
 impl Default for TcpSession {
