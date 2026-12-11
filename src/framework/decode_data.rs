@@ -108,6 +108,7 @@ pub enum DecodeFlags {
 }
 
 /// Decode data (ground: DecodeData).
+#[derive(Debug, Clone)]
 pub struct DecodeData {
     pub tcph: *const c_void,
     pub udph: *const c_void,
