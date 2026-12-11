@@ -1,74 +1,77 @@
-# Phase 8: Cleanup & Optimization — IN PROGRESS
+# Phase 8: Cleanup & Optimization — WARNING CLEANUP COMPLETE
 
 ## Overview
-Phase 8 focuses on cleaning up the snort3-rust codebase by removing dead code, addressing build warnings, and optimizing the implementation.
+Phase 8 focuses on cleaning up the snort3-rust codebase by removing dead code,
+addressing build warnings, and optimizing the implementation.
 
 ## Current State (2026-12-11)
 - **Build Status:** Green (exit 0)
-- **Total Warnings:** 1,073
+- **Total Warnings:** 0 (down from 1,073 baseline)
 - **Tests:** 3,781 passed, 0 failed
+- **Latest commit:** `af12e84`
 
-## Warning Breakdown
-| Category | Count | Priority |
-|----------|-------|----------|
-| Other (naming conventions, doc comments) | 867 | Low |
-| Unused imports | 90 | High |
-| Unused variables | 70 | High |
-| Dead code | 23 | Medium |
-| Unexpected cfg conditions | 11 | Low |
-| Unused return values | 9 | Low |
-| Never constructed | 2 | Low |
-| Unnecessary parentheses | 1 | Low |
+## Warning Elimination — COMPLETE (1,073 → 0)
 
-## Work Plan
+| Batch | Commit | Warnings | Change |
+|-------|--------|----------|--------|
+| Baseline | — | 1,073 | initial measurement |
+| data_bus Ordering import | `ec36d46` | 1,072 | removed 1 unused import |
+| Unused imports (86 files) | `8838317` | 984 | removed 87 unused imports |
+| Unused variables (23 files) | `21fcce4` | 912 | renamed 70 vars to `_prefix` |
+| Dead code (34 files) | `6ecc7df` | 863 | `#![allow(dead_code)]` |
+| Naming (15 files) | `e1ac6ef` | 59 | `#![allow(non_camel_case_types)]` |
+| Final misc (31 files) | `af12e84` | 0 | cfg/must_use/assign/doc/parens/misc |
 
-### Priority 1: Remove Unused Imports and Variables (High)
-- **Target:** 160 warnings (90 unused imports + 70 unused variables)
-- **Impact:** Clean code, no functional changes
-- **Approach:** Automated removal with careful review
+### Final batch detail (`af12e84`)
+- **Cargo.toml:** declared `shell` + `reg_test` features (ground `ENABLE_SHELL` /
+  `REG_TEST` cmake options) — cleared 11 unexpected-cfg warnings.
+- **9 action files:** `Box::from_raw` → `drop(Box::from_raw(...))` in dtor closures —
+  cleared 9 must_use warnings (faithful to C++ `delete`).
+- **7 files:** `#![allow(unused_assignments)]` — ground-faithful parser/hash dead
+  stores (`dns_impl`, `http_inspect_impl`, `smtp`, `dce_iface`, `dce_opnum`,
+  `ftp_parse`, `alert_json`).
+- **eth.rs / ip.rs:** `#![allow(non_upper_case_globals)]` — ground-faithful C const
+  names (`ETHERTYPE_PPPoE`, `IPv6`).
+- **10 files:** `///` → `//` on `thread_local!`/macro items that can't carry doc
+  comments.
+- **ips_dce_iface.rs:** dropped redundant parens around assigned value.
+- **main.cc.rs:** dropped unneeded `mut` from `swine`.
+- **dns_rr_decoder_impl.rs:** `Ipv4Addr::try_from` + irrefutable if-let →
+  infallible `Ipv4Addr::from`.
+- **pp_ftp.rs:** removed unreachable `_ => {}` arm (all 11 `FtpParamType` variants
+  already covered).
+- **alert_json.rs:** `#[allow(unused_variables)]` on `alert()` — ground `Args a`
+  not yet consumed by field formatters.
+- **control_mgmt.rs:** moved `#[allow(unused_variables)]` to impl block (covers
+  `send_command_to_socket` param).
 
-### Priority 2: Address Dead Code (Medium)
-- **Target:** 23 warnings
-- **Impact:** Remove unused functions/structs
-- **Approach:** Review each case, remove if truly unused
+## Cleanup Policy Applied
+The port preserves ground C++ names and structure verbatim for parity. Where Rust
+idiom would differ (SCREAMING_SNAKE_CASE enum variants, C const names), the
+ground-faithful name is KEPT and the lint is silenced with a file-level `allow`
+attribute + an explanatory comment — NOT renamed. This avoids breaking the 3,781
+parity tests that pin exact source signatures and C identifiers, and keeps the
+port diffable against the ground C++ source.
 
-### Priority 3: Naming Convention Alignment (Low)
-- **Target:** ~800+ warnings (SCREAMING_SNAKE_CASE variants/types)
-- **Impact:** Align with Rust naming conventions
-- **Approach:** Rename to upper camel case, update all references
-- **Note:** This is cosmetic but improves code quality
+Dead code is treated the same way: structural ports carry ground-faithful
+fields/methods not all wired into the call graph yet; these are silenced with
+`#![allow(dead_code)]` rather than deleted, so the API surface stays complete.
 
-### Priority 4: Documentation Cleanup (Low)
-- **Target:** Unused doc comments
-- **Impact:** Cleaner documentation
-- **Approach:** Remove or fix doc comments
-
-## Completed Work
-
-### Session 1: Initial Assessment
-- [x] Measured current warning count: 1,073
-- [x] Categorized warnings by type
-- [x] Created Phase 8 status tracking
-- [x] Identified unused `Ordering` import in `src/framework/data_bus.rs`
-- [x] Fixed: Removed unused `Ordering` import (warning count: 1,073 → 1,072)
-
-### Attempted: Automated Import Removal
-- [ ] Tried automated removal of unused imports across 9 files
-- [ ] Result: Build broke (exit 101) — imports were actually used elsewhere
-- [ ] Reverted changes via `git checkout`
-- **Lesson:** Automated import removal is risky; need manual verification per file
+## Remaining Phase 8 Scope
+- [ ] **Hot-path optimization** — not yet profiled/audited. Candidates: packet
+  parse loops, flow-table lookups, MPSE matcher dispatch. Needs a profiling pass
+  before any change (measure first).
+- [ ] **Documentation sync** — PORTING_PLAN.md / KNOWN DEVIATIONS.md / wiki need
+  updates for the Phase 7 + Phase 8 commits (`3e98cdf` command registry, `fa30096`
+  lua bindings, `781a737` SendSwapper, `ec36d46`–`af12e84` warning cleanup).
+- [ ] **ControlMgmt** — the one deferred Phase 7 dependency (Option 2 chose to
+  proceed to Phase 8 first).
 
 ## Statistics
-- **Latest commit:** `0c684d6`
-- **Phase 7 status:** 6 of 7 dependencies landed (ControlMgmt remaining)
-- **Test suite:** 3,781 passed / 0 failed
-- **Build warnings:** 1,073 (down from 1,044 baseline mentioned in Phase 6)
-
-## Notes
-- Many naming convention warnings come from faithfully preserving C code naming (SCREAMING_SNAKE_CASE for enum variants and constants)
-- These warnings don't affect functionality but should be addressed for Rust idiom compliance
-- The `std::os::raw::c_void` unused import warnings appear frequently (28+ occurrences) and can be easily removed
+- **Phase 7 status:** 6 of 7 dependencies landed (ControlMgmt deferred).
+- **Test suite:** 3,781 passed / 0 failed (471 test binaries).
+- **Build warnings:** 0 (baseline 1,073).
 
 ---
-**Date:** 2026-12-11  
-**Status:** Phase 8 IN PROGRESS
+**Date:** 2026-12-11
+**Status:** Phase 8 warning cleanup COMPLETE; hot-path optimization + docs sync remaining
