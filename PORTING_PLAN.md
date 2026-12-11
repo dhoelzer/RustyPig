@@ -2690,3 +2690,18 @@ port of ground `main/thread_config.cc` 920 L (md5 `ca123f895a028e53328b3b0451af8
 x86-P4 performance comment); the campaign shorthand resolves to the tracer family above, nothing more.
 All four campaign steps are now CLOSED: step 1 `d16a200`, step 2 `28dbf01`, step 3 `b1d5f5d` (honestly
 walled), step 4 already-landed (this verdict).
+
+**Unblock scaffolding (2026-12-11, commit `155404c`):** the step-2 live-capture leg and the step-3
+PCAP-vs-reference-alert diff were walled on host capability + missing corpus. Landed under
+`tools/capture_host/` (no `src/` face touched, no pin flipped, suite re-run green 3825/0/0):
+(1) `provision_capture_host.sh` — provisions a `--cap-add=NET_RAW` container and runs a live-capture
+proof (AF_PACKET SOCK_RAW recv N pkts, the exact face row-20 `afpacket.rs` implements), degrading to an
+explicit BLOCKED verdict where CAP_NET_RAW is unavailable; measured on this host: raw socket → EPERM,
+CapBnd `a80425fb` (bit 13 unset), Seccomp 2 blocks userns → the live leg is hard-walled HERE by host
+policy, not by code. (2) `gen_corpus.py` + `corpus/` + `diff_alerts.py` — a deterministic reference-alert
+corpus: 5 cases / 37 packets, each a pcap whose expected alert is known by construction (3 positive
+triggers + 2 negative controls), `manifest.json` md5s + expected alerts, determinism verified (pinned
+scapy clock + MACs → byte-identical re-runs), and a diff harness that re-checks md5 integrity and parses
+ground fast-alert lines `[gid:sid:rev] msg`. The ground snort oracle build remains blocked on this host
+(needs DAQ/DNET/FlexLexer/HWLOC/OpenSSL/PCAP/flex, no root to install); the corpus + diff harness are
+ready to consume a ground oracle the moment one exists.

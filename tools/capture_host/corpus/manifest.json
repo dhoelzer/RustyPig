@@ -1,0 +1,46 @@
+{
+  "corpus": "step3-reference-alert-corpus",
+  "generated_utc": "2026-12-11T00:00:00Z",
+  "generator": "gen_corpus.py (scapy, deterministic)",
+  "determinism": "fixed scapy clock + fixed packet bytes; re-run => byte-identical pcaps",
+  "home_net": "10.0.0.0/8",
+  "cases": [
+    {
+      "name": "tcp_syn_scan",
+      "pcap": "pcaps/tcp_syn_scan.pcap",
+      "md5": "1a44930244c07a16a305db454fa1e583",
+      "packet_count": 30,
+      "expected_alert": "TCP SYN sweep 10.1.2.3 -> 10.9.8.7 ports 20-49 (30 SYNs, 1/sec apart); expected: port-scan / sequential-port alert on dst 10.9.8.7"
+    },
+    {
+      "name": "icmp_echo_control",
+      "pcap": "pcaps/icmp_echo_control.pcap",
+      "md5": "e7b29fe4b09332c1fe08be60060d3b4f",
+      "packet_count": 1,
+      "expected_alert": "single ICMP echo-request 10.1.2.3 -> 10.9.8.7; expected: NO detection alert (negative control \u2014 proves the corpus is not all-positive)"
+    },
+    {
+      "name": "http_traversal_uri",
+      "pcap": "pcaps/http_traversal_uri.pcap",
+      "md5": "ee5d7bfb25449b6d6c53c7ed97ea15fd",
+      "packet_count": 1,
+      "expected_alert": "HTTP GET with %2e%2e traversal token to :80; expected: web-attack / directory-traversal style alert"
+    },
+    {
+      "name": "udp_netbios",
+      "pcap": "pcaps/udp_netbios.pcap",
+      "md5": "f50e304266c2857218cbda0c50660b90",
+      "packet_count": 1,
+      "expected_alert": "UDP 10.1.2.3:53535 -> 10.9.8.7:137 (netbios-ns); expected: netbios / info-leak style alert if the default policy monitors it"
+    },
+    {
+      "name": "benign_http_session",
+      "pcap": "pcaps/benign_http_session.pcap",
+      "md5": "05fbba7dcdbc86edabbe98e46578b0cb",
+      "packet_count": 4,
+      "expected_alert": "complete benign HTTP/1.1 session (SYN/SYN-ACK/GET/FIN-ACK); expected: NO alert (second negative control)"
+    }
+  ],
+  "total_packets": 37,
+  "total_cases": 5
+}
