@@ -87,6 +87,18 @@ pub const SSNFLAG_HARD_EXPIRATION: u32 = 0x40000000;
 /// ground: `#define SSNFLAG_PRUNED 0x00002000` (flow.h:71)
 pub const SSNFLAG_PRUNED: u32 = 0x00002000;
 
+/// ground: `#define SSNFLAG_SEEN_CLIENT 0x00000001` (flow.h:53)
+pub const SSNFLAG_SEEN_CLIENT: u32 = 0x00000001;
+
+/// ground: `#define SSNFLAG_SEEN_SERVER 0x00000002` (flow.h:55)
+pub const SSNFLAG_SEEN_SERVER: u32 = 0x00000002;
+
+/// ground: `#define SSNFLAG_ESTABLISHED 0x00000004` (flow.h:58)
+pub const SSNFLAG_ESTABLISHED: u32 = 0x00000004;
+
+/// ground: `#define SSNFLAG_TCP_PSEUDO_EST 0x00008000` (flow.h:75)
+pub const SSNFLAG_TCP_PSEUDO_EST: u32 = 0x00008000;
+
 /// ground: `#define SSNFLAG_KEEP_FLOW 0x80000000` (flow.h:87)
 pub const SSNFLAG_KEEP_FLOW: u32 = 0x80000000;
 
@@ -410,6 +422,30 @@ impl Flow {
                         p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
                     }
                 }
+            }
+        }
+    }
+
+    /// ground: `void Flow::markup_packet_flags(Packet* p)` (flow.cc:282-303)
+    /// Stamps the packet's packet_flags from the flow's session_flags:
+    /// - not ESTABLISHED: set PKT_STREAM_UNEST_UNI unless both SEEN_SERVER and
+    ///   SEEN_CLIENT are set; set PKT_TCP_PSEUDO_EST if TCP_PSEUDO_EST is set.
+    /// - ESTABLISHED: set PKT_STREAM_EST and clear PKT_STREAM_UNEST_UNI.
+    pub fn markup_packet_flags(&self, p: &mut crate::protocols::packet::Packet) {
+        let sf = self.ssn_state.session_flags;
+        if (sf & SSNFLAG_ESTABLISHED) != SSNFLAG_ESTABLISHED {
+            if (sf & (SSNFLAG_SEEN_SERVER | SSNFLAG_SEEN_CLIENT))
+                != (SSNFLAG_SEEN_SERVER | SSNFLAG_SEEN_CLIENT)
+            {
+                p.packet_flags |= crate::protocols::packet::PKT_STREAM_UNEST_UNI;
+            }
+            if (sf & SSNFLAG_TCP_PSEUDO_EST) == SSNFLAG_TCP_PSEUDO_EST {
+                p.packet_flags |= crate::protocols::packet::PKT_TCP_PSEUDO_EST;
+            }
+        } else {
+            p.packet_flags |= crate::protocols::packet::PKT_STREAM_EST;
+            if p.packet_flags & crate::protocols::packet::PKT_STREAM_UNEST_UNI != 0 {
+                p.packet_flags ^= crate::protocols::packet::PKT_STREAM_UNEST_UNI;
             }
         }
     }
