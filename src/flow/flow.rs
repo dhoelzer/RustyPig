@@ -26,6 +26,47 @@ pub enum PktType {
     Pdu = 7,
 }
 
+/// LwState - ground: flow/flow.h:156-165 (struct LwState)
+/// Rust: minimal struct for Stream integration (ipprotocol field)
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct LwState {
+    /// ground: uint32_t session_flags
+    pub session_flags: u32,
+
+    /// ground: int16_t ipprotocol
+    pub ipprotocol: i16,
+
+    /// ground: SnortProtocolId snort_protocol_id
+    pub snort_protocol_id: u16,
+
+    /// ground: char direction
+    pub direction: i8,
+
+    /// ground: char ignore_direction
+    pub ignore_direction: i8,
+}
+
+impl Default for LwState {
+    fn default() -> Self {
+        Self {
+            session_flags: 0,
+            ipprotocol: 0,
+            snort_protocol_id: 0,
+            direction: 0,
+            ignore_direction: 0,
+        }
+    }
+}
+
+/// SnortProtocolId constants - ground: target_based/snort_protocols.h:38-44
+pub const SNORT_PROTO_IP: i16 = 1;
+pub const SNORT_PROTO_ICMP: i16 = 2;
+pub const SNORT_PROTO_TCP: i16 = 3;
+pub const SNORT_PROTO_UDP: i16 = 4;
+pub const SNORT_PROTO_FILE: i16 = 5;
+
+
 /// Flow - ground: flow/flow.h (class Flow)
 /// Rust: STUB - minimal struct to satisfy dependencies.
 pub struct Flow {
@@ -38,6 +79,9 @@ pub struct Flow {
 
     /// ground: PktType pkt_type = PktType::NONE (flow.h:593)
     pub pkt_type: u8,
+
+    /// ground: LwState ssn_state (flow.h:562)
+    pub ssn_state: LwState,
 }
 
 impl Flow {
@@ -47,6 +91,7 @@ impl Flow {
             _placeholder: 0,
             session: std::ptr::null_mut(),
             pkt_type: PktType::None as u8,
+            ssn_state: LwState::default(),
         }
     }
 }

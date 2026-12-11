@@ -358,10 +358,22 @@ pub fn stream_expired_flow(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::
 /// (void Stream::set_ip_protocol(Flow* flow))
 ///
 /// ground: set IP protocol based on packet type (TCP/UDP/ICMP)
-/// Rust: flow not available, no-op
-pub fn stream_set_ip_protocol(_flow: *mut crate::flow::flow::Flow) {
-    // ground :694-707: switch on pkt_type, set ipprotocol
-    // Rust: flow not available
+/// Rust: wired to Flow::ssn_state.ipprotocol
+/// ground: stream.cc:707-720 (set_ip_protocol)
+/// ground: switch on pkt_type, set ipprotocol to SNORT_PROTO_TCP/UDP/ICMP
+pub fn stream_set_ip_protocol(flow: *mut crate::flow::flow::Flow) {
+    if flow.is_null() { return; }
+    let flow = unsafe { &mut *flow };
+    
+    // ground: switch (flow->pkt_type)
+    let pkt_type = flow.pkt_type;
+    if pkt_type == crate::flow::flow::PktType::Tcp as u8 {
+        flow.ssn_state.ipprotocol = crate::flow::flow::SNORT_PROTO_TCP;
+    } else if pkt_type == crate::flow::flow::PktType::Udp as u8 {
+        flow.ssn_state.ipprotocol = crate::flow::flow::SNORT_PROTO_UDP;
+    } else if pkt_type == crate::flow::flow::PktType::Icmp as u8 {
+        flow.ssn_state.ipprotocol = crate::flow::flow::SNORT_PROTO_ICMP;
+    }
 }
 
 /// Stream::flush_client - ground: stream.cc:716-724
