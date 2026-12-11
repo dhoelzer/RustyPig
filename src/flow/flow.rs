@@ -308,21 +308,31 @@ impl Flow {
         self.idle_timeout = timeout;
     }
 
-    /// ground: `void set_expire(uint64_t time)` (flow.h:338-341)
-    pub fn set_expire(&mut self, time: u64) {
-        self.expire_time = time;
+    /// ground: `void set_expire(const Packet* p, uint64_t timeout)` (flow.cc:378-382)
+    /// Body: expire_time = (uint64_t)p->pkth->ts.tv_sec + timeout; (flow.cc:381)
+    /// DEVIATION: null pkth guard added (ground dereferences unconditionally).
+    pub fn set_expire(&mut self, p: &crate::protocols::packet::Packet, timeout: u64) {
+        if p.pkth.is_null() {
+            return;
+        }
+        let tv_sec = unsafe { (*p.pkth).ts_sec };
+        self.expire_time = tv_sec as u64 + timeout;
     }
 
-    /// ground: `bool expired(const Packet* p) const` (flow.cc:1050-1058)
-    /// Returns true if the flow has expired based on packet timestamp.
-    pub fn expired(&self, _p: &crate::protocols::packet::Packet) -> bool {
+    /// ground: `bool expired(const Packet* p) const` (flow.cc:384-393)
+    /// Body: if (!expire_time) return false;
+    ///       if ((uint64_t)p->pkth->ts.tv_sec > expire_time) return true;
+    ///       return false;
+    /// DEVIATION: null pkth guard added (ground dereferences unconditionally).
+    pub fn expired(&self, p: &crate::protocols::packet::Packet) -> bool {
         if self.expire_time == 0 {
             return false;
         }
-        // DEVIATION: p->pkth->ts.tv_sec not ported; using 0 as placeholder.
-        // Ground compares (uint64_t)p->pkth->ts.tv_sec > expire_time
-        // Since we don't have the packet timestamp, we return false (not expired).
-        false
+        if p.pkth.is_null() {
+            return false;
+        }
+        let tv_sec = unsafe { (*p.pkth).ts_sec };
+        (tv_sec as u64) > self.expire_time
     }
 
     /// ground: `uint32_t clear_session_state(uint32_t state_mask)` (flow.h:271-272)
