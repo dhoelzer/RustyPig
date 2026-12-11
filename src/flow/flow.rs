@@ -84,6 +84,12 @@ pub const SSNFLAG_TIMEDOUT: u32 = 0x00001000;
 /// ground: `#define SSNFLAG_HARD_EXPIRATION 0x40000000` (flow.h:86)
 pub const SSNFLAG_HARD_EXPIRATION: u32 = 0x40000000;
 
+/// ground: `#define SSNFLAG_NO_DETECT_TO_CLIENT 0x02000000` (flow.h:85)
+pub const SSNFLAG_NO_DETECT_TO_CLIENT: u32 = 0x02000000;
+
+/// ground: `#define SSNFLAG_NO_DETECT_TO_SERVER 0x04000000` (flow.h:86)
+pub const SSNFLAG_NO_DETECT_TO_SERVER: u32 = 0x04000000;
+
 /// ground: `#define SSNFLAG_PRUNED 0x00002000` (flow.h:71)
 pub const SSNFLAG_PRUNED: u32 = 0x00002000;
 

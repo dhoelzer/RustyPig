@@ -577,6 +577,36 @@ impl Packet {
         unsafe { (*self.pkth).flags & crate::packet_io::sfdaq::DAQ_PKT_FLAG_SIGNIFICANT_GROUPS != 0 }
     }
 
+    /// ground: `bool Packet::is_detection_enabled(bool to_server)`
+    /// (packet.cc:240-248)
+    /// Body: session_flags = get_session_flags(*this); if (to_server) return
+    ///       !(session_flags & SSNFLAG_NO_DETECT_TO_SERVER);
+    ///       return !(session_flags & SSNFLAG_NO_DETECT_TO_CLIENT);
+    /// DEVIATION: ground get_session_flags(*this) reads p->flow->ssn_state; Rust
+    /// derefs self.flow. Null flow → returns true (detection enabled).
+    pub fn is_detection_enabled(&self, to_server: bool) -> bool {
+        if self.flow.is_null() {
+            return true;
+        }
+        let session_flags = unsafe { (*self.flow).get_session_flags() };
+        if to_server {
+            return (session_flags & crate::flow::flow::SSNFLAG_NO_DETECT_TO_SERVER) == 0;
+        }
+        (session_flags & crate::flow::flow::SSNFLAG_NO_DETECT_TO_CLIENT) == 0
+    }
+
+    /// ground: `bool Packet::test_session_flags(uint32_t flags)`
+    /// (packet.cc:250-251)
+    /// Body: `(get_session_flags(*this) & flags) != 0`
+    /// DEVIATION: null flow → returns false.
+    pub fn test_session_flags(&self, flags: u32) -> bool {
+        if self.flow.is_null() {
+            return false;
+        }
+        let session_flags = unsafe { (*self.flow).get_session_flags() };
+        (session_flags & flags) != 0
+    }
+
     /// ground: `int16_t get_ingress_group() const` (packet.h:399-405)
     /// Body: if (is_inter_group_flow()) return pkth->ingress_group;
     ///       return DAQ_PKTHDR_UNKNOWN;
