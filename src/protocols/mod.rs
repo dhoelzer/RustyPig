@@ -15,6 +15,7 @@ pub mod gre;
 pub mod icmp4;
 pub mod icmp6;
 pub mod ip;
+pub mod ip_api;
 pub mod ip_impl;
 pub mod ipv4;
 pub mod ipv6;
