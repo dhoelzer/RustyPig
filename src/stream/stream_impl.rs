@@ -341,9 +341,24 @@ pub fn stream_get_flow_ttl(flow: *mut crate::flow::flow::Flow, dir: u8, outer: b
 ///
 /// ground: check if flow is blocked, drop packet if so
 /// Rust: packet not available, returns false
-pub fn stream_blocked_flow(_p: *mut crate::protocols::packet::Packet) -> bool {
-    // ground :634-653: check flow flags, drop packet if blocked
-    // Rust: packet not available
+pub fn stream_blocked_flow(p: *mut crate::protocols::packet::Packet) -> bool {
+    // ground stream.cc:633-655: check SSNFLAG_DROP_* vs packet direction
+    // DEV: action side-effects (DetectionEngine::disable_content, p->active->
+    // drop_packet, active_response, stream_log) deferred - DetectionEngine,
+    // Packet::active, and stream_log not ported. Only the predicate is wired.
+    if p.is_null() { return false; }
+    let p = unsafe { &*p };
+    if p.flow.is_null() { return false; }
+    let flow = unsafe { &*p.flow };
+
+    if (flow.ssn_state.session_flags & (crate::flow::flow::SSNFLAG_DROP_CLIENT | crate::flow::flow::SSNFLAG_DROP_SERVER)) == 0 {
+        return false;
+    }
+
+    if ((p.is_from_server() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_SERVER) != 0) ||
+        (p.is_from_client() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_CLIENT) != 0)) {
+        return true;
+    }
     false
 }
 
@@ -352,9 +367,17 @@ pub fn stream_blocked_flow(_p: *mut crate::protocols::packet::Packet) -> bool {
 ///
 /// ground: check if flow should be ignored based on direction
 /// Rust: packet not available, returns false
-pub fn stream_ignored_flow(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::protocols::packet::Packet) -> bool {
-    // ground :658-666: check ignore_direction vs packet direction
-    // Rust: packet not available
+pub fn stream_ignored_flow(flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet) -> bool {
+    // ground stream.cc:657-668: check ignore_direction vs packet direction
+    // DEV: DetectionEngine::disable_all(p) side-effect deferred - not ported.
+    if flow.is_null() || p.is_null() { return false; }
+    let flow = unsafe { &*flow };
+    let p = unsafe { &*p };
+
+    if ((p.is_from_server() && (flow.ssn_state.ignore_direction as u32 & crate::stream::tcp::tcp_session::SSN_DIR_FROM_CLIENT as u32) != 0) ||
+        (p.is_from_client() && (flow.ssn_state.ignore_direction as u32 & crate::stream::tcp::tcp_session::SSN_DIR_FROM_SERVER as u32) != 0)) {
+        return true;
+    }
     false
 }
 
@@ -363,9 +386,17 @@ pub fn stream_ignored_flow(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::
 ///
 /// ground: check if flow has expired
 /// Rust: packet not available, returns false
-pub fn stream_expired_flow(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::protocols::packet::Packet) -> bool {
-    // ground :680-686: check TIMEDOUT state or call StreamExpire
-    // Rust: packet not available
+pub fn stream_expired_flow(flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet) -> bool {
+    // ground stream.cc:685-693: check TIMEDOUT state or StreamExpire
+    // DEV: StreamExpire(p, flow) deferred - not ported (needs codec/parser layer).
+    // Only the STREAM_STATE_TIMEDOUT predicate is wired.
+    if flow.is_null() || p.is_null() { return false; }
+    let flow = unsafe { &mut *flow };
+
+    if (flow.session_state & crate::flow::flow::STREAM_STATE_TIMEDOUT) != 0 {
+        flow.ssn_state.session_flags |= crate::flow::flow::SSNFLAG_TIMEDOUT;
+        return true;
+    }
     false
 }
 
