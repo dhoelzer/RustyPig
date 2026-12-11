@@ -1223,6 +1223,52 @@ push helper returns success.
    FRESH set = the 22a harness + sfd + rsubs + ipheavy + gre + fmod +
    vocab + erspan + link6 + link4. Harness sequences go in a scratch
    .sh, single-tenant.
+
+
+## Phase 7 Status: End-to-End Validation (2026-12-11)
+
+**Phase 7: STRUCTURAL PORT COMPLETE — FUNCTIONAL INCOMPLETE**
+
+The ground `main.cc` (1315 L, md5 `48b9e248938bb9ab9510c05a57d5464a`) has been ported as `src/main/main.cc.rs` (20,369 bytes, commit `2c11505`). The port captures the architecture but cannot run end-to-end without seven missing dependencies:
+
+1. **Command Execution Wall** — No command registry bridges `Box<dyn AnalyzerCommandVirtual>` to `u64` IDs
+2. **Lua Bindings** — No Lua C-function callbacks for `main_quit`, `main_help`, etc.
+3. **ControlMgmt (Shell Mode)** — Requires `SHELL` compile-time feature (not enabled)
+4. **Periodic Class** — `Periodic::check()` not yet ported
+5. **Plugin/Inspector Manager Trash Cleanup** — `empty_trash()` not fully landed
+6. **ThreadConfig** — Thread policy/watchdog not fully ported
+7. **Swapper (Raw Pointers)** — Not `Send`, cannot be stored in `Mutex<Option<Vec<Pig>>>`
+
+**Build & Test Status:**
+- Build: ✅ Green (1066 warnings, all pre-existing + 22 new)
+- Tests: ✅ 9 unit tests added, all pass
+- Binary: ✅ Compiles (structural port is library code)
+
+**What's Next:**
+To make this a **functional** port, the seven dependencies above must land first. The most critical is the **Command Registry** (bridging command objects to u64 IDs), which would unlock `queue_command` and enable command execution through the analyzer.
+
+**Phase 7 Completion Criteria:**
+- [x] Ground `main.cc` identity measured (1315 L, md5, bytes)
+- [x] Structural port written and committed
+- [x] Registered in `mod.rs`
+- [x] Builds green
+- [x] Unit tests pass
+- [ ] Full command execution wiring (requires AC wall)
+- [ ] Lua bindings (requires Lua integration)
+- [ ] Shell mode (requires SHELL feature)
+- [ ] Periodic callbacks (requires Periodic class)
+- [ ] Thread policy/watchdog (requires ThreadConfig)
+
+**Files Changed:**
+- `src/main/main.cc.rs` (new, 20,369 bytes)
+- `src/main/mod.rs` (added `#[path = "main.cc.rs"] pub mod main_cc;`)
+- `PORTING_PLAN.md` (added row 1121)
+- `KNOWN DEVIATIONS.md` (added Phase 7 deviation entry)
+- `PHASE7_STATUS.md` (new, detailed status report)
+
+**Commit:** `2c11505 feat: add main.cc structural port (Phase 7, row 1121)` — pushed to `https://github.com/dhoelzer/RustyPig.git` (master branch)
+
+
 3. Port -> `cargo test --test <x>_parity_test` -> full `cargo test`
    (zero FAILED; >= **650**) + clippy 0 -> harness `.gitignore` +
    `git check-ignore` (every artifact in an explicit arm — the 22a

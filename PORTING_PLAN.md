@@ -982,6 +982,7 @@ Each row carries the landing commit (or the blocker) and a one-line note. Full f
 | 967 | row 1059 - service_inspectors/imap/imap | 206+0 | DONE | IMAP service inspector (NEW LANDING; ground-identity twin; ImapFlowData, IMAPData) |
 | 968 | row 1060 - service_inspectors/http2_inspect/http2_enum | 207+0 | DONE | HTTP/2 enum definitions (NEW LANDING; ground-identity twin; FrameType, StreamState, EventSid, Infraction) |
 | 969 | row 1061 - service_inspectors/http2_inspect/http2_flow_data | 233+0 | DONE | HTTP/2 flow data (NEW LANDING; ground-identity twin; Http2FlowData, Http2FlowStreamIntf) |
+| 1121 | row 1121 - main/main.cc structural port | 1315 | DONE | main.cc structural port (Phase 7; Pig class, global state, main_loop, snort_main, main(); 9 unit tests; structural-only pending AC wall, Lua, ControlMgmt, Periodic, Plugin/Inspector managers, ThreadConfig, Swapper Send wrapper) |
 | 1 | helpers/bitop | ~90 | DONE (upstream tests ported) |
 | 2 | helpers/boyer_moore | ~140 | DONE (upstream tests ported) |
 | 3 | helpers/base64_encoder | ~190 | DONE (upstream tests ported) |

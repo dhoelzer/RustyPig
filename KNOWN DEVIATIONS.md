@@ -17585,3 +17585,18 @@ All 9 are header-only ports (ground has no .cc); structs/enums/events ported wit
 
 - **service_inspectors/http2_inspect/http2_flow_data** (row 1061): Http2FlowData, Http2FlowStreamIntf; twin pins .h 233 L / 9769 B / md5 b95aec52025a9d55e4b6178b05790fc2. Ground has a .cc body (http2_flow_data.cc); the Rust landing is a stub-face port (Http2FlowData with stub methods).
 
+
+
+## main/main.cc structural port (row 1121)
+
+- **main/main.cc** (row 1121): Structural port of the ground `main.cc` (1315 L, md5 48b9e248938bb9ab9510c05a57d5464a, 35,886 bytes) as `src/main/main.cc.rs` (20,369 bytes). The port captures the architecture (Pig class, global state, main_loop, snort_main, main()) but is **structurally incomplete** — it cannot run end-to-end without seven missing dependencies:
+  1. **Command Execution Wall** — `AnalyzerCore::execute` takes `u64` command IDs, but no command registry bridges `Box<dyn AnalyzerCommandVirtual>` objects to those IDs. `queue_command` is a structural placeholder.
+  2. **Lua Bindings** — Ground `main_quit`, `main_help`, `main_dump_stats`, etc. are Lua C-function callbacks; no Lua bindings exist yet. Shell mode and interactive commands cannot be wired.
+  3. **ControlMgmt (Shell Mode)** — Requires `SHELL` compile-time feature (not enabled). `ControlMgmt::service_users()`, `ControlMgmt::add_control()` not available.
+  4. **Periodic Class** — `Periodic::check()` called in `house_keeping()` not yet ported. Periodic callbacks cannot run.
+  5. **Plugin/Inspector Manager Trash Cleanup** — `PluginManager::empty_trash()`, `InspectorManager::empty_trash()` not fully landed. Trash cleanup cannot run.
+  6. **ThreadConfig** — `ThreadConfig::get_instance_max()`, `ThreadConfig::start_watchdog()`, `apply_thread_policy()` not fully ported. Thread policy and watchdog not wired.
+  7. **Swapper (Raw Pointers)** — `Swapper` has `*mut c_void` fields (not `Send`), cannot be stored in `Mutex<Option<Vec<Pig>>>`. Swapper management omitted from the structural port.
+
+The port lands 9 unit tests (Pig creation, ring operations, global state) and builds green, but represents an architectural skeleton rather than a functional implementation. Full functionality requires the seven dependencies above to land first.
+
