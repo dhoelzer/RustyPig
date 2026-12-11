@@ -112,6 +112,14 @@ pub struct Flow {
     /// ground: FlowState flow_state (flow.h - set_state, flow.h:314)
     pub flow_state: FlowState,
 
+    /// ground: Flow* prev = nullptr (flow.h:508)
+    /// Rust: raw pointer for FlowUniList integration
+    pub prev: *mut Flow,
+
+    /// ground: Flow* next = nullptr (flow.h:509)
+    /// Rust: raw pointer for FlowUniList integration
+    pub next: *mut Flow,
+
     /// ground: Session* session = nullptr (flow.h:510)
     /// Rust: raw pointer for Stream integration (cast to TcpSession in stream_impl)
     pub session: *mut TcpSession,
@@ -140,6 +148,8 @@ impl Flow {
     pub fn new() -> Self {
         Self {
             _placeholder: 0,
+            prev: std::ptr::null_mut(),
+            next: std::ptr::null_mut(),
             session: std::ptr::null_mut(),
             pkt_type: PktType::None as u8,
             ssn_state: LwState::default(),
