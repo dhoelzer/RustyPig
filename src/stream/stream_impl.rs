@@ -14,6 +14,13 @@
 
 use crate::protocols::packet::Packet;
 use crate::stream::stream::Stream;
+use std::cell::UnsafeCell;
+
+/// ground: THREAD_LOCAL HeldPacketQueue* hpq = nullptr (stream.cc:62)
+thread_local! {
+    static HPQ_PTR: UnsafeCell<*mut crate::stream::tcp::held_packet_queue::HeldPacketQueue> =
+        UnsafeCell::new(std::ptr::null_mut());
+}
 
 /// Stream::scan - ground: stream.cc:85-120
 /// (Stream::Status Stream::scan(Packet* p, const uint8_t* data, uint32_t len, uint32_t flags, uint32_t* fp))
@@ -748,9 +755,18 @@ pub fn stream_get_hold_time() -> u32 {
 ///
 /// ground: create HeldPacketQueue
 /// Rust: HeldPacketQueue not available, no-op
-pub fn stream_set_held_packet_queue(_t: u32) {
-    // ground :862: hpq = new HeldPacketQueue(t)
-    // Rust: HeldPacketQueue not available
+pub fn stream_set_held_packet_queue(t: u32) {
+    // ground stream.cc:902-903: hpq = new HeldPacketQueue(t)
+    HPQ_PTR.with(|hpq_ptr| unsafe {
+        let slot = &mut *hpq_ptr.get();
+        if !(*slot).is_null() {
+            // ground: hpq = new HeldPacketQueue(t) -- old pointer dropped on reassign
+            drop(Box::from_raw(*slot));
+        }
+        *slot = Box::into_raw(Box::new(
+            crate::stream::tcp::held_packet_queue::HeldPacketQueue::new(t)
+        ));
+    });
 }
 
 /// Stream::get_held_packet_queue - ground: stream.cc:864-865
@@ -758,10 +774,9 @@ pub fn stream_set_held_packet_queue(_t: u32) {
 ///
 /// ground: return HeldPacketQueue pointer
 /// Rust: HeldPacketQueue not available, returns null
-pub fn stream_get_held_packet_queue() -> *mut core::ffi::c_void {
-    // ground :865: return hpq
-    // Rust: HeldPacketQueue not available
-    std::ptr::null_mut()
+pub fn stream_get_held_packet_queue() -> *mut crate::stream::tcp::held_packet_queue::HeldPacketQueue {
+    // ground stream.cc:905-906: return hpq
+    HPQ_PTR.with(|hpq_ptr| unsafe { *hpq_ptr.get() })
 }
 
 /// Stream::delete_held_packet_queue - ground: stream.cc:867-870
@@ -770,8 +785,14 @@ pub fn stream_get_held_packet_queue() -> *mut core::ffi::c_void {
 /// ground: delete HeldPacketQueue
 /// Rust: HeldPacketQueue not available, no-op
 pub fn stream_delete_held_packet_queue() {
-    // ground :869-870: delete hpq, set to nullptr
-    // Rust: HeldPacketQueue not available
+    // ground stream.cc:908-911: delete hpq; hpq = nullptr;
+    HPQ_PTR.with(|hpq_ptr| unsafe {
+        let slot = &mut *hpq_ptr.get();
+        if !(*slot).is_null() {
+            drop(Box::from_raw(*slot));
+            *slot = std::ptr::null_mut();
+        }
+    });
 }
 
 /// Stream::daq_log_start - ground: stream.cc:872-873
