@@ -364,6 +364,183 @@ impl TcpStreamTracker {
         self.rst_pkt_sent
     }
 
+    /// ground: uint32_t get_rcv_nxt() const { return rcv_nxt; }
+    /// (tcp_stream_tracker.h:124-125)
+    pub fn get_rcv_nxt(&self) -> u32 {
+        self.rcv_nxt
+    }
+
+    /// ground: void set_rcv_nxt(uint32_t value) { rcv_nxt = value; }
+    /// (tcp_stream_tracker.h:127-128)
+    pub fn set_rcv_nxt(&mut self, value: u32) {
+        self.rcv_nxt = value;
+    }
+
+    /// ground: uint32_t get_rcv_wnd() const { return rcv_wnd; }
+    /// (tcp_stream_tracker.h:130-131)
+    pub fn get_rcv_wnd(&self) -> u32 {
+        self.rcv_wnd
+    }
+
+    /// ground: void set_rcv_wnd(uint32_t value) { rcv_wnd = value; tf_flags |=
+    /// TF_RCV_WND_SEEN; } (tcp_stream_tracker.h:133-137)
+    pub fn set_rcv_wnd(&mut self, value: u32) {
+        self.rcv_wnd = value;
+        self.tf_flags |= crate::stream::tcp::tcp_stream_tracker::tf_flags::TF_RCV_WND_SEEN;
+    }
+
+    /// ground: bool has_rcv_wnd() const { return tf_flags & TF_RCV_WND_SEEN; }
+    /// (tcp_stream_tracker.h:139-140)
+    pub fn has_rcv_wnd(&self) -> bool {
+        self.tf_flags & crate::stream::tcp::tcp_stream_tracker::tf_flags::TF_RCV_WND_SEEN != 0
+    }
+
+    /// ground: uint16_t get_rcv_up() const { return rcv_up; }
+    /// (tcp_stream_tracker.h:143-144)
+    pub fn get_rcv_up(&self) -> u16 {
+        self.rcv_up
+    }
+
+    /// ground: void set_rcv_up(uint16_t value) { rcv_up = value; }
+    /// (tcp_stream_tracker.h:147-148)
+    pub fn set_rcv_up(&mut self, value: u16) {
+        self.rcv_up = value;
+    }
+
+    /// ground: uint32_t get_irs() const { return irs; }
+    /// (tcp_stream_tracker.h:150-151)
+    pub fn get_irs(&self) -> u32 {
+        self.irs
+    }
+
+    /// ground: void set_irs(uint32_t value) { irs = value; snd_wl1 = value;
+    /// snd_wl2 = 0; } (tcp_stream_tracker.h:153-154)
+    pub fn set_irs(&mut self, value: u32) {
+        self.irs = value;
+        self.snd_wl1 = value;
+        self.snd_wl2 = 0;
+    }
+
+    /// ground: uint32_t get_snd_una() const { return snd_una; }
+    /// (tcp_stream_tracker.h:156-157)
+    pub fn get_snd_una(&self) -> u32 {
+        self.snd_una
+    }
+
+    /// ground: uint32_t get_snd_nxt() const { return snd_nxt; }
+    /// (tcp_stream_tracker.h:163-164)
+    pub fn get_snd_nxt(&self) -> u32 {
+        self.snd_nxt
+    }
+
+    /// ground: uint16_t get_snd_up() const { return snd_up; }
+    /// (tcp_stream_tracker.h:171-172)
+    pub fn get_snd_up(&self) -> u16 {
+        self.snd_up
+    }
+
+    /// ground: void set_snd_up(uint16_t value) { snd_up = value; }
+    /// (tcp_stream_tracker.h:175-176)
+    pub fn set_snd_up(&mut self, value: u16) {
+        self.snd_up = value;
+    }
+
+    /// ground: uint32_t get_snd_wl1() const { return snd_wl1; }
+    /// (tcp_stream_tracker.h:179-180)
+    pub fn get_snd_wl1(&self) -> u32 {
+        self.snd_wl1
+    }
+
+    /// ground: void set_snd_wl1(uint32_t value) { snd_wl1 = value; }
+    /// (tcp_stream_tracker.h:183-184)
+    pub fn set_snd_wl1(&mut self, value: u32) {
+        self.snd_wl1 = value;
+    }
+
+    /// ground: uint32_t get_snd_wl2() const { return snd_wl2; }
+    /// (tcp_stream_tracker.h:187-188)
+    pub fn get_snd_wl2(&self) -> u32 {
+        self.snd_wl2
+    }
+
+    /// ground: void set_snd_wl2(uint32_t value) { snd_wl2 = value; }
+    /// (tcp_stream_tracker.h:191-192)
+    pub fn set_snd_wl2(&mut self, value: u32) {
+        self.snd_wl2 = value;
+    }
+
+    /// ground: uint32_t get_snd_wnd() const { return snd_wnd; }
+    /// (tcp_stream_tracker.h:195-196)
+    pub fn get_snd_wnd(&self) -> u32 {
+        self.snd_wnd
+    }
+
+    /// ground: void set_snd_wnd(uint32_t value) { snd_wnd = value; }
+    /// (tcp_stream_tracker.h:198-199)
+    pub fn set_snd_wnd(&mut self, value: u32) {
+        self.snd_wnd = value;
+    }
+
+    /// ground: uint32_t get_iss() const { return iss; }
+    /// (tcp_stream_tracker.h:201-202)
+    pub fn get_iss(&self) -> u32 {
+        self.iss
+    }
+
+    /// ground: void set_iss(uint32_t value) { iss = value; }
+    /// (tcp_stream_tracker.h:204-205)
+    pub fn set_iss(&mut self, value: u32) {
+        self.iss = value;
+    }
+
+    /// ground: uint32_t get_fin_final_seq() const { return fin_final_seq +
+    /// fin_seq_adjust; } (tcp_stream_tracker.h:207-208)
+    pub fn get_fin_final_seq(&self) -> u32 {
+        self.fin_final_seq.wrapping_add(self.fin_seq_adjust)
+    }
+
+    /// ground: uint32_t get_fin_i_seq() const { return fin_i_seq; }
+    /// (tcp_stream_tracker.h:213-214)
+    pub fn get_fin_i_seq(&self) -> u32 {
+        self.fin_i_seq
+    }
+
+    /// ground: uint32_t get_ts_last_packet() const { return ts_last_packet; }
+    /// (tcp_stream_tracker.h:222-223)
+    pub fn get_ts_last_packet(&self) -> u32 {
+        self.ts_last_packet
+    }
+
+    /// ground: void set_ts_last_packet(uint32_t timestamp) { ts_last_packet =
+    /// timestamp; } (tcp_stream_tracker.h:225-226)
+    pub fn set_ts_last_packet(&mut self, timestamp: u32) {
+        self.ts_last_packet = timestamp;
+    }
+
+    /// ground: uint32_t get_ts_last() const { return ts_last; }
+    /// (tcp_stream_tracker.h:240-241)
+    pub fn get_ts_last(&self) -> u32 {
+        self.ts_last
+    }
+
+    /// ground: void set_ts_last(uint32_t timestamp) { ts_last = timestamp; }
+    /// (tcp_stream_tracker.h:243-244)
+    pub fn set_ts_last(&mut self, timestamp: u32) {
+        self.ts_last = timestamp;
+    }
+
+    /// ground: void set_order(uint8_t packet_order) { order = packet_order; }
+    /// (tcp_stream_tracker.h:285-286)
+    pub fn set_order(&mut self, packet_order: u8) {
+        self.order = packet_order;
+    }
+
+    /// ground: uint32_t get_service_search_byte_limit() const { return
+    /// service_search_byte_limit; } (tcp_stream_tracker.h:297-298)
+    pub fn get_service_search_byte_limit(&self) -> u32 {
+        self.service_search_byte_limit
+    }
+
     /// ground: uint32_t perform_partial_flush();
     /// (tcp_stream_tracker.h:333, tcp_stream_tracker.cc:1083-1104)
     ///
