@@ -14,3 +14,4 @@ pub mod ips_cip_eniprsp; // row 1107 — service_inspectors/cip/ips_cip_eniprsp.
 pub mod ips_cip_instance; // row 1108 — service_inspectors/cip/ips_cip_instance.cc (209 L)
 pub mod ips_cip_req; // row 1109 — service_inspectors/cip/ips_cip_req.cc (166 L)
 pub mod ips_cip_rsp; // row 1110 — service_inspectors/cip/ips_cip_rsp.cc (166 L)
+pub mod ips_cip_service; // row 1111 — service_inspectors/cip/ips_cip_service.cc (213 L)
