@@ -96,6 +96,18 @@ pub const PROTO_BIT__UDP_TUNNELED: u32 = 0x080000;
 /// ground: `DECODE_FRAG = 0x00000040` (decode_data.h:141) — ip fragmented packet.
 pub const DECODE_FRAG: u32 = 0x00000040;
 
+/// ground: `#define PKT_REBUILT_FRAG 0x00000001` (packet.h:47) — rebuilt fragment.
+pub const PKT_REBUILT_FRAG: u64 = 0x00000001;
+
+/// ground: `#define PKT_PDU_HEAD 0x00000100` (packet.h:58) — start of PDU.
+pub const PKT_PDU_HEAD: u64 = 0x00000100;
+
+/// ground: `#define PKT_PDU_TAIL 0x00000200` (packet.h:59) — end of PDU.
+pub const PKT_PDU_TAIL: u64 = 0x00000200;
+
+/// ground: `#define PKT_PDU_FULL (PKT_PDU_HEAD | PKT_PDU_TAIL)` (packet.h:104).
+pub const PKT_PDU_FULL: u64 = PKT_PDU_HEAD | PKT_PDU_TAIL;
+
 
 impl Packet {
     /// Create a new packet from data
@@ -251,6 +263,67 @@ impl Packet {
         } else {
             self.dsize
         }
+    }
+
+    /// ground: `bool is_from_client_originally() const` (packet.h:310-311)
+    /// Body: `(!flow || flow->flags.client_initiated) ? is_from_client() : is_from_server()`
+    /// DEVIATION: null flow pointer guarded (ground relies on operator-> on null).
+    pub fn is_from_client_originally(&self) -> bool {
+        let client_initiated = if self.flow.is_null() {
+            true
+        } else {
+            unsafe { (*self.flow).flags.client_initiated }
+        };
+        if client_initiated {
+            self.is_from_client()
+        } else {
+            self.is_from_server()
+        }
+    }
+
+    /// ground: `bool is_from_server_originally() const` (packet.h:314-315)
+    /// Body: `(!flow || flow->flags.client_initiated) ? is_from_server() : is_from_client()`
+    pub fn is_from_server_originally(&self) -> bool {
+        let client_initiated = if self.flow.is_null() {
+            true
+        } else {
+            unsafe { (*self.flow).flags.client_initiated }
+        };
+        if client_initiated {
+            self.is_from_server()
+        } else {
+            self.is_from_client()
+        }
+    }
+
+    /// ground: `bool is_full_pdu() const` (packet.h:322-323)
+    /// Body: `(packet_flags & PKT_PDU_FULL) == PKT_PDU_FULL`
+    pub fn is_full_pdu(&self) -> bool {
+        (self.packet_flags & PKT_PDU_FULL) == PKT_PDU_FULL
+    }
+
+    /// ground: `bool is_pdu_start() const` (packet.h:325-326)
+    /// Body: `(packet_flags & PKT_PDU_HEAD) != 0`
+    pub fn is_pdu_start(&self) -> bool {
+        (self.packet_flags & PKT_PDU_HEAD) != 0
+    }
+
+    /// ground: `bool has_paf_payload() const` (packet.h:328-329)
+    /// Body: `(packet_flags & PKT_REBUILT_STREAM) or is_full_pdu()`
+    pub fn has_paf_payload(&self) -> bool {
+        (self.packet_flags & PKT_REBUILT_STREAM) != 0 || self.is_full_pdu()
+    }
+
+    /// ground: `bool is_rebuilt() const` (packet.h:331-332)
+    /// Body: `(packet_flags & (PKT_REBUILT_STREAM|PKT_REBUILT_FRAG)) != 0`
+    pub fn is_rebuilt(&self) -> bool {
+        (self.packet_flags & (PKT_REBUILT_STREAM | PKT_REBUILT_FRAG)) != 0
+    }
+
+    /// ground: `bool is_defrag() const` (packet.h:334-335)
+    /// Body: `(packet_flags & PKT_REBUILT_FRAG) != 0`
+    pub fn is_defrag(&self) -> bool {
+        (self.packet_flags & PKT_REBUILT_FRAG) != 0
     }
 
 }
