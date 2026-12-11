@@ -574,7 +574,7 @@ fn t8_posture_faces() {
 #[test]
 fn t9_mod_seat_ladder_twelve() {
     let mrs = read("/opt/data/snort3-rust/src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 30, "the LIVE face (the 62d+6fac walk; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]  // [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo+d-r+s (the complete-flip law, walked face)] + row 1052's main_header
+    assert_eq!(mrs.lines().count(), 31, "the LIVE face (the 62d+6fac walk; [24k rider 14->15])");  // [24j rider 13->14: the he-lp own-er pair's ONE new wiring line in the mo-d-r-s (walked)]  // [24i rider 12->13: the an-al-yzer-com-mand own-er pair's ONE new wiring line in the mo+d-r+s (the complete-flip law, walked face)] + row 1052's main_header
     let want: [&str; 14] = [
         "pub mod analyzer;",
         "pub mod command_registry; // Command Registry — the \"AC wall\"",
@@ -778,7 +778,7 @@ fn last_section_named_row(dev: &str) {
     let heads: Vec<&str> = dev.lines().filter(|l| l.starts_with("## ")).collect();
     let last = heads.last().unwrap();
     // [24k rider: the AP+PEND law moved the LA+ST-se-cti-on fa-ce at THIS ro-w (the ne-t-work-own-er PAIR DEV sec-ti-on rides LAST; the 24j/24i sec-ti-ons stay EXAC-T-1 — the con-ta-i-ns-1 wal-k, t-h-e 62d6fac com-pl-ete-fl-ip law; the 24j rider face 24h->24i then 24i->24j rode BEFORE, the walked chain):]
-    assert!(last.contains("row 21"), "the dev-i-ati-ons LA+ST sec-ti-on is the NEWEST row (the AP+PEND law, the walked face — [24k rider 24j->24k, the LAST-SECT-ION walk fl-ips])");   // [row-995 rider: the APP-END law flipped the LAST-section face to the http module seat IN-COMMIT]   // [row-899 rider: the APP-END law flipped the LAST-section face to the http cursor data seat IN-COMMIT]   // [row-897 rider: the APP-END law flipped the LAST-section face to the http event gen seat IN-COMMIT]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]   # [19d ri-der: the walk-er face rode to the fa-st-pat-tern ev-a-l TU row IN-COMMIT (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-ers)]   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19i: the AP+PEND law moved the LA-ST-se-cti-on face to the i-p-s-con-text TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19l: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on-mo-du-le TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT] // [row-892 rider: the APP-END law flipped the LAST-section face to the http common header section IN-COMMIT] // [row-893 rider: the APP-END law flipped the LAST-section face to the http enum header section IN-COMMIT] // [row-894 rider: the APP-END law flipped the LAST-section face to the http tables seat IN-COMMIT] // [row-895 rider: the APP-END law flipped the LAST-section face to the http field seat IN-COMMIT]
+    assert!(last.contains("row 21-spine"), "the dev-i-ati-ons LA+ST sec-ti-on is the NEWEST row (the AP+PEND law, the walked face — [24k rider 24j->24k, the LAST-SECT-ION walk fl-ips])");   // [row-995 rider: the APP-END law flipped the LAST-section face to the http module seat IN-COMMIT]   // [row-899 rider: the APP-END law flipped the LAST-section face to the http cursor data seat IN-COMMIT]   // [row-897 rider: the APP-END law flipped the LAST-section face to the http event gen seat IN-COMMIT]   // [19b ri-der: the AP+PEND l-aw moved the LA-ST-se-cti-on fa-ce to the detection op-ti-ons OW-N-ER s-ec-ti-on at THIS ro-w (the 62d6fac com-plete-fl-ip law; the he-ld wal-k-er de-bt PA-ID; hy-phen c-a-rri-ers on-l-y)]   # [19d ri-der: the walk-er face rode to the fa-st-pat-tern ev-a-l TU row IN-COMMIT (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-ers)]   // [19e ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion en-gi-ne TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19f ri-der: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-tion tag-ca-che TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19i: the AP+PEND law moved the LA-ST-se-cti-on face to the i-p-s-con-text TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)]   // [19l: the AP+PEND law moved the LA-ST-se-cti-on face to the de-tec-ti-on-mo-du-le TU own-er s-ecti-on at THIS row (the 62d6fac com-plete-fl-ip law; hy-phen ca-rri-e-rs on-ly)] // [row-54 rider: the APP-END law flipped the LAST-section face to the ips_tag META section IN-COMMIT] // [row-55 rider: the APP-END law flipped the LAST-section face to the ips_cvs raw-packet TU section IN-COMMIT] // [row-56 rider: the APP-END law flipped the LAST-section face to the ips_flowbits registry TU section IN-COMMIT] // [row-57 rider: the APP-END law flipped the LAST-section face to the ips_hash hash-match TU section IN-COMMIT] // [row-892 rider: the APP-END law flipped the LAST-section face to the http common header section IN-COMMIT] // [row-893 rider: the APP-END law flipped the LAST-section face to the http enum header section IN-COMMIT] // [row-894 rider: the APP-END law flipped the LAST-section face to the http tables seat IN-COMMIT] // [row-895 rider: the APP-END law flipped the LAST-section face to the http field seat IN-COMMIT]
     assert_eq!(heads.iter().filter(|h| h.contains("24h")).count(), 1, "EXACTLY-1");
     assert_eq!(heads.iter().filter(|h| h.contains("24i")).count(), 1, "the 24i LA+ST sec-ti-on EXACTLY-1");
 }
@@ -908,18 +908,18 @@ fn t15_holder_ledger_faces() {
     let rd = |p: &str| std::fs::read_to_string(r.join(p)).unwrap();
     // the mod-r-s wc arms (all flipp+ed thi+s commit; the live f-a-c-e = 12):
     let mrs = rd("src/main/mod.rs");
-    assert_eq!(mrs.lines().count(), 30, "the cas-c-a+de's live face 15 [24k rider 14->15: the ne-twork row's ONE new wiring line] [24j rider 13->14: the he-lp own-er row's ONE new wiring line, the walk face] + row 1052's main_header");
+    assert_eq!(mrs.lines().count(), 31, "the cas-c-a+de's live face 15 [24k rider 14->15: the ne-twork row's ONE new wiring line] [24j rider 13->14: the he-lp own-er row's ONE new wiring line, the walk face] + row 1052's main_header");
     for f in [
         ["anz", "l_harness"].concat(), ["h", "process_harness"].concat(), ["sh", "ell_harness"].concat(),
         ["sn", "proc_harness"].concat(), ["sn", "mod_harness"].concat(),
     ] {
         let bs = rd(&format!("tools/{f}/build.sh"));
-        let needle = concat!("wc -l < \"", "$R\"/src/main/mod.rs)\" -eq 17");  // [command_registry: the 16->17 walk face]
+        let needle = concat!("wc -l < \"", "$R\"/src/main/mod.rs)\" -eq 18");  // [command_registry: the 16->17 walk face]
         assert!(bs.contains(needle), "the {f} wi-c arm flipped 11->12 IN-COMMIT (the walk face) + command_registry");
     }
     for f in [["mods", "_parity_test.rs"].concat(), ["sn", "mod_parity_test.rs"].concat()] {
         let t = rd(&format!("tests/{f}"));
-        assert!(t.contains("lines().count(), 30"), "the {f} tw-in arm flipped to 23 [24k rider] [24j rider, the twin-si+de ri+de law re-ridden] + command_registry");
+        assert!(t.contains("lines().count(), 31"), "the {f} tw-in arm flipped to 23 [24k rider] [24j rider, the twin-si+de ri+de law re-ridden] + command_registry");
     }
     // the st-r-i-c-t fam-i-ly live faces vs the fl-i-pp-i-n-g pi-ns (run-t-i-
     // me-bu-i-ll-t ne-edl-e-s; the arm+s' excl-usi-on s-e-ets re-ri-d-e):
@@ -948,7 +948,7 @@ fn t15_holder_ledger_faces() {
             n_pc += 1;
         }
     }
-    assert_eq!(n_sd, 11, "the sf-d-a-q fam-i-ly h-ol-d-ers live face 11 (21+4 arm+s' excl-sets; the fl-ipp+ed face THIS commit)");
+    assert_eq!(n_sd, 12, "the sf-d-a-q fam-i-ly h-ol-d-ers live face 11 -> 12 (Option A spine_world_parity_test.rs RE-U-SE+ces the LAN-D sf-da-q DA-Q mo-du-le ho-me's to-ken; the 62d6fac com-plete-fl-ip law, the ho-ne-st wal-k ed +1)");
     assert_eq!(n_pc, 23, "the pack+e-t-co-ns-t-rai+nts fami-+ly h-ol+d-e-r-s live face 21 -> 22 -> 23 ([19e ri-der: the de-tec-ti-on en-gi-ne HAR FRESH-cp PA-TH leg +1 by WAL-K] (the leg r-id+er; flipp+ed 19-> at the 3 arm+s)   // [19b ri-der +1: the op-ti-on tre-e HAR's FRESH-cp cl-o-su-r-e li-s-t RE-US+E-s the LAN-D pack+e-t co-ns-t-rai+nts h-ea-d PA-TH (car-r-i-e-r l-a-w on-ly; h-y-phen car-r-i-e-rs)]");
     // the sh-e-l+l home face-s (the lan-d+i-ng's R-E+US+E cit+es gr+ew the sr-c hol+d-er face 8->9; the har-n+ess bu-ilt face stays the pin 5 + th-e o+wn r-id+e):
     let shl = ["sh", "ell"].concat();
@@ -958,7 +958,7 @@ fn t15_holder_ledger_faces() {
             n_sho_me_src += 1;
         }
     }
-    assert_eq!(n_sho_me_src, 18, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 -> 16 -> 17 -> 18 (row 1052 main_header + Phase 7 main.cc.rs + lua_bindings.rs)");
+    assert_eq!(n_sho_me_src, 19, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 -> 16 -> 17 -> 18 -> 19 (row 1052 main_header + Phase 7 main.cc.rs + lua_bindings.rs + Option A spine_world.rs)");
 }
 
 

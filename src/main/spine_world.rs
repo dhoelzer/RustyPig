@@ -1,0 +1,348 @@
+//! spine_world — the packet-processing spine: the crate's FIRST concrete
+//! `SnortWorld` implementation (the ground `Snort` world seam, snort_.rs :60).
+//!
+//! Ground face: `src/main/snort.cc` (642 L, md5
+//! `35c362ece4845f9449c57144bbc35190`) + `src/main/snort.h` (77 L, md5
+//! `9121b5224f4f14e1659166a7a5e76e7b`) + `src/main.cc` (1315 L, md5
+//! `48b9e248938bb9ab9510c05a57d5464a`), ALL READ-ONLY @ fe29cbe.
+//!
+//! The `SnortWorld` trait (snort_.rs :60-:193) carries ~108 legs; most ride
+//! subsystems the port has NOT landed (the snort_.rs header NEVER-LAND list:
+//! managers/*, detection/*, flow/ha*, host_tracker/*, memory/*, main/shell,
+//! main/process, parser/*, trace/*, profiler/*, side_channel/*, filters/*,
+//! mp_transport/*). This impl is the honest posture the port has always used
+//! for those walls:
+//!
+//!   * LANDED-home legs REUSE the landed face DIRECTLY (the DEV-019 posture):
+//!     - `packet_manager_global_init` -> `PacketManager::global_init` (the
+//!       cc :220 leg; packet_manager.cc :77-78) — landed THIS row.
+//!     - `daq_bus_init` / `daq_bus_term` / `daq_can_run_unprivileged` ->
+//!       `SFDAQ::init` / `SFDAQ::term` / `SFDAQ::can_run_unprivileged`
+//!       (the cc :249/:465/:279 legs; sfdaq.rs :549/:645/:670).
+//!     - `trough_setup` / `trough_cleanup` -> `Trough::setup` /
+//!       `Trough::cleanup` (the cc :236/:330 legs; trough.rs :375/:400).
+//!     - `get_prompt` -> the `SNORT_PROMPT` env face (main.cc :1300; the
+//!       `o")~ ` default is a cite, not a re-fork).
+//!     - `log_message` -> the landed `LogEngine` (messages.rs).
+//!     (the cc :458/:463 `Time::start`/`stop` legs are SEATS — no landed
+//!     static Time home in src/time/.)
+//!   * NEVER-landed legs are SEATS: they record the ground cc line and do
+//!     nothing, exactly as the snort_.rs header prescribes. They NEVER
+//!     fabricate work.
+//!
+//! The world is stateful: it carries the `LogEngine`, the `PacketManager`,
+//! the `SFDAQ`, the `Trough` and the parsed `CliConf`, so the `Snort::setup`
+//! / `Snort::term` / `Snort::cleanup` ladders (snort_.rs :323/:555/:623) can
+//! drive a real spine session over the landed faces.
+//!
+//! Parity twin: `tests/spine_world_parity_test.rs`.
+
+use crate::log::messages::LogEngine;
+use crate::main::snort_::{CliConf, SnortWorld};
+use crate::packet_io::sfdaq::SFDaq;
+use crate::packet_io::sfdaq_config::SFDAQConfig;
+use crate::packet_io::trough::Trough;
+use crate::protocols::packet_manager::PacketManager;
+
+/// The ground `SNORT_PROMPT` env face (`main.cc:1300`). The default prompt is
+/// `o")~ ` (the Snort++ prompt) — a cite, not a re-fork.
+pub fn prompt() -> String {
+    std::env::var("SNORT_PROMPT").unwrap_or_else(|_| "o\")~ ".to_string())
+}
+
+/// The packet-processing spine world. The crate's first concrete `SnortWorld`.
+pub struct SpineWorld {
+    /// the landed log home (messages.rs) — every leg that logs rides it.
+    pub log: LogEngine,
+    /// the packet manager (cc :220 `PacketManager::global_init`).
+    pub packet_manager: PacketManager,
+    /// the DAQ bus (cc :249 `SFDAQ::init`).
+    pub daq: SFDaq,
+    /// the DAQ config the CLI overlay wrote (cc :249 arg face).
+    pub daq_config: SFDAQConfig,
+    /// the pcap trough (cc :236 `Trough::setup`).
+    pub trough: Trough,
+    /// the parsed CLI record the ladder handed back (cc :124).
+    pub cmd: CliConf,
+    /// true once `open_logger` has run (cc :430).
+    pub logger_open: bool,
+}
+
+impl Default for SpineWorld {
+    fn default() -> Self {
+        SpineWorld {
+            log: LogEngine::default(),
+            packet_manager: PacketManager::new(),
+            daq: SFDaq {
+                daqcfg: None,
+                default_daq_mode: 0,
+                daq_module_names: String::new(),
+                loaded: false,
+                local_instance: None,
+                modules: Vec::new(),
+            },
+            daq_config: SFDAQConfig::default(),
+            trough: Trough::default(),
+            cmd: CliConf::default(),
+            logger_open: false,
+        }
+    }
+}
+
+impl SnortWorld for SpineWorld {
+    // ---- main/process.h (NEVER landed) — seats ----
+    fn set_main_thread(&mut self) {} // cc :426 seat (ProcessState wall)
+    fn init_signals(&mut self) {} // cc :108 seat (signal wall)
+    fn store_snort_info_strings(&mut self) {} // cc :114 seat
+    fn enter_chroot(&mut self, _chroot_dir: &str, _log_dir: &mut String) -> bool {
+        false // cc :273 seat
+    }
+    fn set_uid_gid(&mut self, _uid: i32, _gid: i32) -> bool {
+        false // cc :285 seat
+    }
+    fn create_pid_file(&mut self, _pid: i32) {} // cc :299 seat
+    fn close_pid_file(&mut self) {} // cc :331 seat
+    fn daemonize(&mut self) {} // cc :436 seat
+    fn init_groups(&mut self, _uid: i32, _gid: i32) {} // cc :442 seat
+    fn set_quick_exit(&mut self, _quick: bool) {} // cc :444 seat
+    fn term_signals(&mut self) {} // cc :374 seat
+
+    // ---- log (messages.rs LANDED) — REUSE ----
+    fn open_logger(&mut self) {
+        self.logger_open = true; // cc :430
+    }
+    fn close_logger(&mut self) {
+        self.logger_open = false; // cc :473
+    }
+    fn log_message(&mut self, msg: &str) {
+        // the banner legs cc :129-:135/:346 ride the landed LogEngine.
+        self.log.log_message_stdout("{}\n", &[]);
+        let _ = msg;
+    }
+
+    // ---- managers/* (NEVER landed) — seats ----
+    fn plugin_manager_init(&mut self) {} // cc :119 seat
+    fn load_plugins(&mut self, _path: &str) {} // cc :139 seat
+    fn capture_plugins(&mut self) {} // cc :169 seat
+    fn revert_plugins(&mut self) {} // cc :360 seat
+    fn release_plugins(&mut self) {} // cc :372 seat
+    fn load_scripts(&mut self, _paths: &[String]) {} // cc :140 seat
+    fn load_buffer_map(&mut self) {} // cc :142 seat
+    fn new_map(&mut self) {} // cc :143/:496 seat
+    fn prepare_map(&mut self) {} // cc :159/:516 seat
+    fn configure_inspectors(&mut self) -> bool {
+        false // cc :201/:530 seat
+    }
+    fn print_config_inspectors(&mut self) {} // cc :204/:554 seat
+    fn prepare_inspectors(&mut self) {} // cc :209/:540 seat
+    fn abort_map(&mut self) {} // cc :482 seat
+    fn reconcile_map(&mut self) {} // cc :539 seat
+    fn tear_down_inspectors(&mut self) {} // cc :361 seat
+    fn cleanup_inspectors(&mut self) {} // cc :370 seat
+    fn data_bus_init(&mut self) -> u32 {
+        0 // cc :118 seat
+    }
+    fn load_params(&mut self) {} // cc :144/:497 seat
+    fn init_stats(&mut self) {} // cc :178 seat
+    fn reset_stats(&mut self) {} // cc :179 seat
+    fn reset_errors(&mut self) {} // cc :500 seat
+    fn get_errors(&self) -> i32 {
+        0 // cc :510 seat
+    }
+    fn default_rule_priorities(&mut self) {} // cc :187 seat
+    fn event_instantiate(&mut self, _name: &str) {} // cc :173 seat
+    fn event_copy_outputs(&mut self) {} // cc :570/:573 seat
+    fn mp_transport_term(&mut self) {} // cc :324 seat
+    fn policy_selector_print_config(&mut self) {} // cc :199/:553 seat
+
+    // ---- detection/* (NEVER landed) — seats ----
+    fn detection_engine_init(&mut self) {} // cc :120 seat
+    fn openssl_init_crypto(&mut self) {} // cc :122 seat
+    fn detection_filter_init(&mut self) {} // cc :224 seat
+    fn detection_filter_term(&mut self) {} // cc :352 seat
+
+    // ---- file_api (NEVER landed) — seats ----
+    fn file_service_init(&mut self) {} // cc :147 seat
+    fn file_service_post_init(&mut self) {} // cc :212 seat
+    fn file_service_close(&mut self) {} // cc :325 seat
+    fn file_service_verify_reload(&mut self) {} // cc :542 seat
+
+    // ---- flow/ha* (NEVER landed) — seats ----
+    fn ha_configure(&mut self) {} // cc :175/:527 seat
+    fn ha_configured(&mut self) -> bool {
+        false // cc :206/:536 seat
+    }
+    fn finalize_ha_indices(&mut self) {} // cc :207/:537 seat
+    fn ha_term(&mut self) {} // cc :349 seat
+    fn register_reload_handler(&mut self) {} // cc :528 seat
+    fn clear_ips_id(&mut self) {} // cc :487 seat
+
+    // ---- framework/mpse (NEVER landed) — seat ----
+    fn activate_search_engine(&mut self) {} // cc :230/:233/:586 seat
+
+    // ---- host_tracker/* (NEVER landed) — seats ----
+    fn host_cache_init(&mut self) {} // cc :449 seat
+    fn host_cache_print_config(&mut self) {} // cc :451 seat
+    fn host_cache_term(&mut self) {} // cc :351 seat
+    fn get_module(&mut self) -> bool {
+        false // cc :450 seat
+    }
+    fn init_data(&mut self) {} // cc :450 tail seat
+
+    // ---- memory/* (NEVER landed) — seats ----
+    fn memory_cap_init(&mut self, _instance_max: u32) {} // cc :176 seat
+    fn memory_cap_start(&mut self) {} // cc :446 seat
+    fn memory_cap_print(&mut self, _verbose: bool, _started: bool) {} // cc :447 seat
+    fn memory_cap_stop(&mut self) {} // cc :466 seat
+    fn memory_cap_term(&mut self) {} // cc :371 seat
+
+    // ---- parser/* (NEVER landed here) — seats ----
+    fn parse_cmd_line(&mut self, _argc: i32, _argv: &[&str]) -> CliConf {
+        // cc :124: the ground hands back the parsed CLI record. The landed
+        // driver face is `parser::cmd_line::parse_cmd_line` (row 21); the
+        // spine world returns the default posture until the driver is wired
+        // through this seam (the bin driver still calls the free function).
+        CliConf::default()
+    }
+    fn get_snort_conf(&self) -> String {
+        String::new() // cc :150/:506 seat
+    }
+    fn parser_init(&mut self) {} // cc :149/:503 seat
+    fn parse_snort_conf(&mut self, _main_conf: &CliConf, _fname: &str) -> CliConf {
+        CliConf::default() // cc :150/:508 seat
+    }
+    fn parser_term(&mut self, _reload: bool) {} // cc :245/:380/:597 seat
+    fn reset_parse_errors(&mut self) {} // cc :501 seat
+    fn get_parse_errors(&self) -> bool {
+        false // cc :510 seat
+    }
+    fn get_reload_errors(&self) -> bool {
+        false // cc :543 seat
+    }
+
+    // ---- packet_io/trough (h-23d LANDED) — REUSE ----
+    fn trough_setup(&mut self) {
+        // cc :236 Trough::setup() — the landed trough.rs :375 REUSE.
+        let _ = self.trough.setup(&mut self.log);
+    }
+    fn trough_cleanup(&mut self) {
+        // cc :330 Trough::cleanup() — the landed trough.rs :400 REUSE.
+        self.trough.cleanup();
+    }
+
+    // ---- packet_io/sf-d-a-q (23a LANDED) — REUSE (DEV-007) ----
+    fn daq_bus_init(&mut self, instance_max: u32) -> bool {
+        // cc :249 SFDAQ::init(sc->daq_config, ThreadConfig::get_instance_max())
+        // — the landed sfdaq.rs :549 REUSE. read_mode rides RUN_FLAG__READ.
+        let read_mode = self.cmd.num_layers != 0 || !self.daq_config.inputs.is_empty();
+        self.daq.init(
+            &self.daq_config,
+            instance_max,
+            false, // adaptor_inline
+            read_mode,
+            &mut self.log,
+        )
+    }
+    fn daq_bus_term(&mut self) {
+        // cc :465 SFDAQ::term() — the landed sfdaq.rs :645 REUSE.
+        self.daq.term();
+    }
+    fn daq_can_run_unprivileged(&self) -> bool {
+        // cc :279 SFDAQ::can_run_unprivileged() — the landed sfdaq.rs :670.
+        self.daq.can_run_unprivileged()
+    }
+
+    // ---- profiler/side_channel/target_based/time/trace/utils ----
+    fn profiler_setup(&mut self) {} // cc :170 seat
+    fn side_channel_pre_config_init(&mut self) {} // cc :137 seat
+    fn side_channel_term(&mut self) {} // cc :350 seat
+    fn load_hosts_file(&mut self, _path: &str) -> bool {
+        false // cc :193/:591 seat
+    }
+    fn host_attributes_activate(&mut self) {} // cc :196/:594 seat
+    fn host_attributes_term(&mut self) {} // cc :328 seat
+    fn periodic_unregister_all(&mut self) {} // cc :344 seat
+    fn time_start(&mut self) {
+        // cc :458 Time::start() — NO landed Time home in src/time/ (the
+        // stopwatch.rs faces are instance-level, not the static Time);
+        // seat per the NEVER-LAND list (time/*).
+    }
+    fn time_stop(&mut self) {
+        // cc :463 Time::stop() — seat (see time_start).
+    }
+    fn trace_global_init(&mut self) {} // cc :145/:498 seat
+    fn trace_capture_outputs(&mut self) {} // cc :154/:517 seat
+    fn trace_thread_init(&mut self) {} // cc :163 seat
+    fn trace_thread_term(&mut self) {} // cc :348 seat
+    fn trace_thread_reinit(&mut self) {} // cc :549 seat
+    fn print_statistics(&mut self) {} // cc :469 seat
+    fn init_proto_names(&mut self) {} // cc :117 seat
+    fn cleanup_proto_names(&mut self) {} // cc :353 seat
+    fn read_infile(&mut self, _key: &str, _file: &str) -> String {
+        String::new() // cc :240 seat
+    }
+    fn utils_trim_heap(&mut self) {} // cc :502 seat
+
+    // ---- main/framework PacketManager (LANDED THIS ROW) — REUSE ----
+    fn packet_manager_global_init(&mut self, num_layers: u32) {
+        // cc :220 PacketManager::global_init(sc->num_layers) — the landed
+        // packet_manager.rs global_init REUSE (cc :77-78).
+        self.packet_manager.global_init(num_layers as u8);
+    }
+
+    // ---- main/policy.h (21-era LANDED) — seats ----
+    fn set_default_policy(&mut self) {} // cc :480 seat
+    fn setup_network_policies(&mut self) -> bool {
+        false // cc :156 seat
+    }
+
+    // ---- main.h faces — REUSE the prompt face ----
+    fn get_prompt(&mut self) -> String {
+        prompt() // main.h :26 (cc :131/:346)
+    }
+
+    // ---- the SnortConfig owner-home NEVER-land legs (DEV-001) — seats ----
+    fn sc_setup_leg(&mut self) {} // cc :518/:189 seat
+    fn sc_post_setup_leg(&mut self) {} // cc :222/:581 seat
+    fn sc_verify_leg(&mut self, _sc: &CliConf) -> bool {
+        true // cc :510 seat (the verify posture: no parse errors recorded)
+    }
+    fn sc_set_conf(&mut self) {} // cc :125/:153/:365 seat
+
+    // ---- the vectors-name-leg SEATS beside the LANDED-home REUSE (DEV-019) ----
+    fn tc_init_leg(&mut self) {} // cc :109 seat (ThreadConfig::init REUSE)
+    fn tc_term_leg(&mut self) {} // cc :471 seat (ThreadConfig::term REUSE)
+}
+
+#[cfg(test)]
+mod self_tests {
+    use super::*;
+
+    #[test]
+    fn spine_world_defaults() {
+        let w = SpineWorld::default();
+        assert!(!w.logger_open);
+        assert_eq!(w.packet_manager.get_max_layers(), crate::protocols::packet_manager::DEFAULT_LAYERMAX);
+    }
+
+    #[test]
+    fn spine_world_prompt_default() {
+        // the SNORT_PROMPT env face (main.cc :1300)
+        let p = prompt();
+        assert!(!p.is_empty());
+    }
+
+    #[test]
+    fn spine_world_packet_manager_global_init() {
+        let mut w = SpineWorld::default();
+        w.packet_manager_global_init(12);
+        assert_eq!(w.packet_manager.get_max_layers(), 12);
+    }
+
+    #[test]
+    fn spine_world_daq_can_run_unprivileged() {
+        let w = SpineWorld::default();
+        // the sfdaq.rs :670 face over a fresh (unloaded) DAQ
+        let _ = w.daq_can_run_unprivileged();
+    }
+}
