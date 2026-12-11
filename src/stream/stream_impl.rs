@@ -416,3 +416,215 @@ pub fn stream_update_flow_alert(_flow: *mut crate::flow::flow::Flow, _p: *mut cr
     // Rust: session not available
     0
 }
+
+/// Stream::set_extra_data - ground: stream.cc:765-769
+/// (void Stream::set_extra_data(Flow* flow, Packet* p, uint32_t flag))
+///
+/// ground: set extra data flag in session
+/// Rust: session not available, no-op
+pub fn stream_set_extra_data(_flow: *mut crate::flow::flow::Flow, _p: *mut crate::protocols::packet::Packet, _flag: u32) {
+    // ground :767-768: call session->set_extra_data
+    // Rust: session not available
+}
+
+/// Stream::disable_reassembly - ground: stream.cc:771-774
+/// (void Stream::disable_reassembly(Flow* flow))
+///
+/// ground: disable reassembly in session
+/// Rust: session not available, no-op
+pub fn stream_disable_reassembly(_flow: *mut crate::flow::flow::Flow) {
+    // ground :773: call session->disable_reassembly
+    // Rust: session not available
+}
+
+/// Stream::is_stream_sequenced - ground: stream.cc:776-779
+/// (bool Stream::is_stream_sequenced(Flow* flow, uint8_t dir))
+///
+/// ground: check if stream is sequenced
+/// Rust: session not available, returns false
+pub fn stream_is_stream_sequenced(_flow: *mut crate::flow::flow::Flow, _dir: u8) -> bool {
+    // ground :778: call session->is_sequenced
+    // Rust: session not available
+    false
+}
+
+/// Stream::missing_in_reassembled - ground: stream.cc:781-784
+/// (int Stream::missing_in_reassembled(Flow* flow, uint8_t dir))
+///
+/// ground: check for missing data in reassembled stream
+/// Rust: session not available, returns 0
+pub fn stream_missing_in_reassembled(_flow: *mut crate::flow::flow::Flow, _dir: u8) -> i32 {
+    // ground :783: call session->missing_in_reassembled
+    // Rust: session not available
+    0
+}
+
+/// Stream::missed_packets - ground: stream.cc:786-789
+/// (bool Stream::missed_packets(Flow* flow, uint8_t dir))
+///
+/// ground: check if packets are missing
+/// Rust: session not available, returns false
+pub fn stream_missed_packets(_flow: *mut crate::flow::flow::Flow, _dir: u8) -> bool {
+    // ground :788: call session->are_packets_missing
+    // Rust: session not available
+    false
+}
+
+/// Stream::get_mss - ground: stream.cc:791-796
+/// (uint16_t Stream::get_mss(Flow* flow, bool to_server))
+///
+/// ground: get MSS from TCP session
+/// Rust: session not available, returns 0
+pub fn stream_get_mss(_flow: *mut crate::flow::flow::Flow, _to_server: bool) -> u16 {
+    // ground :793-795: cast to TcpSession, call get_mss
+    // Rust: session not available
+    0
+}
+
+/// Stream::get_tcp_options_len - ground: stream.cc:798-803
+/// (uint8_t Stream::get_tcp_options_len(Flow* flow, bool to_server))
+///
+/// ground: get TCP options length from TCP session
+/// Rust: session not available, returns 0
+pub fn stream_get_tcp_options_len(_flow: *mut crate::flow::flow::Flow, _to_server: bool) -> u8 {
+    // ground :800-802: cast to TcpSession, call get_tcp_options_len
+    // Rust: session not available
+    0
+}
+
+/// Stream::set_packet_action_to_hold - ground: stream.cc:805-810
+/// (bool Stream::set_packet_action_to_hold(Packet* p))
+///
+/// ground: set packet action to hold
+/// Rust: packet not available, returns false
+pub fn stream_set_packet_action_to_hold(_p: *mut crate::protocols::packet::Packet) -> bool {
+    // ground :807-809: check p->flow->session, call set_packet_action_to_hold
+    // Rust: packet not available
+    false
+}
+
+/// Stream::can_set_no_ack_mode - ground: stream.cc:812-817
+/// (bool Stream::can_set_no_ack_mode(Flow* flow))
+///
+/// ground: check if can set no-ack mode
+/// Rust: session not available, returns false
+pub fn stream_can_set_no_ack_mode(_flow: *mut crate::flow::flow::Flow) -> bool {
+    // ground :814-816: cast to TcpSession, call can_set_no_ack
+    // Rust: session not available
+    false
+}
+
+/// Stream::set_no_ack_mode - ground: stream.cc:819-824
+/// (bool Stream::set_no_ack_mode(Flow* flow, bool on_off))
+///
+/// ground: set no-ack mode
+/// Rust: session not available, returns false
+pub fn stream_set_no_ack_mode(_flow: *mut crate::flow::flow::Flow, _on_off: bool) -> bool {
+    // ground :821-823: cast to TcpSession, call set_no_ack
+    // Rust: session not available
+    false
+}
+
+/// Stream::partial_flush - ground: stream.cc:826-834
+/// (void Stream::partial_flush(Flow* flow, bool to_server))
+///
+/// ground: perform partial flush
+/// Rust: session not available, no-op
+pub fn stream_partial_flush(_flow: *mut crate::flow::flow::Flow, _to_server: bool) {
+    // ground :828-833: check pkt_type, cast to TcpSession, call perform_partial_flush
+    // Rust: session not available
+}
+
+/// Stream::get_held_pkt_seq - ground: stream.cc:836-856
+/// (bool Stream::get_held_pkt_seq(Flow* flow, uint32_t& seq))
+///
+/// ground: get held packet sequence number
+/// Rust: session not available, returns false
+pub fn stream_get_held_pkt_seq(_flow: *mut crate::flow::flow::Flow) -> bool {
+    // ground :838-855: check flow, session, pkt_type, get held packet seq
+    // Rust: session not available
+    false
+}
+
+/// Stream::get_hold_time - ground: stream.cc:858-859
+/// (uint32_t Stream::get_hold_time())
+///
+/// ground: return hold time from StreamModule
+/// Rust: StreamModule not available, returns 0
+pub fn stream_get_hold_time() -> u32 {
+    // ground :859: return StreamModule::get_hold_time()
+    // Rust: StreamModule not available
+    0
+}
+
+/// Stream::set_held_packet_queue - ground: stream.cc:861-862
+/// (void Stream::set_held_packet_queue(uint32_t t))
+///
+/// ground: create HeldPacketQueue
+/// Rust: HeldPacketQueue not available, no-op
+pub fn stream_set_held_packet_queue(_t: u32) {
+    // ground :862: hpq = new HeldPacketQueue(t)
+    // Rust: HeldPacketQueue not available
+}
+
+/// Stream::get_held_packet_queue - ground: stream.cc:864-865
+/// (HeldPacketQueue* Stream::get_held_packet_queue())
+///
+/// ground: return HeldPacketQueue pointer
+/// Rust: HeldPacketQueue not available, returns null
+pub fn stream_get_held_packet_queue() -> *mut core::ffi::c_void {
+    // ground :865: return hpq
+    // Rust: HeldPacketQueue not available
+    std::ptr::null_mut()
+}
+
+/// Stream::delete_held_packet_queue - ground: stream.cc:867-870
+/// (void Stream::delete_held_packet_queue())
+///
+/// ground: delete HeldPacketQueue
+/// Rust: HeldPacketQueue not available, no-op
+pub fn stream_delete_held_packet_queue() {
+    // ground :869-870: delete hpq, set to nullptr
+    // Rust: HeldPacketQueue not available
+}
+
+/// Stream::daq_log_start - ground: stream.cc:872-873
+/// (void Stream::daq_log_start())
+///
+/// ground: start DAQ logging
+/// Rust: DAQ logging not available, no-op
+pub fn stream_daq_log_start() {
+    // ground :873: stream_daq_log_start()
+    // Rust: DAQ logging not available
+}
+
+/// Stream::daq_log_end - ground: stream.cc:875-876
+/// (void Stream::daq_log_end(Packet* p))
+///
+/// ground: end DAQ logging
+/// Rust: DAQ logging not available, no-op
+pub fn stream_daq_log_end(_p: *mut crate::protocols::packet::Packet) {
+    // ground :876: stream_daq_log_end(p)
+    // Rust: DAQ logging not available
+}
+
+/// Stream::set_pub_id - ground: stream.cc:882-885
+/// (void Stream::set_pub_id())
+///
+/// ground: set pub id from DataBus
+/// Rust: DataBus not available, no-op
+pub fn stream_set_pub_id() {
+    // ground :884-885: if not set, get from DataBus
+    // Rust: DataBus not available
+}
+
+/// Stream::get_pub_id - ground: stream.cc:887-888
+/// (unsigned Stream::get_pub_id())
+///
+/// ground: return pub id
+/// Rust: DataBus not available, returns 0
+pub fn stream_get_pub_id() -> u32 {
+    // ground :888: return stream_pub_id
+    // Rust: DataBus not available
+    0
+}
