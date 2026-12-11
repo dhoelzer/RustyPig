@@ -143,3 +143,85 @@ pub fn stream_delete_flow_with_reason(
     // ground :100: flow_con->release_flow(flow, reason);
     // Rust: flow_con not available
 }
+
+/// Stream::get_packet_direction - ground: stream.cc:304-312
+/// (uint32_t Stream::get_packet_direction(Packet* p))
+///
+/// ground: set direction on flow, return PKT_FROM_SERVER|PKT_FROM_CLIENT flags
+/// Rust: packet not available, returns 0
+pub fn stream_get_packet_direction(_p: *mut crate::protocols::packet::Packet) -> u32 {
+    // ground :306-311: check p->flow, set_direction, return flags
+    // Rust: packet not available
+    0
+}
+
+/// Stream::drop_traffic - ground: stream.cc:314-328
+/// (void Stream::drop_traffic(const Packet* p, char dir))
+///
+/// ground: set drop flags on flow based on direction
+/// Rust: packet not available, no-op
+pub fn stream_drop_traffic(_p: *const crate::protocols::packet::Packet, _dir: u8) {
+    // ground :316-327: check flow, set drop flags
+    // Rust: packet not available
+}
+
+/// Stream::block_flow - ground: stream.cc:330-341
+/// (void Stream::block_flow(const Packet* p))
+///
+/// ground: set BLOCK_PENDING state, disable inspection
+/// Rust: packet not available, no-op
+pub fn stream_block_flow(_p: *const crate::protocols::packet::Packet) {
+    // ground :332-340: check flow, set state, disable inspection
+    // Rust: packet not available
+}
+
+/// Stream::drop_flow - ground: stream.cc:343-358
+/// (void Stream::drop_flow(const Packet* p))
+///
+/// ground: clear session, set BLOCK state, disable inspection, drop traffic
+/// Rust: packet not available, no-op
+pub fn stream_drop_flow(_p: *const crate::protocols::packet::Packet) {
+    // ground :345-357: check flow, clear session, set state, drop traffic
+    // Rust: packet not available
+}
+
+/// Stream::init_active_response - ground: stream.cc:364-372
+/// (void Stream::init_active_response(const Packet* p, Flow* flow))
+///
+/// ground: set response_count, set expire if needed
+/// Rust: packet not available, no-op
+pub fn stream_init_active_response(_p: *const crate::protocols::packet::Packet, _flow: *mut crate::flow::flow::Flow) {
+    // ground :366-371: check flow, set response_count, set expire
+    // Rust: packet not available
+}
+
+/// Stream::purge_flows - ground: stream.cc:374-379
+/// (void Stream::purge_flows())
+///
+/// ground: flow_con->purge_flows()
+/// Rust: flow_con not available, no-op
+pub fn stream_purge_flows() {
+    // ground :376-378: if flow_con, purge_flows
+    // Rust: flow_con not available
+}
+
+/// Stream::handle_timeouts - ground: stream.cc:381-396
+/// (void Stream::handle_timeouts(bool idle))
+///
+/// ground: timeout flows based on idle flag
+/// Rust: flow_con not available, no-op
+pub fn stream_handle_timeouts(_idle: bool) {
+    // ground :383-395: get current time, timeout flows, release held packets
+    // Rust: flow_con not available
+}
+
+/// Stream::prune_flows - ground: stream.cc:398-403
+/// (bool Stream::prune_flows())
+///
+/// ground: flow_con->prune_multiple(MEMCAP, false)
+/// Rust: flow_con not available, returns false
+pub fn stream_prune_flows() -> bool {
+    // ground :400-402: if flow_con, prune_multiple
+    // Rust: flow_con not available
+    false
+}
