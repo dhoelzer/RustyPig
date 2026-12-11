@@ -238,6 +238,72 @@ pub const PKT_HAS_PARENT: u64 = 0x08000000;
 /// packet (PDU) from current wire packet.
 pub const PKT_WAS_SET: u64 = 0x10000000;
 
+/// ground: `#define PKT_STREAM_INSERT 0x00000010` (packet.h:53) — queued for
+/// stream reassembly.
+pub const PKT_STREAM_INSERT: u64 = 0x00000010;
+
+/// ground: `#define PKT_STREAM_TWH 0x00000020` (packet.h:54) — packet completes
+/// the 3-way handshake.
+pub const PKT_STREAM_TWH: u64 = 0x00000020;
+
+/// ground: `#define PKT_ALLOW_MULTIPLE_DETECT 0x00000800` (packet.h:62) —
+/// packet has multiple PDUs.
+pub const PKT_ALLOW_MULTIPLE_DETECT: u64 = 0x00000800;
+
+/// ground: `#define PKT_PAYLOAD_OBFUSCATE 0x00001000` (packet.h:63).
+pub const PKT_PAYLOAD_OBFUSCATE: u64 = 0x00001000;
+
+/// ground: `#define PKT_PASS_RULE 0x00004000` (packet.h:66) — matched a pass
+/// rule.
+pub const PKT_PASS_RULE: u64 = 0x00004000;
+
+/// ground: `#define PKT_IP_RULE 0x00008000` (packet.h:67) — evaluated against
+/// an IP rule.
+pub const PKT_IP_RULE: u64 = 0x00008000;
+
+/// ground: `#define PKT_IP_RULE_2ND 0x00010000` (packet.h:68) — second IP-rule
+/// evaluation.
+pub const PKT_IP_RULE_2ND: u64 = 0x00010000;
+
+/// ground: `#define PKT_MODIFIED 0x00040000` (packet.h:71) — packet had
+/// normalizations, etc.
+pub const PKT_MODIFIED: u64 = 0x00040000;
+
+/// ground: `#define PKT_RESIZED 0x00080000` (packet.h:72) — packet has new
+/// size.
+pub const PKT_RESIZED: u64 = 0x00080000;
+
+/// ground: `#define PKT_STREAM_ORDER_OK 0x00100000` (packet.h:77) — segment is
+/// in order, w/o gaps.
+pub const PKT_STREAM_ORDER_OK: u64 = 0x00100000;
+
+/// ground: `#define PKT_STREAM_ORDER_BAD 0x00200000` (packet.h:78) — stream had
+/// at least one gap.
+pub const PKT_STREAM_ORDER_BAD: u64 = 0x00200000;
+
+/// ground: `#define PKT_FILE_EVENT_SET 0x00400000` (packet.h:80).
+pub const PKT_FILE_EVENT_SET: u64 = 0x00400000;
+
+/// ground: `#define PKT_IGNORE 0x00800000` (packet.h:81) — ignored, based on
+/// port. (Twin u32 const at src/packet_io/active.rs:203.)
+pub const PKT_IGNORE: u64 = 0x00800000;
+
+/// ground: `#define PKT_USE_DIRECT_INJECT 0x04000000` (packet.h:84) — use ioctl
+/// when injecting. (Twin u32 const at src/packet_io/active.rs:207.)
+pub const PKT_USE_DIRECT_INJECT: u64 = 0x04000000;
+
+/// ground: `#define PKT_MORE_TO_FLUSH 0x20000000` (packet.h:89) — more data
+/// available to StreamSplitter::scan.
+pub const PKT_MORE_TO_FLUSH: u64 = 0x20000000;
+
+/// ground: `#define PKT_FAST_PAT_EVAL 0x40000000` (packet.h:90) — temporary
+/// until IpsOption api updated.
+pub const PKT_FAST_PAT_EVAL: u64 = 0x40000000;
+
+/// ground: `#define PKT_TCP_INJECT_BLOCKED 0x0000000100000000ULL` (packet.h:94)
+/// — cannot be injected on react due to tcp packet creates a hole.
+pub const PKT_TCP_INJECT_BLOCKED: u64 = 0x0000000100000000;
+
 /// ground: `#define TS_PKT_OFFLOADED 0x01` (packet.h:101) — ts_packet_flags bit.
 pub const TS_PKT_OFFLOADED: u8 = 0x01;
 
