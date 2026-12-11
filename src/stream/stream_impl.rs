@@ -745,9 +745,8 @@ pub fn stream_get_held_pkt_seq(flow: *mut crate::flow::flow::Flow, seq: *mut u32
 /// ground: return hold time from StreamModule
 /// Rust: StreamModule not available, returns 0
 pub fn stream_get_hold_time() -> u32 {
-    // ground :859: return StreamModule::get_hold_time()
-    // Rust: StreamModule not available
-    0
+    // ground stream.cc:899-900: return StreamModule::get_hold_time();
+    crate::stream::base::stream_module::StreamModule::get_hold_time()
 }
 
 /// Stream::set_held_packet_queue - ground: stream.cc:861-862
