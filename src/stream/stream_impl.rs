@@ -240,10 +240,17 @@ pub fn stream_delete_flow_with_reason(
 ///
 /// ground: set direction on flow, return PKT_FROM_SERVER|PKT_FROM_CLIENT flags
 /// Rust: packet not available, returns 0
-pub fn stream_get_packet_direction(_p: *mut crate::protocols::packet::Packet) -> u32 {
-    // ground :306-311: check p->flow, set_direction, return flags
-    // Rust: packet not available
-    0
+pub fn stream_get_packet_direction(p: *mut crate::protocols::packet::Packet) -> u32 {
+    // ground stream.cc:305-313: uint32_t Stream::get_packet_direction(Packet* p)
+    //   if (!p || !(p->flow)) return 0;
+    //   p->flow->set_direction(p);
+    //   return (p->packet_flags & (PKT_FROM_SERVER|PKT_FROM_CLIENT));
+    if p.is_null() { return 0; }
+    let pp = unsafe { &mut *p };
+    if pp.flow.is_null() { return 0; }
+    let flow = unsafe { &mut *pp.flow };
+    flow.set_direction(pp);
+    (pp.packet_flags & (crate::protocols::packet::PKT_FROM_SERVER | crate::protocols::packet::PKT_FROM_CLIENT)) as u32
 }
 
 /// Stream::drop_traffic - ground: stream.cc:314-328
