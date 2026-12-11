@@ -336,7 +336,7 @@ pub fn stream_init_active_response(p: *const crate::protocols::packet::Packet, f
     if context.conf.is_null() { return; }
     let conf = unsafe { &*context.conf };
     if conf.max_responses > 1 {
-        flow.set_expire(conf.min_interval as u64);
+        flow.set_expire(p, conf.min_interval as u64);
     }
 }
 
@@ -660,7 +660,7 @@ fn active_response(p: *mut crate::protocols::packet::Packet, lwssn: *mut crate::
         lwssn.response_count += 1;
 
         // ground :627: lwssn->set_expire(p, delay);
-        lwssn.set_expire(delay as u64);
+        lwssn.set_expire(p, delay as u64);
 
         // ground :629: lwssn->clear_session_state(STREAM_STATE_DROP_CLIENT|STREAM_STATE_DROP_SERVER);
         lwssn.clear_session_state(
