@@ -199,6 +199,14 @@ pub struct Flow {
     /// ground: `uint64_t expire_time = 0` (flow.h:535)
     pub expire_time: u64,
 
+    /// ground: `std::atomic_ullong inspection_duration{0}` (flow.h:609) —
+    /// accumulated inspection time, used by fetch_add_inspection_duration.
+    pub inspection_duration: std::sync::atomic::AtomicU64,
+
+    /// ground: `uint16_t inspected_packet_count{0}` (flow.h:610) — set when the
+    /// flow transitions past FlowState::INSPECT.
+    pub inspected_packet_count: u16,
+
     /// ground: `uint32_t idle_timeout = 0` (flow.h:550)
     pub idle_timeout: u32,
 
@@ -321,6 +329,8 @@ impl Flow {
             key: crate::flow::flow_key::FlowKey::default(),
             last_data_seen: 0,
             expire_time: 0,
+            inspection_duration: std::sync::atomic::AtomicU64::new(0),
+            inspected_packet_count: 0,
             idle_timeout: 0,
             default_session_timeout: 0,
             reload_id: 0,
@@ -390,6 +400,33 @@ impl Flow {
         self.flow_state = fs;
         // ground: if (fs > FlowState::INSPECT) { inspected_packet_count = min(...); }
         // DEFERRED: flowstats.client_pkts + server_pkts not ported.
+    }
+
+    /// ground: `uint16_t get_inspected_packet_count() const` (flow.h:456-460)
+    /// Body: `return inspected_packet_count ? inspected_packet_count
+    ///        : min(flowstats.client_pkts + server_pkts, UINT16_MAX);`
+    /// DEVIATION: flowstats leg omitted — returns inspected_packet_count only
+    /// (0 when unset), since flowstats is not ported.
+    pub fn get_inspected_packet_count(&self) -> u16 {
+        self.inspected_packet_count
+    }
+
+    /// ground: `void add_inspection_duration(const uint64_t& duration)` (flow.h:462-467)
+    /// Body: `if (inspected_packet_count != 0) return; inspection_duration += duration;`
+    pub fn add_inspection_duration(&self, duration: u64) {
+        if self.inspected_packet_count != 0 {
+            return;
+        }
+        self.inspection_duration
+            .fetch_add(duration, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// ground: `uint64_t get_inspection_duration() const` (flow.h:469-475)
+    /// Body: `return clock_usecs(inspection_duration.load());` (USE_TSC_CLOCK)
+    ///       else `return inspection_duration.load();`
+    /// DEVIATION: raw load (no TSC clock conversion) — Rust has no clock_usecs.
+    pub fn get_inspection_duration(&self) -> u64 {
+        self.inspection_duration.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     // ---- FlowCache-required methods (ground flow.h / flow.cc) ----
