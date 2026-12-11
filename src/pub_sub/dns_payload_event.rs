@@ -8,7 +8,6 @@
 //! - `snort::StashGenericObject` base (ground :28) — NOT landed (flow/flow_stash.h not ported); folded as raw pointer.
 //! - `#define STASH_DNS_DATA` (ground :26) — folded as raw const.
 
-use std::os::raw::c_void;
 
 /// `#define STASH_DNS_DATA` (dns_payload_event.h:26).
 pub const STASH_DNS_DATA: &str = "dns_data";

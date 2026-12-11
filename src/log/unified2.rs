@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `Unified2` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `Unified2` (unified2.h:25-232).
 /// Unified2.

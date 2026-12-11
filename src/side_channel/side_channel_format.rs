@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SideChannelFormat` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SideChannelFormat` (side_channel_format.h:25-29).
 /// Side channel format.

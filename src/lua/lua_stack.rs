@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `LuaStack` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `LuaStack` (lua_stack.h:25-187).
 /// Lua stack.

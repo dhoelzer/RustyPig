@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `DiscoveryFilter` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `DiscoveryFilter` (discovery_filter.h:25-80).
 /// Discovery filter.

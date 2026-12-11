@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SyslogTraceLogger` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SyslogTraceLogger` (syslog_trace_logger.h:25-67).
 /// Syslog trace logger.

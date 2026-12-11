@@ -8,7 +8,7 @@
 //! - Some complex types (NSEC, DNSKEY, etc.) use default decoding
 //! - IP address formatting simplified (uses Display trait instead of SfIpString)
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{Ipv4Addr, Ipv6Addr};
 
 /// DNS record type constants (from dns.h)
 pub const DNS_RR_TYPE_A: u16 = 1;

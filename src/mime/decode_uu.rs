@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `DecodeUu` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `DecodeUu` (decode_uu.h:25-44).
 /// Decode UU.

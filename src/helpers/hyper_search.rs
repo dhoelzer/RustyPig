@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `HyperSearch` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `HyperSearch` (hyper_search.h:25-52).
 /// Hyper search.

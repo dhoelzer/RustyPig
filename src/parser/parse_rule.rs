@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `ParseRule` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `ParseRule` (parse_rule.h:25-53).
 /// Parse rule.

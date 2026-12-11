@@ -22,11 +22,10 @@
 //     not landed). Commands are structural placeholders.
 //   - C++ ProcessState is a singleton; Rust ProcessState is created per-use (no global).
 
-use crate::main::analyzer::{AnalyzerCore, AnalyzerWorld, NullWorld, STATE_NEW, STATE_INITIALIZED, STATE_STARTED, STATE_RUNNING, STATE_PAUSED, STATE_STOPPING, STATE_STOPPED, STATE_FAILED};
-use crate::main::processp::{PigSignal, get_signal_name};
-use crate::main::snort_::{Snort, CliConf, SnortWorld};
+use crate::main::analyzer::{AnalyzerCore, STATE_NEW, STATE_INITIALIZED, STATE_STARTED, STATE_STOPPED, STATE_FAILED};
+use crate::main::snort_::Snort;
 use crate::main::snort_configp::SnortConfig;
-use crate::main::swapper::Swapper;
+
 use crate::main::thread_config::ThreadConfig;
 use crate::helpers::ring::Ring;
 use crate::time::periodic;

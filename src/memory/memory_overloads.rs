@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `MemoryOverloads` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `MemoryOverloads` (memory_overloads.h:25-42).
 /// Memory overloads.

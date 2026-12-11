@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `ChallengeResponseAuth` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `ChallengeResponseAuth` (challenge_response_auth.h:25-65).
 /// Challenge/response authentication.

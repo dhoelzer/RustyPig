@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `PdfTokenizer` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `PdfTokenizer` (pdf_tokenizer.h:25-196).
 /// PDF tokenizer.

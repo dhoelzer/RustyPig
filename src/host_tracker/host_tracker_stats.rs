@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `HostTrackerStats` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `HostTrackerStats` (host_tracker_stats.h:25-33).
 /// Host tracker stats.

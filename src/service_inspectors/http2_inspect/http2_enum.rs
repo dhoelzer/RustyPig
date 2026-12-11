@@ -4,7 +4,6 @@
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
 
-use std::ffi::c_void;
 
 // Constants
 pub const MAX_OCTETS: i32 = 63780;

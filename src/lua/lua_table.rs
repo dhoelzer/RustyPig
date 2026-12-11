@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `LuaTable` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `LuaTable` (lua_table.h:25-140).
 /// Lua table.

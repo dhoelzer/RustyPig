@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `DecodeQp` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `DecodeQp` (decode_qp.h:25-42).
 /// Decode quoted-printable.

@@ -9,7 +9,6 @@
 //! - `snort::Flow`, `snort::Packet` — folded as raw pointers or omitted per the KD sections.
 //! - `snort::SfIp` — folded as raw pointers or u32/u64 arrays per the KD sections.
 
-use std::os::raw::c_void;
 
 /// TCP state text table (dump_flows_descriptor.h:29-33).
 pub static STATEXT: [&str; 14] = [

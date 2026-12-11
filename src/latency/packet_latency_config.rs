@@ -4,7 +4,6 @@
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
 
-use std::os::raw::c_void;
 
 // Forward declarations for un-landed types
 // hr_duration is from time/clock_defs.h — we use a stub type

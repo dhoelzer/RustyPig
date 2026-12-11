@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SfrtFlat` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SfrtFlat` (sfrt_flat.h:25-118).
 /// SFRT flat.

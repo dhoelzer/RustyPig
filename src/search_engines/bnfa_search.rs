@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `BnfaSearch` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `BnfaSearch` (bnfa_search.h:25-187).
 /// BNFA search.

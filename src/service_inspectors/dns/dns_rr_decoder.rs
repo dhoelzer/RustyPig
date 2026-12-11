@@ -8,7 +8,6 @@
 //! - Partial RR decoding logic (core types only)
 //! - No active drop support (simplified error handling)
 
-use std::collections::HashMap;
 
 /// DNS query type names map (ground dns_rr_decoder.cc:35-146)
 pub fn qtype_name(query_type: u16) -> &'static str {

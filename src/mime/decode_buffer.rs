@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `DecodeBuffer` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `DecodeBuffer` (decode_buffer.h:25-65).
 /// Decode buffer.

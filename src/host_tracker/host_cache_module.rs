@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `HostCacheModule` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `HostCacheModule` (host_cache_module.h:25-100).
 /// Host cache module.

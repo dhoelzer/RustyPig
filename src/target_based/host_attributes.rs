@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `HostAttributes` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `HostAttributes` (host_attributes.h:25-161).
 /// Host attributes.

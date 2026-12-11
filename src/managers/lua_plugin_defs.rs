@@ -7,7 +7,6 @@
 //! - The C structs `SnortBuffer`, `SnortEvent`, `SnortPacket` — the Rust landing integrates these into this module.
 //! - The C functions `get_buffer`, `get_event`, `get_packet` — the Rust landing integrates these into this module.
 
-use std::os::raw::c_void;
 
 /// `SnortBuffer` (lua_plugin_defs.h:24-28).
 #[repr(C)]

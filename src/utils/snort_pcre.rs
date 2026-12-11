@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `SnortPcre` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `SnortPcre` (snort_pcre.h:25-30).
 /// Snort PCRE.

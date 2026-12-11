@@ -22,6 +22,7 @@
 //! - `main_broadcast_command` is represented by a `CommandBroadcast` trait
 //! - The `#ifdef SHELL` guards are preserved as `cfg(feature = "shell")` gates
 
+#[cfg(feature = "shell")]
 use crate::control::control_mgmt::ControlMgmt;
 
 /// The response sink trait — abstracts `send_response` and `LogRespond`.

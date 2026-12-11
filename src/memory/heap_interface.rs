@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `HeapInterface` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `HeapInterface` (heap_interface.h:25-54).
 /// Heap interface.

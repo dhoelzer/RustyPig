@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `MitigatorApi` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `MitigatorApi` (mitigator_api.h:25-54).
 /// Mitigator API.

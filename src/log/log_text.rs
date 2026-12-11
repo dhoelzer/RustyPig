@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `LogText` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `LogText` (log_text.h:25-60).
 /// Log text.

@@ -4,7 +4,6 @@
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
 
-use std::ffi::c_void;
 
 /// Lua state placeholder.
 pub struct lua_State;

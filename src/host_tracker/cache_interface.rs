@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `CacheInterface` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `CacheInterface` (cache_interface.h:25-46).
 /// Cache interface.

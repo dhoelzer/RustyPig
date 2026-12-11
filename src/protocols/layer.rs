@@ -7,7 +7,6 @@
 //! - The C `Layer` struct — the Rust landing integrates this into this module.
 //! - `ProtocolId` — folded as u32 per the KD sections.
 
-use std::os::raw::c_void;
 
 /// `Layer` (layer.h:31-35).
 /// Layer structure.

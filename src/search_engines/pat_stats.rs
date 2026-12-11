@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `PatStats` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `PatStats` (pat_stats.h:25-40).
 /// Pattern statistics.

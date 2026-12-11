@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `PrimedAllocator` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `PrimedAllocator` (primed_allocator.h:25-113).
 /// Primed allocator.

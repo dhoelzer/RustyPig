@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `ActiveCounts` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `ActiveCounts` (active_counts.h:25-28).
 /// Active counts.

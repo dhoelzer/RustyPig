@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `AcsMx2` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `AcsMx2` (acsmx2.h:25-141).
 /// ACS-MX2 search engine.

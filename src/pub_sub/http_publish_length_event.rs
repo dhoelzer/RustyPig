@@ -6,7 +6,6 @@
 //! Deviations:
 //! - `snort::DataEvent` base class (ground :33) — NOT landed (framework/data_bus.h not ported); folded as raw pointer.
 
-use std::os::raw::c_void;
 
 /// `HttpPublishLengthEvent` (http_publish_length_event.h:33-78).
 /// Inherits from `snort::DataEvent` — base NOT landed.

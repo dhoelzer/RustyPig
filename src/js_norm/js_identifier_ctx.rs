@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `JsIdentifierCtx` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `JsIdentifierCtx` (js_identifier_ctx.h:25-138).
 /// JS identifier context.

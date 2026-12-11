@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `UtilJsNorm` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `UtilJsNorm` (util_jsnorm.h:25-45).
 /// Utility JS normalization.

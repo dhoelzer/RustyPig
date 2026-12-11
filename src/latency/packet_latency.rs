@@ -6,7 +6,6 @@
 //! Deviations:
 //! - The C `PacketLatency` struct — the Rust landing integrates this into this module.
 
-use std::os::raw::c_void;
 
 /// `PacketLatency` (packet_latency.h:25-54).
 /// Packet latency.
