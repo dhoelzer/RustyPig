@@ -17616,3 +17616,15 @@ The port lands 9 unit tests (Pig creation, ring operations, global state) and bu
 
 - **Ground identity verified:** `control_mgmt.cc` 1074 L / `7c4156339ecab4aead96dfa711f227f8`, `control_mgmt.h` 53 L / `2f6e6344d0e9f0102d15f0bcea422f87`, `control.cc` 303 L / `400a78ad06999fe4177172518a365367`, `control.h` 105 L / `41fdee32a71003cd95d3ec2c3d9ec5a7` — all re-measured READ-ONLY at `/opt/data/snort3-src` after landing (unchanged). Suite green 3781/0, build 0 warnings.
 
+## parser/cmd_line (row 21) — main CLI driver LANDED
+
+Ground `parser/cmd_line.cc` 174 L / 4367 B / md5 `921c7804db05a4f14cbae2cce5a4a11c` + `cmd_line.h` 31 L / md5 `f5948e7a0140f6ec6938d31beb2f0d98` — re-measured READ-ONLY at `/opt/data/snort3-src` before and after landing (unchanged). The header exposes exactly one face, `parse_cmd_line(argc, argv)`; the Rust landing is `src/parser/cmd_line.rs` (the `parse_cmd_line` driver) with the twin `tests/cmd_line_parity_test.rs` (8/8). Deviations:
+
+1. **D1 — return face.** Ground returns a raw `SnortConfig*`. The crate's `SnortConfig` carries no `Trough` and its `daq_config` is `Option<Box<..>>`, while the landed 137-leg set-ladder drives a `SnortConfigMirror` (which owns `trough` + `daq_config`). The driver returns the mirror — the record the ladder actually writes — wrapped in `CmdLineResult`, and hands back `None` on the ground's terminal `FatalError` exit leg (`cmd_line.cc:169-171`). The `-q -c` end-to-end parity assertions ride this mirror.
+2. **D2 — `Parameter::help` absent.** The Rust `Parameter` has no `help` field, so ground's `ParseError("usage: %s %s", key, p->help)` (`cmd_line.cc:130`) drops its second argument. The `"usage: %s"` prefix is kept verbatim; the help text is never landed.
+3. **D3 — `Parameter::validate` not landed.** Ground `set_arg` gates on `if ( ok && p->validate(v) )` (`cmd_line.cc:93`; `parameter.cc:558`). `validate` is absent from the crate, so the gate reduces to `ok` — every well-formed option validates. Cited, not faked.
+4. **D4 — parse-error counter.** Ground `ParseError` increments a global and `get_parse_errors()` reads-then-resets (`messages.cc:135`/`:57-60`). The driver routes through the landed `LogEngine::parse_error` (increments `parse_errors`) and `LogEngine::get_parse_errors` (destructive read), the 1:1 mirror; `src/log/log_errors.rs` is untouched.
+5. **D5 — `daq_config` seeding.** The ground ctor news an `SFDAQConfig` (`snort_config.cc:186`). The mirror's `#[derive(Default)]` leaves it `None`; the driver seeds `Some(SFDAQConfig::default())` so the `-i` `add_input` leg is observable.
+6. **D6 — `strtod`.** The crate has no `strtod` face; `set_arg`'s `PT_INT|PT_PORT|PT_REAL` legs use a driver-local `f64` parse mirroring the C endptr contract (`!*end` => fully consumed).
+
+The two-pass ArgList order is preserved verbatim: special `MEDq` options (`is_special`, `cmd_line.cc:105-108`) walk first (`all=false`), then the rest (`all=true`), so `-q` lands in PASS 1. `check_flags` reads the mirror's instance `Trough::get_loop_count()` (ground reads the static). Build 0 warnings; full suite green after landing.
