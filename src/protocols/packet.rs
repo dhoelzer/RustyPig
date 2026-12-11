@@ -567,6 +567,36 @@ impl Packet {
             && (self.packet_flags & PKT_HTTP_INJECT_ALLOWED) == 0
     }
 
+    /// ground: `bool is_inter_group_flow() const` (packet.h:369-370)
+    /// Body: `(pkth->flags & DAQ_PKT_FLAG_SIGNIFICANT_GROUPS) != 0`
+    /// DEVIATION: ground trusts pkth non-null; Rust guards null (returns false).
+    pub fn is_inter_group_flow(&self) -> bool {
+        if self.pkth.is_null() {
+            return false;
+        }
+        unsafe { (*self.pkth).flags & crate::packet_io::sfdaq::DAQ_PKT_FLAG_SIGNIFICANT_GROUPS != 0 }
+    }
+
+    /// ground: `int16_t get_ingress_group() const` (packet.h:399-405)
+    /// Body: if (is_inter_group_flow()) return pkth->ingress_group;
+    ///       return DAQ_PKTHDR_UNKNOWN;
+    pub fn get_ingress_group(&self) -> i16 {
+        if self.is_inter_group_flow() && !self.pkth.is_null() {
+            unsafe { return (*self.pkth).ingress_group; }
+        }
+        crate::flow::flow_key::DAQ_PKTHDR_UNKNOWN
+    }
+
+    /// ground: `int16_t get_egress_group() const` (packet.h:407-413)
+    /// Body: if (is_inter_group_flow()) return pkth->egress_group;
+    ///       return DAQ_PKTHDR_UNKNOWN;
+    pub fn get_egress_group(&self) -> i16 {
+        if self.is_inter_group_flow() && !self.pkth.is_null() {
+            unsafe { return (*self.pkth).egress_group; }
+        }
+        crate::flow::flow_key::DAQ_PKTHDR_UNKNOWN
+    }
+
     /// ground: `void set_pdu_section(PduSection pdu_sect)` (packet.h:415-416)
     pub fn set_pdu_section(&mut self, pdu_sect: PduSection) {
         self.sect = pdu_sect;
