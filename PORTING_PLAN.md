@@ -2674,3 +2674,19 @@ NEVER a reference capture); (3) NO reference snort oracle to diff against (no bu
 binary, no reference alert-log/unified2 corpus — the `loggers/alert_*` faces are SOURCE, not output).
 This is the layer-14+ CI item the plan gates ABOVE; it stays banked until a `CAP_NET_RAW` capture host
 AND a reference-alert corpus exist. NOT fabricated, NOT stubbed.
+
+**Step-4 verdict (2026-12-11, the 4-step campaign):** the chapter-19 P4-tracer + `thread_config` item is
+ALREADY LANDED from earlier rows — no new work unit needed. Measured at the staged face — (1) `thread_config`
+= row 22a (THE GATE ROW), `src/main/thread_config.rs` 1,581 L, wired `src/main/mod.rs:11`, complete literal
+port of ground `main/thread_config.cc` 920 L (md5 `ca123f895a028e53328b3b0451af8073`) + `.h` 95 L
+(md5 `86a4d24805a6413ecebbbe72e4f10e5b`), the in-TU Catch face = EXACTLY-14 `TEST_CASE "[ThreadConfig]"` /
+23 assertions, runner-green via `tools/tc_harness`; twin `tests/tc_parity_test.rs` 17/17 GREEN. (2) The
+"chapter-19 P4 tracer" is shorthand for the tracer family, ALL landed: `framework/tracer` = row 22b
+(`src/framework/tracer.rs`, the TraceLoggerPlug/TraceLogApi pair), `packet_io/packet_tracer` = row 23f
+(`src/packet_io/packet_tracer.rs` 746 L), `packet_io/packet_tracer_module` = row 23g
+(`src/packet_io/packet_tracer_module.rs` 451 L); twins `tests/ptracer_parity_test.rs` 9/9 +
+`tests/ptrmod_parity_test.rs` 12/12 GREEN. (3) There is NO distinct "P4" tracer in the ground — every
+`p4`/`P4` token under `src/` is unrelated (MP4/MP4A appid banners, `util_jsnorm.cc` `#define P4`, an
+x86-P4 performance comment); the campaign shorthand resolves to the tracer family above, nothing more.
+All four campaign steps are now CLOSED: step 1 `d16a200`, step 2 `28dbf01`, step 3 `b1d5f5d` (honestly
+walled), step 4 already-landed (this verdict).
