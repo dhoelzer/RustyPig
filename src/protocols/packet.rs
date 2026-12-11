@@ -52,6 +52,13 @@ pub struct Packet {
     /// Packet payload size (set by PacketManager::decode())
     pub dsize: u16,
 
+    /// ground: uint16_t alt_dsize = 0 (packet.h:140) — size for detection (iff
+    /// PKT_DETECT_LIMIT).
+    pub alt_dsize: u16,
+
+    /// ground: uint32_t proto_bits (codec.h:44 region) — protocol decode bits.
+    pub proto_bits: u32,
+
     /// ground: DecodeData ptrs (packet.h:168) — convenience pointers used throughout Snort++
     /// The decoded protocol headers and metadata.
     pub ptrs: crate::framework::decode_data::DecodeData,
@@ -74,6 +81,21 @@ pub const PKT_STREAM_EST: u64 = 0x00000008;
 /// ground: `#define PKT_TCP_PSEUDO_EST 0x80000000` (packet.h:92)
 pub const PKT_TCP_PSEUDO_EST: u64 = 0x80000000;
 
+/// ground: `#define PKT_PSEUDO 0x00020000` (packet.h:70) — is a pseudo packet.
+pub const PKT_PSEUDO: u64 = 0x00020000;
+
+/// ground: `#define PKT_DETECT_LIMIT 0x00000400` (packet.h:60) — alt_dsize is valid.
+pub const PKT_DETECT_LIMIT: u64 = 0x00000400;
+
+/// ground: `#define PROTO_BIT__ETH 0x000800` (decode_data.h:98).
+pub const PROTO_BIT__ETH: u32 = 0x000800;
+
+/// ground: `#define PROTO_BIT__UDP_TUNNELED 0x080000` (decode_data.h:106).
+pub const PROTO_BIT__UDP_TUNNELED: u32 = 0x080000;
+
+/// ground: `DECODE_FRAG = 0x00000040` (decode_data.h:141) — ip fragmented packet.
+pub const DECODE_FRAG: u32 = 0x00000040;
+
 
 impl Packet {
     /// Create a new packet from data
@@ -95,6 +117,8 @@ impl Packet {
             daq_instance: std::ptr::null_mut(),
             pkth: std::ptr::null(),
             dsize: 0,
+            alt_dsize: 0,
+            proto_bits: 0,
             ptrs: crate::framework::decode_data::DecodeData::new(),
         }
     }
@@ -185,6 +209,48 @@ impl Packet {
     /// (raw identifier r#type because `type` is a Rust keyword)
     pub fn r#type(&self) -> crate::framework::decode_data::PktType {
         self.ptrs.get_pkt_type()
+    }
+
+    /// ground: `bool is_eth() const` (packet.h:190-191)
+    /// Body: `(proto_bits & PROTO_BIT__ETH) != 0`
+    pub fn is_eth(&self) -> bool {
+        (self.proto_bits & PROTO_BIT__ETH) != 0
+    }
+
+    /// ground: `bool is_data() const` (packet.h:214-216)
+    /// Body: pkt_type is PDU, FILE, or USER.
+    pub fn is_data(&self) -> bool {
+        use crate::framework::decode_data::PktType;
+        matches!(self.ptrs.get_pkt_type(), PktType::Pdu | PktType::File | PktType::User)
+    }
+
+    /// ground: `bool is_cooked() const` (packet.h:218-219)
+    /// Body: `(packet_flags & PKT_PSEUDO) != 0`
+    pub fn is_cooked(&self) -> bool {
+        (self.packet_flags & PKT_PSEUDO) != 0
+    }
+
+    /// ground: `bool is_fragment() const` (packet.h:221-222)
+    /// Body: `ptrs.decode_flags & DECODE_FRAG`
+    pub fn is_fragment(&self) -> bool {
+        (self.ptrs.decode_flags & DECODE_FRAG) != 0
+    }
+
+    /// ground: `void set_detect_limit(uint16_t n)` (packet.h:258-261)
+    /// Body: alt_dsize = n; packet_flags |= PKT_DETECT_LIMIT;
+    pub fn set_detect_limit(&mut self, n: u16) {
+        self.alt_dsize = n;
+        self.packet_flags |= PKT_DETECT_LIMIT;
+    }
+
+    /// ground: `uint16_t get_detect_limit()` (packet.h:264)
+    /// Body: `(packet_flags & PKT_DETECT_LIMIT) ? alt_dsize : dsize`
+    pub fn get_detect_limit(&self) -> u16 {
+        if (self.packet_flags & PKT_DETECT_LIMIT) != 0 {
+            self.alt_dsize
+        } else {
+            self.dsize
+        }
     }
 
 }
