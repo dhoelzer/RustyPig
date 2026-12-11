@@ -49,3 +49,4 @@ pub mod appid_utils;
 pub mod client_plugins;
 
 pub mod service_plugins;
+pub mod application_ids; // row 1062 — network_inspectors/appid/application_ids.h (1052 L)
