@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `flow/flow_uni_list.h` (89 L, md5 `c46230f72fac6c1d4bf657398a848eec`).
 //!
 //! The flow uni-directional list interfaces for Snort.

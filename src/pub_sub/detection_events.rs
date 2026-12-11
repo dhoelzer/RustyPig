@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/detection_events.h` (76 L, md5 `252df5e36c3ea2da9278546792392e0e`).
 //!
 //! Detection events.

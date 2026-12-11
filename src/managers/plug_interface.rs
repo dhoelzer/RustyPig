@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `managers/plug_interface.h` (59 L, md5 `059152a00201e8ebb88dcdb37e8aeedb`).
 //!
 //! Plugin manager control point.

@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! ips_dce_iface — ported from service_inspectors/dce_rpc/ips_dce_iface.cc (554 L)
 //! Original: 554 lines @ fe29cbe7403a
 //!

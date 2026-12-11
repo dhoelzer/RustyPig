@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // main.cc — ported from ground main.cc (1315 L, md5 48b9e248938bb9ab9510c05a57d5464a, 35,886 B)
 // This is the Snort3 main entry point and process orchestration layer.
 //

@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! flow_data.h — flow data (row 991).
 //!
 //! Ground: flow_data.h :20-:121 (122 L),

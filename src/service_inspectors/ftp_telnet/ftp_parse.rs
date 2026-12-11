@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // ftp_parse - ported from service_inspectors/ftp_telnet/ftp_parse.cc (658 L)
 // Original: 658 lines, md5: f9326a556292a5c0646e72d662603f8b @ fe29cbe7403a
 //

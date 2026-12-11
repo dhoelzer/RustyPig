@@ -1,3 +1,4 @@
+#![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 //! `pub_sub/sip_events.h` (137 L, md5 `0e423556e79af3c43dbaf66f67fd104c`).
 //!
 //! SIP events.
