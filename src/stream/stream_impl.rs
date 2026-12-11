@@ -22,6 +22,54 @@ thread_local! {
         UnsafeCell::new(std::ptr::null_mut());
 }
 
+/// ground: typedef int (* LogFunction)(Flow*, uint8_t** buf, uint32_t* len, uint32_t* type);
+/// (stream.h:85)
+pub type LogFunction = unsafe extern "C" fn(
+    *mut crate::flow::flow::Flow,
+    *mut *mut u8,
+    *mut u32,
+    *mut u32,
+) -> i32;
+
+/// ground: typedef void (* LogExtraData)(Flow*, void* config, LogFunction* funcs,
+///     uint32_t max_count, uint32_t xtradata_mask, const AlertInfo& alert_info);
+/// (stream.h:86-87)
+pub type LogExtraData = unsafe extern "C" fn(
+    *mut crate::flow::flow::Flow,
+    *mut core::ffi::c_void,
+    *mut LogFunction,
+    u32,
+    u32,
+    *const crate::stream::stream::AlertInfo,
+);
+
+/// ground: #define MAX_LOG_FN 32 (stream.h:89)
+pub const MAX_LOG_FN: usize = 32;
+
+/// ground: struct StreamImpl { ... xtradata_func_count, xtradata_map[MAX_LOG_FN],
+///     extra_data_log, extra_data_context } (stream.cc:64-72)
+/// DEV: static StreamImpl stream (stream.cc:74) + std::mutex stream_xtra_mutex
+/// (stream.cc:75) ported as thread_local registry with UnsafeCell.
+struct StreamImpl {
+    xtradata_func_count: u32,
+    /// ground: LogFunction xtradata_map[MAX_LOG_FN] (stream.cc:67)
+    /// DEV: stored as Option<LogFunction> (None = null) since Rust fn ptrs
+    /// cannot be null; ground uses nullptr sentinel.
+    xtradata_map: [Option<LogFunction>; MAX_LOG_FN],
+    /// ground: LogExtraData extra_data_log = nullptr (stream.cc:68)
+    extra_data_log: Option<LogExtraData>,
+    extra_data_context: *mut core::ffi::c_void,
+}
+
+thread_local! {
+    static STREAM_IMPL: UnsafeCell<StreamImpl> = UnsafeCell::new(StreamImpl {
+        xtradata_func_count: 0,
+        xtradata_map: [None; MAX_LOG_FN],
+        extra_data_log: None,
+        extra_data_context: std::ptr::null_mut(),
+    });
+}
+
 /// Stream::scan - ground: stream.cc:85-120
 /// (Stream::Status Stream::scan(Packet* p, const uint8_t* data, uint32_t len, uint32_t flags, uint32_t* fp))
 ///
@@ -318,9 +366,33 @@ pub fn stream_get_splitter(_flow: *mut crate::flow::flow::Flow, _to_server: bool
 ///
 /// ground: call extra_data_log callback if registered
 /// Rust: callback not available, no-op
-pub fn stream_log_extra_data(_flow: *mut crate::flow::flow::Flow, _mask: u32) {
-    // ground :543-550: check mask and extra_data_log, call callback
-    // Rust: callback not available
+pub fn stream_log_extra_data(
+    flow: *mut crate::flow::flow::Flow,
+    mask: u32,
+    alert_info: *const crate::stream::stream::AlertInfo,
+) {
+    // ground stream.cc:543-554: call extra_data_log callback if registered
+    if mask == 0 { return; }
+    STREAM_IMPL.with(|si| {
+        let si = unsafe { &*si.get() };
+        if let Some(f) = si.extra_data_log {
+            // ground: stream.extra_data_log(flow, context, xtradata_map, count, mask, alert_info);
+            // DEV: xtradata_map passed as raw ptr; Rust Option<LogFunction> array
+            // layout differs from ground's LogFunction*. Ground callers that deref
+            // the map must use the same ABI as ground's LogFunction* (see DEV note).
+            unsafe {
+                let map_ptr = si.xtradata_map.as_ptr() as *mut LogFunction;
+                f(
+                    flow,
+                    si.extra_data_context,
+                    map_ptr,
+                    si.xtradata_func_count,
+                    mask,
+                    alert_info,
+                );
+            }
+        }
+    });
 }
 
 /// Stream::reg_xtra_data_cb - ground: stream.cc:553-566
@@ -328,10 +400,27 @@ pub fn stream_log_extra_data(_flow: *mut crate::flow::flow::Flow, _mask: u32) {
 ///
 /// ground: register extra data callback
 /// Rust: callback registry not available, returns 0
-pub fn stream_reg_xtra_data_cb() -> u32 {
-    // ground :555-565: check existing, add to map
-    // Rust: callback registry not available
-    0
+pub fn stream_reg_xtra_data_cb(f: LogFunction) -> u32 {
+    // ground stream.cc:555-569: check existing, add to map
+    STREAM_IMPL.with(|si| {
+        let si = unsafe { &mut *si.get() };
+        // ground: while (i < count) { if (map[i++] == f) return i; }
+        let mut i = 0u32;
+        while i < si.xtradata_func_count {
+            if si.xtradata_map[i as usize] == Some(f) {
+                return i + 1;
+            }
+            i += 1;
+        }
+        // ground: if (count == MAX_LOG_FN) return 0;
+        if si.xtradata_func_count == MAX_LOG_FN as u32 {
+            return 0;
+        }
+        // ground: xtradata_map[count++] = f;
+        si.xtradata_map[si.xtradata_func_count as usize] = Some(f);
+        si.xtradata_func_count += 1;
+        si.xtradata_func_count
+    })
 }
 
 /// Stream::get_xtra_data_map - ground: stream.cc:568-571
@@ -339,10 +428,17 @@ pub fn stream_reg_xtra_data_cb() -> u32 {
 ///
 /// ground: return extra data callback map
 /// Rust: callback registry not available, returns 0
-pub fn stream_get_xtra_data_map() -> u32 {
-    // ground :570: return stream.xtradata_func_count
-    // Rust: callback registry not available
-    0
+pub fn stream_get_xtra_data_map(f_out: *mut *mut LogFunction) -> u32 {
+    // ground stream.cc:571-574: f = stream.xtradata_map; return count
+    STREAM_IMPL.with(|si| {
+        let si = unsafe { &*si.get() };
+        // ground: f = stream.xtradata_map;  (raw array ptr)
+        // DEV: Rust stores Option<LogFunction>; cannot hand out ground's raw
+        // LogFunction* layout. Caller gets the count and must re-read via
+        // stream_reg_xtra_data_cb or a future map accessor. f_out unused for now.
+        let _ = f_out;
+        si.xtradata_func_count
+    })
 }
 
 /// Stream::reg_xtra_data_log - ground: stream.cc:573-577
@@ -350,9 +446,15 @@ pub fn stream_get_xtra_data_map() -> u32 {
 ///
 /// ground: register extra data log callback
 /// Rust: callback registry not available, no-op
-pub fn stream_reg_xtra_data_log() {
-    // ground :574-576: set extra_data_log and extra_data_context
-    // Rust: callback registry not available
+pub fn stream_reg_xtra_data_log(f: LogExtraData, config: *mut core::ffi::c_void) {
+    // ground stream.cc:579-583: set extra_data_log and extra_data_context
+    // DEV: ground uses std::mutex stream_xtra_mutex; Rust uses thread_local (no lock).
+    STREAM_IMPL.with(|si| {
+        let si = unsafe { &mut *si.get() };
+        // ground: stream.extra_data_log = f;
+        si.extra_data_log = Some(f);
+        si.extra_data_context = config;
+    });
 }
 
 /// Stream::get_flow_ttl - ground: stream.cc:581-589
