@@ -185,6 +185,43 @@ pub struct TcpStreamTracker {
     /// ground: TcpAlerts tcp_alerts (tcp_stream_tracker.h:352, private)
     pub tcp_alerts: crate::stream::tcp::tcp_alerts::TcpAlerts,
 
+    /// ground: uint64_t bytes_skipped = 0 (tcp_stream_tracker.h:354)
+    pub bytes_skipped: u64,
+    /// ground: uint64_t bytes_missing = 0 (tcp_stream_tracker.h:355)
+    pub bytes_missing: u64,
+    /// ground: uint32_t holes_detected = 0 (tcp_stream_tracker.h:356)
+    pub holes_detected: u32,
+    /// ground: uint32_t r_win_base = 0 (tcp_stream_tracker.h:358)
+    pub r_win_base: u32,
+    /// ground: uint32_t small_seg_count = 0 (tcp_stream_tracker.h:359)
+    pub small_seg_count: u32,
+    /// ground: uint32_t ts_last_packet = 0 (tcp_stream_tracker.h:371)
+    pub ts_last_packet: u32,
+    /// ground: uint32_t ts_last = 0 (tcp_stream_tracker.h:372) - last timestamp (for PAWS)
+    pub ts_last: u32,
+    /// ground: uint32_t fin_final_seq = 0 (tcp_stream_tracker.h:373)
+    pub fin_final_seq: u32,
+    /// ground: uint32_t fin_i_seq = 0 (tcp_stream_tracker.h:374)
+    pub fin_i_seq: u32,
+    /// ground: uint32_t fin_seq_adjust = 0 (tcp_stream_tracker.h:375)
+    pub fin_seq_adjust: u32,
+    /// ground: uint32_t hole_left_edge = 0 (tcp_stream_tracker.h:387) - first left hole
+    pub hole_left_edge: u32,
+    /// ground: uint32_t hole_right_edge = 0 (tcp_stream_tracker.h:388)
+    pub hole_right_edge: u32,
+    /// ground: uint32_t snd_wnd = 0 (tcp_stream_tracker.h:394) - SND.WND
+    pub snd_wnd: u32,
+    /// ground: uint32_t snd_wl1 = 0 (tcp_stream_tracker.h:395) - SND.WL1
+    pub snd_wl1: u32,
+    /// ground: uint32_t snd_wl2 = 0 (tcp_stream_tracker.h:396) - SND.WL2
+    pub snd_wl2: u32,
+    /// ground: uint16_t snd_up = 0 (tcp_stream_tracker.h:399) - SND.UP
+    pub snd_up: u16,
+    /// ground: uint16_t rcv_up = 0 (tcp_stream_tracker.h:400) - RCV.UP
+    pub rcv_up: u16,
+    /// ground: uint32_t service_search_byte_limit = 0 (tcp_stream_tracker.h:402)
+    pub service_search_byte_limit: u32,
+
     /// ground: StreamSplitter* splitter = nullptr (tcp_stream_tracker.h:369, private)
     /// Rust: boxed trait object for stream splitter
     pub splitter: Option<Box<dyn crate::stream::stream_splitter::StreamSplitter>>,
@@ -218,6 +255,24 @@ impl TcpStreamTracker {
             snd_nxt: 0,
             iss: 0,
             irs: 0,
+            bytes_skipped: 0,
+            bytes_missing: 0,
+            holes_detected: 0,
+            r_win_base: 0,
+            small_seg_count: 0,
+            ts_last_packet: 0,
+            ts_last: 0,
+            fin_final_seq: 0,
+            fin_i_seq: 0,
+            fin_seq_adjust: 0,
+            hole_left_edge: 0,
+            hole_right_edge: 0,
+            snd_wnd: 0,
+            snd_wl1: 0,
+            snd_wl2: 0,
+            snd_up: 0,
+            rcv_up: 0,
+            service_search_byte_limit: 0,
             // ground: TcpAlerts() = default (tcp_alerts.h:40)
             tcp_alerts: crate::stream::tcp::tcp_alerts::TcpAlerts::new(),
             // ground: splitter = nullptr (tcp_stream_tracker.h:369)
