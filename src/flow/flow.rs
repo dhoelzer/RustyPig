@@ -340,6 +340,12 @@ impl Flow {
         }
     }
 
+    /// ground: `bool full_inspection() const` (flow.h:311-312)
+    /// Body: `(flow_state <= FlowState::INSPECT) and !is_inspection_disabled()`
+    pub fn full_inspection(&self) -> bool {
+        self.flow_state as u8 <= FlowState::Inspect as u8 && !self.is_inspection_disabled()
+    }
+
     /// ground: void set_state(FlowState fs) (flow.h:314-320, inline)
     /// DEV: inspected_packet_count leg deferred (flowstats not ported).
     pub fn set_state(&mut self, fs: FlowState) {
