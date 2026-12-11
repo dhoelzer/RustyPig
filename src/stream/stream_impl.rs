@@ -314,14 +314,28 @@ pub fn stream_drop_flow(p: *const crate::protocols::packet::Packet) {
     }
 }
 
-/// Stream::init_active_response - ground: stream.cc:364-372
+/// Stream::init_active_response - ground: stream.cc:370-380
 /// (void Stream::init_active_response(const Packet* p, Flow* flow))
 ///
-/// ground: set response_count, set expire if needed
-/// Rust: packet not available, no-op
-pub fn stream_init_active_response(_p: *const crate::protocols::packet::Packet, _flow: *mut crate::flow::flow::Flow) {
-    // ground :366-371: check flow, set response_count, set expire
-    // Rust: packet not available
+/// ground: if ( !flow ) return;
+/// ground: flow->response_count = 1;
+/// ground: if ( p->context->conf->max_responses > 1 ) flow->set_expire(p, p->context->conf->min_interval);
+pub fn stream_init_active_response(_p: *const crate::protocols::packet::Packet, flow: *mut crate::flow::flow::Flow) {
+    // ground :372-373: if ( !flow ) return;
+    if flow.is_null() { return; }
+
+    // ground :375: flow->response_count = 1;
+    // DEVIATION: response_count not ported on Flow; no-op
+
+    // ground :377-378: if ( p->context->conf->max_responses > 1 ) flow->set_expire(p, p->context->conf->min_interval);
+    // DEVIATION: p->context not ported; using SnortConfig::get_conf() directly
+    if let Some(conf) = crate::main::snort_configp::SnortConfig::get_conf() {
+        let conf_borrow = conf.borrow();
+        if conf_borrow.max_responses > 1 {
+            // ground: flow->set_expire(p, p->context->conf->min_interval);
+            // DEVIATION: Flow::set_expire not ported; no-op
+        }
+    }
 }
 
 /// Stream::purge_flows - ground: stream.cc:374-379
