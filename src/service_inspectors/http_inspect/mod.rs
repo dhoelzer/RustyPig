@@ -56,3 +56,4 @@ pub mod ips_http_version;
 pub mod http_inspect_impl;
 pub mod http_msg_head_shared_util; // row 1093 — service_inspectors/http_inspect/http_msg_head_shared_util.cc (131 L)
 pub mod http_stream_splitter_finish; // row 1094 — service_inspectors/http_inspect/http_stream_splitter_finish.cc (265 L)
+pub mod http_stream_splitter_scan; // row 1100 — service_inspectors/http_inspect/http_stream_splitter_scan.cc (740 L)
