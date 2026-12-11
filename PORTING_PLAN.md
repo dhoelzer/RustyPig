@@ -2730,3 +2730,11 @@ reference-alert oracle — is now a working, reproducible ground measurement; th
 only the Rust port's own pcap-read/packet-loop leg (row 30), which can now be diffed against real ground
 alerts. The ground build tree lives at `/opt/data/cache/scratch/ground_build` (scratch; rebuild steps are
 documented in the commit body).
+
+**Live capture: FINAL confirmation (2026-12-11):** re-measured after the oracle build. Capability state
+unchanged (CapEff 0, CapBnd `a80425fb`, Seccomp 2). Exhaustive probe: raw AF_PACKET → EPERM (kernel
+seccomp filter blocks `socket(AF_PACKET, ...)` regardless of interface or invocation path — tested via
+python, libc, and ground snort's afpacket DAQ on `lo`); `unshare --user` → EPERM (new wall, user
+namespaces blocked); docker CLI installed but no daemon reachable; no setuid capture helper; no
+`/dev/net/tun`; no sudo. The live-capture leg (step 2) remains hard-walled by host policy; the
+`provision_capture_host.sh` script is ready for a host that can grant CAP_NET_RAW.
