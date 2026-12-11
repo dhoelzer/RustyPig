@@ -8,7 +8,19 @@ pub struct Packet {
     pub linktype: u16,
     pub caplen: u32,
     pub len: u32,
+
+    /// ground: Flow* flow = nullptr (packet.h:132)
+    pub flow: *mut crate::flow::flow::Flow,
+
+    /// ground: uint64_t packet_flags = 0 (packet.h:136)
+    pub packet_flags: u64,
 }
+
+/// Packet flags constants - ground: protocols/packet.h:48-56
+pub const PKT_REBUILT_STREAM: u64 = 0x00000002;
+pub const PKT_FROM_SERVER: u64 = 0x00000040;
+pub const PKT_FROM_CLIENT: u64 = 0x00000080;
+
 
 impl Packet {
     /// Create a new packet from data
@@ -19,6 +31,8 @@ impl Packet {
             linktype,
             caplen: len,
             len,
+            flow: std::ptr::null_mut(),
+            packet_flags: 0,
         }
     }
     
@@ -51,6 +65,22 @@ impl Packet {
     pub fn is_empty(&self) -> bool {
         self.data.is_empty()
     }
+
+    /// ground: bool is_from_client() const (packet.h:305)
+    pub fn is_from_client(&self) -> bool {
+        (self.packet_flags & PKT_FROM_CLIENT) != 0
+    }
+
+    /// ground: bool is_from_server() const (packet.h:308)
+    pub fn is_from_server(&self) -> bool {
+        (self.packet_flags & PKT_FROM_SERVER) != 0
+    }
+
+    /// ground: bool is_rebuilt_stream() const (packet.h:328)
+    pub fn is_rebuilt_stream(&self) -> bool {
+        (self.packet_flags & PKT_REBUILT_STREAM) != 0
+    }
+
 }
 
 /// Link-layer type constants
