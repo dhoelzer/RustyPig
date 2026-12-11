@@ -41,6 +41,7 @@ pub struct SimpleStats {
 }
 
 /// C `struct PegInfo { CountType type; const char* name; const char* help; }`
+#[derive(Clone, Copy)]
 pub struct PegInfo {
     pub peg_type: CountType,
     pub name: &'static str,
