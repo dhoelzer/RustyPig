@@ -94,9 +94,23 @@ pub const FROM_CLIENT: u8 = 1;
 
 /// Flow - ground: flow/flow.h (class Flow)
 /// Rust: STUB - minimal struct to satisfy dependencies.
+/// ground: enum class FlowState : uint8_t (flow.h:173-179)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum FlowState {
+    Setup = 0,
+    Inspect = 1,
+    Block = 2,
+    Reset = 3,
+    Allow = 4,
+}
+
 pub struct Flow {
     // Stub fields - full implementation deferred
     _placeholder: u32,
+
+    /// ground: FlowState flow_state (flow.h - set_state, flow.h:314)
+    pub flow_state: FlowState,
 
     /// ground: Session* session = nullptr (flow.h:510)
     /// Rust: raw pointer for Stream integration (cast to TcpSession in stream_impl)
@@ -130,6 +144,7 @@ impl Flow {
             pkt_type: PktType::None as u8,
             ssn_state: LwState::default(),
             session_state: 0,
+            flow_state: FlowState::Setup,
             inner_client_ttl: 0,
             inner_server_ttl: 0,
             outer_client_ttl: 0,
@@ -160,6 +175,14 @@ impl Flow {
     pub fn disable_inspection(&mut self) {
         // ground: disables inspection for this flow
         // Note: implementation omitted - needs InspectorManager integration
+    }
+
+    /// ground: void set_state(FlowState fs) (flow.h:314-320, inline)
+    /// DEV: inspected_packet_count leg deferred (flowstats not ported).
+    pub fn set_state(&mut self, fs: FlowState) {
+        self.flow_state = fs;
+        // ground: if (fs > FlowState::INSPECT) { inspected_packet_count = min(...); }
+        // DEFERRED: flowstats.client_pkts + server_pkts not ported.
     }
 
 }

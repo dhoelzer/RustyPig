@@ -21,6 +21,9 @@ pub const PKT_REBUILT_STREAM: u64 = 0x00000002;
 pub const PKT_FROM_SERVER: u64 = 0x00000040;
 pub const PKT_FROM_CLIENT: u64 = 0x00000080;
 
+/// ground: #define PKT_STATELESS 0x00002000 (packet.h:65)
+pub const PKT_STATELESS: u64 = 0x00002000;
+
 
 impl Packet {
     /// Create a new packet from data

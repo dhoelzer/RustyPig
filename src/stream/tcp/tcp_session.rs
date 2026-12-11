@@ -23,6 +23,9 @@ pub const SSN_DIR_FROM_CLIENT: u8 = 0x01;
 /// SSN_DIR_FROM_SERVER - ground: stream/stream.h:58
 pub const SSN_DIR_FROM_SERVER: u8 = 0x02;
 
+/// SSN_DIR_BOTH - ground: stream/stream.h:59
+pub const SSN_DIR_BOTH: u8 = 0x03;
+
 /// TcpSession - ground: stream/tcp/tcp_session.h:44-183 (class TcpSession)
 ///
 /// TCP session state: two TcpStreamTracker instances (client/server),

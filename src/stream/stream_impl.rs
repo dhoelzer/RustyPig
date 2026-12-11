@@ -167,9 +167,21 @@ pub fn stream_get_packet_direction(_p: *mut crate::protocols::packet::Packet) ->
 ///
 /// ground: set drop flags on flow based on direction
 /// Rust: packet not available, no-op
-pub fn stream_drop_traffic(_p: *const crate::protocols::packet::Packet, _dir: u8) {
-    // ground :316-327: check flow, set drop flags
-    // Rust: packet not available
+pub fn stream_drop_traffic(p: *const crate::protocols::packet::Packet, dir: u8) {
+    // ground stream.cc:315-329: map dir to drop flags, set_block_flags
+    if p.is_null() { return; }
+    let p = unsafe { &*p };
+    if p.flow.is_null() { return; }
+    let flow = unsafe { &mut *p.flow };
+
+    let mut drop_flags: u32 = 0;
+    if dir & crate::stream::tcp::tcp_session::SSN_DIR_FROM_CLIENT != 0 {
+        drop_flags |= crate::flow::flow::SSNFLAG_DROP_CLIENT;
+    }
+    if dir & crate::stream::tcp::tcp_session::SSN_DIR_FROM_SERVER != 0 {
+        drop_flags |= crate::flow::flow::SSNFLAG_DROP_SERVER;
+    }
+    flow.set_block_flags(drop_flags);
 }
 
 /// Stream::block_flow - ground: stream.cc:330-341
@@ -177,9 +189,17 @@ pub fn stream_drop_traffic(_p: *const crate::protocols::packet::Packet, _dir: u8
 ///
 /// ground: set BLOCK_PENDING state, disable inspection
 /// Rust: packet not available, no-op
-pub fn stream_block_flow(_p: *const crate::protocols::packet::Packet) {
-    // ground :332-340: check flow, set state, disable inspection
-    // Rust: packet not available
+pub fn stream_block_flow(p: *const crate::protocols::packet::Packet) {
+    // ground stream.cc:331-342: set BLOCK_PENDING state, disable inspection
+    if p.is_null() { return; }
+    let p = unsafe { &*p };
+    if p.flow.is_null() { return; }
+    let flow = unsafe { &mut *p.flow };
+
+    // ground: flow->session_state |= STREAM_STATE_BLOCK_PENDING;
+    flow.session_state |= crate::flow::flow::STREAM_STATE_BLOCK_PENDING;
+    // ground: flow->disable_inspection();
+    flow.disable_inspection();
 }
 
 /// Stream::drop_flow - ground: stream.cc:343-358
@@ -187,9 +207,27 @@ pub fn stream_block_flow(_p: *const crate::protocols::packet::Packet) {
 ///
 /// ground: clear session, set BLOCK state, disable inspection, drop traffic
 /// Rust: packet not available, no-op
-pub fn stream_drop_flow(_p: *const crate::protocols::packet::Packet) {
-    // ground :345-357: check flow, clear session, set state, drop traffic
-    // Rust: packet not available
+pub fn stream_drop_flow(p: *const crate::protocols::packet::Packet) {
+    // ground stream.cc:344-360: clear session, set BLOCK state, disable inspection, drop traffic
+    // DEV: flow->session->clear() deferred (TcpSession::clear not ported);
+    // p->active->set_drop_reason + stream_log deferred (not ported).
+    if p.is_null() { return; }
+    let p = unsafe { &*p };
+    if p.flow.is_null() { return; }
+    let flow = unsafe { &mut *p.flow };
+
+    // ground: flow->session_state |= STREAM_STATE_BLOCK_PENDING;
+    flow.session_state |= crate::flow::flow::STREAM_STATE_BLOCK_PENDING;
+    // ground: flow->session->clear();  (DEFERRED - TcpSession::clear not ported)
+    // ground: flow->set_state(Flow::FlowState::BLOCK);
+    flow.set_state(crate::flow::flow::FlowState::Block);
+    // ground: flow->disable_inspection();
+    flow.disable_inspection();
+
+    // ground: if ( !(p->packet_flags & PKT_STATELESS) ) drop_traffic(p, SSN_DIR_BOTH);
+    if (p.packet_flags & crate::protocols::packet::PKT_STATELESS) == 0 {
+        stream_drop_traffic(p, crate::stream::tcp::tcp_session::SSN_DIR_BOTH);
+    }
 }
 
 /// Stream::init_active_response - ground: stream.cc:364-372
