@@ -75,7 +75,8 @@ impl RejectAction {
     /// ground: void exec(Packet*, const ActInfo&) override
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: p->active->reject(p, ai.otn); ++reject_stats.reject;
-        // Rust: deferred to world shim
+        // Rust: p->active not ported; no-op with ground cite
+        increment_reject_stats();
     }
 
     /// ground: bool drops_traffic() override

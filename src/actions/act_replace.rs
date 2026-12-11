@@ -75,6 +75,7 @@ impl ReplaceAction {
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: p->rewrite(p); ++replace_stats.replace;
         // Rust: p->rewrite not ported; no-op with ground cite
+        increment_replace_stats();
     }
 }
 

@@ -79,7 +79,7 @@ impl AlertAction {
         // ground :59-62: alert(p, ai); ++alert_stats.alert;
         self.base.alert(pkt_data, ai);
         // ground :61: ++alert_stats.alert;
-        // Rust: stats not ported; no-op with ground cite
+        increment_alert_stats();
     }
 }
 

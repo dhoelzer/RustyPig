@@ -73,6 +73,7 @@ impl FileIdAction {
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
         // ground: file_id(p, ai); ++file_id_stats.file_id;
         // Rust: file_id() function not ported; no-op with ground cite
+        increment_file_id_stats();
     }
 }
 
