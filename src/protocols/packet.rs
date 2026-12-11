@@ -23,6 +23,27 @@ pub struct Packet {
     /// The active action context for detection/inspection.
     pub active: *mut crate::packet_io::active::Active,
 
+    /// ground: Active* active_inst = nullptr (packet.h:152)
+    /// The active instance for this packet (injected-packet active context).
+    pub active_inst: *mut crate::packet_io::active::Active,
+
+    /// ground: ActiveAction** action = nullptr (packet.h:153)
+    /// The active action array for this packet.
+    pub action: *mut *mut crate::packet_io::active_action::ActiveAction,
+
+    /// ground: ActiveAction* action_inst = nullptr (packet.h:154)
+    /// The active action instance for this packet.
+    pub action_inst: *mut crate::packet_io::active_action::ActiveAction,
+
+    /// ground: DAQ_Msg_h daq_msg = nullptr (packet.h:156)
+    /// DAQ message this packet came from. DAQ_Msg_h is `const struct _daq_msg*`
+    /// (libdaq api/daq_common.h:54); Rust rides it as an opaque raw pointer.
+    pub daq_msg: *const std::ffi::c_void,
+
+    /// ground: SFDAQInstance* daq_instance = nullptr (packet.h:157)
+    /// DAQ instance the message came from.
+    pub daq_instance: *mut crate::packet_io::sfdaq_instance::SFDAQInstance,
+
     /// ground: const DAQ_PktHdr_t* pkth = nullptr (packet.h:160)
     /// Packet metadata from DAQ (timestamp, etc.)
     pub pkth: *const crate::detection::ips_context::DAQ_PktHdr_t,
@@ -58,6 +79,11 @@ impl Packet {
             packet_flags: 0,
             context: std::ptr::null_mut(),
             active: std::ptr::null_mut(),
+            active_inst: std::ptr::null_mut(),
+            action: std::ptr::null_mut(),
+            action_inst: std::ptr::null_mut(),
+            daq_msg: std::ptr::null(),
+            daq_instance: std::ptr::null_mut(),
             pkth: std::ptr::null(),
             dsize: 0,
             ptrs: crate::framework::decode_data::DecodeData::new(),
