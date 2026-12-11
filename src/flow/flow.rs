@@ -462,6 +462,20 @@ impl Flow {
         self.ssn_state.session_flags
     }
 
+    /// ground: `uint32_t set_session_flags(uint32_t ssn_flags)` (flow.h:260-261)
+    /// Body: `return ssn_state.session_flags |= ssn_flags;`
+    pub fn set_session_flags(&mut self, ssn_flags: u32) -> u32 {
+        self.ssn_state.session_flags |= ssn_flags;
+        self.ssn_state.session_flags
+    }
+
+    /// ground: `uint32_t clear_session_flags(uint32_t ssn_flags)` (flow.h:266-267)
+    /// Body: `return ssn_state.session_flags &= ~ssn_flags;`
+    pub fn clear_session_flags(&mut self, ssn_flags: u32) -> u32 {
+        self.ssn_state.session_flags &= !ssn_flags;
+        self.ssn_state.session_flags
+    }
+
     /// ground: `bool Flow::is_direction_aborted(bool from_client) const` (flow.cc:462-470)
     /// Body: session_flags & SSNFLAG_ABORT_SERVER (from client) or
     /// SSNFLAG_ABORT_CLIENT (from server).
