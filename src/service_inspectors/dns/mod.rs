@@ -10,3 +10,4 @@ pub mod dns_impl;
 pub mod dns_payload_event_handler;
 pub mod dns_payload_event_handler_impl;
 pub mod dns_rr_decoder_impl;
+pub mod dns_rr_decoder; // row 1115 — service_inspectors/dns/dns_rr_decoder.cc (586 L)
