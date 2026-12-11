@@ -15,6 +15,26 @@
 //! - `BaseFunc` and `PlugFunc` typedefs — folded as raw pointers per the KD sections.
 
 use std::os::raw::c_void;
+use std::collections::HashMap;
+use crate::managers::plugin::Plugin;
+
+/// `PlugSet` (plugin_manager.cc:119-122).
+/// Holds the plugin map and context map for a configuration.
+/// Ground: struct PlugSet { PluginMap plug_map; ContextMap user_map; }
+pub struct PlugSet {
+    /// `plug_map` — maps plugin name to Plugin (using HashMap for Rust)
+    pub plug_map: HashMap<String, Plugin>,
+}
+
+impl PlugSet {
+    /// Constructor.
+    pub fn new() -> Self {
+        Self {
+            plug_map: HashMap::new(),
+        }
+    }
+}
+
 
 /// `PluginManager` (plugin_manager.h:39-113).
 /// Manages all plugins.
@@ -138,8 +158,14 @@ impl PluginManager {
     }
 
     /// `get_plugin` (plugin_manager.h:78).
+    /// Ground: plugin_manager.cc:882-888
+    /// Lookup plugin by name in the current plug_map.
+    /// Phase 1: stub — requires thread-local PlugSet access
     pub fn get_plugin(_name: *const i8) -> *mut c_void {
-        // Stub: C integration point.
+        // Ground: const PluginMap& plug_map = get_plug_map();
+        //         auto it = plug_map.find(name);
+        //         return (it == plug_map.end()) ? nullptr : it->second;
+        // Phase 1: stub — PlugSet access not yet ported
         std::ptr::null_mut()
     }
 
@@ -168,8 +194,13 @@ impl PluginManager {
     }
 
     /// `get_interface` (plugin_manager.h:86).
+    /// Ground: plugin_manager.cc:890-894
+    /// Get PlugInterface for plugin by name.
+    /// Phase 1: stub — requires get_plugin implementation
     pub fn get_interface(_name: *const i8) -> *mut c_void {
-        // Stub: C integration point.
+        // Ground: PluginPtr p = get_plugin(name);
+        //         return p ? p->pin : nullptr;
+        // Phase 1: stub — get_plugin not yet functional
         std::ptr::null_mut()
     }
 
@@ -185,13 +216,31 @@ impl PluginManager {
     }
 
     /// `set_instantiated` (plugin_manager.h:90).
+    /// Ground: plugin_manager.cc:896-902
+    /// Mark plugin as instantiated by setting pin->instantiated = load_id.
+    /// Phase 1: stub — requires get_interface and PlugInterface::instantiated
     pub fn set_instantiated(_name: *const i8) {
-        // Stub: C integration point.
+        // Ground: PlugInterface* pin = get_interface(name);
+        //         if ( pin and !pin->instantiated )
+        //             pin->instantiated = load_id;
+        // Phase 1: stub — get_interface not yet functional
     }
 
     /// `for_each` (plugin_manager.h:93).
+    /// Ground: plugin_manager.cc:904-920 (BaseFunc version)
+    /// Iterate all plugins of given type, calling callback for each.
+    /// Phase 1: stub — requires functional plug_map iteration
     pub fn for_each(_plug_type: u32, _func: *const c_void, _user: *mut c_void) -> u32 {
-        // Stub: C integration point.
+        // Ground: const PluginMap& plug_map = get_plug_map();
+        //         unsigned c = 0;
+        //         for ( const auto& it : plug_map ) {
+        //             if ( !it.second->api ) continue;
+        //             if ( it.second->api->type == pt ) {
+        //                 pf(it.second->api, pv);
+        //                 c++;
+        //             }
+        //         }
+        // Phase 1: stub — plug_map access not yet ported
         0
     }
 
