@@ -21,3 +21,8 @@ pub mod stats_output_format;
 pub mod swapper;
 
 pub mod main_header; // row 1052 — main.h (67 L)
+
+// main.cc.rs — Phase 7 structural port (1315 L ground)
+// Note: filename has dots, so we use #[path] attribute
+#[path = "main.cc.rs"]
+pub mod main_cc;
