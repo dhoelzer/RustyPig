@@ -18,6 +18,10 @@ pub struct Packet {
     /// ground: IpsContext* context = nullptr (packet.h:150)
     /// The context pointer for accessing SnortConfig and other detection state.
     pub context: *mut crate::detection::ips_context::IpsContext,
+
+    /// ground: Active* active = nullptr (packet.h:151)
+    /// The active action context for detection/inspection.
+    pub active: *mut crate::packet_io::active::Active,
 }
 
 /// Packet flags constants - ground: protocols/packet.h:48-56
@@ -41,6 +45,7 @@ impl Packet {
             flow: std::ptr::null_mut(),
             packet_flags: 0,
             context: std::ptr::null_mut(),
+            active: std::ptr::null_mut(),
         }
     }
     
