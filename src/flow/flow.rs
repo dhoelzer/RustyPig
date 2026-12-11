@@ -24,6 +24,9 @@ pub enum PktType {
     User = 5,
     File = 6,
     Pdu = 7,
+    /// ground: `PktType::MAX` (decode_data.h:48) — sentinel == 8, used as the
+    /// protocol-array bound (flow_cache.rs:39 `max_protocols`).
+    Max = 8,
 }
 
 /// LwState - ground: flow/flow.h:156-165 (struct LwState)
