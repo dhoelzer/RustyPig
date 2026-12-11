@@ -51,3 +51,37 @@ pub mod icmp4_types {
     pub const TIMESTAMP_REQUEST: u8 = 13;
     pub const TIMESTAMP_REPLY: u8 = 14;
 }
+
+/// Ground: protocols/icmp4.h:42-100 — struct ICMPHdr
+/// The raw ICMP header as it appears on the wire.
+/// Note: Ground has a complex union; this is a simplified version.
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct ICMPHdr {
+    pub type_: u8,
+    pub code: u8,
+    pub csum: u16,
+    pub data: [u8; 4],  /* Simplified: union field as 4 bytes */
+}
+
+impl ICMPHdr {
+    /// Get type
+    pub fn icmp_type(&self) -> u8 {
+        self.type_
+    }
+
+    /// Get code
+    pub fn icmp_code(&self) -> u8 {
+        self.code
+    }
+
+    /// Get checksum (host byte order)
+    pub fn cksum(&self) -> u16 {
+        u16::from_be(self.csum)
+    }
+
+    /// Get raw checksum
+    pub fn raw_cksum(&self) -> u16 {
+        self.csum
+    }
+}

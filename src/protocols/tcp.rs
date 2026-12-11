@@ -76,3 +76,119 @@ pub mod tcp_flags {
     pub const ECE: u8 = 0x40;
     pub const CWR: u8 = 0x80;
 }
+
+/// Ground: protocols/tcp.h:42-120 — struct TCPHdr
+/// The raw TCP header as it appears on the wire.
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct TCPHdr {
+    pub th_sport: u16,     /* source port */
+    pub th_dport: u16,     /* destination port */
+    pub th_seq: u32,       /* sequence number */
+    pub th_ack: u32,       /* acknowledgment number */
+    pub th_offx2: u8,      /* offset and reserved */
+    pub th_flags: u8,
+    pub th_win: u16,       /* window */
+    pub th_sum: u16,       /* checksum */
+    pub th_urp: u16,       /* urgent pointer */
+}
+
+/// Ground: protocols/tcp.h:32 — TCP_MIN_HEADER_LEN
+pub const TCP_MIN_HEADER_LEN: u8 = 5;
+
+impl TCPHdr {
+    /// Ground: tcp.h:52 — inline uint8_t hlen() const { return (th_offx2 & 0xf0) >> 2; }
+    pub fn hlen(&self) -> u8 {
+        (self.th_offx2 & 0xf0) >> 2
+    }
+
+    /// Ground: tcp.h:55 — inline uint8_t off() const { return (th_offx2 & 0xf0) >> 2; }
+    pub fn off(&self) -> u8 {
+        (self.th_offx2 & 0xf0) >> 2
+    }
+
+    /// Ground: tcp.h:58 — inline uint8_t options_len() const { return hlen() - TCP_MIN_HEADER_LEN; }
+    pub fn options_len(&self) -> u8 {
+        self.hlen().wrapping_sub(TCP_MIN_HEADER_LEN)
+    }
+
+    /// Ground: tcp.h:61 — inline uint16_t src_port() const { return ntohs(th_sport); }
+    pub fn src_port(&self) -> u16 {
+        u16::from_be(self.th_sport)
+    }
+
+    /// Ground: tcp.h:64 — inline uint16_t dst_port() const { return ntohs(th_dport); }
+    pub fn dst_port(&self) -> u16 {
+        u16::from_be(self.th_dport)
+    }
+
+    /// Ground: tcp.h:67 — inline uint16_t win() const { return ntohs(th_win); }
+    pub fn win(&self) -> u16 {
+        u16::from_be(self.th_win)
+    }
+
+    /// Ground: tcp.h:70 — inline uint16_t cksum() const { return ntohs(th_sum); }
+    pub fn cksum(&self) -> u16 {
+        u16::from_be(self.th_sum)
+    }
+
+    /// Ground: tcp.h:73 — inline uint16_t urp() const { return ntohs(th_urp); }
+    pub fn urp(&self) -> u16 {
+        u16::from_be(self.th_urp)
+    }
+
+    /// Ground: tcp.h:76 — inline uint32_t seq() const { return ntohl(th_seq); }
+    pub fn seq(&self) -> u32 {
+        u32::from_be(self.th_seq)
+    }
+
+    /// Ground: tcp.h:79 — inline uint32_t ack() const { return ntohl(th_ack); }
+    pub fn ack(&self) -> u32 {
+        u32::from_be(self.th_ack)
+    }
+
+    /// Ground: tcp.h:82 — inline bool has_options() const { return ((th_offx2 & 0xf0) > 0x50); }
+    pub fn has_options(&self) -> bool {
+        (self.th_offx2 & 0xf0) > 0x50
+    }
+
+    /// Ground: tcp.h:85 — inline bool are_flags_set(uint8_t flags) const { return (th_flags & flags) == flags; }
+    pub fn are_flags_set(&self, flags: u8) -> bool {
+        (self.th_flags & flags) == flags
+    }
+
+    /// Ground: tcp.h:88 — inline bool is_syn() const { return ((th_flags & TH_SYN) != 0); }
+    pub fn is_syn(&self) -> bool {
+        (self.th_flags & tcp_flags::SYN) != 0
+    }
+
+    /// Ground: tcp.h:91 — inline bool is_syn_only() const { return (th_flags & (TH_SYN | TH_ACK)) == TH_SYN; }
+    pub fn is_syn_only(&self) -> bool {
+        (self.th_flags & (tcp_flags::SYN | tcp_flags::ACK)) == tcp_flags::SYN
+    }
+
+    /// Ground: tcp.h:94 — inline bool is_syn_ack() const { return are_flags_set(TH_SYN | TH_ACK); }
+    pub fn is_syn_ack(&self) -> bool {
+        self.are_flags_set(tcp_flags::SYN | tcp_flags::ACK)
+    }
+
+    /// Ground: tcp.h:97 — inline bool is_ack() const { return ((th_flags & TH_ACK) != 0); }
+    pub fn is_ack(&self) -> bool {
+        (self.th_flags & tcp_flags::ACK) != 0
+    }
+
+    /// Ground: tcp.h:100 — inline bool is_psh() const { return ((th_flags & TH_PUSH) != 0); }
+    pub fn is_psh(&self) -> bool {
+        (self.th_flags & tcp_flags::PSH) != 0
+    }
+
+    /// Ground: tcp.h:103 — inline bool is_rst() const { return ((th_flags & TH_RST) != 0); }
+    pub fn is_rst(&self) -> bool {
+        (self.th_flags & tcp_flags::RST) != 0
+    }
+
+    /// Ground: tcp.h:106 — inline bool is_fin() const { return ((th_flags & TH_FIN) != 0); }
+    pub fn is_fin(&self) -> bool {
+        (self.th_flags & tcp_flags::FIN) != 0
+    }
+}

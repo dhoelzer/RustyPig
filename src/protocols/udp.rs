@@ -44,3 +44,56 @@ pub mod udp_ports {
     pub const UDP_PORT_SNMPTRAP: u16 = 162;
     pub const UDP_PORT_SYSLOG: u16 = 514;
 }
+
+/// Ground: protocols/udp.h:32-69 — struct UDPHdr
+/// The raw UDP header as it appears on the wire.
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct UDPHdr {
+    pub uh_sport: u16,
+    pub uh_dport: u16,
+    pub uh_len: u16,
+    pub uh_chk: u16,
+}
+
+impl UDPHdr {
+    /// Ground: udp.h:42 — inline uint16_t src_port() const { return ntohs(uh_sport); }
+    pub fn src_port(&self) -> u16 {
+        u16::from_be(self.uh_sport)
+    }
+
+    /// Ground: udp.h:45 — inline uint16_t dst_port() const { return ntohs(uh_dport); }
+    pub fn dst_port(&self) -> u16 {
+        u16::from_be(self.uh_dport)
+    }
+
+    /// Ground: udp.h:48 — inline uint16_t len() const { return ntohs(uh_len); }
+    pub fn len(&self) -> u16 {
+        u16::from_be(self.uh_len)
+    }
+
+    /// Ground: udp.h:51 — inline uint16_t cksum() const { return ntohs(uh_chk); }
+    pub fn cksum(&self) -> u16 {
+        u16::from_be(self.uh_chk)
+    }
+
+    /// Ground: udp.h:54 — inline uint16_t raw_src_port() const { return uh_sport; }
+    pub fn raw_src_port(&self) -> u16 {
+        self.uh_sport
+    }
+
+    /// Ground: udp.h:57 — inline uint16_t raw_dst_port() const { return uh_dport; }
+    pub fn raw_dst_port(&self) -> u16 {
+        self.uh_dport
+    }
+
+    /// Ground: udp.h:60 — inline uint16_t raw_len() const { return uh_len; }
+    pub fn raw_len(&self) -> u16 {
+        self.uh_len
+    }
+
+    /// Ground: udp.h:63 — inline uint16_t raw_cksum() const { return uh_chk; }
+    pub fn raw_cksum(&self) -> u16 {
+        self.uh_chk
+    }
+}
