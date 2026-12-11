@@ -607,6 +607,37 @@ impl Packet {
         (session_flags & flags) != 0
     }
 
+    /// ground: `SnortProtocolId Packet::get_snort_protocol_id()`
+    /// (packet.cc:253-259)
+    /// Body: if (ptrs.get_pkt_type() == PktType::PDU) return
+    ///       context->get_snort_protocol_id(); return flow ?
+    ///       flow->ssn_state.snort_protocol_id : UNKNOWN_PROTOCOL_ID;
+    /// DEVIATION: null context on PDU leg → UNKNOWN_PROTOCOL_ID (ground trusts).
+    pub fn get_snort_protocol_id(&self) -> u16 {
+        if self.ptrs.get_pkt_type() == crate::framework::decode_data::PktType::Pdu {
+            if self.context.is_null() {
+                return crate::target_based::snort_protocols::UNKNOWN_PROTOCOL_ID;
+            }
+            return unsafe { (*self.context).get_snort_protocol_id() };
+        }
+        if self.flow.is_null() {
+            return crate::target_based::snort_protocols::UNKNOWN_PROTOCOL_ID;
+        }
+        unsafe { (*self.flow).ssn_state.snort_protocol_id }
+    }
+
+    /// ground: `void Packet::set_snort_protocol_id(SnortProtocolId proto_id)`
+    /// (packet.h:376-382)
+    /// Body: assert(ptrs.get_pkt_type() != PktType::PDU); if (flow)
+    ///       flow->ssn_state.snort_protocol_id = proto_id;
+    /// DEVIATION: ground assert dropped; Rust skips the write on null flow.
+    pub fn set_snort_protocol_id(&mut self, proto_id: u16) {
+        debug_assert!(self.ptrs.get_pkt_type() != crate::framework::decode_data::PktType::Pdu);
+        if !self.flow.is_null() {
+            unsafe { (*self.flow).ssn_state.snort_protocol_id = proto_id; }
+        }
+    }
+
     /// ground: `int16_t get_ingress_group() const` (packet.h:399-405)
     /// Body: if (is_inter_group_flow()) return pkth->ingress_group;
     ///       return DAQ_PKTHDR_UNKNOWN;
