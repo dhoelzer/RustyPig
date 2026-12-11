@@ -110,9 +110,14 @@ pub enum DecodeFlags {
 /// Decode data (ground: DecodeData).
 #[derive(Debug, Clone)]
 pub struct DecodeData {
-    pub tcph: *const c_void,
-    pub udph: *const c_void,
-    pub icmph: *const c_void,
+    /// ground: decode_data.h:166 `const snort::tcp::TCPHdr* tcph = nullptr;`
+    pub tcph: *const crate::protocols::tcp::TCPHdr,
+    /// ground: decode_data.h:167 `const snort::udp::UDPHdr* udph = nullptr;`
+    pub udph: *const crate::protocols::udp::UDPHdr,
+    /// ground: decode_data.h:168 `const snort::icmp::ICMPHdr* icmph = nullptr;`
+    /// DEVIATION: ground icmp::ICMPHdr lives in protocols/icmp4.h in this tree;
+    /// the Rust port keeps one ICMPHdr type in protocols/icmp4.rs.
+    pub icmph: *const crate::protocols::icmp4::ICMPHdr,
     pub sp: u16,
     pub dp: u16,
     pub decode_flags: u32,
