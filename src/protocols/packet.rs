@@ -119,6 +119,17 @@ pub const PROTO_BIT__ETH: u32 = 0x000800;
 /// ground: `#define PROTO_BIT__UDP_TUNNELED 0x080000` (decode_data.h:106).
 pub const PROTO_BIT__UDP_TUNNELED: u32 = 0x080000;
 
+/// ground: `#define PROTO_BIT__IP 0x000001` (decode_data.h:87).
+pub const PROTO_BIT__IP: u32 = 0x000001;
+
+/// ground: `#define PROTO_BIT__ICMP 0x000008` (decode_data.h:90).
+pub const PROTO_BIT__ICMP: u32 = 0x000008;
+
+/// ground: `#define PROTO_BIT__ANY_IP (PROTO_BIT__IP | PROTO_BIT__TCP |
+/// PROTO_BIT__UDP | PROTO_BIT__ICMP)` (decode_data.h:124) = 0x0F.
+pub const PROTO_BIT__ANY_IP: u32 =
+    PROTO_BIT__IP | crate::framework::decode_data::PROTO_BIT__TCP | crate::framework::decode_data::PROTO_BIT__UDP | PROTO_BIT__ICMP;
+
 /// ground: `DECODE_FRAG = 0x00000040` (decode_data.h:141) — ip fragmented packet.
 pub const DECODE_FRAG: u32 = 0x00000040;
 
@@ -415,6 +426,28 @@ impl Packet {
     /// Body: `(packet_flags & PKT_WAS_SET) != 0`
     pub fn was_set(&self) -> bool {
         (self.packet_flags & PKT_WAS_SET) != 0
+    }
+
+    /// ground: `bool has_ip_hdr() const` (packet.h:242-243)
+    /// Body: `(proto_bits & PROTO_BIT__ANY_IP) != 0`
+    pub fn has_ip_hdr(&self) -> bool {
+        (self.proto_bits & PROTO_BIT__ANY_IP) != 0
+    }
+
+    /// ground: `bool has_tcp_data() const` (packet.h:245-246)
+    /// Body: `(proto_bits & PROTO_BIT__TCP) and data and dsize`
+    pub fn has_tcp_data(&self) -> bool {
+        (self.proto_bits & crate::framework::decode_data::PROTO_BIT__TCP) != 0
+            && !self.data.is_empty()
+            && self.dsize != 0
+    }
+
+    /// ground: `bool has_udp_data() const` (packet.h:248-249)
+    /// Body: `(proto_bits & PROTO_BIT__UDP) and data and dsize`
+    pub fn has_udp_data(&self) -> bool {
+        (self.proto_bits & crate::framework::decode_data::PROTO_BIT__UDP) != 0
+            && !self.data.is_empty()
+            && self.dsize != 0
     }
 
     /// ground: `void set_pdu_section(PduSection pdu_sect)` (packet.h:415-416)
