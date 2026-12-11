@@ -140,6 +140,9 @@ pub const DAQ_PKT_FLAG_SIGNIFICANT_GROUPS: u32 = 0x8000;
 /// face packet_tracer.cc :277 reads (row 23f consumer; the REAL-SDK width
 /// face pinned by the 23f harness FACE-A: == 0x0400 == 1024).
 pub const DAQ_PKT_FLAG_TRACE_ENABLED: u32 = 0x0400;
+/// daq_common.h :127 `#define DAQ_PKT_FLAG_REV_FLOW 0x2000` — the packet is going
+/// the reverse direction of the flow initiator (flow.cc :307 read-face).
+pub const DAQ_PKT_FLAG_REV_FLOW: u32 = 0x2000;
 
 /// api/daq_common.h:132-:133 (`UNKNOWN -1 / FLOOD -2`).
 pub const DAQ_PKTHDR_UNKNOWN: i32 = -1;

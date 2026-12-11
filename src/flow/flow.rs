@@ -261,6 +261,9 @@ pub struct FlowFlags {
     pub allowed_on_excess: bool,
     /// ground: `bool disable_inspect : 1` (flow.h:558)
     pub disable_inspect: bool,
+    /// ground: `bool client_initiated : 1` (flow.h:555) — set if the first packet on
+    /// the flow was from the side that is considered the client.
+    pub client_initiated: bool,
 }
 
 impl Flow {
@@ -393,6 +396,34 @@ impl Flow {
     pub fn clear_session_state(&mut self, state_mask: u32) -> u32 {
         self.session_state &= !state_mask as u16;
         self.session_state as u32
+    }
+
+    /// ground: `void Flow::set_client_initiate(Packet* p)` (flow.cc:305-319)
+    /// Body: REV_FLOW -> is_from_server(); track_on_syn -> is_from_client();
+    /// SYN-ACK -> is_from_server(); else is_from_client().
+    /// DEVIATION: pkth null-guard added (ground dereferences unconditionally).
+    pub fn set_client_initiate(&mut self, p: &mut crate::protocols::packet::Packet) {
+        use crate::packet_io::sfdaq::DAQ_PKT_FLAG_REV_FLOW;
+        if !p.pkth.is_null() {
+            let flags = unsafe { (*p.pkth).flags };
+            if flags & DAQ_PKT_FLAG_REV_FLOW != 0 {
+                self.flags.client_initiated = p.is_from_server();
+                return;
+            }
+        }
+        // track_on_syn leg: read live conf; fall back to false if unset.
+        let track_on_syn = crate::main::snort_configp::SnortConfig::get_conf()
+            .map(|sc| sc.borrow().track_on_syn())
+            .unwrap_or(false);
+        if track_on_syn {
+            self.flags.client_initiated = p.is_from_client();
+        } else if p.is_tcp() && !p.ptrs.tcph.is_null() {
+            // ground: p->is_tcp() and p->ptrs.tcph->is_syn_ack()
+            let syn_ack = unsafe { (*p.ptrs.tcph).is_syn_ack() };
+            self.flags.client_initiated = if syn_ack { p.is_from_server() } else { p.is_from_client() };
+        } else {
+            self.flags.client_initiated = p.is_from_client();
+        }
     }
 
     /// ground: `void Flow::set_direction(Packet* p)` (flow.cc:321-375)
