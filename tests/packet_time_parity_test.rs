@@ -162,8 +162,8 @@ fn mod_rs_wiring() {
     );
     assert_eq!(
         mrs.lines().filter(|l| l.trim_start().starts_with("pub mod")).count(),
-        5,
-        "time/mod.rs 4 -> 5 arms"
+        6,
+        "time/mod.rs 5 -> 6 arms (row 1047 timersub)"
     );
 }
 
