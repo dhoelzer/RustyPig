@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! ips_dce_opnum — ported from service_inspectors/dce_rpc/ips_dce_opnum.cc (569 L)
 //! Original: 569 lines @ fe29cbe7403a
 //!

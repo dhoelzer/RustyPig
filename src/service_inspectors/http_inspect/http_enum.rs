@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! Row 893 — port of snort3
 //! `service_inspectors/http_inspect/http_enum.h` (547 L / 22513 B,
 //! md5 `02e53503fd563c6c32797ef8570261a7` @ fe29cbe7403a) — the HTTP

@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! `pub_sub/appid_events.h` (159 L, md5 `3c2e263ea00fb096ae2d80def03a6745`).
 //!
 //! AppID events.

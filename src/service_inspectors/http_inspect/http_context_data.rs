@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! http_context_data — ported from service_inspectors/http_inspect/http_context_data.{h,cc}
 //!
 //! Ground: http_context_data.h 120 L / 4482 B / md5 e4d69d572987421c6d84006f82393e12;

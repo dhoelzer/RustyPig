@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 //! http_transaction — ported from service_inspectors/http_inspect/http_transaction.{h,cc}
 //!
 //! Ground: http_transaction.h 211 L / 7786 B / md5 a700e09c7dc7f0bf245167a9853e32e1;

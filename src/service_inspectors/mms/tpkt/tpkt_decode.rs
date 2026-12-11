@@ -1,3 +1,4 @@
+#![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 // tpkt_decode — ported from service_inspectors/mms/tpkt/tpkt_decode.h (55 L / 1767 B, md5 7ddee21716f3bef368d788d5e7b64759)
 //                      + service_inspectors/mms/tpkt/tpkt_decode.cc (43 L / 1621 B, md5 208ec7facaca0f05cf91d148327cfdce)
 //
