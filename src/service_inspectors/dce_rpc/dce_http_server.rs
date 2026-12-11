@@ -19,7 +19,7 @@ pub struct DceHttpServerStats {
     pub http_server_session_failures: u64,
 }
 
-/// Thread-local server statistics (ground dce_http_server.cc:30)
+// Thread-local server statistics (ground dce_http_server.cc:30)
 thread_local! {
     static DCE_HTTP_SERVER_STATS: std::cell::RefCell<DceHttpServerStats> = std::cell::RefCell::new(DceHttpServerStats::default());
 }

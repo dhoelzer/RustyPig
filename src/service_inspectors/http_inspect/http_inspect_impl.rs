@@ -1,3 +1,4 @@
+#![allow(unused_assignments)]  // Phase 8: ground-faithful parser/hash dead stores preserved
 #![allow(non_camel_case_types)]  // Phase 8: ground-faithful C enum variant names preserved
 #![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // http_inspect_impl - ported from service_inspectors/http_inspect/http_inspect.cc (854 L)
@@ -22,7 +23,7 @@ use std::collections::HashMap;
 pub const SRC_CLIENT: u8 = 0;
 pub const SRC_SERVER: u8 = 1;
 
-/// Global stats thread-local
+// Global stats thread-local
 thread_local! {
     pub static HTTP_STATS: std::cell::RefCell<HttpStats> = std::cell::RefCell::new(HttpStats::default());
 }

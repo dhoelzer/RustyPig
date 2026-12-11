@@ -29,7 +29,7 @@ pub struct Dce2Smb2FtrackerLruEntry {
     pub file_tracker: Dce2Smb2FileTracker,
 }
 
-/// Thread-local session cache
+// Thread-local session cache
 thread_local! {
     static SMB2_SESSION_CACHE: std::cell::RefCell<HashMap<u64, SmbSessionCacheEntry>> = 
         std::cell::RefCell::new(HashMap::new());

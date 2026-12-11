@@ -9,10 +9,8 @@
 /// socket creation/deletion/management functions, and shell commands used by the analyzer.
 pub struct ControlMgmt;
 
+#[allow(unused_variables)]  // Phase 8: ground-faithful stub signatures — params mirror control_mgmt.h verbatim.
 impl ControlMgmt {
-    // Ground-faithful stub signatures: params mirror control_mgmt.h verbatim.
-    // The stub bodies are unimplemented, so params are intentionally unused.
-    #[allow(unused_variables)]
     /// Add a control connection (h:36).
     pub fn add_control(fd: i32, local_control: bool) -> bool {
         unimplemented!()

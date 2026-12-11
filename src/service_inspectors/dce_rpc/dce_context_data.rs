@@ -46,7 +46,7 @@ pub struct Dce2SsnData {
     pub client_policy: u8,
 }
 
-/// Thread-local IPS IDs (ground dce_context_data.cc:31-33: static unsigned smb_ips_id, tcp_ips_id, udp_ips_id)
+// Thread-local IPS IDs (ground dce_context_data.cc:31-33: static unsigned smb_ips_id, tcp_ips_id, udp_ips_id)
 thread_local! {
     static SMB_IPS_ID: std::cell::Cell<u32> = std::cell::Cell::new(0);
     static TCP_IPS_ID: std::cell::Cell<u32> = std::cell::Cell::new(0);

@@ -1,3 +1,4 @@
+#![allow(unused_assignments)]  // Phase 8: ground-faithful parser/hash dead stores preserved
 #![allow(dead_code)]  // Phase 8: structural port — ground-faithful fields/methods not all wired yet
 // dns_impl - ported from service_inspectors/dns/dns.cc (1423 L)
 // Original: 1423 lines, md5: ecb08933cdcdd14a53dc213a8fbad122 @ fe29cbe7403a

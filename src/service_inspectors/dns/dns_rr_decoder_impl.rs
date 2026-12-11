@@ -138,9 +138,8 @@ fn decode_ip(rdata: &[u8], rdlength: u16, rdata_str: &mut String, rr_type: u16) 
         if rdlength != 4 {
             return;
         }
-        if let Ok(ip) = Ipv4Addr::try_from([rdata[0], rdata[1], rdata[2], rdata[3]]) {
-            *rdata_str = ip.to_string();
-        }
+        let ip = Ipv4Addr::from([rdata[0], rdata[1], rdata[2], rdata[3]]);
+        *rdata_str = ip.to_string();
     } else if rr_type == DNS_RR_TYPE_AAAA {
         if rdlength != 16 {
             return;

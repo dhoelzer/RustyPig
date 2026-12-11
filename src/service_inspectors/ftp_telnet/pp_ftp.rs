@@ -880,7 +880,6 @@ pub fn validate_param(
                 // ignore_flow legs have no Rust owners; stubbed.
             }
         }
-        _ => {}
     }
 
     *this_fmt_next_param = this_param; // ground cc:868.
