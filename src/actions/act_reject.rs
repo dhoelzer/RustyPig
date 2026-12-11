@@ -12,9 +12,11 @@
 // - ground ActiveAction (packet_io/active_action.h) not ported; the reject
 //   action is a no-op with ground cite.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_reject.cc:25
 pub const ACTION_NAME: &str = "reject";
@@ -27,6 +29,35 @@ pub const MODULE_NAME: &str = "reject";
 
 /// module_help - ground: act_reject.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the reject action";
+
+/// reject_stats - ground: act_reject.cc:37-40
+/// static THREAD_LOCAL struct RejectStats { PegCount reject; } reject_stats;
+thread_local! {
+    static REJECT_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the reject stats counter.
+/// Ground: ++reject_stats.reject;
+pub fn increment_reject_stats() {
+    REJECT_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current reject stats value.
+pub fn get_reject_stats() -> PegCount {
+    REJECT_STATS.with(|c| c.get())
+}
+
+/// Reset the reject stats counter.
+pub fn reset_reject_stats() {
+    REJECT_STATS.with(|c| c.set(0));
+}
+
+/// reject_pegs - ground: act_reject.cc:42-47
+/// const PegInfo reject_pegs[] = { { CountType::SUM, "reject", "number of packets that matched an IPS reject rule" }, { CountType::END, nullptr, nullptr } };
+pub static REJECT_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "reject", help: "number of packets that matched an IPS reject rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// RejectAction - ground: act_reject.cc:49-62
 pub struct RejectAction {

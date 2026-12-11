@@ -9,9 +9,11 @@
 // - ground IpsAction base class (framework/ips_action.h) ported separately;
 //   this file provides the concrete PassAction.
 
+use std::cell::Cell;
 use crate::framework::ips_action::{IpsAction, IpsActionPriority, ActInfo, ActionApi};
 use crate::framework::module::Module;
 use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::counts::{CountType, PegCount, PegInfo};
 
 /// action_name - ground: act_pass.cc:25
 pub const ACTION_NAME: &str = "pass";
@@ -24,6 +26,35 @@ pub const MODULE_NAME: &str = "pass";
 
 /// module_help - ground: act_pass.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the pass action";
+
+/// pass_stats - ground: act_pass.cc:37-40
+/// static THREAD_LOCAL struct PassStats { PegCount pass; } pass_stats;
+thread_local! {
+    static PASS_STATS: Cell<PegCount> = Cell::new(0);
+}
+
+/// Increment the pass stats counter.
+/// Ground: ++pass_stats.pass;
+pub fn increment_pass_stats() {
+    PASS_STATS.with(|c| c.set(c.get() + 1));
+}
+
+/// Get the current pass stats value.
+pub fn get_pass_stats() -> PegCount {
+    PASS_STATS.with(|c| c.get())
+}
+
+/// Reset the pass stats counter.
+pub fn reset_pass_stats() {
+    PASS_STATS.with(|c| c.set(0));
+}
+
+/// pass_pegs - ground: act_pass.cc:42-47
+/// const PegInfo pass_pegs[] = { { CountType::SUM, "pass", "number of packets that matched an IPS pass rule" }, { CountType::END, nullptr, nullptr } };
+pub static PASS_PEGS: [PegInfo; 2] = [
+    PegInfo { peg_type: CountType::Sum, name: "pass", help: "number of packets that matched an IPS pass rule" },
+    PegInfo { peg_type: CountType::End, name: "", help: "" },
+];
 
 /// PassAction - ground: act_pass.cc:49-62
 pub struct PassAction {
