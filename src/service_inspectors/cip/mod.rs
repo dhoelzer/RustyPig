@@ -5,3 +5,4 @@ pub mod cip_parsing;
 pub mod cip_session;
 
 pub mod cip; // row 1058 — service_inspectors/cip/cip.h (137 L)
+pub mod ips_cip_attribute; // row 1102 — service_inspectors/cip/ips_cip_attribute.cc (209 L)
