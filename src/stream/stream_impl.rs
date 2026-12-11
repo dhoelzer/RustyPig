@@ -437,59 +437,103 @@ pub fn stream_disable_reassembly(_flow: *mut crate::flow::flow::Flow) {
     // Rust: session not available
 }
 
-/// Stream::is_stream_sequenced - ground: stream.cc:776-779
+/// Stream::is_stream_sequenced - ground: stream.cc:803-807
 /// (bool Stream::is_stream_sequenced(Flow* flow, uint8_t dir))
 ///
-/// ground: check if stream is sequenced
-/// Rust: session not available, returns false
-pub fn stream_is_stream_sequenced(_flow: *mut crate::flow::flow::Flow, _dir: u8) -> bool {
-    // ground :778: call session->is_sequenced
-    // Rust: session not available
-    false
+/// ground: assert(flow && flow->session);
+/// ground: return flow->session->is_sequenced(dir);
+pub fn stream_is_stream_sequenced(flow: *mut crate::flow::flow::Flow, dir: u8) -> bool {
+    // ground: assert(flow && flow->session);
+    if flow.is_null() {
+        return false;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() {
+        return false;
+    }
+    // ground: return flow->session->is_sequenced(dir);
+    let tcp_session = unsafe { &*flow.session };
+    tcp_session.is_sequenced(dir)
 }
 
-/// Stream::missing_in_reassembled - ground: stream.cc:781-784
+/// Stream::missing_in_reassembled - ground: stream.cc:809-813
 /// (int Stream::missing_in_reassembled(Flow* flow, uint8_t dir))
 ///
-/// ground: check for missing data in reassembled stream
-/// Rust: session not available, returns 0
-pub fn stream_missing_in_reassembled(_flow: *mut crate::flow::flow::Flow, _dir: u8) -> i32 {
-    // ground :783: call session->missing_in_reassembled
-    // Rust: session not available
-    0
+/// ground: assert(flow && flow->session);
+/// ground: return flow->session->missing_in_reassembled(dir);
+pub fn stream_missing_in_reassembled(flow: *mut crate::flow::flow::Flow, dir: u8) -> i32 {
+    // ground: assert(flow && flow->session);
+    if flow.is_null() {
+        return 0;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() {
+        return 0;
+    }
+    // ground: return flow->session->missing_in_reassembled(dir);
+    let tcp_session = unsafe { &*flow.session };
+    tcp_session.missing_in_reassembled(dir) as i32
 }
 
-/// Stream::missed_packets - ground: stream.cc:786-789
+/// Stream::missed_packets - ground: stream.cc:815-819
 /// (bool Stream::missed_packets(Flow* flow, uint8_t dir))
 ///
-/// ground: check if packets are missing
-/// Rust: session not available, returns false
-pub fn stream_missed_packets(_flow: *mut crate::flow::flow::Flow, _dir: u8) -> bool {
-    // ground :788: call session->are_packets_missing
-    // Rust: session not available
-    false
+/// ground: assert(flow && flow->session);
+/// ground: return flow->session->are_packets_missing(dir);
+pub fn stream_missed_packets(flow: *mut crate::flow::flow::Flow, dir: u8) -> bool {
+    // ground: assert(flow && flow->session);
+    if flow.is_null() {
+        return false;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() {
+        return false;
+    }
+    // ground: return flow->session->are_packets_missing(dir);
+    let tcp_session = unsafe { &*flow.session };
+    tcp_session.are_packets_missing(dir)
 }
 
-/// Stream::get_mss - ground: stream.cc:791-796
+/// Stream::get_mss - ground: stream.cc:821-827
 /// (uint16_t Stream::get_mss(Flow* flow, bool to_server))
 ///
-/// ground: get MSS from TCP session
-/// Rust: session not available, returns 0
-pub fn stream_get_mss(_flow: *mut crate::flow::flow::Flow, _to_server: bool) -> u16 {
-    // ground :793-795: cast to TcpSession, call get_mss
-    // Rust: session not available
-    0
+/// ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+/// ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+/// ground: return tcp_session->get_mss(to_server);
+pub fn stream_get_mss(flow: *mut crate::flow::flow::Flow, to_server: bool) -> u16 {
+    // ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+    if flow.is_null() {
+        return 0;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() || flow.pkt_type != crate::flow::flow::PktType::Tcp as u8 {
+        return 0;
+    }
+    // ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+    let tcp_session = unsafe { &*flow.session };
+    // ground: return tcp_session->get_mss(to_server);
+    tcp_session.get_mss(to_server)
 }
 
-/// Stream::get_tcp_options_len - ground: stream.cc:798-803
+/// Stream::get_tcp_options_len - ground: stream.cc:829-835
 /// (uint8_t Stream::get_tcp_options_len(Flow* flow, bool to_server))
 ///
-/// ground: get TCP options length from TCP session
-/// Rust: session not available, returns 0
-pub fn stream_get_tcp_options_len(_flow: *mut crate::flow::flow::Flow, _to_server: bool) -> u8 {
-    // ground :800-802: cast to TcpSession, call get_tcp_options_len
-    // Rust: session not available
-    0
+/// ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+/// ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+/// ground: return tcp_session->get_tcp_options_len(to_server);
+pub fn stream_get_tcp_options_len(flow: *mut crate::flow::flow::Flow, to_server: bool) -> u8 {
+    // ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+    if flow.is_null() {
+        return 0;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() || flow.pkt_type != crate::flow::flow::PktType::Tcp as u8 {
+        return 0;
+    }
+    // ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+    let tcp_session = unsafe { &*flow.session };
+    // ground: return tcp_session->get_tcp_options_len(to_server);
+    tcp_session.get_tcp_options_len(to_server)
 }
 
 /// Stream::set_packet_action_to_hold - ground: stream.cc:805-810
@@ -503,46 +547,131 @@ pub fn stream_set_packet_action_to_hold(_p: *mut crate::protocols::packet::Packe
     false
 }
 
-/// Stream::can_set_no_ack_mode - ground: stream.cc:812-817
+/// Stream::can_set_no_ack_mode - ground: stream.cc:845-851
 /// (bool Stream::can_set_no_ack_mode(Flow* flow))
 ///
-/// ground: check if can set no-ack mode
-/// Rust: session not available, returns false
-pub fn stream_can_set_no_ack_mode(_flow: *mut crate::flow::flow::Flow) -> bool {
-    // ground :814-816: cast to TcpSession, call can_set_no_ack
-    // Rust: session not available
-    false
+/// ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+/// ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+/// ground: return tcp_session->can_set_no_ack();
+pub fn stream_can_set_no_ack_mode(flow: *mut crate::flow::flow::Flow) -> bool {
+    // ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+    if flow.is_null() {
+        return false;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() || flow.pkt_type != crate::flow::flow::PktType::Tcp as u8 {
+        return false;
+    }
+    // ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+    let tcp_session = unsafe { &*flow.session };
+    // ground: return tcp_session->can_set_no_ack();
+    tcp_session.can_set_no_ack()
 }
 
-/// Stream::set_no_ack_mode - ground: stream.cc:819-824
+/// Stream::set_no_ack_mode - ground: stream.cc:853-859
 /// (bool Stream::set_no_ack_mode(Flow* flow, bool on_off))
 ///
-/// ground: set no-ack mode
-/// Rust: session not available, returns false
-pub fn stream_set_no_ack_mode(_flow: *mut crate::flow::flow::Flow, _on_off: bool) -> bool {
-    // ground :821-823: cast to TcpSession, call set_no_ack
-    // Rust: session not available
-    false
+/// ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+/// ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+/// ground: return tcp_session->set_no_ack(on_off);
+pub fn stream_set_no_ack_mode(flow: *mut crate::flow::flow::Flow, on_off: bool) -> bool {
+    // ground: assert(flow and flow->session and flow->pkt_type == PktType::TCP);
+    if flow.is_null() {
+        return false;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() || flow.pkt_type != crate::flow::flow::PktType::Tcp as u8 {
+        return false;
+    }
+    // ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+    let tcp_session = unsafe { &mut *flow.session };
+    // ground: return tcp_session->set_no_ack(on_off);
+    tcp_session.set_no_ack(on_off)
 }
 
-/// Stream::partial_flush - ground: stream.cc:826-834
+/// Stream::partial_flush - ground: stream.cc:861-869
 /// (void Stream::partial_flush(Flow* flow, bool to_server))
 ///
-/// ground: perform partial flush
-/// Rust: session not available, no-op
-pub fn stream_partial_flush(_flow: *mut crate::flow::flow::Flow, _to_server: bool) {
-    // ground :828-833: check pkt_type, cast to TcpSession, call perform_partial_flush
-    // Rust: session not available
+/// ground: if ( flow->pkt_type == PktType::TCP ) {
+/// ground:     if ( to_server ) reinterpret_cast<TcpSession*>(flow->session)->server.perform_partial_flush();
+/// ground:     else reinterpret_cast<TcpSession*>(flow->session)->client.perform_partial_flush();
+/// ground: }
+pub fn stream_partial_flush(flow: *mut crate::flow::flow::Flow, to_server: bool) {
+    // ground: if ( flow->pkt_type == PktType::TCP )
+    if flow.is_null() {
+        return;
+    }
+    let flow = unsafe { &*flow };
+    if flow.pkt_type != crate::flow::flow::PktType::Tcp as u8 {
+        return;
+    }
+    if flow.session.is_null() {
+        return;
+    }
+    // ground: reinterpret_cast<TcpSession*>(flow->session)->server/client.perform_partial_flush();
+    let tcp_session = unsafe { &mut *flow.session };
+    if to_server {
+        // ground: ->server.perform_partial_flush();
+        tcp_session.server.perform_partial_flush();
+    } else {
+        // ground: ->client.perform_partial_flush();
+        tcp_session.client.perform_partial_flush();
+    }
 }
 
-/// Stream::get_held_pkt_seq - ground: stream.cc:836-856
+/// Stream::get_held_pkt_seq - ground: stream.cc:872-898
 /// (bool Stream::get_held_pkt_seq(Flow* flow, uint32_t& seq))
 ///
-/// ground: get held packet sequence number
-/// Rust: session not available, returns false
-pub fn stream_get_held_pkt_seq(_flow: *mut crate::flow::flow::Flow) -> bool {
-    // ground :838-855: check flow, session, pkt_type, get held packet seq
-    // Rust: session not available
+/// ground: if (!flow or !flow->session or !(flow->pkt_type == PktType::TCP)) return false;
+/// ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+/// ground: if (tcp_session->held_packet_dir == SSN_DIR_NONE) return false;
+/// ground: if (tcp_session->held_packet_dir == SSN_DIR_FROM_CLIENT) {
+/// ground:     seq = tcp_session->server.held_pkt_seq;
+/// ground:     tcp_session->held_packet_dir = SSN_DIR_NONE;
+/// ground:     return true;
+/// ground: }
+/// ground: if (tcp_session->held_packet_dir == SSN_DIR_FROM_SERVER) {
+/// ground:     seq = tcp_session->client.held_pkt_seq;
+/// ground:     tcp_session->held_packet_dir = SSN_DIR_NONE;
+/// ground:     return true;
+/// ground: }
+/// ground: return false;
+pub fn stream_get_held_pkt_seq(flow: *mut crate::flow::flow::Flow, seq: *mut u32) -> bool {
+    // ground: if (!flow or !flow->session or !(flow->pkt_type == PktType::TCP)) return false;
+    if flow.is_null() {
+        return false;
+    }
+    let flow = unsafe { &*flow };
+    if flow.session.is_null() || flow.pkt_type != crate::flow::flow::PktType::Tcp as u8 {
+        return false;
+    }
+    // ground: TcpSession* tcp_session = reinterpret_cast<TcpSession*>(flow->session);
+    let tcp_session = unsafe { &mut *flow.session };
+    
+    // ground: if (tcp_session->held_packet_dir == SSN_DIR_NONE) return false;
+    if tcp_session.held_packet_dir == crate::stream::tcp::tcp_session::SSN_DIR_NONE {
+        return false;
+    }
+    
+    // ground: if (tcp_session->held_packet_dir == SSN_DIR_FROM_CLIENT) { ... }
+    if tcp_session.held_packet_dir == crate::stream::tcp::tcp_session::SSN_DIR_FROM_CLIENT {
+        // ground: seq = tcp_session->server.held_pkt_seq;
+        unsafe { *seq = tcp_session.server.held_pkt_seq };
+        // ground: tcp_session->held_packet_dir = SSN_DIR_NONE;
+        tcp_session.held_packet_dir = crate::stream::tcp::tcp_session::SSN_DIR_NONE;
+        return true;
+    }
+    
+    // ground: if (tcp_session->held_packet_dir == SSN_DIR_FROM_SERVER) { ... }
+    if tcp_session.held_packet_dir == crate::stream::tcp::tcp_session::SSN_DIR_FROM_SERVER {
+        // ground: seq = tcp_session->client.held_pkt_seq;
+        unsafe { *seq = tcp_session.client.held_pkt_seq };
+        // ground: tcp_session->held_packet_dir = SSN_DIR_NONE;
+        tcp_session.held_packet_dir = crate::stream::tcp::tcp_session::SSN_DIR_NONE;
+        return true;
+    }
+    
+    // ground: return false;
     false
 }
 

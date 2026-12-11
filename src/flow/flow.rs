@@ -7,12 +7,37 @@
 // Deviations (documented):
 // - This is a minimal stub to satisfy dependencies.
 // - Full Flow implementation deferred to future work.
+// - session: *mut TcpSession added for Stream integration (ground: Session* session, flow.h:510).
+// - pkt_type: u8 added for Stream integration (ground: PktType pkt_type, flow.h:593).
+
+use crate::stream::tcp::tcp_session::TcpSession;
+
+/// PktType - ground: framework/decode_data.h:45-48 (enum class PktType)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum PktType {
+    None = 0,
+    Ip = 1,
+    Tcp = 2,
+    Udp = 3,
+    Icmp = 4,
+    User = 5,
+    File = 6,
+    Pdu = 7,
+}
 
 /// Flow - ground: flow/flow.h (class Flow)
 /// Rust: STUB - minimal struct to satisfy dependencies.
 pub struct Flow {
     // Stub fields - full implementation deferred
     _placeholder: u32,
+
+    /// ground: Session* session = nullptr (flow.h:510)
+    /// Rust: raw pointer for Stream integration (cast to TcpSession in stream_impl)
+    pub session: *mut TcpSession,
+
+    /// ground: PktType pkt_type = PktType::NONE (flow.h:593)
+    pub pkt_type: u8,
 }
 
 impl Flow {
@@ -20,6 +45,8 @@ impl Flow {
     pub fn new() -> Self {
         Self {
             _placeholder: 0,
+            session: std::ptr::null_mut(),
+            pkt_type: PktType::None as u8,
         }
     }
 }
