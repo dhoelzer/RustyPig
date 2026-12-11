@@ -42,6 +42,21 @@ impl PacketManager {
     pub fn alloc(&mut self, data: Vec<u8>, linktype: u16) -> Packet {
         Packet::new(data, linktype)
     }
+
+    /// Initialize the packet's context field.
+    /// Ground: DetectionEngine::get_context() returns the current IpsContext.
+    /// This sets p->context to point to a valid IpsContext instance.
+    pub fn init_packet_context(&self, packet: &mut Packet) {
+        // For now, create a simple IpsContext with null conf/pkth.
+        // In a full pipeline, this would come from DetectionEngine::get_context().
+        if packet.context.is_null() {
+            // Allocate an IpsContext on the heap and store the pointer.
+            // This is a temporary solution; a real implementation would
+            // use DetectionEngine's context management.
+            let ctx = Box::leak(Box::new(crate::detection::ips_context::IpsContext::default()));
+            packet.context = ctx;
+        }
+    }
     
     /// Reuse a packet
     pub fn reuse(&mut self, packet: Packet) {
