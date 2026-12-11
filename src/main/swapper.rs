@@ -63,3 +63,51 @@ impl Swapper {
         self.new_conf
     }
 }
+
+/// A Send wrapper for Swapper that allows it to be used in contexts requiring Send.
+/// 
+/// SAFETY: This wrapper uses unsafe code to implement Send for Swapper. The raw pointers
+/// inside Swapper (*mut c_void) are not Send by default, but in the context of the Snort3
+/// architecture, the Swapper is only used within a single analyzer instance and the pointers
+/// are managed by the SnortConfig and InspectorManager which have their own thread-safety
+/// guarantees. This wrapper is unsafe and should only be used when the caller can guarantee
+/// that the Swapper is not shared across threads in an unsafe manner.
+pub struct SendSwapper {
+    inner: Swapper,
+}
+
+// SAFETY: See comment on SendSwapper struct. The raw pointers are managed by the Snort3
+/// architecture and are not shared across threads in an unsafe manner.
+unsafe impl Send for SendSwapper {}
+
+impl SendSwapper {
+    /// Create a new SendSwapper from a Swapper.
+    pub fn new(swapper: Swapper) -> Self {
+        Self { inner: swapper }
+    }
+
+    /// Create a new SendSwapper with a new config.
+    pub fn new_with_config(s: *mut c_void) -> Self {
+        Self { inner: Swapper::new(s) }
+    }
+
+    /// Create a new SendSwapper with old and new configs.
+    pub fn new_with_old(sold: *mut c_void, snew: *mut c_void) -> Self {
+        Self { inner: Swapper::new_with_old(sold, snew) }
+    }
+
+    /// Get a reference to the inner Swapper.
+    pub fn as_ref(&self) -> &Swapper {
+        &self.inner
+    }
+
+    /// Get a mutable reference to the inner Swapper.
+    pub fn as_mut(&mut self) -> &mut Swapper {
+        &mut self.inner
+    }
+
+    /// Consume the SendSwapper and return the inner Swapper.
+    pub fn into_inner(self) -> Swapper {
+        self.inner
+    }
+}
