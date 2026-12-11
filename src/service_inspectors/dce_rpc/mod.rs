@@ -35,3 +35,4 @@ pub mod dce_utils;
 pub mod smb_common;
 pub mod smb_message;
 pub mod ips_dce_stub_data; // row 1085 — service_inspectors/dce_rpc/ips_dce_stub_data.cc (214 L)
+pub mod ips_dce_iface; // row 1086 — service_inspectors/dce_rpc/ips_dce_iface.cc (554 L)
