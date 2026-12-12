@@ -11,7 +11,7 @@
 // - ground purge_alerts(Flow*) calls Flow::get_flow_stats() which is not
 //   ported; the stats leg is skipped, annotated.
 
-use crate::stream::stream::{seq_eq, AlertInfo, StreamAlertInfo};
+use crate::stream::stream::{seq_eq, StreamAlertInfo};
 
 /// TcpAlerts - ground: stream/tcp/tcp_alerts.h:38-71 (class TcpAlerts)
 ///

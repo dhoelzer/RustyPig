@@ -27,8 +27,8 @@ pub const MODULE_NAME: &str = "file_id";
 /// module_help - ground: act_file_id.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the file_id action";
 
-/// file_id_stats - ground: act_file_id.cc:37-40
-/// static THREAD_LOCAL struct File_IdStats { PegCount file_id; } file_id_stats;
+// file_id_stats - ground: act_file_id.cc:37-40
+// static THREAD_LOCAL struct File_IdStats { PegCount file_id; } file_id_stats;
 thread_local! {
     static FILE_ID_STATS: Cell<PegCount> = Cell::new(0);
 }

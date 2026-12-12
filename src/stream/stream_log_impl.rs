@@ -62,7 +62,7 @@ pub fn stringify_tcp_options(pkt: &Packet) -> String {
 
 /// stream_log - ground: stream_log.cc:155-182
 /// Log a stream event.
-pub fn stream_log(pkt: &Packet, msg: &str) {
+pub fn stream_log(_pkt: &Packet, _msg: &str) {
     // ground :157-159: check which tracing is active
     // Note: PacketTracer methods are on instances, not static
     // For now, use simplified logic - full implementation would check PacketTracer instances
@@ -85,7 +85,7 @@ pub fn stream_log(pkt: &Packet, msg: &str) {
 
 /// flow_log - ground: stream_log.cc:184-200
 /// Log a flow event.
-pub fn flow_log(msg: &str) {
+pub fn flow_log(_msg: &str) {
     // ground :186-187: check if tracing is active
     // Note: PacketTracer methods are on instances, not static
     // For now, use simplified logic

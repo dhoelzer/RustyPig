@@ -113,15 +113,15 @@ pub type InspectSsnFunc = extern "C" fn(*mut crate::flow::flow::Flow) -> *mut cr
 /// is sized by this.
 pub const PROTO_SESSION_SLOTS: usize = crate::framework::decode_data::PktType::Max as usize;
 
-/// The `flow_con` seat (ground `stream_base.cc:56`
-/// `THREAD_LOCAL FlowControl* flow_con = nullptr;`, `flow.cc:48`
-/// `extern THREAD_LOCAL class FlowControl* flow_con;`).
-/// Production sets it in `stream_base.cc:280` (`flow_con = new FlowControl(...)`)
-/// and clears it at `:327` (`flow_con = nullptr`).
-/// DEVIATION: Rust models the C `THREAD_LOCAL FlowControl*` as a
-/// thread-local `Cell<*mut FlowControl>`; `None` stands for the ground
-/// null pointer. `with_flow_con` is the single access point used by
-/// `Flow::handle_allowlist` / `Flow::update_uni_candidacy`.
+// The `flow_con` seat (ground `stream_base.cc:56`
+// `THREAD_LOCAL FlowControl* flow_con = nullptr;`, `flow.cc:48`
+// `extern THREAD_LOCAL class FlowControl* flow_con;`).
+// Production sets it in `stream_base.cc:280` (`flow_con = new FlowControl(...)`)
+// and clears it at `:327` (`flow_con = nullptr`).
+// DEVIATION: Rust models the C `THREAD_LOCAL FlowControl*` as a
+// thread-local `Cell<*mut FlowControl>`; `None` stands for the ground
+// null pointer. `with_flow_con` is the single access point used by
+// `Flow::handle_allowlist` / `Flow::update_uni_candidacy`.
 std::thread_local! {
     static FLOW_CON: std::cell::Cell<*mut FlowControl> =
         const { std::cell::Cell::new(std::ptr::null_mut()) };
@@ -145,7 +145,7 @@ impl FlowControl {
             if p.is_null() {
                 None
             } else {
-                Some(unsafe { f(p) })
+                Some(f(p))
             }
         })
     }

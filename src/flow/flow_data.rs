@@ -178,8 +178,8 @@ impl FlowDataStore {
                 // ground cc :56: delete lower_fd;
                 // DEVIATION: Rust cannot safely delete raw pointers; leak the old
                 // entry (ground uses delete; Rust has no equivalent without a
-                // proper ownership story).
-                drop(old_fd);
+                // proper ownership story). (No drop() needed: raw pointers are
+                // Copy and dropping them is a no-op.)
             }
             Err(insert_idx) => {
                 // ground cc :59: flow_data.emplace(lower, fd);
@@ -226,8 +226,8 @@ impl FlowDataStore {
                 }
             }
             // ground cc :75: delete lower_fd;
-            // DEVIATION: Rust cannot safely delete; leak
-            drop(fd);
+            // DEVIATION: Rust cannot safely delete; leak. (No drop() needed:
+            // raw pointers are Copy and dropping them is a no-op.)
         }
     }
 
@@ -244,8 +244,8 @@ impl FlowDataStore {
                 }
             }
             // ground cc :88: delete fd;
-            // DEVIATION: Rust cannot safely delete; leak
-            drop(fd);
+            // DEVIATION: Rust cannot safely delete; leak. (No drop() needed:
+            // raw pointers are Copy and dropping them is a no-op.)
         }
     }
 

@@ -27,8 +27,8 @@ pub const MODULE_NAME: &str = "log";
 /// module_help - ground: act_log.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the log action";
 
-/// log_stats - ground: act_log.cc:37-40
-/// static THREAD_LOCAL struct LogStats { PegCount log; } log_stats;
+// log_stats - ground: act_log.cc:37-40
+// static THREAD_LOCAL struct LogStats { PegCount log; } log_stats;
 thread_local! {
     static LOG_STATS: Cell<PegCount> = Cell::new(0);
 }

@@ -27,8 +27,8 @@ pub const MODULE_NAME: &str = "pass";
 /// module_help - ground: act_pass.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the pass action";
 
-/// pass_stats - ground: act_pass.cc:37-40
-/// static THREAD_LOCAL struct PassStats { PegCount pass; } pass_stats;
+// pass_stats - ground: act_pass.cc:37-40
+// static THREAD_LOCAL struct PassStats { PegCount pass; } pass_stats;
 thread_local! {
     static PASS_STATS: Cell<PegCount> = Cell::new(0);
 }

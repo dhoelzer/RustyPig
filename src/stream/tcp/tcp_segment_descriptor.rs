@@ -283,10 +283,10 @@ impl SegmentDescriptor {
         let wnd = ma_tcph.win() as u32;
         let end_seq = seq;
 
-        let mut sd = Self {
+        let sd = Self {
             flow,
             pkt: ma_pkt,
-            tcph: unsafe { std::ptr::addr_of!(MA_PSEUDO_TCPH) },
+            tcph: std::ptr::addr_of!(MA_PSEUDO_TCPH),
             talker: std::ptr::null_mut(),
             listener: std::ptr::null_mut(),
             // ground: packet_number(p->context->packet_number) (cc:68)
