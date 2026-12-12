@@ -28,8 +28,8 @@ pub const MODULE_NAME: &str = "react";
 /// module_help - ground: act_react.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the react action";
 
-/// react_stats - ground: act_react.cc:133-137
-/// static THREAD_LOCAL struct ReactStats { PegCount react; PegCount non_supported_react; } react_stats;
+// react_stats - ground: act_react.cc:133-137
+// static THREAD_LOCAL struct ReactStats { PegCount react; PegCount non_supported_react; } react_stats;
 thread_local! {
     static REACT_STATS: Cell<PegCount> = Cell::new(0);
     static NON_SUPPORTED_REACT_STATS: Cell<PegCount> = Cell::new(0);

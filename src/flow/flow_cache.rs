@@ -25,7 +25,7 @@
 //! - `SESSION_CACHE_FLAG_PURGING` flag context in `purge()` is a no-op
 //!   (the Rust FlowCache has no `flags` field the C face toggles).
 
-use crate::flow::flow::{Flow, FlowFlags, PktType};
+use crate::flow::flow::{Flow, PktType};
 use crate::flow::flow_config::FlowCacheConfig;
 use crate::flow::flow_key::FlowKey;
 use crate::flow::flow_uni_list::FlowUniList;
@@ -173,7 +173,7 @@ impl FlowCache {
             false,
         );
 
-        let mut empty_lru_mask = ALL_LRU_MASK;
+        let empty_lru_mask = ALL_LRU_MASK;
         // ground: empty_lru_mask = (1 << max_protocols) - 1 (cc:77)
 
         FlowCache {

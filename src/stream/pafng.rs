@@ -16,7 +16,7 @@
 // - ground uses class-based design; Rust port uses struct + impl
 // - ground FlushType enum reused from paf.rs
 
-use crate::stream::stream_splitter::{StreamSplitter, StreamSplitterStatus};
+use crate::stream::stream_splitter::StreamSplitterStatus;
 
 /// PAF_LIMIT_FUZZ - ground: pafng.cc:38
 const PAF_LIMIT_FUZZ: u32 = 1500;
@@ -25,6 +25,7 @@ const PAF_LIMIT_FUZZ: u32 = 1500;
 /// 255 is max pseudo-random flush point; eth mtu ensures that maximum flushes
 /// are not trimmed which throws off the tracking total in stream5_paf.c
 /// max paf max = max datagram - eth mtu - 255 = 63780
+#[allow(dead_code)] // ground pafng.cc:42 — reserved for the full flusher port
 const MAX_PAF_MAX: u32 = 65535 - PAF_LIMIT_FUZZ - 255;
 
 /// ProtocolAwareFlusher - ground: pafng.h:40-112 (class ProtocolAwareFlusher)

@@ -16,14 +16,14 @@ use crate::protocols::packet::Packet;
 use crate::stream::stream::Stream;
 use std::cell::UnsafeCell;
 
-/// ground: THREAD_LOCAL HeldPacketQueue* hpq = nullptr (stream.cc:62)
+// ground: THREAD_LOCAL HeldPacketQueue* hpq = nullptr (stream.cc:62)
 thread_local! {
     static HPQ_PTR: UnsafeCell<*mut crate::stream::tcp::held_packet_queue::HeldPacketQueue> =
         UnsafeCell::new(std::ptr::null_mut());
 }
 
-/// ground: extern THREAD_LOCAL class FlowControl* flow_con; (stream.cc:60)
-/// Rust: thread_local FlowControl for the 4 stub functions.
+// ground: extern THREAD_LOCAL class FlowControl* flow_con; (stream.cc:60)
+// Rust: thread_local FlowControl for the 4 stub functions.
 thread_local! {
     static FLOW_CON: UnsafeCell<Option<crate::flow::flow_control::FlowControl>> =
         UnsafeCell::new(None);
@@ -528,7 +528,18 @@ pub fn stream_reg_xtra_data_cb(f: LogFunction) -> u32 {
         // ground: while (i < count) { if (map[i++] == f) return i; }
         let mut i = 0u32;
         while i < si.xtradata_func_count {
-            if si.xtradata_map[i as usize] == Some(f) {
+            // ground stream.cc:561: `if (map[i++] == f) return i;` — C++
+            // compares the function pointers for EQUALITY and returns when they
+            // match. Rust fn pointers have no PartialEq; compare them through a
+            // zero-sized fn-pointer cast (identical fn pointers cast identically).
+            let stored = match si.xtradata_map[i as usize] {
+                Some(g) => g,
+                None => {
+                    i += 1;
+                    continue;
+                }
+            };
+            if (stored as usize) == (f as usize) {
                 return i + 1;
             }
             i += 1;
@@ -616,8 +627,8 @@ pub fn stream_blocked_flow(p: *mut crate::protocols::packet::Packet) -> bool {
         return false;
     }
 
-    if ((p_ref.is_from_server() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_SERVER) != 0) ||
-        (p_ref.is_from_client() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_CLIENT) != 0)) {
+    if (p_ref.is_from_server() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_SERVER) != 0) ||
+        (p_ref.is_from_client() && (flow.ssn_state.session_flags & crate::flow::flow::SSNFLAG_DROP_CLIENT) != 0) {
         // ground :649: active_response(p, flow);
         active_response(p, p_ref.flow);
         return true;
@@ -637,8 +648,8 @@ pub fn stream_ignored_flow(flow: *mut crate::flow::flow::Flow, p: *mut crate::pr
     let flow = unsafe { &*flow };
     let p = unsafe { &*p };
 
-    if ((p.is_from_server() && (flow.ssn_state.ignore_direction as u32 & crate::stream::tcp::tcp_session::SSN_DIR_FROM_CLIENT as u32) != 0) ||
-        (p.is_from_client() && (flow.ssn_state.ignore_direction as u32 & crate::stream::tcp::tcp_session::SSN_DIR_FROM_SERVER as u32) != 0)) {
+    if (p.is_from_server() && (flow.ssn_state.ignore_direction as u32 & crate::stream::tcp::tcp_session::SSN_DIR_FROM_CLIENT as u32) != 0) ||
+        (p.is_from_client() && (flow.ssn_state.ignore_direction as u32 & crate::stream::tcp::tcp_session::SSN_DIR_FROM_SERVER as u32) != 0) {
         return true;
     }
     false
@@ -692,7 +703,8 @@ fn active_response(p: *mut crate::protocols::packet::Packet, lwssn: *mut crate::
         let delay = conf.min_interval;
 
         // ground :620-623: EncodeFlags flags = ...
-        let flags = if (lwssn.session_state & crate::flow::flow::STREAM_STATE_DROP_CLIENT) != 0
+        // DEVIATION: kill_session deferred (ActiveCtx infra); flags computed for parity
+        let _flags = if (lwssn.session_state & crate::flow::flow::STREAM_STATE_DROP_CLIENT) != 0
             && (lwssn.session_state & crate::flow::flow::STREAM_STATE_DROP_SERVER) != 0 {
             crate::framework::codec::ENC_FLAG_FWD
         } else {

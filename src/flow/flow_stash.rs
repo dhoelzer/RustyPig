@@ -17,7 +17,6 @@
 //   - String items: ground uses std::string*; Rust uses String (owned).
 
 use std::collections::HashMap;
-use std::os::raw::c_void;
 
 /// Stash key for the auxiliary-IP fifo (cc :151 `#define STASH_AUX_IP "aux_ip"`).
 const STASH_AUX_IP: &str = "aux_ip";

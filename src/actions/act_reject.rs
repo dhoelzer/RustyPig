@@ -30,8 +30,8 @@ pub const MODULE_NAME: &str = "reject";
 /// module_help - ground: act_reject.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the reject action";
 
-/// reject_stats - ground: act_reject.cc:37-40
-/// static THREAD_LOCAL struct RejectStats { PegCount reject; } reject_stats;
+// reject_stats - ground: act_reject.cc:37-40
+// static THREAD_LOCAL struct RejectStats { PegCount reject; } reject_stats;
 thread_local! {
     static REJECT_STATS: Cell<PegCount> = Cell::new(0);
 }

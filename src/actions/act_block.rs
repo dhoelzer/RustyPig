@@ -30,8 +30,8 @@ pub const MODULE_NAME: &str = "block";
 /// module_help - ground: act_block.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the block action";
 
-/// block_stats - ground: act_block.cc:37-40
-/// static THREAD_LOCAL struct BlockStats { PegCount block; } block_stats;
+// block_stats - ground: act_block.cc:37-40
+// static THREAD_LOCAL struct BlockStats { PegCount block; } block_stats;
 thread_local! {
     static BLOCK_STATS: Cell<PegCount> = Cell::new(0);
 }

@@ -14,7 +14,7 @@
 // - ground PAF_State struct ported in paf.rs; this file provides the check function.
 
 use crate::stream::paf::PafState;
-use crate::stream::stream_splitter::{StreamSplitter, StreamSplitterStatus};
+use crate::stream::stream_splitter::StreamSplitter;
 use crate::protocols::packet::Packet;
 
 /// FlushType - ground: paf.cc:38-44 (enum FlushType)
@@ -44,6 +44,7 @@ const PAF_LIMIT_FUZZ: u32 = 1500;
 /// 255 is max pseudo-random flush point; eth mtu ensures that maximum flushes
 /// are not trimmed which throws off the tracking total in stream5_paf.c
 /// max paf max = max datagram - eth mtu - 255 = 63780
+#[allow(dead_code)] // ground paf.cc:56 — reserved for the full paf_check port
 const MAX_PAF_MAX: u32 = 65535 - PAF_LIMIT_FUZZ - 255;
 
 /// paf_check - ground: paf.cc:250-350
@@ -53,8 +54,8 @@ const MAX_PAF_MAX: u32 = 65535 - PAF_LIMIT_FUZZ - 255;
 /// Called on each in-order segment to determine flush points
 /// Returns: bytes to flush, or -1 on error
 pub fn paf_check(
-    paf_config: &mut dyn StreamSplitter,
-    ps: &mut PafState,
+    _paf_config: &mut dyn StreamSplitter,
+    _ps: &mut PafState,
     _pkt: &Packet,
     _data: *const u8,
     _len: u32,

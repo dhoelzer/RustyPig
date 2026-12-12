@@ -4,8 +4,6 @@
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
 
-use std::ffi::c_void;
-
 use crate::protocols::ip_api::IpApi;
 use crate::protocols::mpls::MplsHdr;
 

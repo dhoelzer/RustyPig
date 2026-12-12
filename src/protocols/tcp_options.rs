@@ -86,15 +86,15 @@ pub struct TcpOptIterator {
 impl TcpOptIterator {
     /// ground: TcpOptIterator(const TCPHdr* const tcp_header, const Packet* const p) (tcp_options.h:119-138)
     /// Create iterator from TCP header and packet.
-    pub fn new(tcp_header: *const u8, pkt: &Packet) -> Self {
+    pub fn new(tcp_header: *const u8, _pkt: &Packet) -> Self {
         // ground :121-122: start after TCP_MIN_HEADER_LEN (20 bytes)
         let start_ptr = unsafe { tcp_header.add(20) };
-        let mut end_ptr = start_ptr;
 
         // ground :124-136: find the TCP layer end
         // For now, use a simplified approach
         // Full implementation would iterate pkt->layers to find TCP layer length
-        end_ptr = unsafe { start_ptr.add(40) }; // Simplified: assume 40 bytes of options
+        // Simplified: assume 40 bytes of options
+        let end_ptr = unsafe { start_ptr.add(40) };
 
         Self { start_ptr, end_ptr }
     }

@@ -29,8 +29,8 @@ pub const MODULE_NAME: &str = "replace";
 /// module_help - ground: act_replace.cc:30-31
 pub const MODULE_HELP: &str = "manage the counters for the replace action";
 
-/// replace_stats - ground: act_replace.cc:37-40
-/// static THREAD_LOCAL struct ReplaceStats { PegCount replace; } replace_stats;
+// replace_stats - ground: act_replace.cc:37-40
+// static THREAD_LOCAL struct ReplaceStats { PegCount replace; } replace_stats;
 thread_local! {
     static REPLACE_STATS: Cell<PegCount> = Cell::new(0);
 }

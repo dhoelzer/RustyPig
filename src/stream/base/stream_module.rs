@@ -16,9 +16,9 @@ pub struct StreamModule {
     _placeholder: u32,
 }
 
-/// ground: static uint32_t hold_time = 1000 (stream_module.h:156)
-/// Rust: thread-local static (ground uses a static member; Rust mirrors with
-/// a thread_local! for parity with ground's per-thread semantics).
+// ground: static uint32_t hold_time = 1000 (stream_module.h:156)
+// Rust: thread-local static (ground uses a static member; Rust mirrors with
+// a thread_local! for parity with ground's per-thread semantics).
 thread_local! {
     static HOLD_TIME: std::cell::Cell<u32> = std::cell::Cell::new(1000);
 }

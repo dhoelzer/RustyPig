@@ -31,8 +31,8 @@ pub const MODULE_NAME: &str = "alert";
 /// module_help - ground: act_alert.cc:30-31 `#define module_help "manage the counters for the alert action"`
 pub const MODULE_HELP: &str = "manage the counters for the alert action";
 
-/// alert_stats - ground: act_alert.cc:37-40
-/// static THREAD_LOCAL struct AlertStats { PegCount alert; } alert_stats;
+// alert_stats - ground: act_alert.cc:37-40
+// static THREAD_LOCAL struct AlertStats { PegCount alert; } alert_stats;
 thread_local! {
     static ALERT_STATS: Cell<PegCount> = Cell::new(0);
 }

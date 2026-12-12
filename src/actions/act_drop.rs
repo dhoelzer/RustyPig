@@ -30,8 +30,8 @@ pub const MODULE_NAME: &str = "drop";
 /// module_help - ground: act_drop.cc:30-31 `#define module_help "manage the counters for the drop action"`
 pub const MODULE_HELP: &str = "manage the counters for the drop action";
 
-/// drop_stats - ground: act_drop.cc:37-40
-/// static THREAD_LOCAL struct DropStats { PegCount drop; } drop_stats;
+// drop_stats - ground: act_drop.cc:37-40
+// static THREAD_LOCAL struct DropStats { PegCount drop; } drop_stats;
 thread_local! {
     static DROP_STATS: Cell<PegCount> = Cell::new(0);
 }
