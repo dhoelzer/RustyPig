@@ -118,14 +118,24 @@ fn ground_cc_identity() {
 #[test]
 fn flow_data_callable_faces() {
     use snort3::flow::flow_data::{FlowData, FlowDataStore, FLOW_DATA_INCREMENTS};
-    
-    let mut data = FlowData::new(1, None);
+
+    // FlowData::new now takes only id (ground: FlowData(unsigned u), flow_data.cc:143-146)
+    let mut data = FlowData::new(1);
     assert_eq!(data.get_id(), 1);
-    
-    let mut store = FlowDataStore::new(std::ptr::null());
-    store.set(&mut data);
+
+    // FlowDataStore::new now takes *mut c_void (was *const c_void)
+    let mut store = FlowDataStore::new(std::ptr::null_mut());
+
+    // set() now takes *mut FlowData (was &mut FlowData)
+    let data_ptr = &mut data as *mut FlowData;
+    store.set(data_ptr);
+
+    // get() returns *mut FlowData (was null placeholder)
+    let got = store.get(1);
+    assert!(!got.is_null());
+
     store.clear();
     assert!(store.empty());
-    
+
     assert_eq!(FLOW_DATA_INCREMENTS, 7);
 }
