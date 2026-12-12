@@ -789,11 +789,55 @@ impl Flow {
     pub fn update_uni_candidacy(&mut self, prev_session_flags: u32) {
         // ground flow.cc:502: if (!key or !flow_con) return;
         // DEVIATION: ground key is a const FlowKey* (null unless set); Rust
-        // key is by-value so the guard is always false. flow_con is a
-        // THREAD_LOCAL global that Flow cannot reach; the leg is omitted.
+        // key is by-value, so the null-key leg is always false. The flow_con
+        // leg is now reachable via FlowControl::with_flow_con (DEP 4).
         // ground flow.cc:505-506: if (was_blocked()) flow_con->unlink_uni(this);
-        // ground flow.cc:508-511: else if ((prev & SSNFLAG_BLOCK) and (prev & SSNFLAG_SEEN_BOTH) != SSNFLAG_SEEN_BOTH and !two_way_traffic()) flow_con->relink_uni(this);
-        // Both legs omitted — flow_con is not reachable from Flow.
+        // ground flow.cc:508-511: else if ((prev & SSNFLAG_BLOCK) and
+        //   (prev & SSNFLAG_SEEN_BOTH) != SSNFLAG_SEEN_BOTH and !two_way_traffic())
+        //   flow_con->relink_uni(this);
+        if self.was_blocked() {
+            // SAFETY: the self-pointer is valid for the duration of the call;
+            // ground passes `this` through the same raw path.
+            let me = self as *mut Flow;
+            crate::flow::flow_control::FlowControl::with_flow_con(|fc| {
+                unsafe { (*fc).unlink_uni(me) };
+            });
+        } else if (prev_session_flags & SSNFLAG_BLOCK) != 0
+            && (prev_session_flags & SSNFLAG_SEEN_BOTH) != SSNFLAG_SEEN_BOTH
+            && !self.two_way_traffic()
+        {
+            let me = self as *mut Flow;
+            crate::flow::flow_control::FlowControl::with_flow_con(|fc| {
+                unsafe { (*fc).relink_uni(me) };
+            });
+        }
+    }
+
+    /// ground: `bool Flow::handle_allowlist()` (flow.cc:514-540) — moves the
+    /// flow into the allowlist cache when the allowlist cache is enabled and
+    /// the flow is not already in it. Returns true on a successful move.
+    /// DEVIATION: ground's `flow_log(...)` leg is a no-op (flow_log not landed).
+    pub fn handle_allowlist(&mut self) -> bool {
+        // ground flow.cc:516: if (flow_con->get_flow_cache_config().allowlist_cache and !flags.in_allowlist)
+        let allowlist_cache = crate::flow::flow_control::FlowControl::with_flow_con(|fc| {
+            unsafe { (*fc).get_flow_cache_config().allowlist_cache }
+        })
+        .unwrap_or(false);
+
+        if allowlist_cache && !self.flags.in_allowlist {
+            // ground flow.cc:518: if (flow_con->move_to_allowlist(this))
+            let me = self as *mut Flow;
+            let moved = crate::flow::flow_control::FlowControl::with_flow_con(|fc| {
+                unsafe { (*fc).move_to_allowlist(me) }
+            })
+            .unwrap_or(false);
+            if moved {
+                // ground flow.cc:520: flow_log("Flow: flow has been moved to allowlist cache\n");
+                // DEVIATION: flow_log not landed — no-op.
+                return true;
+            }
+        }
+        false
     }
 
     /// ground: `void Flow::set_ttl(Packet* p, bool client)` (flow.cc:395-428) —
