@@ -612,7 +612,9 @@ impl TcpSession {
         if let Some(cfg) = self.tcp_config.as_ref() {
             self.proxy_cutover_ooo_drop = cfg.proxy_mode_ooo_drop;
             if !flow.is_null() {
-                let flow_ref = &mut *flow;
+                // SAFETY: flow non-null (checked above); the flow outlives the
+                // session call (ground cc:132-133 deref flow unconditionally).
+                let flow_ref = unsafe { &mut *flow };
                 flow_ref.set_default_session_timeout(cfg.session_timeout, false);
                 flow_ref.set_idle_timeout(cfg.embryonic_timeout);
             }

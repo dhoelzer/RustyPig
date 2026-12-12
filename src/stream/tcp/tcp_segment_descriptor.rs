@@ -41,7 +41,8 @@ static mut MA_PSEUDO_TCPH: TCPHdr = TCPHdr {
 pub unsafe fn setup() {
     let mut p = Box::new(Packet::new(Vec::new(), 0));
     p.packet_flags |= crate::protocols::packet::PKT_STATELESS;
-    MA_PSEUDO_PACKET = Box::into_raw(p);
+    // SAFETY: static mut write; single-threaded stream setup (ground: thread_local).
+    unsafe { std::ptr::addr_of_mut!(MA_PSEUDO_PACKET).write(Box::into_raw(p)) };
 }
 
 /// ground: `void TcpSegmentDescriptor::clear()` (tcp_segment_descriptor.cc:122-125)
@@ -49,10 +50,13 @@ pub unsafe fn setup() {
 /// Frees the meta-ack pseudo-packet allocated by setup(). Idempotent: nulling
 /// the static means a second clear() is a no-op, matching ground.
 pub unsafe fn clear() {
-    if !MA_PSEUDO_PACKET.is_null() {
-        drop(Box::from_raw(MA_PSEUDO_PACKET));
+    // SAFETY: static mut read/write; single-threaded stream teardown (ground: thread_local).
+    let cur = unsafe { std::ptr::addr_of!(MA_PSEUDO_PACKET).read() };
+    if !cur.is_null() {
+        // SAFETY: cur was allocated by setup() via Box::into_raw.
+        drop(unsafe { Box::from_raw(cur) });
     }
-    MA_PSEUDO_PACKET = std::ptr::null_mut();
+    unsafe { std::ptr::addr_of_mut!(MA_PSEUDO_PACKET).write(std::ptr::null_mut()) };
 }
 
 /// SegmentDescriptor - ground: stream/tcp/tcp_segment_descriptor.h:38-213 (class TcpSegmentDescriptor)
@@ -199,27 +203,28 @@ impl SegmentDescriptor {
         let real_tcph = unsafe { (*p_orig).ptrs.tcph };
 
         // ground: pkt(ma_pseudo_packet), tcph(&ma_pseudo_tcph) (cc:67)
-        let ma_pkt = MA_PSEUDO_PACKET;
+        let ma_pkt = unsafe { std::ptr::addr_of!(MA_PSEUDO_PACKET).read() };
 
         // ---- init ma_pseudo_tcph (cc:70-81) ----
         // ground: ma_pseudo_tcph.th_dport = p->ptrs.tcph->raw_src_port(); (cc:71)
-        MA_PSEUDO_TCPH.th_dport = unsafe { (*real_tcph).raw_src_port() };
+        let tcp = unsafe { &mut *std::ptr::addr_of_mut!(MA_PSEUDO_TCPH) };
+        tcp.th_dport = unsafe { (*real_tcph).raw_src_port() };
         // ground: ma_pseudo_tcph.th_sport = p->ptrs.tcph->raw_dst_port(); (cc:72)
-        MA_PSEUDO_TCPH.th_sport = unsafe { (*real_tcph).raw_dst_port() };
+        tcp.th_sport = unsafe { (*real_tcph).raw_dst_port() };
         // ground: ma_pseudo_tcph.th_seq = p->ptrs.tcph->raw_ack(); (cc:73)
-        MA_PSEUDO_TCPH.th_seq = unsafe { (*real_tcph).raw_ack() };
+        tcp.th_seq = unsafe { (*real_tcph).raw_ack() };
         // ground: ma_pseudo_tcph.th_ack = meta_ack; (cc:74)
-        MA_PSEUDO_TCPH.th_ack = meta_ack;
+        tcp.th_ack = meta_ack;
         // ground: ma_pseudo_tcph.th_offx2 = 0; (cc:75)
-        MA_PSEUDO_TCPH.th_offx2 = 0;
+        tcp.th_offx2 = 0;
         // ground: ma_pseudo_tcph.th_flags = TH_ACK; (cc:76)
-        MA_PSEUDO_TCPH.th_flags = crate::protocols::tcp::tcp_flags::ACK;
+        tcp.th_flags = crate::protocols::tcp::tcp_flags::ACK;
         // ground: ma_pseudo_tcph.th_win = window; (cc:77)
-        MA_PSEUDO_TCPH.th_win = window;
+        tcp.th_win = window;
         // ground: ma_pseudo_tcph.th_sum = 0; (cc:78)
-        MA_PSEUDO_TCPH.th_sum = 0;
+        tcp.th_sum = 0;
         // ground: ma_pseudo_tcph.th_urp = 0; (cc:79)
-        MA_PSEUDO_TCPH.th_urp = 0;
+        tcp.th_urp = 0;
 
         // ---- init meta-ack Packet fields (cc:82-105) ----
         // ground: pkt->pkth = p->pkth; (cc:83)
@@ -302,7 +307,7 @@ impl SegmentDescriptor {
             // ground: dst_port = tcph->src_port(); (cc:110)
             dst_port: ma_tcph.src_port(),
             // ground: packet_timestamp = p->pkth->ts.tv_sec; (cc:111)
-            packet_timestamp: if (*p_orig).pkth.is_null() {
+            packet_timestamp: if unsafe { (*p_orig).pkth.is_null() } {
                 0
             } else {
                 (unsafe { (*(*p_orig).pkth).ts_sec }) as u32
