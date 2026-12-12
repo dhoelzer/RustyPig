@@ -708,6 +708,43 @@ pub fn stream_set_ip_protocol(flow: *mut crate::flow::flow::Flow) {
     }
 }
 
+/// Stream::set_snort_protocol_id_from_ha - ground: stream.cc:431-449
+/// (void Stream::set_snort_protocol_id_from_ha(Flow*, SnortProtocolId))
+///
+/// ground: if flow null, return; if ssn_state.snort_protocol_id already set
+/// (not UNKNOWN), return; if ipprotocol==0, set_ip_protocol(flow); store the
+/// id; if the id is a real one (not UNKNOWN/INVALID), flag set_by_ha.
+pub fn stream_set_snort_protocol_id_from_ha(
+    flow: *mut crate::flow::flow::Flow,
+    snort_protocol_id: u16,
+) {
+    // ground cc:434-435: if (!flow) return;
+    if flow.is_null() {
+        return;
+    }
+    let flow = unsafe { &mut *flow };
+
+    use crate::target_based::snort_protocols::{INVALID_PROTOCOL_ID, UNKNOWN_PROTOCOL_ID};
+
+    // ground cc:437-439: already-known id -> leave it alone.
+    if flow.ssn_state.snort_protocol_id != UNKNOWN_PROTOCOL_ID {
+        return;
+    }
+
+    // ground cc:441-442: no ip protocol yet -> derive it from pkt_type.
+    if flow.ssn_state.ipprotocol == 0 {
+        stream_set_ip_protocol(flow);
+    }
+
+    // ground cc:444: store the id.
+    flow.ssn_state.snort_protocol_id = snort_protocol_id;
+
+    // ground cc:445-447: only real ids count as set-by-HA.
+    if snort_protocol_id != UNKNOWN_PROTOCOL_ID && snort_protocol_id != INVALID_PROTOCOL_ID {
+        flow.flags.snort_proto_id_set_by_ha = true;
+    }
+}
+
 /// Stream::flush_client - ground: stream.cc:737-747
 /// (void Stream::flush_client(Packet* p))
 ///
