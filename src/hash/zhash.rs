@@ -136,6 +136,11 @@ impl ZHash {
     pub fn get_num_nodes(&mut self) -> u32 {
         self.inner.get_num_nodes()
     }
+    /// ground: `bool full() const { return !fhead; }` (xhash.h:71).
+    /// True when the hash table has no free nodes (the free list head is null).
+    pub fn full(&self) -> bool {
+        self.inner.full()
+    }
     pub fn get_num_free_nodes(&mut self) -> u32 {
         self.inner.get_num_free_nodes()
     }

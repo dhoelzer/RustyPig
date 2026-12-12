@@ -744,3 +744,25 @@ impl PacketTrace {
         }
     }
 }
+
+/// ground: `struct PacketTracerSuspend` (packet_tracer.h:135-142).
+/// RAII guard — pauses packet tracing on creation, unpauses on drop.
+/// Mirrors `ActiveSuspendContext` in active.rs:967-993.
+pub struct PacketTracerSuspend<'a> {
+    pt: &'a mut PacketTrace,
+}
+
+impl<'a> PacketTracerSuspend<'a> {
+    /// ground: `PacketTracerSuspend() { PacketTracer::pause(); }` (h:136-137).
+    pub fn new(pt: &'a mut PacketTrace) -> Self {
+        pt.pause();
+        PacketTracerSuspend { pt }
+    }
+}
+
+impl Drop for PacketTracerSuspend<'_> {
+    /// ground: `~PacketTracerSuspend() { PacketTracer::unpause(); }` (h:138-139).
+    fn drop(&mut self) {
+        self.pt.unpause();
+    }
+}
