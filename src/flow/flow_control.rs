@@ -425,6 +425,50 @@ impl FlowControl {
         flow.last_verdict = crate::packet_io::sfdaq::MAX_DAQ_VERDICT;
     }
 
+    /// ground: void FlowControl::update_stats(Flow* flow, Packet* p) (flow_control.cc:752-764;
+    /// decl flow_control.h:122 `void update_stats(snort::Flow*, snort::Packet*);`). Bumps the
+    /// per-flow packet/byte counters on the client or server side of the flow depending on the
+    /// packet direction.
+    ///
+    /// ```text
+    /// void FlowControl::update_stats(Flow* flow, Packet* p)
+    /// {
+    ///     if (p->is_from_client())
+    ///     {
+    ///         flow->flowstats.client_pkts++;
+    ///         flow->flowstats.client_bytes += p->pktlen;
+    ///     }
+    ///     else
+    ///     {
+    ///         flow->flowstats.server_pkts++;
+    ///         flow->flowstats.server_bytes += p->pktlen;
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// DEVIATION: ground reads `p->pktlen` — a DIRECT `Packet` member (`packet.h:162
+    /// `uint32_t pktlen = 0;` "raw packet data length", set at packet_manager.cc:244 from the
+    /// DAQ raw length). The Rust `Packet` carries no dedicated `pktlen` field; it carries
+    /// `caplen`/`len` (packet.rs:9-10), both seeded from `data.len()` in `Packet::new`
+    /// (packet.rs:322-326). `p.len` is the raw packet data length the Rust port tracks, so it
+    /// is the faithful 1:1 seat for ground `pktlen`. Recorded on BOTH wiki pages.
+    ///
+    /// Called from the per-flow `process` overload (ground cc:700 + cc:727); that overload is a
+    /// deferred multi-lever (see `process_flow_seam`), so this face has no production caller yet.
+    /// Rust: inherent `pub` face (matching the `restart_inspection`/`is_packet_stale` siblings)
+    /// so the future overload and a twin can reach it.
+    pub fn update_stats(flow: &mut crate::flow::flow::Flow, p: &crate::protocols::packet::Packet) {
+        // ground `p->pktlen` is uint32_t (packet.h:162); flowstats bytes are uint64_t
+        // (flow.h:149-150), so ground's `+=` implicitly widens. Rust needs the cast.
+        if p.is_from_client() {
+            flow.flowstats.client_pkts += 1;
+            flow.flowstats.client_bytes += p.len as u64;
+        } else {
+            flow.flowstats.server_pkts += 1;
+            flow.flowstats.server_bytes += p.len as u64;
+        }
+    }
+
     /// Per-flow process seam (ground flow_control.cc:569 calls the private
     /// `unsigned process(Flow*, Packet*, bool new_ha_flow)` overload; ground decl
     /// flow_control.h:121 `unsigned process(snort::Flow*, snort::Packet*, bool new_ha_flow);`,
