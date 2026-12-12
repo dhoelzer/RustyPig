@@ -92,7 +92,25 @@ pub struct FlowControl {
     /// `None` stands for the ground null pointer. The `ExpectCache` is held by
     /// value and dropped with the FlowControl (ground `delete exp_cache`).
     pub exp_cache: Option<crate::flow::expect_cache::ExpectCache>,
+    /// ground: `snort::InspectSsnFunc get_proto_session[to_utype(PktType::MAX)] = {}`
+    /// (h:125). `InspectSsnFunc` is `Session* (*)(Flow*)` (inspector.h:261).
+    /// DEVIATION: ground's `Session` is the abstract base; Rust's
+    /// `Flow::session` is already typed `*mut TcpSession` (flow.rs:239), so the
+    /// registry stores the concrete session-pointer fn type. Sized by
+    /// `PktType::MAX` (8) via `to_utype` (the underlying-type cast,
+    /// protocol_ids.h:41-45); `None` stands for a null fn pointer.
+    pub get_proto_session: [Option<crate::flow::flow_control::InspectSsnFunc>; crate::flow::flow_control::PROTO_SESSION_SLOTS],
 }
+
+/// ground: `typedef Session* (* InspectSsnFunc)(class Flow*)` (inspector.h:261).
+/// Rust models the returned session as the concrete `*mut TcpSession` that
+/// `Flow::session` already holds (flow.rs:239).
+pub type InspectSsnFunc = extern "C" fn(*mut crate::flow::flow::Flow) -> *mut crate::stream::tcp::tcp_session::TcpSession;
+
+/// ground: `to_utype(PktType::MAX)` (h:125) — the underlying-type value of
+/// `PktType::Max` (decode_data.rs:22, repr(u8), Max = 8). The registry array
+/// is sized by this.
+pub const PROTO_SESSION_SLOTS: usize = crate::framework::decode_data::PktType::Max as usize;
 
 /// The `flow_con` seat (ground `stream_base.cc:56`
 /// `THREAD_LOCAL FlowControl* flow_con = nullptr;`, `flow.cc:48`
@@ -138,6 +156,9 @@ impl FlowControl {
             // ground h:129 `ExpectCache* exp_cache = nullptr` — allocated later
             // by init_exp(max) (cc:770-778).
             exp_cache: None,
+            // ground h:125 `InspectSsnFunc get_proto_session[...] = {}` — all
+            // null fn pointers until init_proto(type, fn) registers them.
+            get_proto_session: [None; PROTO_SESSION_SLOTS],
         }
     }
 
@@ -153,8 +174,15 @@ impl FlowControl {
     }
 
     /// Init proto (h :62 `void init_proto(PktType, snort::InspectSsnFunc)`)
-    pub fn init_proto() {
-        // placeholder: the C face initializes the proto
+    /// ground: cc:395-400 — `assert(get_ssn); get_proto_session[to_utype(type)]
+    /// = get_ssn;`. The `assert` is dropped (Rust fn pointers are never null in
+    /// the `Some` arm); DEVIATION: an out-of-range `type` is ignored here where
+    /// ground would write past the array (UB) — `type as usize` is bounds-checked.
+    pub fn init_proto(&mut self, type_: crate::framework::decode_data::PktType, get_ssn: InspectSsnFunc) {
+        let slot = type_ as usize; // to_utype(type) — underlying-type cast (protocol_ids.h:41-45)
+        if slot < PROTO_SESSION_SLOTS {
+            self.get_proto_session[slot] = Some(get_ssn);
+        }
     }
 
     /// Init exp (h :63 `void init_exp(uint32_t max)`)

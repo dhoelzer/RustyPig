@@ -175,3 +175,43 @@ fn flow_control_exp_cache_cluster() {
     assert_eq!(p1, p2, "get_exp_cache is stable");
     assert!(!p1.is_null(), "exp_cache pointer non-null after init_exp");
 }
+
+#[test]
+fn flow_control_init_proto_registry() {
+    use snort3::flow::flow_config::FlowCacheConfig;
+    use snort3::flow::flow_control::{FlowControl, InspectSsnFunc, PROTO_SESSION_SLOTS};
+
+    let config = FlowCacheConfig {
+        max_flows: 100,
+        pruning_timeout: 60,
+        proto: vec![],
+        prune_flows: 10,
+        allowlist_cache: false,
+    };
+    let mut fc = FlowControl::new(config);
+
+    // ground h:125 `InspectSsnFunc get_proto_session[to_utype(PktType::MAX)] = {}`
+    // — the registry starts all-null.
+    assert_eq!(fc.get_proto_session.len(), PROTO_SESSION_SLOTS);
+    for (i, slot) in fc.get_proto_session.iter().enumerate() {
+        assert!(slot.is_none(), "slot {i} null before init_proto");
+    }
+
+    // ground cc:395-400 `get_proto_session[to_utype(type)] = get_ssn`.
+    // A trivial fn pointer stands in for a real stream inspector session getter.
+    extern "C" fn fake_get_ssn(_flow: *mut snort3::flow::flow::Flow) -> *mut snort3::stream::tcp::tcp_session::TcpSession {
+        std::ptr::null_mut()
+    }
+    let fnp: InspectSsnFunc = fake_get_ssn;
+
+    fc.init_proto(snort3::framework::decode_data::PktType::Tcp, fnp);
+    // to_utype(PktType::Tcp) == 2 (decode_data.rs:17).
+    assert!(fc.get_proto_session[2].is_some(), "TCP slot registered");
+    assert!(fc.get_proto_session[3].is_none(), "UDP slot still null");
+
+    // DEVIATION: out-of-range type is bounds-checked (ignored), where ground
+    // would write past the array (UB). PktType::Max == 8 == PROTO_SESSION_SLOTS,
+    // so it is out of range and must NOT panic.
+    fc.init_proto(snort3::framework::decode_data::PktType::Max, fnp);
+    assert_eq!(fc.get_proto_session.len(), PROTO_SESSION_SLOTS, "no resize on out-of-range");
+}
