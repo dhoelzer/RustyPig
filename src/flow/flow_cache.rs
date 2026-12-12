@@ -145,6 +145,8 @@ pub struct FlowCache {
     released_max_flow_mem: u64,
     /// ground: `PegCount released_total_flow_mem` (h:137)
     released_total_flow_mem: u64,
+    /// ground: `PegCount excess_to_allowlist_count = 0` (h:225)
+    excess_to_allowlist_count: u64,
 }
 
 impl FlowCache {
@@ -173,6 +175,7 @@ impl FlowCache {
             empty_lru_mask,
             released_max_flow_mem: 0,
             released_total_flow_mem: 0,
+            excess_to_allowlist_count: 0,
         }
     }
 
@@ -226,6 +229,25 @@ impl FlowCache {
     /// ground: `PegCount get_deletes(FlowDeleteState state) const` (h:104)
     pub fn get_deletes(&self, state: FlowDeleteState) -> u64 {
         self.delete_stats.get(state)
+    }
+
+    /// ground: `PegCount get_excess_to_allowlist_count() const` (h:140-141)
+    /// `{ return excess_to_allowlist_count; }`
+    pub fn get_excess_to_allowlist_count(&self) -> u64 {
+        self.excess_to_allowlist_count
+    }
+
+    /// ground: `size_t uni_flows_size() const` (h:136; cc:928-931)
+    /// `{ return uni_flows ? uni_flows->get_count() : 0; }` — Rust holds the
+    /// list by value, so the null leg collapses to get_count().
+    pub fn uni_flows_size(&self) -> usize {
+        self.uni_flows.get_count() as usize
+    }
+
+    /// ground: `size_t uni_ip_flows_size() const` (h:137; cc:933-936)
+    /// `{ return uni_ip_flows ? uni_ip_flows->get_count() : 0; }`
+    pub fn uni_ip_flows_size(&self) -> usize {
+        self.uni_ip_flows.get_count() as usize
     }
 
     /// ground: `PegCount get_released_max_flow_mem() const` (h:135)
