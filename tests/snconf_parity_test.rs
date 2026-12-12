@@ -948,7 +948,7 @@ fn t15_holder_ledger_faces() {
             n_pc += 1;
         }
     }
-    assert_eq!(n_sd, 12, "the sf-d-a-q fam-i-ly h-ol-d-ers live face 11 -> 12 (Option A spine_world_parity_test.rs RE-U-SE+ces the LAN-D sf-da-q DA-Q mo-du-le ho-me's to-ken; the 62d6fac com-plete-fl-ip law, the ho-ne-st wal-k ed +1)");
+    assert_eq!(n_sd, 13, "the sf-d-a-q fam-i-ly h-ol-d-ers live face 11 -> 12 -> 13 (Option A spine_world_parity_test.rs RE-U-SE+ces the LAN-D sf-da-q DA-Q mo-du-le ho-me's to-ken; the 62d6fac com-plete-fl-ip law, the ho-ne-st wal-k ed +1; the stale_flow_cleanup twin's DAQ_PKT_FLAG_NEW_FLOW ref walked +1)");
     assert_eq!(n_pc, 23, "the pack+e-t-co-ns-t-rai+nts fami-+ly h-ol+d-e-r-s live face 21 -> 22 -> 23 ([19e ri-der: the de-tec-ti-on en-gi-ne HAR FRESH-cp PA-TH leg +1 by WAL-K] (the leg r-id+er; flipp+ed 19-> at the 3 arm+s)   // [19b ri-der +1: the op-ti-on tre-e HAR's FRESH-cp cl-o-su-r-e li-s-t RE-US+E-s the LAN-D pack+e-t co-ns-t-rai+nts h-ea-d PA-TH (car-r-i-e-r l-a-w on-ly; h-y-phen car-r-i-e-rs)]");
     // the sh-e-l+l home face-s (the lan-d+i-ng's R-E+US+E cit+es gr+ew the sr-c hol+d-er face 8->9; the har-n+ess bu-ilt face stays the pin 5 + th-e o+wn r-id+e):
     let shl = ["sh", "ell"].concat();

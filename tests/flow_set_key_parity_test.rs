@@ -516,3 +516,64 @@ fn log_stale_packet_disabled_branch_no_panic() {
     free_packet(p);
     drop(unsafe { Box::from_raw(f_ptr) });
 }
+
+// ---------------------------------------------------------------------------
+// DAQ_PKT_FLAG_NEW_FLOW constant + FlowControl::stale_flow_cleanup
+// (ground flow_control.cc:185-205)
+//   If the packet carries DAQ_PKT_FLAG_NEW_FLOW, the half-built session is
+//   released (PruneReason::Stale) and p->flow nulled; returns the flow ptr.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn daq_pkt_flag_new_flow_constant() {
+    // daq_common.h:126 `#define DAQ_PKT_FLAG_NEW_FLOW 0x1000`
+    use snort3::packet_io::sfdaq::DAQ_PKT_FLAG_NEW_FLOW;
+    assert_eq!(DAQ_PKT_FLAG_NEW_FLOW, 0x1000, "DAQ_PKT_FLAG_NEW_FLOW == 0x1000");
+}
+
+#[test]
+fn stale_flow_cleanup_no_flag_returns_flow_unchanged() {
+    // pkth.flags = 0 -> the NEW_FLOW bit is clear -> flow returned as-is,
+    // p->flow untouched.
+    let mut fc = FlowControl::new(cfg());
+    let f = snort3::flow::flow::Flow::new();
+    let f_ptr = Box::into_raw(Box::new(f));
+    let p = stale_packet(100, 200000);
+    unsafe {
+        // clear NEW_FLOW flag; set p->flow to a sentinel we can observe.
+        let pkth_mut = (*p).pkth as *mut DAQ_PktHdr_t;
+        (*pkth_mut).flags = 0;
+        (*p).flow = f_ptr;
+    }
+    let ret = fc.stale_flow_cleanup(f_ptr, p);
+    assert_eq!(ret, f_ptr, "no NEW_FLOW flag -> flow returned unchanged");
+    unsafe {
+        assert_eq!((*p).flow, f_ptr, "no NEW_FLOW flag -> p->flow untouched");
+    }
+    free_packet(p);
+    drop(unsafe { Box::from_raw(f_ptr) });
+}
+
+#[test]
+fn stale_flow_cleanup_with_flag_nulls_p_flow_and_returns_null() {
+    // pkth.flags carries NEW_FLOW -> release(Stale) succeeds -> p->flow nulled,
+    // returns null. (release() does NOT free the flow in the Rust port —
+    // flow_cache.rs remove() "Rust does not free here" DEVIATION — so the
+    // Box ownership stays with the test.)
+    let mut fc = FlowControl::new(cfg());
+    let f = snort3::flow::flow::Flow::new();
+    let f_ptr = Box::into_raw(Box::new(f));
+    let p = stale_packet(100, 200000);
+    unsafe {
+        let pkth_mut = (*p).pkth as *mut DAQ_PktHdr_t;
+        (*pkth_mut).flags = snort3::packet_io::sfdaq::DAQ_PKT_FLAG_NEW_FLOW;
+        (*p).flow = f_ptr;
+    }
+    let ret = fc.stale_flow_cleanup(f_ptr, p);
+    assert!(ret.is_null(), "NEW_FLOW set -> release succeeds -> returns null");
+    unsafe {
+        assert!((*p).flow.is_null(), "NEW_FLOW set -> p->flow nulled");
+    }
+    free_packet(p);
+    drop(unsafe { Box::from_raw(f_ptr) });
+}
