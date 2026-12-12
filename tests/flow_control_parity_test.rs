@@ -215,3 +215,209 @@ fn flow_control_init_proto_registry() {
     fc.init_proto(snort3::framework::decode_data::PktType::Max, fnp);
     assert_eq!(fc.get_proto_session.len(), PROTO_SESSION_SLOTS, "no resize on out-of-range");
 }
+
+// ======================================================================
+// check_expected_flow (h:76; cc:780-789)
+//
+//     void FlowControl::check_expected_flow(Flow* flow, Packet* p)
+//     {
+//         bool ignore = exp_cache->check(p, flow);
+//         if ( ignore )
+//         {
+//             flow->ssn_state.ignore_direction = SSN_DIR_BOTH;
+//             DetectionEngine::disable_all(p);
+//         }
+//     }
+// ======================================================================
+
+/// Build a control Packet with an IpsContext carrying a real SnortConfig, so
+/// ExpectCache::check's find_node_by_packet can deref pkt.context->conf without
+/// faulting (expect_cache.rs:681) and init_vlan/init_mpls get a live config.
+fn boxed_ctrl_with_context() -> *mut snort3::protocols::packet::Packet {
+    let mut ctrl = snort3::protocols::packet::Packet::new(vec![0u8; 0], 0);
+    let sc = Box::leak(Box::new(snort3::main::snort_configp::SnortConfig::default()));
+    ctrl.context = Box::into_raw(Box::new(snort3::detection::ips_context::IpsContext {
+        conf: sc as *const snort3::main::snort_configp::SnortConfig,
+        ..Default::default()
+    }));
+    Box::into_raw(Box::new(ctrl))
+}
+
+fn test_config() -> snort3::flow::flow_config::FlowCacheConfig {
+    snort3::flow::flow_config::FlowCacheConfig {
+        max_flows: 100,
+        pruning_timeout: 60,
+        proto: vec![],
+        prune_flows: 10,
+        allowlist_cache: false,
+    }
+}
+
+/// Ground cc:782 — when `init_exp` was never called (`exp_cache` is None) there
+/// is no cache to consult. Ground derefs a null `exp_cache` (UB); the Rust port
+/// guards `None` and no-ops (SAFETY-GUARD, documented on the method).
+#[test]
+fn check_expected_flow_no_cache_is_noop() {
+    let mut fc = snort3::flow::flow_control::FlowControl::new(test_config());
+    // exp_cache is None (init_exp not called).
+    assert!(fc.get_exp_cache().is_null(), "exp_cache null before init_exp");
+
+    let flow_ptr = Box::into_raw(Box::new(snort3::flow::flow::Flow::new()));
+    let pkt_ptr = boxed_ctrl_with_context();
+
+    // Must not panic, must not mutate the flow.
+    fc.check_expected_flow(flow_ptr, pkt_ptr);
+
+    // SAFETY: flow_ptr/pkt_ptr are live Box pointers owned by this test.
+    let flow = unsafe { &*flow_ptr };
+    assert_ne!(
+        flow.ssn_state.ignore_direction,
+        snort3::flow::expect_cache::SSN_DIR_BOTH as i8,
+        "no-op path must not set ignore_direction"
+    );
+
+    // Cleanup.
+    unsafe {
+        let _ = Box::from_raw(flow_ptr);
+        let p = Box::from_raw(pkt_ptr);
+        let _ = Box::from_raw(p.context);
+    }
+}
+
+/// Ground cc:784-788 — the ignore branch. When `exp_cache->check` reports a hit,
+/// the flow's ignore_direction is forced to SSN_DIR_BOTH and the packet's
+/// active_rules is reset to NONE (DetectionEngine::disable_all, cc:393-398).
+///
+/// The hit is produced by seeding ExpectCache with a FlowKey derived from a
+/// control packet, then consulting the SAME packet through check(): both sides
+/// run FlowKey::init_from_pkthdr over the identical pkth/ip_api, so the keys
+/// round-trip and process_expected fires.
+#[test]
+fn check_expected_flow_hit_sets_ignore_and_disables() {
+    let mut fc = snort3::flow::flow_control::FlowControl::new(test_config());
+    fc.init_exp(16);
+    let ec = fc.get_exp_cache();
+    assert!(!ec.is_null(), "init_exp must create the cache");
+
+    // ---- control packet: real context + pkth + ip_api ----
+    let ctrl_ptr = boxed_ctrl_with_context();
+    let pkth = snort3::detection::ips_context::DAQ_PktHdr_t::default();
+    unsafe { (*ctrl_ptr).pkth = Box::into_raw(Box::new(pkth)) as *const _ };
+    // proto_bits = 0 -> no VLAN/MPLS. The check-side FlowKey derives
+    // pkt_type / ip_proto / sp / dp from the packet, so they must match the
+    // add_flow explicit args or the keys will not round-trip:
+    //   - pkt_type = PktType::Ip (1)  == add_flow pkt_type arg
+    //   - ip_proto_next = TCP (6)     == add_flow ip_proto arg
+    //   - ptrs.sp / ptrs.dp = 0       == add_flow cli/srv ports (zero ports,
+    //     see the seeding note below — non-zero ports swap under init4)
+    unsafe {
+        (*ctrl_ptr).ptrs.ip_api.set_addresses(
+            &ip4(10, 0, 0, 1),
+            &ip4(10, 0, 0, 2),
+        );
+        (*ctrl_ptr).ptrs.set_pkt_type(snort3::framework::decode_data::PktType::Ip);
+        (*ctrl_ptr).ptrs.sp = 0;
+        (*ctrl_ptr).ptrs.dp = 0;
+        (*ctrl_ptr).ip_proto_next = snort3::framework::codec::ip_protocol::TCP;
+    }
+
+    // The FlowKey add_flow builds from ctrl_ptr.
+    let cli = ip4(10, 0, 0, 1);
+    let srv = ip4(10, 0, 0, 2);
+
+    // Seed the cache: add_flow derives a key from ctrl_ptr and stores an
+    // ExpectFlow for (cli,srv). Ports are ZERO so the key round-trips:
+    //   - add_flow key: init4(cli:10.0.0.1:0, srv:10.0.0.2:0, order=true)
+    //     -> src_val < dst_val -> port_l=0, port_h=0, reversed=false.
+    //   - check key: find_node_by_packet reads src=get_dst=10.0.0.2,
+    //     dst=get_src=10.0.0.1, sp=0, dp=0 -> init4 -> port_l=0, port_h=0.
+    // Non-zero ports would swap under init4 (server<client) and the key would
+    // not match the full or partial-port fallback lookups.
+    let ret = unsafe {
+        (*ec).add_flow(
+            ctrl_ptr,
+            snort3::framework::decode_data::PktType::Ip as u8,
+            6, // TCP
+            &cli as *const snort3::sfip::sf_ip::SfIp,
+            0,
+            &srv as *const snort3::sfip::sf_ip::SfIp,
+            0,
+            snort3::flow::expect_cache::SSN_DIR_BOTH,
+            std::ptr::null_mut(),
+            snort3::target_based::snort_protocols::UNKNOWN_PROTOCOL_ID,
+            false,
+            false,
+            false,
+            false,
+        )
+    };
+    assert!(ret >= 0, "add_flow must succeed, got {ret}");
+    assert_eq!(unsafe { (*ec).get_expects() }, 1, "one expect seeded");
+
+    // ---- the flow to be ignored ----
+    let flow_ptr = Box::into_raw(Box::new(snort3::flow::flow::Flow::new()));
+    assert_eq!(
+        unsafe { (*flow_ptr).ssn_state.ignore_direction },
+        0,
+        "ignore_direction starts NONE"
+    );
+    // active_rules starts non-NONE so we can prove disable_all flips it.
+    unsafe {
+        (*(*ctrl_ptr).context).active_rules = snort3::detection::ips_context::ActiveRules::Content;
+    }
+
+    // ---- the hit: check() over the SAME control packet ----
+    fc.check_expected_flow(flow_ptr, ctrl_ptr);
+
+    unsafe {
+        let flow = &*flow_ptr;
+        assert_eq!(
+            flow.ssn_state.ignore_direction,
+            snort3::flow::expect_cache::SSN_DIR_BOTH as i8,
+            "hit forces ignore_direction = SSN_DIR_BOTH"
+        );
+        assert_eq!(
+            (*(*ctrl_ptr).context).active_rules,
+            snort3::detection::ips_context::ActiveRules::None,
+            "hit disables detection (active_rules = NONE)"
+        );
+        // Cleanup.
+        let _ = Box::from_raw(flow_ptr);
+        let p = Box::from_raw(ctrl_ptr);
+        let _ = Box::from_raw(p.pkth as *mut snort3::detection::ips_context::DAQ_PktHdr_t);
+        let _ = Box::from_raw(p.context);
+    }
+}
+
+/// Ground cc:780-789 — a null Flow or null Packet is a SAFETY-GUARD early-return
+/// in the Rust port (ground would fault inside exp_cache->check). Must not panic.
+#[test]
+fn check_expected_flow_null_guards() {
+    let mut fc = snort3::flow::flow_control::FlowControl::new(test_config());
+    fc.init_exp(16);
+
+    let flow_ptr = Box::into_raw(Box::new(snort3::flow::flow::Flow::new()));
+    let pkt_ptr = boxed_ctrl_with_context();
+
+    // null packet -> no panic, no mutation.
+    fc.check_expected_flow(flow_ptr, std::ptr::null_mut());
+    // null flow -> no panic.
+    fc.check_expected_flow(std::ptr::null_mut(), pkt_ptr);
+    // both null -> no panic.
+    fc.check_expected_flow(std::ptr::null_mut(), std::ptr::null_mut());
+
+    let flow = unsafe { &*flow_ptr };
+    assert_ne!(flow.ssn_state.ignore_direction, snort3::flow::expect_cache::SSN_DIR_BOTH as i8);
+
+    unsafe {
+        let _ = Box::from_raw(flow_ptr);
+        let p = Box::from_raw(pkt_ptr);
+        let _ = Box::from_raw(p.context);
+    }
+}
+
+fn ip4(o1: u8, o2: u8, o3: u8, o4: u8) -> snort3::sfip::sf_ip::SfIp {
+    let mut ip = snort3::sfip::sf_ip::SfIp::new();
+    ip.set_raw(&[o1, o2, o3, o4], 2); // 2 = AF_INET (sf_ip.rs)
+    ip
+}
