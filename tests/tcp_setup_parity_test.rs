@@ -531,3 +531,155 @@ fn process_flow_not_expired_skips_gate() {
         let _ = Box::from_raw(pp);
     }
 }
+
+// ---------------------------------------------------------------------------
+// init_tcp_state scalar-reset subset (tcp_stream_tracker.cc:280-314)
+// ---------------------------------------------------------------------------
+
+/// cc:283-284 + cc:309 + cc:302 + cc:300 — the posture legs of
+/// init_tcp_state: tcp_state tracks client_tracker (client -> StateNone,
+/// server -> Listen), flush_policy Ignore, order InSequence, rst_pkt_sent
+/// false. ORDER-INDEPENDENT: dirty every leg first, then assert after.
+#[test]
+fn init_tcp_state_posture_legs() {
+    use snort3::stream::tcp::tcp_stream_tracker::{FlushPolicy, PacketOrder, TcpState, TcpStreamTracker};
+
+    let mut trk = TcpStreamTracker::new(true);
+    // dirty every leg (ORDER-INDEPENDENT LAW)
+    trk.tcp_state = TcpState::Established;
+    trk.flush_policy = FlushPolicy::OnData;
+    trk.order = PacketOrder::OutOfSequence as u8;
+    trk.rst_pkt_sent = true;
+
+    trk.init_tcp_state();
+
+    assert_eq!(trk.tcp_state, TcpState::StateNone, "cc:283 client -> StateNone");
+    assert_eq!(trk.flush_policy, FlushPolicy::Ignore, "cc:309 FLIGNORE");
+    assert_eq!(
+        trk.order,
+        PacketOrder::InSequence as u8,
+        "cc:302 IN_SEQUENCE"
+    );
+    assert!(!trk.rst_pkt_sent, "cc:300 rst_pkt_sent = false");
+
+    let mut srv = TcpStreamTracker::new(false);
+    srv.tcp_state = TcpState::Established;
+    srv.init_tcp_state();
+    assert_eq!(srv.tcp_state, TcpState::Listen, "cc:284 server -> Listen");
+}
+
+/// cc:286-301 — the scalar zeroing legs, including the fields the #18b
+/// inline legs in TcpSession::setup did NOT cover (snd_wnd, r_win_base,
+/// ts_last, ts_last_packet, small_seg_count, fin_i_seq, fin_final_seq,
+/// service_search_byte_limit, mac_addr_valid, fin_seq_status, fin_seq_set).
+#[test]
+fn init_tcp_state_scalar_legs() {
+    use snort3::stream::tcp::tcp_stream_tracker::{FinSeqNumStatus, TcpStreamTracker};
+
+    let mut trk = TcpStreamTracker::new(true);
+    // dirty every scalar leg (ORDER-INDEPENDENT LAW)
+    trk.snd_una = 11;
+    trk.snd_nxt = 22;
+    trk.rcv_wnd = 33;
+    trk.snd_wnd = 44;
+    trk.rcv_nxt = 55;
+    trk.r_win_base = 66;
+    trk.iss = 77;
+    trk.irs = 88;
+    trk.ts_last = 99;
+    trk.ts_last_packet = 110;
+    trk.small_seg_count = 121;
+    trk.wscale = 7;
+    trk.mss = 1460;
+    trk.tf_flags = 0xFFFF;
+    trk.mac_addr_valid = true;
+    trk.fin_i_seq = 131;
+    trk.fin_final_seq = 141;
+    trk.fin_seq_status = FinSeqNumStatus::FinWithSeqAcked;
+    trk.fin_seq_set = true;
+    trk.service_search_byte_limit = 151;
+
+    trk.init_tcp_state();
+
+    assert_eq!(trk.snd_una, 0, "cc:286 snd_una");
+    assert_eq!(trk.snd_nxt, 0, "cc:286 snd_nxt");
+    assert_eq!(trk.rcv_wnd, 0, "cc:287 rcv_wnd");
+    assert_eq!(trk.snd_wnd, 0, "cc:288 snd_wnd");
+    assert_eq!(trk.rcv_nxt, 0, "cc:289 rcv_nxt");
+    assert_eq!(trk.r_win_base, 0, "cc:289 r_win_base");
+    assert_eq!(trk.iss, 0, "cc:289 iss");
+    assert_eq!(trk.irs, 0, "cc:289 irs");
+    assert_eq!(trk.ts_last, 0, "cc:290 ts_last");
+    assert_eq!(trk.ts_last_packet, 0, "cc:290 ts_last_packet");
+    assert_eq!(trk.small_seg_count, 0, "cc:291 small_seg_count");
+    assert_eq!(trk.wscale, 0, "cc:292 wscale");
+    assert_eq!(trk.mss, 0, "cc:293 mss");
+    assert_eq!(trk.tf_flags, 0, "cc:294 tf_flags");
+    assert!(!trk.mac_addr_valid, "cc:295 mac_addr_valid = false");
+    assert_eq!(trk.fin_i_seq, 0, "cc:296 fin_i_seq");
+    assert_eq!(trk.fin_final_seq, 0, "cc:297 fin_final_seq");
+    assert_eq!(
+        trk.fin_seq_status,
+        FinSeqNumStatus::FinNotSeen,
+        "cc:298 FIN_NOT_SEEN"
+    );
+    assert!(!trk.fin_seq_set, "cc:299 fin_seq_set = false");
+    assert_eq!(
+        trk.service_search_byte_limit, 0,
+        "cc:301 service_search_byte_limit"
+    );
+}
+
+/// cc:117-118 — TcpSession::setup now routes the tracker reset through the
+/// ONE-HOME init_tcp_state seat. Dirty BOTH trackers, run setup, then assert
+/// the cold posture on each side (ORDER-INDEPENDENT LAW).
+#[test]
+fn setup_routes_init_tcp_state() {
+    use snort3::flow::flow::Flow;
+    use snort3::stream::tcp::tcp_stream_tracker::{FlushPolicy, TcpState};
+    use snort3::stream::tcp::tcp_session::TcpSession;
+
+    let mut session = TcpSession::new();
+    // dirty both trackers
+    for trk in [&mut session.client, &mut session.server] {
+        trk.tcp_state = TcpState::Established;
+        trk.flush_policy = FlushPolicy::OnAck;
+        trk.snd_nxt = 4242;
+        trk.fin_seq_set = true;
+        trk.mac_addr_valid = true;
+    }
+
+    let flow = Box::into_raw(Box::new(Flow::default()));
+    let r = unsafe { session.setup(flow, false) };
+    assert!(r, "cc:141 setup returns true");
+    unsafe {
+        let _ = Box::from_raw(flow);
+    }
+
+    // client side: cc:283 StateNone; server side: cc:284 Listen
+    assert_eq!(
+        session.client.tcp_state,
+        TcpState::StateNone,
+        "cc:117 client.init_tcp_state"
+    );
+    assert_eq!(
+        session.server.tcp_state,
+        TcpState::Listen,
+        "cc:118 server.init_tcp_state"
+    );
+    // the legs the old inline reset missed now ride the ONE-HOME face
+    assert_eq!(session.client.snd_nxt, 0, "cc:286 snd_nxt");
+    assert_eq!(session.server.snd_nxt, 0, "cc:286 snd_nxt");
+    assert!(!session.client.fin_seq_set, "cc:299 fin_seq_set");
+    assert!(!session.server.mac_addr_valid, "cc:295 mac_addr_valid");
+    assert_eq!(
+        session.client.flush_policy,
+        FlushPolicy::Ignore,
+        "cc:309 client FLIGNORE"
+    );
+    assert_eq!(
+        session.server.flush_policy,
+        FlushPolicy::Ignore,
+        "cc:309 server FLIGNORE"
+    );
+}

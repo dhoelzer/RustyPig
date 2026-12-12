@@ -557,36 +557,12 @@ impl TcpSession {
     ///   order, rst_pkt_sent, seq/wnd counters) are landed below.
     pub unsafe fn setup(&mut self, flow: *mut crate::flow::flow::Flow, is_restart: bool) -> bool {
         // ground cc:117-118: client.init_tcp_state(this); server.init_tcp_state(this);
-        // DEVIATION (#18b): full tracker reset deferred; scalar legs only.
-        self.client.tcp_state = crate::stream::tcp::tcp_stream_tracker::TcpState::StateNone;
-        self.client.tf_flags = 0;
-        self.client.mss = 0;
-        self.client.wscale = 0;
-        self.client.flush_policy = crate::stream::tcp::tcp_stream_tracker::FlushPolicy::Ignore;
-        self.client.order = crate::stream::tcp::tcp_stream_tracker::PacketOrder::InSequence as u8;
-        self.client.rst_pkt_sent = false;
-        self.client.rcv_nxt = 0;
-        self.client.rcv_wnd = 0;
-        self.client.snd_una = 0;
-        self.client.snd_nxt = 0;
-        self.client.iss = 0;
-        self.client.irs = 0;
-        self.client.tcp_alerts.clear();
-
-        self.server.tcp_state = crate::stream::tcp::tcp_stream_tracker::TcpState::Listen;
-        self.server.tf_flags = 0;
-        self.server.mss = 0;
-        self.server.wscale = 0;
-        self.server.flush_policy = crate::stream::tcp::tcp_stream_tracker::FlushPolicy::Ignore;
-        self.server.order = crate::stream::tcp::tcp_stream_tracker::PacketOrder::InSequence as u8;
-        self.server.rst_pkt_sent = false;
-        self.server.rcv_nxt = 0;
-        self.server.rcv_wnd = 0;
-        self.server.snd_una = 0;
-        self.server.snd_nxt = 0;
-        self.server.iss = 0;
-        self.server.irs = 0;
-        self.server.tcp_alerts.clear();
+        // The scalar-reset subset rides the ONE-HOME TcpStreamTracker::init_tcp_state
+        // seat (tcp_stream_tracker.cc:280-314); the remaining deferred legs
+        // (session ptr, held_packet iterator, update_flush_policy, seglist)
+        // are documented on that face.
+        self.client.init_tcp_state();
+        self.server.init_tcp_state();
 
         // ground cc:119-121
         self.tcp_init = false;

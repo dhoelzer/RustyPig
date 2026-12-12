@@ -222,6 +222,18 @@ pub struct TcpStreamTracker {
     /// ground: uint32_t service_search_byte_limit = 0 (tcp_stream_tracker.h:402)
     pub service_search_byte_limit: u32,
 
+    /// ground: bool mac_addr_valid = false (tcp_stream_tracker.h:382, private)
+    /// Rust: the mac_addr[6] byte seat itself is deferred (no Ethernet leg
+    /// ported); the validity flag rides init_tcp_state's reset subset.
+    pub mac_addr_valid: bool,
+
+    /// ground: FinSeqNumStatus fin_seq_status = FIN_NOT_SEEN (tcp_stream_tracker.h:360)
+    pub fin_seq_status: FinSeqNumStatus,
+
+    /// ground: bool fin_seq_set = false (tcp_stream_tracker.h:383, private)
+    /// (ground FIXIT-M: "should be obviated by tcp state")
+    pub fin_seq_set: bool,
+
     /// ground: StreamSplitter* splitter = nullptr (tcp_stream_tracker.h:369, private)
     /// Rust: boxed trait object for stream splitter
     pub splitter: Option<Box<dyn crate::stream::stream_splitter::StreamSplitter>>,
@@ -273,11 +285,96 @@ impl TcpStreamTracker {
             snd_up: 0,
             rcv_up: 0,
             service_search_byte_limit: 0,
+            // ground: mac_addr_valid = false (tcp_stream_tracker.h:382)
+            mac_addr_valid: false,
+            // ground: fin_seq_status = FIN_NOT_SEEN (tcp_stream_tracker.h:360)
+            fin_seq_status: FinSeqNumStatus::FinNotSeen,
+            // ground: fin_seq_set = false (tcp_stream_tracker.h:383)
+            fin_seq_set: false,
             // ground: TcpAlerts() = default (tcp_alerts.h:40)
             tcp_alerts: crate::stream::tcp::tcp_alerts::TcpAlerts::new(),
             // ground: splitter = nullptr (tcp_stream_tracker.h:369)
             splitter: None,
         }
+    }
+
+    /// ground: void TcpStreamTracker::init_tcp_state(TcpSession* s)
+    /// (tcp_stream_tracker.cc:280-314)
+    ///
+    /// Resets the per-direction tracker to its cold posture. The ground body
+    /// also touches seats the Rust port has not landed; those legs are
+    /// documented as deferred below:
+    /// - `session = s` (cc:282): no `TcpSession*` back-pointer seat on the
+    ///   Rust tracker (ground h:351); the session owns the trackers by value.
+    /// - `held_packet` iterator reset (cc:304-307): ground walks
+    ///   `Stream::get_held_packet_queue()` and resets a
+    ///   `std::list<HeldPacket>::const_iterator`; the Rust
+    ///   `HeldPacketQueue` has no packet list (parser/DAQ layers deferred).
+    /// - `update_flush_policy(nullptr)` (cc:310): needs the reassembler
+    ///   seat (tcp_stream_tracker.cc:383-450; not ported).
+    /// - `seglist.reset()` (cc:312): `TcpReassemblySegments` not ported
+    ///   (ground h:348).
+    ///
+    /// Everything else is the deterministic scalar-reset subset and is
+    /// ported verbatim, including the fields the #18b inline legs in
+    /// `TcpSession::setup` did not cover (snd_wnd, r_win_base, ts_last,
+    /// ts_last_packet, small_seg_count, fin_i_seq, fin_final_seq,
+    /// service_search_byte_limit, mac_addr_valid, fin_seq_status,
+    /// fin_seq_set).
+    pub fn init_tcp_state(&mut self) {
+        // ground cc:283-284: tcp_state = client_tracker ? TCP_STATE_NONE : TCP_LISTEN
+        self.tcp_state = if self.client_tracker {
+            TcpState::StateNone
+        } else {
+            TcpState::Listen
+        };
+
+        // ground cc:286: snd_una = snd_nxt = 0;
+        self.snd_una = 0;
+        self.snd_nxt = 0;
+        // ground cc:287: rcv_wnd = 0;
+        self.rcv_wnd = 0;
+        // ground cc:288: snd_wnd = 0;
+        self.snd_wnd = 0;
+        // ground cc:289: rcv_nxt = r_win_base = iss = irs = 0;
+        self.rcv_nxt = 0;
+        self.r_win_base = 0;
+        self.iss = 0;
+        self.irs = 0;
+        // ground cc:290: ts_last = ts_last_packet = 0;
+        self.ts_last = 0;
+        self.ts_last_packet = 0;
+        // ground cc:291: small_seg_count = 0;
+        self.small_seg_count = 0;
+        // ground cc:292: wscale = 0;
+        self.wscale = 0;
+        // ground cc:293: mss = 0;
+        self.mss = 0;
+        // ground cc:294: tf_flags = 0;
+        self.tf_flags = 0;
+        // ground cc:295: mac_addr_valid = false;
+        self.mac_addr_valid = false;
+        // ground cc:296: fin_i_seq = 0;
+        self.fin_i_seq = 0;
+        // ground cc:297: fin_final_seq = 0;
+        self.fin_final_seq = 0;
+        // ground cc:298: fin_seq_status = FIN_NOT_SEEN;
+        self.fin_seq_status = FinSeqNumStatus::FinNotSeen;
+        // ground cc:299: fin_seq_set = false;
+        self.fin_seq_set = false;
+        // ground cc:300: rst_pkt_sent = false;
+        self.rst_pkt_sent = false;
+        // ground cc:301: service_search_byte_limit = 0;
+        self.service_search_byte_limit = 0;
+        // ground cc:302: order = TcpStreamTracker::IN_SEQUENCE;
+        self.order = PacketOrder::InSequence as u8;
+
+        // ground cc:309: flush_policy = STREAM_FLPOLICY_IGNORE;
+        self.flush_policy = FlushPolicy::Ignore;
+        // cc:310 update_flush_policy(nullptr) deferred (reassembler seat absent)
+        // cc:312 seglist.reset() deferred (TcpReassemblySegments not ported)
+        // ground cc:313: tcp_alerts.clear();
+        self.tcp_alerts.clear();
     }
 
     /// ground: bool is_client_tracker() const { return client_tracker; }
