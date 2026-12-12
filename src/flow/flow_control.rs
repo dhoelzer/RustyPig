@@ -80,9 +80,10 @@
 /// get_excess_to_allowlist_count, get_total_prunes, get_prunes, get_proto_prune_count,
 /// get_total_deletes, get_deletes, clear_counts, get_uni_flows, get_uni_ip_flows, get_num_flows,
 /// get_released_max_flow_mem, get_released_total_flow_mem, and the expected-flow cluster
-/// (init_exp / get_exp_cache / add_expected / add_expected_ignore).
+/// (init_exp / get_exp_cache / add_expected / add_expected_ignore / check_expected_flow),
+/// plus init_proto (proto-session registry).
 /// Still placeholders (blocked on un-landed deps): delete_flows (delete_active_flows /
-/// ActiveSuspendContext), init_proto (proto-session registry).
+/// ActiveSuspendContext), process (flow creation + three DetectionEngine::disable_all legs).
 pub struct FlowControl {
     /// ground: `FlowCache* cache` (h:56, cc:50-52)
     pub cache: crate::flow::flow_cache::FlowCache,
@@ -509,5 +510,75 @@ impl FlowControl {
     /// ground: `{ return cache->get_released_total_flow_mem(); }`
     pub fn get_released_total_flow_mem(&self) -> u64 {
         self.cache.get_released_total_flow_mem()
+    }
+
+    /// Check expected flow (h :76 `void check_expected_flow(snort::Flow*, snort::Packet*)`)
+    /// ground: cc:780-789
+    ///
+    /// ```text
+    /// void FlowControl::check_expected_flow(Flow* flow, Packet* p)
+    /// {
+    ///     bool ignore = exp_cache->check(p, flow);
+    ///     if ( ignore )
+    ///     {
+    ///         flow->ssn_state.ignore_direction = SSN_DIR_BOTH;
+    ///         DetectionEngine::disable_all(p);
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// Called from `process` (cc:727) after a new session is set up. On a hit,
+    /// the flow's ignore direction is forced to `SSN_DIR_BOTH` and every
+    /// detection rule on the packet is disabled via `DetectionEngine::disable_all`.
+    ///
+    /// DEVIATIONS:
+    ///   - Visibility: ground's `check_expected_flow` is a member declared in
+    ///     `flow_control.h:76` (private, no `public:` marker in the method list).
+    ///     Rust makes it `pub` because the `process` caller is not yet landed and
+    ///     the twin must drive it directly.
+    ///   - `exp_cache` null guard: ground dereferences `exp_cache` unconditionally
+    ///     (cc:782). Rust guards `None` (not yet `init_exp`'d) and no-ops, matching
+    ///     the `add_expected_ignore` / `add_expected` guard family above.
+    ///   - `Packet` / `Flow` null guards: ground dereferences both unconditionally
+    ///     (a null `p` would fault inside `exp_cache->check`). Rust guards null
+    ///     `flow` and null `p` and returns early, per the SAFETY-GUARD precedent.
+    ///   - The `DetectionEngine::disable_all(p)` trace leg (cc:396-397
+    ///     `debug_logf(detection_trace, ...)`) is COMPILED OUT in ground unless
+    ///     `DEBUG_MSGS` is defined (trace_api.h:241-246), so Rust omits it — the
+    ///     faithful release-behaviour port (same seam-(k) treatment as
+    ///     `de_disable_all`).
+    ///   - The `active_rules = NONE` write is inlined here against `p->context`
+    ///     (`*mut IpsContext`, packet.rs:20). It is NOT `de_disable_all`, which
+    ///     operates on the separate `FpContextSeat` (fp_detect.rs:1453) — a
+    ///     different context representation — so there is no ONE-HOME overlap.
+    ///     `detection_engine.rs` is md5- and line-count-pinned by the de_ng twin,
+    ///     so this face cannot live there.
+    pub fn check_expected_flow(&mut self, flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet) {
+        if flow.is_null() || p.is_null() {
+            // SAFETY-GUARD: ground derefs both unconditionally (cc:782, cc:785-787).
+            return;
+        }
+        // ground cc:782: `bool ignore = exp_cache->check(p, flow);`
+        let ignore = match self.exp_cache.as_mut() {
+            Some(ec) => ec.check(p, flow),
+            None => false,
+        };
+        if ignore {
+            // ground cc:786: `flow->ssn_state.ignore_direction = SSN_DIR_BOTH;`
+            // SSN_DIR_BOTH = 3 (stream.h:59); field is `char`/i8 (flow.h:164), so
+            // the `as i8` cast matches the house precedent at flow.rs:1197.
+            unsafe {
+                (*flow).ssn_state.ignore_direction =
+                    crate::flow::expect_cache::SSN_DIR_BOTH as i8;
+            }
+            // ground cc:787: `DetectionEngine::disable_all(p);` — cc:393-398 body is
+            // the single write `p->context->active_rules = IpsContext::NONE;`.
+            if !unsafe { (*p).context }.is_null() {
+                unsafe {
+                    (*(*p).context).active_rules =
+                        crate::detection::ips_context::ActiveRules::None;
+                }
+            }
+        }
     }
 }
