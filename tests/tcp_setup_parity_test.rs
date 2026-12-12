@@ -740,3 +740,51 @@ fn session_set_pkt_action_flag() {
         "session.h:113 accumulates"
     );
 }
+
+/// h:171-182 — TSD get_listener / set_listener / get_talker / set_talker.
+#[test]
+fn tsd_tracker_pointer_faces() {
+    use snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor;
+    use snort3::stream::tcp::tcp_stream_tracker::TcpStreamTracker;
+
+    // Default-constructed descriptor: both tracker pointers null (ground h:197-198)
+    let mut sd = SegmentDescriptor {
+        flow: std::ptr::null_mut(),
+        pkt: std::ptr::null_mut(),
+        tcph: std::ptr::null(),
+        talker: std::ptr::null_mut(),
+        listener: std::ptr::null_mut(),
+        packet_number: 0,
+        seq: 0,
+        ack: 0,
+        wnd: 0,
+        end_seq: 0,
+        timestamp_option: 0,
+        src_port: 0,
+        dst_port: 0,
+        packet_timestamp: 0,
+        packet_from_client: false,
+        packet_inorder: false,
+        meta_ack_packet: false,
+    };
+    assert!(sd.get_talker().is_null(), "h:177 default null");
+    assert!(sd.get_listener().is_null(), "h:171 default null");
+
+    let mut talker = TcpStreamTracker::new(true);
+    let mut listener = TcpStreamTracker::new(false);
+
+    unsafe {
+        sd.set_talker(&mut talker);
+        sd.set_listener(&mut listener);
+    }
+    assert_eq!(
+        sd.get_talker(),
+        &mut talker as *mut TcpStreamTracker,
+        "h:177 talker round trip"
+    );
+    assert_eq!(
+        sd.get_listener(),
+        &mut listener as *mut TcpStreamTracker,
+        "h:171 listener round trip"
+    );
+}
