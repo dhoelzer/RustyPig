@@ -91,22 +91,143 @@ impl FlowKey {
     pub fn init(
         &mut self,
         _config: *const c_void,
-        _pkt_type: u8,
-        _ip_protocol: u8,
-        _src_ip: *const c_void,
-        _src_port: u16,
-        _dst_ip: *const c_void,
-        _dst_port: u16,
-        _vlan_id: u16,
-        _mpls_id: u32,
-        _addr_space_id: u32,
-        _tid: u32,
-        _significant_groups: bool,
-        _group_h: i16,
-        _group_l: i16,
+        pkt_type: u8,
+        ip_proto: u8,
+        src_ip: *const crate::sfip::sf_ip::SfIp,
+        src_port: u16,
+        dst_ip: *const crate::sfip::sf_ip::SfIp,
+        dst_port: u16,
+        vlan_id: u16,
+        mpls_id: u32,
+        addr_space_id: u32,
+        tid: u32,
+        significant_groups: bool,
+        ingress_group: i16,
+        egress_group: i16,
     ) -> bool {
-        // Stub for now
-        false
+        // ground flow_key.cc:234-283. Because the key feeds hash lookups, the
+        // fields are normalized so the lower IP sits in ip_l / port_l.
+        let src = unsafe { &*src_ip };
+        let dst = unsafe { &*dst_ip };
+        let reversed;
+        if src.is_ip4() && dst.is_ip4() {
+            self.version = 4;
+            // ground cc:256: order defaults true.
+            reversed = self.init4(ip_proto, src, src_port, dst, dst_port, true);
+        } else {
+            self.version = 6;
+            reversed = self.init6(ip_proto, src, src_port, dst, dst_port);
+        }
+        self.pkt_type = pkt_type;
+        self.ip_protocol = ip_proto;
+        self.tenant_id = tid;
+        self.init_vlan(_config, vlan_id);
+        self.init_address_space(_config, addr_space_id);
+        self.init_mpls(_config, mpls_id);
+        self.padding = 0;
+        self.flags.padding_bits = 0;
+        self.flags.tunnel_encapsulated = false;
+        self.flags.group_used = significant_groups;
+        self.init_groups(ingress_group, egress_group, reversed);
+        reversed
+    }
+
+    /// ground: flow_key.cc:97-145 `inline bool FlowKey::init4(...)`. Normalizes
+    /// an IPv4 key so ip_l/port_l hold the lower address; returns `reversed`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn init4(
+        &mut self,
+        ip_proto: u8,
+        src_ip: &crate::sfip::sf_ip::SfIp,
+        src_port: u16,
+        dst_ip: &crate::sfip::sf_ip::SfIp,
+        dst_port: u16,
+        order: bool,
+    ) -> bool {
+        let mut src = src_ip;
+        let mut dst = dst_ip;
+        let mut sp = src_port;
+        let mut dp = dst_port;
+        // ground cc:104-105: ICMPv4 echo reply treated as request.
+        if ip_proto == crate::framework::codec::ip_protocol::ICMPV4 {
+            update_icmp4(&mut src, &mut sp, &mut dst, &mut dp);
+        }
+        let src_val = src.get_ip4_value();
+        let dst_val = dst.get_ip4_value();
+        let mut reversed = false;
+        // ground cc:109-116: `!order || src < dst` -> src stays low.
+        if !order || src_val < dst_val {
+            self.ip_l = src.get_ip6_ptr();
+            self.ip_h = dst.get_ip6_ptr();
+            self.port_l = sp;
+            self.port_h = dp;
+        } else if src_val == dst_val {
+            self.ip_l = src.get_ip6_ptr();
+            self.ip_h = dst.get_ip6_ptr();
+            if sp < dp {
+                self.port_l = sp;
+                self.port_h = dp;
+            } else {
+                self.port_l = dp;
+                self.port_h = sp;
+                reversed = true;
+            }
+        } else {
+            self.ip_l = dst.get_ip6_ptr();
+            self.port_l = dp;
+            self.ip_h = src.get_ip6_ptr();
+            self.port_h = sp;
+            reversed = true;
+        }
+        reversed
+    }
+
+    /// ground: flow_key.cc:146-185 `inline bool FlowKey::init6(...)`. Normalizes
+    /// an IPv6 key so ip_l/port_l hold the lower address; returns `reversed`.
+    pub fn init6(
+        &mut self,
+        ip_proto: u8,
+        src_ip: &crate::sfip::sf_ip::SfIp,
+        src_port: u16,
+        dst_ip: &crate::sfip::sf_ip::SfIp,
+        dst_port: u16,
+    ) -> bool {
+        let mut src = src_ip;
+        let mut dst = dst_ip;
+        let mut sp = src_port;
+        let mut dp = dst_port;
+        // ground cc:151-155: ICMPv6 / ICMPv4 type normalization.
+        if ip_proto == crate::framework::codec::ip_protocol::ICMPV6 {
+            update_icmp6(&mut src, &mut sp, &mut dst, &mut dp);
+        } else if ip_proto == crate::framework::codec::ip_protocol::ICMPV4 {
+            update_icmp4(&mut src, &mut sp, &mut dst, &mut dp);
+        }
+        let mut reversed = false;
+        // ground cc:157-163: unordered or src < dst -> src stays low.
+        if src.fast_lt6(dst) {
+            self.ip_l = src.get_ip6_ptr();
+            self.port_l = sp;
+            self.ip_h = dst.get_ip6_ptr();
+            self.port_h = dp;
+        } else if src.fast_eq6(dst) {
+            self.ip_l = src.get_ip6_ptr();
+            self.ip_h = dst.get_ip6_ptr();
+            if sp < dp {
+                self.port_l = sp;
+                self.port_h = dp;
+            } else {
+                self.port_l = dp;
+                self.port_h = sp;
+                reversed = true;
+            }
+        } else {
+            self.ip_l = dst.get_ip6_ptr();
+            self.port_l = dp;
+            self.ip_h = src.get_ip6_ptr();
+            self.port_h = sp;
+            reversed = true;
+        }
+        reversed
     }
 
     pub fn init_mpls(&mut self, _config: *const c_void, _mpls_id: u32) {
@@ -173,3 +294,74 @@ impl FlowKey {
         buf
     }
 }
+
+// ---- ICMP key normalizers (ground: flow_key.cc:46-95) ----
+// ground static consts: flow_key.cc:43-44
+//   static const SfIp empty_ip4 = { (void*) &empty_addr, AF_INET };
+//   static const SfIp empty_ip6 = { (void*) &empty_addr, AF_INET6 };
+// The Rust equivalents are the EMPTY_IP4 / EMPTY_IP6 statics below.
+
+/// ground: flow_key.cc:46-68 `static inline void update_icmp4(...)`. Normalizes
+/// the ICMPv4 pseudo-port so echo-reply matches request, router-advertisement
+/// matches solicitation, and every other type gets a distinct key. DEVIATION:
+/// ground rebinds the const SfIp* refs; Rust takes &mut refs to locals and
+/// returns them through the (src, srcPort, dst, dstPort) tuple.
+fn update_icmp4(
+    src: &mut &crate::sfip::sf_ip::SfIp,
+    src_port: &mut u16,
+    dst: &mut &crate::sfip::sf_ip::SfIp,
+    dst_port: &mut u16,
+) {
+    use crate::codecs::cd_icmp4::icmp_type;
+    // ground cc:49-53: echo reply treated as request.
+    if *src_port == icmp_type::ECHOREPLY as u16 {
+        *dst_port = icmp_type::ECHO_4 as u16;
+        *src_port = 0;
+    }
+    // ground cc:54-59: router advertisement treated as solicitation.
+    else if *src_port == icmp_type::ROUTER_ADVERTISE as u16 {
+        *dst_port = icmp_type::ROUTER_SOLICIT as u16;
+        *src_port = 0;
+        *src = &EMPTY_IP4;
+    }
+    // ground cc:60-66: otherwise each type gets a distinct key.
+    else {
+        *dst_port = 0;
+        if *src_port == icmp_type::ROUTER_SOLICIT as u16 {
+            *dst = &EMPTY_IP4;
+        }
+    }
+}
+
+/// ground: flow_key.cc:70-92 `static inline void update_icmp6(...)`. Normalizes
+/// the ICMPv6 pseudo-port so echo-reply matches request, router-advertisement
+/// matches solicitation, and every other type gets a distinct key.
+fn update_icmp6(
+    src: &mut &crate::sfip::sf_ip::SfIp,
+    src_port: &mut u16,
+    dst: &mut &crate::sfip::sf_ip::SfIp,
+    dst_port: &mut u16,
+) {
+    use crate::codecs::cd_icmp6::icmp6_type;
+    // ground cc:75-79: ICMPv6 echo reply treated as request.
+    if *src_port == icmp6_type::ECHO_REPLY as u16 {
+        *dst_port = icmp6_type::ECHO_REQUEST as u16;
+        *src_port = 0;
+    }
+    // ground cc:80-85: router advertisement treated as solicitation.
+    else if *src_port == icmp6_type::ROUTER_ADVERTISEMENT as u16 {
+        *dst_port = icmp6_type::ROUTER_SOLICITATION as u16;
+        *src_port = 0;
+        *src = &EMPTY_IP6;
+    }
+    // ground cc:86-91: otherwise each type gets a distinct key.
+    else {
+        *dst_port = 0;
+        if *src_port == icmp6_type::ROUTER_SOLICITATION as u16 {
+            *dst = &EMPTY_IP6;
+        }
+    }
+}
+
+static EMPTY_IP4: crate::sfip::sf_ip::SfIp = crate::sfip::sf_ip::SfIp { ip8: [0; 16], family: crate::sfip::sf_returns::AF_INET };
+static EMPTY_IP6: crate::sfip::sf_ip::SfIp = crate::sfip::sf_ip::SfIp { ip8: [0; 16], family: crate::sfip::sf_returns::AF_INET6 };
