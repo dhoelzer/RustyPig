@@ -227,6 +227,183 @@ impl FlowControl {
         false
     }
 
+    /// ground: flow_control.h:119-120 `private: bool set_key(snort::FlowKey*, snort::Packet*);`
+    /// ground: flow_control.cc:211-251 `bool FlowControl::set_key(FlowKey* key, Packet* p)`
+    ///
+    /// Populates `key` from the packet's decoded state and returns the `reversed`
+    /// flag (ground cc:250 `return reversed;`). DEVIATIONS (each pinned below):
+    ///
+    /// 1. NULL GUARD — ground cc:213/232-243 dereferences `key`/`p` with no check;
+    ///    the Rust port refuses NULL `key`/`p`, NULL `p.context`/`conf`, NULL
+    ///    `p.pkth`, and missing `get_src()`/`get_dst()` (mirrors the reference
+    ///    port's guards at stream_impl.rs:1443/1422-1432/1460).
+    ///
+    /// 2. CONF SOURCE — ground cc:232/237/242 reads `p->context->conf`
+    ///    (ips_context.h:151 `const SnortConfig* conf = nullptr;`). The Rust
+    ///    `IpsContext::conf` is a raw `*const SnortConfig` (ips_context.rs:225).
+    ///    This port dereferences `p.context->conf` when both are non-NULL; a
+    ///    NULL `p.context` or NULL `conf` returns `false` (SAFETY-GUARD: ground
+    ///    would dereference NULL; the reference port instead falls back to the
+    ///    global `SnortConfig::get_conf()` seat, stream_impl.rs:1422-1432 — the
+    ///    per-packet context is authoritative per the ground, so the port does
+    ///    NOT fall back here).
+    ///
+    /// 3. PktType — ground cc:216 `PktType type = p->type()`
+    ///    (packet.h:255-257 `return ptrs.get_pkt_type();`). The Rust `Packet`
+    ///    has no `type()` accessor, so this reads `p.ptrs.get_pkt_type()`
+    ///    directly (the reference port does the same, stream_impl.rs:1462).
+    ///
+    /// 4. DECODE_FRAG WIDTH — ground cc:230 tests `p->ptrs.decode_flags & DECODE_FRAG`
+    ///    where both are 64-bit. The Rust `DecodeData::decode_flags` is `u32`
+    ///    (decode_data.rs:124) while `DECODE_FRAG` is `u64` (cd_frag.rs:80,
+    ///    value 0x0040 — matches ground decode_data.h:141). `0x0040` fits in
+    ///    `u32`, so the test is `decode_flags & (DECODE_FRAG as u32) != 0` —
+    ///    no semantic change.
+    ///
+    /// 5. ICMP LEG — ground cc:237 substitutes `p->ptrs.icmph->type` for the
+    ///    client port. The Rust `DecodeData::icmph` is `*const ICMPHdr`
+    ///    (decode_data.rs:121); `ICMPHdr::type_` is `u8` (icmp4.rs:61). A NULL
+    ///    `icmph` falls back to `p.ptrs.sp` (the ground would crash; the Rust
+    ///    port degrades safely — a declared deviation).
+    ///
+    /// 6. IP LEG — ground cc:242 uses `p->ptrs.sp` / `p->ptrs.dp`
+    ///    (decode_data.h:139-140). The Rust `sp`/`dp` are `u16`
+    ///    (decode_data.rs:122-123) — no cast needed.
+    ///
+    /// 7. `ip_api.id()` — ground cc:233 `ip_api.id()` returns `uint32_t`
+    ///    (ip.cc:176-190). The Rust `IpApi::id()` returns `u32`
+    ///    (ip_api.rs:306) — width matches.
+    fn set_key(&mut self, key: *mut crate::flow::flow_key::FlowKey, p: *mut crate::protocols::packet::Packet) -> bool {
+        // SAFETY: `key` and `p` are dereferenced only after the NULL guard below.
+        if key.is_null() || p.is_null() {
+            return false;
+        }
+        let p = unsafe { &mut *p };
+        let key_ref = unsafe { &mut *key };
+
+        // ground cc:216: PktType type = p->type(); (packet.h:255-257)
+        // DEVIATION 3: Rust Packet has no type() accessor; read ptrs.get_pkt_type().
+        let pkt_type = p.ptrs.get_pkt_type();
+        // ground cc:217: IpProtocol ip_proto = p->get_ip_proto_next();
+        let ip_proto = p.get_ip_proto_next();
+
+        // ground cc:220-223: vlanId = (proto_bits & PROTO_BIT__VLAN) ? get_vlan_layer(p)->vid() : 0
+        // ground vlan.h:40-41: vid() = ntohs(vth_pri_cfi_vlan) & 0x0FFF
+        // DEVIATION: Rust get_vlan_layer returns raw layer bytes (Option<*const u8>).
+        let vlan_id: u16 = if p.proto_bits & crate::framework::decode_data::PROTO_BIT__VLAN != 0 {
+            match p.get_vlan_layer() {
+                Some(lyr) => {
+                    // SAFETY: `lyr` is a valid layer pointer returned by get_vlan_layer.
+                    let pri_cfi_vlan = unsafe { (lyr as *const u16).read_unaligned() };
+                    u16::from_be(pri_cfi_vlan) & 0x0FFF
+                }
+                None => 0,
+            }
+        } else {
+            0
+        };
+
+        // ground cc:225-228: mplsId = (proto_bits & PROTO_BIT__MPLS) ? p->ptrs.mplsHdr.label : 0
+        // ground mpls.h:31: uint32_t label; Rust cd_mpls.rs:216: pub label: u32
+        let mpls_id: u32 = if p.proto_bits & crate::framework::decode_data::PROTO_BIT__MPLS != 0 {
+            p.ptrs.mpls_hdr.label
+        } else {
+            0
+        };
+
+        // ground cc:213: const ip::IpApi& ip_api = p->ptrs.ip_api;
+        // ground cc:232/237/242: ip_api.get_src() / ip_api.get_dst() return Option<&SfIp>
+        let (src, dst) = match (p.ptrs.ip_api.get_src(), p.ptrs.ip_api.get_dst()) {
+            (Some(s), Some(d)) => (s, d),
+            _ => return false, // DEVIATION 1: ground has no guard; refuse invalid packet
+        };
+
+        // DEVIATION 2: conf source — p.context->conf when non-NULL, else global seat.
+        // ground ips_context.h:151: const SnortConfig* conf = nullptr;
+        let conf_ptr: *const std::ffi::c_void = if !p.context.is_null() {
+            let ctx = unsafe { &*p.context };
+            if !ctx.conf.is_null() {
+                ctx.conf as *const std::ffi::c_void
+            } else {
+                // conf is NULL — fall back to the global seat (see reference port)
+                return false;
+            }
+        } else {
+            return false;
+        };
+
+        // ground cc:230: if ( (p->ptrs.decode_flags & DECODE_FRAG) )
+        // DEVIATION 4: decode_flags is u32; DECODE_FRAG is u64 — cast the const.
+        if p.ptrs.decode_flags & (crate::codecs::cd_frag::DECODE_FRAG as u32) != 0 {
+            // ground cc:232-233: key->init(conf, type, ip_proto, get_src(), get_dst(), id(), vlanId, mplsId, *p->pkth)
+            if p.pkth.is_null() {
+                return false;
+            }
+            let pkt_hdr = unsafe { &*p.pkth };
+            // SAFETY: `src`/`dst` are valid &SfIp from get_src()/get_dst().
+            return key_ref.init_fragment_from_pkthdr(
+                conf_ptr,
+                pkt_type as u8,
+                ip_proto,
+                src as *const crate::sfip::sf_ip::SfIp,
+                dst as *const crate::sfip::sf_ip::SfIp,
+                // SAFETY: `ip_api` points at a live decoded IP header (the FRAG
+                // leg only; `IpApi::id` is `unsafe fn` — ip_api.rs:306).
+                unsafe { p.ptrs.ip_api.id() },
+                vlan_id,
+                mpls_id,
+                pkt_hdr,
+            );
+        } else if pkt_type == crate::framework::decode_data::PktType::Icmp {
+            // ground cc:235-238: ICMP leg substitutes icmph->type for the client port
+            // ground icmp4.h: icmph->type; Rust icmp4.rs:61: pub type_: u8
+            // DEVIATION 5: NULL icmph falls back to sp (ground would crash)
+            let client_port: u16 = if !p.ptrs.icmph.is_null() {
+                // SAFETY: `icmph` is non-NULL here.
+                let hdr = unsafe { &*p.ptrs.icmph };
+                hdr.type_ as u16
+            } else {
+                p.ptrs.sp
+            };
+            if p.pkth.is_null() {
+                return false;
+            }
+            let pkt_hdr = unsafe { &*p.pkth };
+            // ground cc:237-238: key->init(conf, type, ip_proto, get_src(), icmph->type, get_dst(), 0, vlanId, mplsId, *p->pkth)
+            return key_ref.init_from_pkthdr(
+                conf_ptr,
+                pkt_type as u8,
+                ip_proto,
+                src as *const crate::sfip::sf_ip::SfIp,
+                client_port,
+                dst as *const crate::sfip::sf_ip::SfIp,
+                0, // ground cc:238: the ICMP leg passes 0 for the server port
+                vlan_id,
+                mpls_id,
+                pkt_hdr,
+            );
+        } else {
+            // ground cc:240-243: key->init(conf, type, ip_proto, get_src(), sp, get_dst(), dp, vlanId, mplsId, *p->pkth)
+            if p.pkth.is_null() {
+                return false;
+            }
+            let pkt_hdr = unsafe { &*p.pkth };
+            // SAFETY: `src`/`dst` are valid &SfIp from get_src()/get_dst().
+            return key_ref.init_from_pkthdr(
+                conf_ptr,
+                pkt_type as u8,
+                ip_proto,
+                src as *const crate::sfip::sf_ip::SfIp,
+                p.ptrs.sp,
+                dst as *const crate::sfip::sf_ip::SfIp,
+                p.ptrs.dp,
+                vlan_id,
+                mpls_id,
+                pkt_hdr,
+            );
+        }
+    }
+
     /// Find flow (h :67 `snort::Flow* find_flow(const snort::FlowKey*)`)
     /// ground: cc:119-120 `Flow* FlowControl::find_flow(const FlowKey* key) { return cache->find(key); }`
     pub fn find_flow(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
@@ -234,6 +411,17 @@ impl FlowControl {
             return std::ptr::null_mut();
         }
         self.cache.find(unsafe { &*key })
+    }
+
+    /// Test-only hook to drive the private `set_key` from the twin
+    /// (ground flow_control.h:119-120 `private: bool set_key(...)`).
+    #[doc(hidden)]
+    pub fn __set_key_for_test(
+        &mut self,
+        key: *mut crate::flow::flow_key::FlowKey,
+        p: *mut crate::protocols::packet::Packet,
+    ) -> bool {
+        self.set_key(key, p)
     }
 
     /// Find flow either tunnel state (h :68 `snort::Flow* find_flow_either_tunnel_state(const snort::FlowKey&)`)
