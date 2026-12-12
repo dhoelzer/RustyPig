@@ -19,6 +19,16 @@ impl IpSession {
             _placeholder: 0,
         }
     }
+
+    /// ground: ip_session.h:104-:105
+    /// `void count_stale_packet() override { ip_stats.stale_packets++; }`
+    /// — the stale-packet peg increment. Mirrors `UdpSession::count_stale_packet` /
+    /// `IcmpSession::count_stale_packet` / `TcpSession::count_stale_packet`; delegates to
+    /// the `ip_module` ONE-HOME seat. Called from `FlowControl::process`'s stale branch
+    /// (flow_control.cc:515).
+    pub fn count_stale_packet(&mut self) {
+        crate::stream::ip::ip_module::ip_count_stale_packet();
+    }
 }
 
 impl Default for IpSession {
