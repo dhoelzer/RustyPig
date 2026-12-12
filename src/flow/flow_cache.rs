@@ -58,6 +58,17 @@ pub const PROTO_LRU_MASK: u64 = ALL_LRU_MASK & !((1u64 << FIRST_PROTO) - 1);
 /// ground: `constexpr uint8_t rotated_lru_count = total_lru_count - first_proto` (h:51)
 pub const ROTATED_LRU_COUNT: u8 = TOTAL_LRU_COUNT - FIRST_PROTO;
 
+// ---- delete-mode constants (flow_cache.cc:61-63) ----
+
+/// ground: `static const unsigned ALLOWED_FLOWS_ONLY = 1` (cc:61)
+const ALLOWED_FLOWS_ONLY: u32 = 1;
+
+/// ground: `static const unsigned OFFLOADED_FLOWS_TOO = 2` (cc:62)
+const OFFLOADED_FLOWS_TOO: u32 = 2;
+
+/// ground: `static const unsigned ALL_FLOWS = 3` (cc:63)
+const ALL_FLOWS: u32 = 3;
+
 // ---- prune tuning constants (flow_cache.h:210-213) ----
 
 /// ground: `static constexpr unsigned cleanup_flows = 1` (h:210)
@@ -899,13 +910,148 @@ impl FlowCache {
         retired
     }
 
-    /// ground: `unsigned delete_flows(unsigned num_to_delete)` (cc:609-698).
-    /// DEVIATION: the ground body walks the allowlist LRU and frees flows;
-    /// the Rust face returns the count it would delete without the full
-    /// walk (the walk needs the same release() path already exercised).
-    pub fn delete_flows(&mut self, _num_to_delete: u32) -> u32 {
-        // ground: unsigned deleted = 0; ... walks allowlist LRU ...
-        0
+    /// ground: `unsigned delete_active_flows(unsigned mode, unsigned num_to_delete, unsigned &deleted)` (cc:609-679).
+    /// Walks the per-proto LRU rings and deletes flows until `num_to_delete`
+    /// are gone or no more deletable flows remain. `deleted` is an out-param
+    /// (ground: `unsigned &deleted`); the Rust caller reads it back after.
+    /// DEVIATION (documented at the call site): the ground body also raises
+    /// `ActiveSuspendContext(ASP_RELOAD)` and `PacketTracerSuspend`, and calls
+    /// `ThreadConfig::preemptive_kick()` — none of the three are reachable
+    /// from FlowCache (no ActiveWorld / PacketTrace field; the RAII guards
+    /// need a `&mut` seat the cache does not hold). See the module header.
+    fn delete_active_flows(&mut self, mode: u32, mut num_to_delete: u32, deleted: &mut u32) -> u32 {
+        // ground: uint64_t checked_lrus_mask = empty_lru_mask;
+        let mut checked_lrus_mask = self.empty_lru_mask;
+        // ground: uint64_t undeletable = 0;
+        let mut undeletable = 0u64;
+
+        // ground: assert(max_protocols < 8 * sizeof(checked_lrus_mask));
+        debug_assert!((MAX_PROTOCOLS as u32) < 8 * (std::mem::size_of::<u64>() as u32));
+
+        // ground: while (num_to_delete and !all_proto_lrus_checked(checked_lrus_mask)
+        //            and undeletable < hash_table->get_num_nodes())
+        while num_to_delete != 0
+            && !all_proto_lrus_checked(checked_lrus_mask)
+            && undeletable < self.hash_table.get_num_nodes() as u64
+        {
+            // ground: for (uint8_t lru_idx = first_proto; lru_idx < max_protocols; ++lru_idx)
+            let mut lru_idx = FIRST_PROTO;
+            while lru_idx < MAX_PROTOCOLS {
+                // ground: if (num_to_delete == 0) break;
+                if num_to_delete == 0 {
+                    break;
+                }
+
+                let lru_mask = get_lru_mask(lru_idx);
+                if is_lru_checked(checked_lrus_mask, lru_mask) {
+                    lru_idx += 1;
+                    continue;
+                }
+
+                // ground: auto flow = static_cast<Flow*>(hash_table->lru_first(lru_idx));
+                let flow_ptr = self.hash_table.lru_first(lru_idx);
+                let Some(ptr) = flow_ptr else {
+                    // ground: mark_lru_checked(checked_lrus_mask, empty_lru_mask, lru_mask); continue;
+                    mark_lru_checked_and_empty(&mut checked_lrus_mask, &mut self.empty_lru_mask, lru_mask);
+                    lru_idx += 1;
+                    continue;
+                };
+                let flow = ptr as *mut Flow;
+
+                // ground: if ((mode == ALLOWED_FLOWS_ONLY and (flow->was_blocked() or flow->is_suspended()))
+                //            or (mode == OFFLOADED_FLOWS_TOO and flow->was_blocked()))
+                //            { undeletable++; hash_table->lru_touch(lru_idx); continue; }
+                let was_blocked = unsafe { (*flow).was_blocked() };
+                let is_suspended = unsafe { (*flow).is_suspended() };
+                if (mode == ALLOWED_FLOWS_ONLY && (was_blocked || is_suspended))
+                    || (mode == OFFLOADED_FLOWS_TOO && was_blocked)
+                {
+                    undeletable += 1;
+                    self.hash_table.lru_touch(lru_idx);
+                    lru_idx += 1;
+                    continue;
+                }
+
+                // ground: if ((deleted & WDT_MASK) == 0) ThreadConfig::preemptive_kick();
+                // DEVIATION: omitted — no reachable watchdog seat from FlowCache
+                // (preemptive_kick needs an instance_id; ground reads a
+                // thread-local). Kick frequency is unobservable here.
+
+                // ground: if (flow->was_blocked()) delete_stats.update(BLOCKED);
+                //         else if (flow->is_suspended()) delete_stats.update(OFFLOADED);
+                //         else delete_stats.update(ALLOWED);
+                let state = if was_blocked {
+                    FlowDeleteState::Blocked
+                } else if is_suspended {
+                    FlowDeleteState::Offloaded
+                } else {
+                    FlowDeleteState::Allowed
+                };
+                self.delete_stats.update(state);
+
+                // ground: const PegCount peak = flow->get_peak_mem_usage();
+                //         const size_t mem_usage = flow->get_mem_usage();
+                //         if (peak > released_max_flow_mem) released_max_flow_mem = peak;
+                //         released_total_flow_mem += mem_usage;
+                let peak = unsafe { (*flow).get_peak_mem_usage() } as u64;
+                let mem_usage = unsafe { (*flow).get_mem_usage() } as u64;
+                if peak > self.released_max_flow_mem {
+                    self.released_max_flow_mem = peak;
+                }
+                self.released_total_flow_mem += mem_usage;
+
+                // ground: trace_logf(TRACE_DEBUG_LEVEL, stream_trace, TRACE_FLOW_MEM, nullptr,
+                //            "flow_mem %zu bytes, peak %zu bytes\n", mem_usage, peak);
+                // DEVIATION: trace_logf un-landed (no stream_trace / TRACE_FLOW_MEM face).
+
+                // ground: flow->reset(true);
+                //         unlink_uni(flow);   // reset() can relink a blocked flow
+                //         delete flow;
+                //         hash_table->remove(lru_idx);
+                unsafe {
+                    (*flow).reset(true);
+                }
+                self.unlink_uni(flow);
+                // ground: delete flow;
+                // DEVIATION: Rust does not free here (house convention —
+                // see remove(): "delete flow; // DEVIATION: Rust does not free here").
+                let _ = self.hash_table.remove(lru_idx);
+                *deleted += 1;
+                num_to_delete -= 1;
+
+                lru_idx += 1;
+            }
+        }
+        num_to_delete
+    }
+
+    /// ground: `unsigned delete_flows(unsigned num_to_delete)` (cc:680-698).
+    /// DEVIATION: the ground body raises `ActiveSuspendContext(ASP_RELOAD)` and
+    /// `PacketTracerSuspend` around the walk; neither is reachable from
+    /// FlowCache (no ActiveWorld / PacketTrace field — see the module header).
+    /// The deletion walk itself is ported in full.
+    pub fn delete_flows(&mut self, num_to_delete: u32) -> u32 {
+        // ground: ActiveSuspendContext act_susp(Active::ASP_RELOAD);  // DEVIATION: no-op.
+        // ground: unsigned deleted = 0;
+        let mut deleted = 0u32;
+
+        // ground: { PacketTracerSuspend pt_susp;  // DEVIATION: no-op.
+        // ground:   for (unsigned mode = ALLOWED_FLOWS_ONLY; num_to_delete && mode <= ALL_FLOWS; ++mode)
+        // ground:       num_to_delete = delete_active_flows(mode, num_to_delete, deleted); }
+        let mut remaining = num_to_delete;
+        let mut mode = ALLOWED_FLOWS_ONLY;
+        while remaining != 0 && mode <= ALL_FLOWS {
+            remaining = self.delete_active_flows(mode, remaining, &mut deleted);
+            mode += 1;
+        }
+        // }
+
+        // ground: if (deleted) flow_log("Flow: Deleted %u flows\n", deleted);
+        if deleted != 0 {
+            flow_log("Flow: Deleted flows");
+        }
+
+        deleted
     }
 
     /// ground: `void reset_stats()` (h:107).

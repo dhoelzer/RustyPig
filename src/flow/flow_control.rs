@@ -262,10 +262,9 @@ impl FlowControl {
         self.cache.timeout(max, cur_time);
     }
 
-    /// Delete flows (h :75 `unsigned delete_flows(unsigned num_to_delete)`)
-    pub fn delete_flows() -> u32 {
-        // placeholder: the C face deletes the flows
-        0
+    /// ground: cc:171-172 `unsigned FlowControl::delete_flows(unsigned num_to_delete) { return cache->delete_flows(num_to_delete); }`
+    pub fn delete_flows(&mut self, num_to_delete: u32) -> u32 {
+        self.cache.delete_flows(num_to_delete)
     }
 
     /// Add expected ignore (h :80-:85 `int add_expected_ignore(...)`)
