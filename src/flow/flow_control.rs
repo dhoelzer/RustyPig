@@ -130,8 +130,9 @@ impl FlowControl {
     }
 
     /// Set flow cache config (h :60 `void set_flow_cache_config(const FlowCacheConfig& cfg)`)
-    pub fn set_flow_cache_config(&mut self, _cfg: &crate::flow::flow_config::FlowCacheConfig) {
-        // placeholder: the C face sets the flow cache config
+    /// ground: cc:110-111 `cache->set_flow_cache_config(cfg);`
+    pub fn set_flow_cache_config(&mut self, cfg: &crate::flow::flow_config::FlowCacheConfig) {
+        self.cache.set_flow_cache_config(cfg.clone());
     }
 
     /// Get flow cache config (h :61 `const FlowCacheConfig& get_flow_cache_config() const`)
