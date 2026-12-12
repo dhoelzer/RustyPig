@@ -448,6 +448,48 @@ impl FlowControl {
         crate::main::analyzer_command::timercmp_gt(prev, cur)
     }
 
+    /// ground: flow_control.cc:467-479 `static void log_stale_packet(snort::Packet *p,
+    /// snort::Flow *flow, bool drop_packet)`. Renders the packet and flow
+    /// timestamps via `ts_print` into `TIMEBUF_SIZE` buffers, then emits the
+    /// drop/disabled notice through `flow_log`.
+    ///
+    /// Rust seats:
+    /// - `ts_print` (utils/util.rs:86) — `&TimeCfg`, `(tv_sec: i64, tv_usec: u32)`
+    ///   -> `String`. `TimeCfg::default()` is the all-zero C-default shim
+    ///   (thiszone=0, utc off, year off — util.rs:61-67).
+    /// - `flow_log` (stream/stream_log_impl.rs:88) — the house's declared
+    ///   no-op tracer/DAQ sink (DEVIATION row 17z); it takes one `&str`.
+    ///
+    /// DEVIATIONS:
+    /// 1. ground `ts_print(const struct timeval*, char buf[TIMEBUF_SIZE])` writes
+    ///    into a caller buffer; the Rust `ts_print` returns an owned `String`
+    ///    (no buffer, no `TIMEBUF_SIZE` copy). Same formatted output.
+    /// 2. ground `flow_log(fmt, ...)` is variadic; the Rust `flow_log(&str)` is
+    ///    the pre-formatted single string the house already lands (flow_cache.rs:374).
+    ///    The `%s` timestamp substitutions are done here with `format!`.
+    /// 3. `p->pkth->ts.usec` is `i64` in the Rust `DAQ_PktHdr_t`
+    ///    (`detection/ips_context.rs:108`); `ts_print` wants `u32`, so it is cast.
+    ///
+    /// `p.pkth` is a raw pointer (ground `packet.h:160`); the caller guarantees non-null.
+    fn log_stale_packet(p: &crate::protocols::packet::Packet, flow: &crate::flow::flow::Flow, drop_packet: bool) {
+        let cfg = crate::utils::util::TimeCfg::default();
+        let ts_pkt = unsafe {
+            let pkth = &*p.pkth;
+            crate::utils::util::ts_print(&cfg, pkth.ts_sec, pkth.ts_usec as u32)
+        };
+        let ts_flow = crate::utils::util::ts_print(&cfg, flow.prev_packet_time.tv_sec, flow.prev_packet_time.tv_usec as u32);
+
+        if drop_packet {
+            crate::stream::stream_log_impl::flow_log(&format!(
+                "Flow: Dropping stale packet. current packet ts: {ts_pkt} < previous packet ts: {ts_flow}.\n"
+            ));
+        } else {
+            crate::stream::stream_log_impl::flow_log(&format!(
+                "Flow: Detected stale packet, dropping disabled. current packet ts: {ts_pkt} < previous packet ts: {ts_flow}.\n"
+            ));
+        }
+    }
+
     /// Find flow (h :67 `snort::Flow* find_flow(const snort::FlowKey*)`)
     /// ground: cc:119-120 `Flow* FlowControl::find_flow(const FlowKey* key) { return cache->find(key); }`
     pub fn find_flow(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
@@ -466,6 +508,16 @@ impl FlowControl {
         p: *mut crate::protocols::packet::Packet,
     ) -> bool {
         self.set_key(key, p)
+    }
+
+    #[doc(hidden)]
+    pub fn __log_stale_packet_for_test(
+        p: *mut crate::protocols::packet::Packet,
+        flow: *mut crate::flow::flow::Flow,
+        drop_packet: bool,
+    ) {
+        // SAFETY: the twin guarantees non-null, properly-aligned packet/flow.
+        Self::log_stale_packet(unsafe { &*p }, unsafe { &*flow }, drop_packet)
     }
 
     /// Find flow either tunnel state (h :68 `snort::Flow* find_flow_either_tunnel_state(const snort::FlowKey&)`)

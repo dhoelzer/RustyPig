@@ -485,3 +485,34 @@ fn is_packet_stale_sec_only_difference() {
     );
     free_packet(p);
 }
+
+// ---------------------------------------------------------------------------
+// FlowControl::log_stale_packet (ground flow_control.cc:467-479)
+//   ts_print both timestamps, flow_log the drop/disabled notice.
+// flow_log is the house's declared no-op sink (DEVIATION row 17z), so the
+// twin can only verify the function runs without panic on both branches.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn log_stale_packet_drop_branch_no_panic() {
+    let f = snort3::flow::flow::Flow::default();
+    let f_ptr = Box::into_raw(Box::new(f));
+    let p = stale_packet(100, 400000);
+    // drop_packet = true -> "Dropping stale packet" branch
+    snort3::flow::flow_control::FlowControl::__log_stale_packet_for_test(p, f_ptr, true);
+    free_packet(p);
+    drop(unsafe { Box::from_raw(f_ptr) });
+}
+
+#[test]
+fn log_stale_packet_disabled_branch_no_panic() {
+    let mut f = snort3::flow::flow::Flow::default();
+    f.prev_packet_time.tv_sec = 50;
+    f.prev_packet_time.tv_usec = 123456;
+    let f_ptr = Box::into_raw(Box::new(f));
+    let p = stale_packet(49, 999999);
+    // drop_packet = false -> "dropping disabled" branch
+    snort3::flow::flow_control::FlowControl::__log_stale_packet_for_test(p, f_ptr, false);
+    free_packet(p);
+    drop(unsafe { Box::from_raw(f_ptr) });
+}
