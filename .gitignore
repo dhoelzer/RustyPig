@@ -1,4 +1,5 @@
 /target
+/snort_trace.log
 /tools/cpp_harness/copy/
 /tools/cpp_harness/harness
 /tools/cpp_harness/*.log
