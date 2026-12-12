@@ -380,8 +380,13 @@ fn p09_statics_census_and_self_law() {
     assert_eq!(cc.lines().filter(|l| l.starts_with("static ")).count(), 4, "the cc ^static face EXACTLY-4");
     assert_eq!(hh.matches("THREAD_LOCAL").count(), 0, "the h THREAD_LOCAL face 0");
     assert_eq!(cc.matches("THREAD_LOCAL").count(), 4, "THE MEASURED nav-ladder face 4 (cc :325-:328) — the dispatch 0-face CORRECTED by WALK, the disk wins");
-    // the landing mirrors the 4 seats as the thread_local block:
-    assert_eq!(rs.lines().filter(|l| l.trim_start().starts_with("static S_")).count(), 4, "the landing thread_local four-slot face");
+    // the landing mirrors the 4 seats as the thread_local block, PLUS the
+    // want_flow record seat S_ACTIVE_NETWORK_POLICY (the 5th face): the ground
+    // s_network_policy is a RECORD pointer (policy.cc:325) but the Rust
+    // slot-lease get_network_policy() returns a slot index with no global
+    // PolicyMap to resolve it (policy.rs:1047), so want_flow's require_3whs /
+    // midstream_allowed ride a parallel record seat. CENSUS FLIP 4 -> 5.
+    assert_eq!(rs.lines().filter(|l| l.trim_start().starts_with("static S_")).count(), 5, "the landing thread_local five-slot face (4 nav-ladder + S_ACTIVE_NETWORK_POLICY)");
     let attr = format!("{}{}", "#[", "allow");
     let unsf = format!("uns{}", "afe");
     let this = read(concat!("/opt/data/snort3-rust/tests/p", "olg_parity_test.rs"));

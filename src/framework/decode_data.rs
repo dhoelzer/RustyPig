@@ -175,3 +175,24 @@ pub fn get_pkt_type_from_ip_proto(_proto: u8) -> PktType {
     // Stub for now — the ground has a switch statement
     PktType::None
 }
+
+// ============================================================================
+// Bare decode-flag bitmask constants (ground: framework/decode_data.h:151-153)
+// ----------------------------------------------------------------------------
+// The ground `want_flow` (flow_control.cc:402) ORs these bare constants:
+// ```text
+// if ( p->ptrs.decode_flags & (DECODE_TCP_MSS | DECODE_TCP_TS | DECODE_TCP_WS) )
+// ```
+// The DecodeFlags enum above (:105-:107) carries the same values as enum
+// variants; these bare `u32` mirrors exist for the bitwise-OR face (the
+// packet.rs:216 `DECODE_FRAG` bare-const precedent). Values verbatim ground.
+// ============================================================================
+
+/// ground: `DECODE_TCP_MSS = 0x00002000` (decode_data.h:151).
+pub const DECODE_TCP_MSS: u32 = 0x00002000;
+
+/// ground: `DECODE_TCP_TS = 0x00004000` (decode_data.h:152).
+pub const DECODE_TCP_TS: u32 = 0x00004000;
+
+/// ground: `DECODE_TCP_WS = 0x00008000` (decode_data.h:153).
+pub const DECODE_TCP_WS: u32 = 0x00008000;
