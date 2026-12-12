@@ -85,7 +85,43 @@ pub struct FlowControl {
     pub cache: crate::flow::flow_cache::FlowCache,
 }
 
+/// The `flow_con` seat (ground `stream_base.cc:56`
+/// `THREAD_LOCAL FlowControl* flow_con = nullptr;`, `flow.cc:48`
+/// `extern THREAD_LOCAL class FlowControl* flow_con;`).
+/// Production sets it in `stream_base.cc:280` (`flow_con = new FlowControl(...)`)
+/// and clears it at `:327` (`flow_con = nullptr`).
+/// DEVIATION: Rust models the C `THREAD_LOCAL FlowControl*` as a
+/// thread-local `Cell<*mut FlowControl>`; `None` stands for the ground
+/// null pointer. `with_flow_con` is the single access point used by
+/// `Flow::handle_allowlist` / `Flow::update_uni_candidacy`.
+std::thread_local! {
+    static FLOW_CON: std::cell::Cell<*mut FlowControl> =
+        const { std::cell::Cell::new(std::ptr::null_mut()) };
+}
+
 impl FlowControl {
+    /// ground: `flow_con` definition (stream_base.cc:56) — install the seat.
+    pub fn set_flow_con(fc: *mut FlowControl) {
+        FLOW_CON.with(|c| c.set(fc));
+    }
+
+    /// ground: `flow_con` read (flow.cc:48 extern decl) — borrow the seat.
+    /// DEVIATION: `with_flow_con` hands a raw `*mut FlowControl` to the caller,
+    /// which must keep it alive for the duration of the closure (ground relies
+    /// on the THREAD_LOCAL lifetime, same as Rust here).
+    /// SAFETY: the caller must not free the pointed-to FlowControl while the
+    /// closure runs; ground has the identical lifetime contract.
+    pub fn with_flow_con<R>(f: impl FnOnce(*mut FlowControl) -> R) -> Option<R> {
+        FLOW_CON.with(|c| {
+            let p = c.get();
+            if p.is_null() {
+                None
+            } else {
+                Some(unsafe { f(p) })
+            }
+        })
+    }
+
     /// ground: `FlowControl(const FlowCacheConfig& cfg)` (cc:50-52)
     pub fn new(cfg: crate::flow::flow_config::FlowCacheConfig) -> Self {
         FlowControl {
@@ -141,13 +177,29 @@ impl FlowControl {
     }
 
     /// Unlink uni (h :70 `void unlink_uni(snort::Flow*)`)
-    pub fn unlink_uni() {
-        // placeholder: the C face unlinks the unidirectional flow
+    /// ground: cc:138-139 `void FlowControl::unlink_uni(Flow* flow) { cache->unlink_uni(flow); }`
+    pub fn unlink_uni(&mut self, flow: *mut crate::flow::flow::Flow) {
+        self.cache.unlink_uni(flow);
     }
 
     /// Relink uni (h :71 `void relink_uni(snort::Flow*)`)
-    pub fn relink_uni() {
-        // placeholder: the C face relinks the unidirectional flow
+    /// ground: cc:141-142 `void FlowControl::relink_uni(Flow* flow) { cache->relink_uni(flow); }`
+    pub fn relink_uni(&mut self, flow: *mut crate::flow::flow::Flow) {
+        self.cache.relink_uni(flow);
+    }
+
+    /// Move a flow to the allowlist cache (h :78 `bool move_to_allowlist(snort::Flow*)`)
+    /// ground: cc:150-156 — preserve only TCP/UDP flows (they carry appid info
+    /// needed at the EOF event); delegate to `FlowCache::move_to_allowlist`.
+    pub fn move_to_allowlist(&mut self, f: *mut crate::flow::flow::Flow) -> bool {
+        let pkt_type = unsafe { (*f).key.pkt_type };
+        // ground cc:153: if (f->key->pkt_type != PktType::TCP and != UDP) return false;
+        if pkt_type != crate::framework::decode_data::PktType::Tcp as u8
+            && pkt_type != crate::framework::decode_data::PktType::Udp as u8
+        {
+            return false;
+        }
+        self.cache.move_to_allowlist(f)
     }
 
     /// Release flow (h :72 `void release_flow(const snort::FlowKey*)`)
