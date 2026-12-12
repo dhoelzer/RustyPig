@@ -19,6 +19,16 @@ impl IcmpSession {
             _placeholder: 0,
         }
     }
+
+    /// ground: icmp_session.h:37-:38
+    /// `void count_stale_packet() override { icmpStats.stale_packets++; }`
+    /// — the stale-packet peg increment. Mirrors `UdpSession::count_stale_packet`
+    /// / `TcpSession::count_stale_packet`; delegates to the `icmp_module` ONE-HOME
+    /// seat. Called from `FlowControl::process`'s stale branch
+    /// (flow_control.cc:515).
+    pub fn count_stale_packet(&mut self) {
+        crate::stream::icmp::icmp_module::icmp_count_stale_packet();
+    }
 }
 
 impl Default for IcmpSession {
