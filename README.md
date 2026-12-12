@@ -21,6 +21,6 @@ In-repo canonical records, kept current at every commit:
 - `KNOWN DEVIATIONS.md` — every deliberate departure, source-cited (the wiki mirrors it)
 
 ```
-cargo test                  # 320 tests, all green
-cargo clippy --all-targets  # gate: zero warnings
+cargo test --release --no-fail-fast   # 3,829 tests, all green (476 binaries)
+cargo clippy --all-targets            # gate: zero new warnings
 ```
