@@ -178,6 +178,14 @@ impl FlowStash {
         }
     }
 
+    /// Post-construction owner attach. DEVIATION: ground sets owner_flow via the
+    /// ctor (`FlowStash stash{this}` at flow.h:496); Rust cannot form a
+    /// self-pointer inside Flow's struct literal, so Flow::new() calls this
+    /// after the Flow exists. The seat is a raw pointer, so no borrow conflict.
+    pub fn set_owner(&mut self, owner_flow: *mut c_void) {
+        self.owner_flow = owner_flow;
+    }
+
     /// ground: void reset(); (h :135, cc :47-:58)
     /// Body: for each item, owner_flow->sub_mem(item_mem_usage(*up)); container.clear();
     /// DEVIATION: sub_mem call deferred (owner_flow is a null placeholder).

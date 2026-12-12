@@ -392,6 +392,18 @@ pub struct Flow {
 
     /// ground: `FlowStats flowstats = {}` (flow.h:520)
     pub flowstats: FlowStats,
+
+    /// ground: `FlowStash stash{this};` (flow.h:496) — per-flow stash keyed by
+    /// string. DEVIATION: ground inits in-class with `this`; Rust cannot form a
+    /// self-pointer inside a literal, so Flow::new() post-inits it via
+    /// stash.set_owner(). The owner seat is a raw *mut Flow (self-referential,
+    /// exactly like ground's `Flow* const owner_flow`); it is only ever
+    /// dereferenced for sub_mem, which is deferred in both containers.
+    pub stash: crate::flow::flow_stash::FlowStash,
+
+    /// ground: `FlowDataStore flow_data{this};` (flow.h:497) — per-flow
+    /// FlowData store. Same DEVIATION/owner-seat note as `stash` above.
+    pub flow_data: crate::flow::flow_data::FlowDataStore,
 }
 
 /// ground: `struct FlowStats` (flow.h:145-155) — per-flow packet/byte counters
@@ -517,7 +529,7 @@ impl FilteringState {
 impl Flow {
     /// Create a new Flow (stub)
     pub fn new() -> Self {
-        Self {
+        let mut flow = Self {
             _placeholder: 0,
             prev: std::ptr::null_mut(),
             next: std::ptr::null_mut(),
@@ -573,7 +585,19 @@ impl Flow {
             mpls_server: std::ptr::null_mut(),
             // ground: FlowStats flowstats = {} (flow.h:520)
             flowstats: FlowStats::default(),
-        }
+            // ground: FlowStash stash{this}; (flow.h:496) — owner attached
+            // below via set_owner (Rust cannot form a self-pointer in a literal).
+            stash: crate::flow::flow_stash::FlowStash::new(std::ptr::null_mut()),
+            // ground: FlowDataStore flow_data{this}; (flow.h:497)
+            flow_data: crate::flow::flow_data::FlowDataStore::new(std::ptr::null_mut()),
+        };
+        // ground: stash{this} / flow_data{this} (flow.h:496-497) — the owner
+        // seat is the Flow itself. Raw self-pointer: only dereferenced for
+        // sub_mem (deferred), so no borrow/aliasing hazard while the Flow lives.
+        let me = &mut flow as *mut Flow;
+        flow.stash.set_owner(me as *mut std::os::raw::c_void);
+        flow.flow_data.set_owner(me as *mut std::os::raw::c_void);
+        flow
     }
 }
 
@@ -618,6 +642,39 @@ impl Flow {
         // ground flow.cc:130-131: inspected_packet_count = 0; inspection_duration = 0;
         self.inspected_packet_count = 0;
         self.inspection_duration.store(0, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// ground: `void Flow::free_flow_data()` (flow.cc:276-281) — drops all
+    /// FlowData entries and resets the stash.
+    pub fn free_flow_data(&mut self) {
+        // ground flow.cc:278: flow_data.clear();
+        self.flow_data.clear();
+        // ground flow.cc:279: stash.reset();
+        self.stash.reset();
+    }
+
+    /// ground: `void Flow::free_flow_data(unsigned id)` (flow.h:202-203) —
+    /// erases the FlowData entry with the given id.
+    pub fn free_flow_data_by_id(&mut self, id: u32) {
+        // ground flow.h:203: flow_data.erase(id);
+        self.flow_data.erase(id);
+    }
+
+    /// ground: `void Flow::free_flow_data(const FlowData* fd)` (flow.h:204-208) —
+    /// erases the FlowData entry pointed to by fd (if non-null).
+    pub fn free_flow_data_by_ptr(&mut self, fd: *const crate::flow::flow_data::FlowData) {
+        // ground flow.h:206-207: if (fd) flow_data.erase(fd->get_id());
+        if !fd.is_null() {
+            let id = unsafe { (*fd).get_id() };
+            self.flow_data.erase(id);
+        }
+    }
+
+    /// ground: `FlowData* Flow::get_flow_data(unsigned id) const` (flow.h:200-201) —
+    /// retrieves the FlowData entry with the given id (or null if not found).
+    pub fn get_flow_data(&self, id: u32) -> *mut crate::flow::flow_data::FlowData {
+        // ground flow.h:201: return flow_data.get(id);
+        self.flow_data.get(id)
     }
 
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
