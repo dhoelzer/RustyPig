@@ -37,10 +37,16 @@ impl Default for Normalizers {
 pub struct TcpNormalizerPolicy {
     /// ground: TcpNormalizer* norm = nullptr (tcp_normalizers.h:152)
     ///
-    /// Rust seat: the existing `Normalizer` stub type (tcp_normalizer.rs:10)
-    /// stands in for the ground virtual `TcpNormalizer` base until the full
-    /// class lands (factory + concrete policy classes are the next units).
-    pub norm: *mut crate::stream::tcp::tcp_normalizer::Normalizer,
+    /// Rust seat: `Option<Box<dyn TcpNormalizer>>` — the nullable trait object
+    /// over the `TcpNormalizer` contract (tcp_normalizer.rs). Rust cannot build
+    /// a null fat pointer, so `Option` is the null seat (None == ground nullptr).
+    /// DEVIATION: ground's factory retains ownership of the 15 static policy
+    /// instances (tcp_normalizers.cc:637-669) and `norm` is a non-owning pointer;
+    /// the Box here makes the policy the owner until the factory lands, when the
+    /// instances become process-lifetime singletons and this seat may need a
+    /// retype. `init` must install the instance before any forwarding face runs
+    /// (the faces panic on None).
+    pub norm: Option<Box<dyn crate::stream::tcp::tcp_normalizer::TcpNormalizer>>,
     /// ground: TcpNormalizerState tns (tcp_normalizers.h:153)
     pub tns: crate::stream::tcp::tcp_normalizer::TcpNormalizerState,
 }
@@ -49,9 +55,259 @@ impl TcpNormalizerPolicy {
     /// ground: TcpNormalizerPolicy() = default (tcp_normalizers.h:45)
     pub fn new() -> Self {
         Self {
-            norm: std::ptr::null_mut(),
+            norm: None,
             tns: crate::stream::tcp::tcp_normalizer::TcpNormalizerState::new(),
         }
+    }
+
+    // ---- forwarding faces (ground tcp_normalizers.h:51-110) ----
+    // Each is a one-line delegate to `norm`. They panic when `norm` is None
+    // (ground null-derefs nullptr) — `init` must install a policy first.
+
+    /// ground: NormStatus apply_normalizations(Tsd&, uint32_t seq, bool inorder)
+    ///     { return norm->apply_normalizations(tns, tsd, seq, stream_is_inorder); }
+    ///     (tcp_normalizers.h:51-52)
+    pub fn apply_normalizations(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        seq: u32,
+        stream_is_inorder: bool,
+    ) -> crate::stream::tcp::tcp_normalizer::NormStatus {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .apply_normalizations(&mut self.tns, tsd, seq, stream_is_inorder)
+    }
+
+    /// ground: bool packet_dropper(Tsd&, NormFlags nflags)
+    ///     { return norm->packet_dropper(tns, tsd, nflags); } (tcp_normalizers.h:54-55)
+    pub fn packet_dropper(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        nflags: u32,
+    ) -> bool {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .packet_dropper(&mut self.tns, tsd, nflags)
+    }
+
+    /// ground: bool trim_syn_payload(Tsd&, uint32_t max = 0)
+    ///     { return norm->trim_syn_payload(tns, tsd, max); } (tcp_normalizers.h:57-58)
+    pub fn trim_syn_payload(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        max: u32,
+    ) -> bool {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .trim_syn_payload(&mut self.tns, tsd, max)
+    }
+
+    /// ground: void trim_rst_payload(Tsd&, uint32_t max = 0)
+    ///     { norm->trim_rst_payload(tns, tsd, max); } (tcp_normalizers.h:60-61)
+    ///     — the leg update_session_on_rst needs.
+    pub fn trim_rst_payload(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        max: u32,
+    ) {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .trim_rst_payload(&mut self.tns, tsd, max)
+    }
+
+    /// ground: void trim_win_payload(Tsd&, uint32_t max = 0, bool force = false)
+    ///     { norm->trim_win_payload(tns, tsd, max, force); } (tcp_normalizers.h:63-64)
+    pub fn trim_win_payload(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        max: u32,
+        force: bool,
+    ) {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .trim_win_payload(&mut self.tns, tsd, max, force)
+    }
+
+    /// ground: void trim_mss_payload(Tsd&, uint32_t max = 0)
+    ///     { norm->trim_mss_payload(tns, tsd, max); } (tcp_normalizers.h:66-67)
+    pub fn trim_mss_payload(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        max: u32,
+    ) {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .trim_mss_payload(&mut self.tns, tsd, max)
+    }
+
+    /// ground: void ecn_tracker(const snort::tcp::TCPHdr* tcph)
+    ///     { norm->ecn_tracker(tns, tcph); } (tcp_normalizers.h:69-70)
+    pub fn ecn_tracker(&mut self, tcph: *const crate::protocols::tcp::TCPHdr) {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .ecn_tracker(&mut self.tns, tcph)
+    }
+
+    /// ground: void ecn_stripper(Tsd& tsd) { norm->ecn_stripper(tns, tsd); }
+    ///     (tcp_normalizers.h:72-73)
+    pub fn ecn_stripper(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .ecn_stripper(&mut self.tns, tsd)
+    }
+
+    /// ground: uint32_t get_zwp_seq() { return norm->get_zwp_seq(tns); }
+    ///     (tcp_normalizers.h:75-76)
+    pub fn get_zwp_seq(&mut self) -> u32 {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .get_zwp_seq(&mut self.tns)
+    }
+
+    /// ground: uint32_t get_stream_window(Tsd& tsd)
+    ///     { return norm->get_stream_window(tns, tsd); } (tcp_normalizers.h:78-79)
+    pub fn get_stream_window(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> u32 {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .get_stream_window(&mut self.tns, tsd)
+    }
+
+    /// ground: uint32_t get_tcp_timestamp(Tsd& tsd, bool strip)
+    ///     { return norm->get_tcp_timestamp(tns, tsd, strip); } (tcp_normalizers.h:81-82)
+    pub fn get_tcp_timestamp(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        strip: bool,
+    ) -> u32 {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .get_tcp_timestamp(&mut self.tns, tsd, strip)
+    }
+
+    /// ground: int handle_paws(Tsd& tsd) { return norm->handle_paws(tns, tsd); }
+    ///     (tcp_normalizers.h:84-85)
+    pub fn handle_paws(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> i32 {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .handle_paws(&mut self.tns, tsd)
+    }
+
+    /// ground: RstStatus validate_rst(Tsd& tsd)
+    ///     { return norm->validate_rst(tns, tsd); } (tcp_normalizers.h:87-88)
+    pub fn validate_rst(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> crate::stream::tcp::tcp_normalizer::RstStatus {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .validate_rst(&mut self.tns, tsd)
+    }
+
+    /// ground: int handle_repeated_syn(Tsd& tsd)
+    ///     { return norm->handle_repeated_syn(tns, tsd); } (tcp_normalizers.h:90-91)
+    pub fn handle_repeated_syn(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> i32 {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .handle_repeated_syn(&mut self.tns, tsd)
+    }
+
+    /// ground: void set_zwp_seq(uint32_t seq) { return norm->set_zwp_seq(tns, seq); }
+    ///     (tcp_normalizers.h:93-94)
+    pub fn set_zwp_seq(&mut self, seq: u32) {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .set_zwp_seq(&mut self.tns, seq)
+    }
+
+    /// ground: void log_trim_reason(const Tsd& tsd, bool force, const std::string& reason)
+    ///     { return norm->log_trim_reason(tns, tsd, force, reason); }
+    ///     (tcp_normalizers.h:96-98)
+    pub fn log_trim_reason(
+        &mut self,
+        tsd: &crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        force: bool,
+        reason: &str,
+    ) {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .log_trim_reason(&mut self.tns, tsd, force, reason)
+    }
+
+    /// ground: bool is_keep_alive_probe(const Tsd& tsd)
+    ///     { return norm->is_keep_alive_probe(tns, tsd); } (tcp_normalizers.h:100-101)
+    pub fn is_keep_alive_probe(
+        &mut self,
+        tsd: &crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .is_keep_alive_probe(&mut self.tns, tsd)
+    }
+
+    /// ground: bool validate_established_ack(Tsd& tsd)
+    ///     { return norm->validate_established_ack(tns, tsd); } (tcp_normalizers.h:103-104)
+    pub fn validate_established_ack(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .validate_established_ack(&mut self.tns, tsd)
+    }
+
+    /// ground: bool validate_rcvd_seq(Tsd& tsd)
+    ///     { return norm->validate_rcvd_seq(tns, tsd); } (tcp_normalizers.h:106-107)
+    pub fn validate_rcvd_seq(
+        &mut self,
+        tsd: &mut crate::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .validate_rcvd_seq(&mut self.tns, tsd)
+    }
+
+    /// ground: uint16_t set_urg_offset(const snort::tcp::TCPHdr* tcph, uint16_t dsize)
+    ///     { return norm->set_urg_offset(tns, tcph, dsize); } (tcp_normalizers.h:109-110)
+    pub fn set_urg_offset(
+        &mut self,
+        tcph: *const crate::protocols::tcp::TCPHdr,
+        dsize: u16,
+    ) -> u16 {
+        self.norm
+            .as_mut()
+            .expect("norm uninitialized: TcpNormalizerPolicy::init must run first")
+            .set_urg_offset(&mut self.tns, tcph, dsize)
     }
 
     /// ground: Normalizer::Policy get_norm_policy() const { return tns.norm_policy; }

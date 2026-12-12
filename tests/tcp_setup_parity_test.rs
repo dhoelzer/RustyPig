@@ -840,7 +840,7 @@ fn normalizer_policy_getters() {
     // ground: class TcpNormalizerPolicy (tcp_normalizers.h:43-155).
     // Default posture: null norm + zeroed tns (tcp_normalizers.h:152-153).
     let mut p = TcpNormalizerPolicy::new();
-    assert!(p.norm.is_null(), "norm starts null (h:152)");
+    assert!(p.norm.is_none(), "norm starts None (h:152)");
 
     // Pure getters read tns only (ground h:112-149). Defaults:
     assert_eq!(p.get_norm_policy(), NormalizerPolicy::OsBsd, "h:112");
@@ -871,7 +871,7 @@ fn normalizer_policy_getters() {
 
     // Default impl parity
     let d = TcpNormalizerPolicy::default();
-    assert!(d.norm.is_null());
+    assert!(d.norm.is_none());
     assert_eq!(d.get_norm_policy(), NormalizerPolicy::OsBsd);
 }
 
@@ -1033,4 +1033,67 @@ fn tcp_normalizer_trait_contract() {
     // The trait is object-safe for the factory's later trait-object dispatch.
     fn _assert_dyn<T: TcpNormalizer + ?Sized>() {}
     _assert_dyn::<WitnessNormalizer>();
+}
+
+/// The forwarding faces on TcpNormalizerPolicy must delegate to the installed
+/// `norm` trait object (ground tcp_normalizers.h:51-110, each a one-line
+/// `norm-><face>(tns, …)`). This installs a witness into `norm` and drives the
+/// delegate chain, proving the Box<dyn TcpNormalizer> seat dispatches.
+#[test]
+fn normalizer_policy_forwarding_dispatch() {
+    use snort3::stream::tcp::tcp_normalizer::{NormStatus, RstStatus};
+    use snort3::stream::tcp::tcp_normalizers::TcpNormalizerPolicy;
+    use snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor;
+
+    let mut p = TcpNormalizerPolicy::new();
+    assert!(p.norm.is_none(), "h:152 norm default None");
+
+    // Install the witness (ground: init installs a factory instance, h:55 cc).
+    p.norm = Some(Box::new(WitnessNormalizer));
+
+    let mut sd = SegmentDescriptor {
+        flow: std::ptr::null_mut(),
+        pkt: std::ptr::null_mut(),
+        tcph: std::ptr::null(),
+        talker: std::ptr::null_mut(),
+        listener: std::ptr::null_mut(),
+        packet_number: 0,
+        seq: 0,
+        ack: 0,
+        wnd: 0,
+        end_seq: 0,
+        timestamp_option: 0,
+        src_port: 0,
+        dst_port: 0,
+        packet_timestamp: 0,
+        packet_from_client: false,
+        packet_inorder: false,
+        meta_ack_packet: false,
+    };
+
+    // Each face delegates and returns the witness's constant.
+    assert_eq!(p.apply_normalizations(&mut sd, 0, true), NormStatus::Ok, "h:51-52");
+    assert!(!p.packet_dropper(&mut sd, 0), "h:54-55");
+    assert!(!p.trim_syn_payload(&mut sd, 0), "h:57-58");
+    p.trim_rst_payload(&mut sd, 0); // h:60-61 — the update_session_on_rst leg
+    p.trim_win_payload(&mut sd, 0, false); // h:63-64
+    p.trim_mss_payload(&mut sd, 0); // h:66-67
+    p.ecn_tracker(std::ptr::null()); // h:69-70
+    p.ecn_stripper(&mut sd); // h:72-73
+    assert_eq!(p.get_zwp_seq(), 0, "h:75-76");
+    assert_eq!(p.get_stream_window(&mut sd), 0, "h:78-79");
+    assert_eq!(p.get_tcp_timestamp(&mut sd, false), 0, "h:81-82");
+    assert_eq!(p.handle_paws(&mut sd), 0, "h:84-85");
+    assert_eq!(p.validate_rst(&mut sd), RstStatus::Ok, "h:87-88");
+    assert_eq!(p.handle_repeated_syn(&mut sd), 0, "h:90-91");
+    p.set_zwp_seq(0); // h:93-94
+    p.log_trim_reason(&sd, false, "witness"); // h:96-98
+    assert!(!p.is_keep_alive_probe(&sd), "h:100-101");
+    assert!(!p.validate_established_ack(&mut sd), "h:103-104");
+    assert!(!p.validate_rcvd_seq(&mut sd), "h:106-107");
+    assert_eq!(p.set_urg_offset(std::ptr::null(), 0), 0, "h:109-110");
+
+    // tns is untouched by the witness (it ignores it), but the policy still
+    // reads it for the getters.
+    assert_eq!(p.get_trim_rst(), 0, "tns getter still reads tns");
 }
