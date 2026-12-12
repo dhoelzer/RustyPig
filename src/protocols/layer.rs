@@ -101,4 +101,48 @@ impl crate::protocols::packet::Packet {
             }
         }
     }
+
+    /// ground: layer.h:209-210 + layer.cc:356-390
+    /// `bool set_outer_ip_api(const Packet* const, IpApi&, IpProtocol& next_ip_proto, int8_t& curr_layer)`
+    /// Delegates to the 3-arg form; on success, if the address is IPv6 it walks
+    /// past any trailing IP6 extension layers and reads the next-header byte from
+    /// the last one, else converts the current layer's protocol id. DEVIATION:
+    /// ground is a free function; Rust is an associated function on Packet.
+    pub unsafe fn set_outer_ip_api_next(
+        &self,
+        api: &mut crate::protocols::ip_api::IpApi,
+        next_ip_proto: &mut u8,
+        curr_layer: &mut i8,
+    ) -> bool {
+        if !self.set_outer_ip_api(api, curr_layer) {
+            return false;
+        }
+        if api.is_ip6() {
+            let num_layers = self.num_layers;
+            // ground cc:364-368: walk past IP6 extension layers.
+            while (*curr_layer as i32) < num_layers as i32
+                && crate::framework::codec::protocol_id::is_ip6_extension(
+                    (*self.layers.offset(*curr_layer as isize)).prot_id as u16)
+            {
+                *curr_layer = (*curr_layer).wrapping_add(1);
+            }
+            // ground cc:371-379: edge case — final layer is an IP6 extension.
+            if (*curr_layer as i32) >= num_layers as i32
+                && crate::framework::codec::protocol_id::is_ip6_extension(
+                    (*self.layers.offset(*curr_layer as isize)).prot_id as u16)
+            {
+                let ext = &*self.layers.offset((*curr_layer as i32 - 1) as isize);
+                if let Some(e) = crate::framework::codec::Ip6Extension::from_raw(
+                    std::slice::from_raw_parts(ext.start as *const u8, 2))
+                {
+                    *next_ip_proto = e.ip6e_nxt;
+                    return true;
+                }
+            }
+        }
+        // ground cc:384: ip_proto_next = convert_protocolid_to_ipprotocol(p->layers[curr_layer].prot_id);
+        let lyr = &*self.layers.offset(*curr_layer as isize);
+        *next_ip_proto = crate::framework::codec::protocol_id::convert_protocolid_to_ipprotocol(lyr.prot_id as u16);
+        true
+    }
 }

@@ -181,6 +181,62 @@ pub mod protocol_id {
     /// dispatch (cd_eth decode arm cc:103, encode cc:147, format
     /// cc:196, update cc:211)
     pub const ETHERTYPE_FPATH: ProtocolId = 0x8903;
+
+    /// ground: protocol_ids.h:169-172
+    /// `inline bool is_ip_protocol(ProtocolId prot_id) { return to_utype(prot_id) <= UINT8_MAX; }`
+    /// `to_utype` (protocol_ids.h:41-45) is a static_cast to the enum's
+    /// UNDERLYING type — uint16_t for ProtocolId — so the test is a plain
+    /// value comparison against UINT8_MAX (255), NOT a truncating cast.
+    pub fn is_ip_protocol(prot_id: ProtocolId) -> bool {
+        prot_id <= 255
+    }
+
+    /// ground: protocol_ids.h:174-178
+    /// `inline IpProtocol convert_protocolid_to_ipprotocol(const ProtocolId prot_id)
+    ///  { assert(is_ip_protocol(prot_id)); return IpProtocol(prot_id); }`
+    /// IpProtocol is a u8 alias; a ProtocolId <= 255 converts directly.
+    /// DEVIATION: ground's assert is dropped in release; the conversion is
+    /// infallible for is_ip_protocol values.
+    pub fn convert_protocolid_to_ipprotocol(prot_id: ProtocolId) -> crate::framework::codec::ip_protocol::IpProtocol {
+        debug_assert!(is_ip_protocol(prot_id));
+        prot_id as u8
+    }
+
+    /// ground: protocol_ids.h:181-198
+    /// `inline bool is_ip6_extension(const ProtocolId prot_id)` — true for
+    /// HOPOPTS / DSTOPTS / ROUTING / FRAGMENT / AUTH / ESP / MOBILITY_IPV6 /
+    /// NONEXT, but only when is_ip_protocol(prot_id).
+    pub fn is_ip6_extension(prot_id: ProtocolId) -> bool {
+        if !is_ip_protocol(prot_id) {
+            return false;
+        }
+        match prot_id {
+            HOPOPTS | DSTOPTS | ROUTING | FRAGMENT | AUTH | ESP | MOBILITY_IPV6 | NONEXT => true,
+            _ => false,
+        }
+    }
+}
+
+/// ground: ipv6.h:191-197 `struct IP6Extension { IpProtocol ip6e_nxt; uint8_t ip6e_len; uint8_t ip6e_pad[6]; }`
+/// The next-header byte at offset 0, read as a raw byte from a layer's start
+/// pointer (reinterpret_cast in ground). DEVIATION: Rust exposes an accessor
+/// rather than a struct because the layer start is a raw pointer.
+#[derive(Copy, Clone, Debug)]
+pub struct Ip6Extension {
+    /// ipv6.h:193 `IpProtocol ip6e_nxt;`
+    pub ip6e_nxt: u8,
+    /// ipv6.h:194 `uint8_t ip6e_len;`
+    pub ip6e_len: u8,
+}
+
+impl Ip6Extension {
+    /// Read the extension header at `raw` (ground reinterpret_cast at layer.cc:376).
+    pub fn from_raw(raw: &[u8]) -> Option<Ip6Extension> {
+        if raw.len() < 2 {
+            return None;
+        }
+        Some(Ip6Extension { ip6e_nxt: raw[0], ip6e_len: raw[1] })
+    }
 }
 
 pub use ip_protocol::IpProtocol;
