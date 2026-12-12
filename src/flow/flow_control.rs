@@ -469,6 +469,232 @@ impl FlowControl {
         }
     }
 
+    /// ground: static void init_roles_ip(const Packet* p, Flow* flow) (flow_control.cc:259-264).
+    /// Sets the flow direction to FROM_CLIENT and copies the packet source/dest IPs into the
+    /// flow client/server seats. IP and ICMP packets share this face.
+    ///
+    /// ```text
+    /// static void init_roles_ip(const Packet* p, Flow* flow)
+    /// {
+    ///     flow->ssn_state.direction = FROM_CLIENT;
+    ///     flow->client_ip = *p->ptrs.ip_api.get_src();
+    ///     flow->server_ip = *p->ptrs.ip_api.get_dst();
+    /// }
+    /// ```
+    ///
+    /// DEVIATION: ground dereferences `*p->ptrs.ip_api.get_src()` (a raw `const SfIp*`). The
+    /// Rust `IpApi::get_src`/`get_dst` return `Option<&SfIp>` (ip_api.rs:192, :201), so the
+    /// copy is guarded — a null address leaves the seat unchanged (ground would UB; the Rust
+    /// port keeps the seat at its prior value). Recorded on BOTH wiki pages.
+    fn init_roles_ip(p: &crate::protocols::packet::Packet, flow: &mut crate::flow::flow::Flow) {
+        flow.ssn_state.direction = crate::flow::flow::FROM_CLIENT as i8;
+        if let Some(src) = p.ptrs.ip_api.get_src() {
+            flow.client_ip = src.clone();
+        }
+        if let Some(dst) = p.ptrs.ip_api.get_dst() {
+            flow.server_ip = dst.clone();
+        }
+    }
+
+    /// ground: static void init_roles_udp(const Packet* p, Flow* flow) (flow_control.cc:308-315).
+    /// Sets direction FROM_CLIENT and copies src/dst IP + ports into the flow seats.
+    ///
+    /// ```text
+    /// static void init_roles_udp(const Packet* p, Flow* flow)
+    /// {
+    ///     flow->ssn_state.direction = FROM_CLIENT;
+    ///     flow->client_ip = *p->ptrs.ip_api.get_src();
+    ///     flow->client_port = p->ptrs.sp;
+    ///     flow->server_ip = *p->ptrs.ip_api.get_dst();
+    ///     flow->server_port = p->ptrs.dp;
+    /// }
+    /// ```
+    ///
+    /// DEVIATION: same `Option<&SfIp>` guard as `init_roles_ip` for the address copies.
+    fn init_roles_udp(p: &crate::protocols::packet::Packet, flow: &mut crate::flow::flow::Flow) {
+        flow.ssn_state.direction = crate::flow::flow::FROM_CLIENT as i8;
+        if let Some(src) = p.ptrs.ip_api.get_src() {
+            flow.client_ip = src.clone();
+        }
+        flow.client_port = p.ptrs.sp;
+        if let Some(dst) = p.ptrs.ip_api.get_dst() {
+            flow.server_ip = dst.clone();
+        }
+        flow.server_port = p.ptrs.dp;
+    }
+
+    /// ground: static bool init_roles_tcp(const Packet* p, Flow* flow) (flow_control.cc:266-306).
+    /// Direction/port assignment for TCP flows. SYN-only -> client is the SYN source; SYN-ACK ->
+    /// swapped (client is the SYN-ACK dest); else the larger port is the client. Returns `true`
+    /// when the client/server roles were swapped.
+    ///
+    /// ```text
+    /// static bool init_roles_tcp(const Packet* p, Flow* flow)
+    /// {
+    ///     bool swapped;
+    ///     if ( p->ptrs.tcph->is_syn_only() ) { FROM_CLIENT; src/dst; sp->client, dp->server; false }
+    ///     else if ( p->ptrs.tcph->is_syn_ack() ) { FROM_SERVER; dst/dp client, src/sp server; true }
+    ///     else if (p->ptrs.sp > p->ptrs.dp) { FROM_CLIENT; ...; false }
+    ///     else { FROM_SERVER; ...; true }
+    ///     return swapped;
+    /// }
+    /// ```
+    ///
+    /// DEVIATION: `p->ptrs.tcph` is a raw `*const TCPHdr` (decode_data.rs:115); ground derefs it
+    /// unconditionally. The Rust port guards it (`if !tcph.is_null()`) — a null tcph falls to the
+    /// port-comparison branches. Same `Option<&SfIp>` guard for the address copies. Recorded on
+    /// BOTH wiki pages.
+    fn init_roles_tcp(p: &crate::protocols::packet::Packet, flow: &mut crate::flow::flow::Flow) -> bool {
+        let tcph = p.ptrs.tcph;
+        let is_syn_only = if !tcph.is_null() {
+            unsafe { (*tcph).is_syn_only() }
+        } else {
+            false
+        };
+        let is_syn_ack = if !tcph.is_null() {
+            unsafe { (*tcph).is_syn_ack() }
+        } else {
+            false
+        };
+        let sp_gt_dp = p.ptrs.sp > p.ptrs.dp;
+
+        let swapped: bool;
+        if is_syn_only || (!is_syn_ack && sp_gt_dp) {
+            // client = source side
+            flow.ssn_state.direction = crate::flow::flow::FROM_CLIENT as i8;
+            if let Some(src) = p.ptrs.ip_api.get_src() {
+                flow.client_ip = src.clone();
+            }
+            flow.client_port = p.ptrs.sp;
+            if let Some(dst) = p.ptrs.ip_api.get_dst() {
+                flow.server_ip = dst.clone();
+            }
+            flow.server_port = p.ptrs.dp;
+            swapped = false;
+        } else {
+            // client = dest side (SYN-ACK, or sp <= dp)
+            flow.ssn_state.direction = crate::flow::flow::FROM_SERVER as i8;
+            if let Some(dst) = p.ptrs.ip_api.get_dst() {
+                flow.client_ip = dst.clone();
+            }
+            flow.client_port = p.ptrs.dp;
+            if let Some(src) = p.ptrs.ip_api.get_src() {
+                flow.server_ip = src.clone();
+            }
+            flow.server_port = p.ptrs.sp;
+            swapped = true;
+        }
+        swapped
+    }
+
+    /// ground: static bool init_roles_user(const Packet* p, Flow* flow) (flow_control.cc:317-339).
+    /// DECODE_C2S set -> client is the source side; else swapped. Returns `true` when swapped.
+    /// Used for FILE and USER packet types.
+    ///
+    /// DEVIATION: ground `DECODE_C2S` is 0x200 (cd_user.rs:73); the Rust `decode_flags` field is
+    /// `u32` (decode_data.rs:124), so the test is `decode_flags & 0x200`. Same `Option<&SfIp>`
+    /// guard for the address copies.
+    fn init_roles_user(p: &crate::protocols::packet::Packet, flow: &mut crate::flow::flow::Flow) -> bool {
+        let swapped: bool;
+        if p.ptrs.decode_flags & crate::codecs::cd_user::DECODE_C2S as u32 != 0 {
+            flow.ssn_state.direction = crate::flow::flow::FROM_CLIENT as i8;
+            if let Some(src) = p.ptrs.ip_api.get_src() {
+                flow.client_ip = src.clone();
+            }
+            flow.client_port = p.ptrs.sp;
+            if let Some(dst) = p.ptrs.ip_api.get_dst() {
+                flow.server_ip = dst.clone();
+            }
+            flow.server_port = p.ptrs.dp;
+            swapped = false;
+        } else {
+            flow.ssn_state.direction = crate::flow::flow::FROM_SERVER as i8;
+            if let Some(dst) = p.ptrs.ip_api.get_dst() {
+                flow.client_ip = dst.clone();
+            }
+            flow.client_port = p.ptrs.dp;
+            if let Some(src) = p.ptrs.ip_api.get_src() {
+                flow.server_ip = src.clone();
+            }
+            flow.server_port = p.ptrs.sp;
+            swapped = true;
+        }
+        swapped
+    }
+
+    /// ground: static void init_roles(Packet* p, Flow* flow) (flow_control.cc:342-374).
+    /// Dispatches to the protocol-specific init_roles face on `flow->pkt_type`, then — if the
+    /// roles were swapped — mirrors the ingress/egress interface + group seats.
+    ///
+    /// ```text
+    /// static void init_roles(Packet* p, Flow* flow)
+    /// {
+    ///     bool swapped = false;
+    ///     switch ( flow->pkt_type )
+    ///     {
+    ///         case PktType::IP:
+    ///         case PktType::ICMP:  init_roles_ip(p, flow); break;
+    ///         case PktType::TCP:   swapped = init_roles_tcp(p, flow); break;
+    ///         case PktType::UDP:   init_roles_udp(p, flow); break;
+    ///         case PktType::FILE:
+    ///         case PktType::USER:  swapped = init_roles_user(p, flow); break;
+    ///         default: break;
+    ///     }
+    ///     if (swapped)
+    ///     {
+    ///         flow->client_intf = p->pkth->egress_index;
+    ///         flow->server_intf = p->pkth->ingress_index;
+    ///         flow->client_group = p->pkth->egress_group;
+    ///         flow->server_group = p->pkth->ingress_group;
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// DEVIATION: the `swapped` mirror reads `p->pkth` (a raw `*const DAQ_PktHdr_t`, packet.rs:49);
+    /// ground derefs it unconditionally. The Rust port guards it (`if !pkth.is_null()`) — a null
+    /// header leaves the intf/group seats unchanged. Recorded on BOTH wiki pages.
+    ///
+    /// Called from the SETUP branch of the deferred per-flow `process` overload (cc:711); no
+    /// production caller yet. Rust: inherent private faces (matching the ground `static` linkage).
+    fn init_roles(p: &crate::protocols::packet::Packet, flow: &mut crate::flow::flow::Flow) {
+        use crate::framework::decode_data::PktType;
+        let mut swapped = false;
+        match flow.pkt_type {
+            t if t == PktType::Ip as u8 || t == PktType::Icmp as u8 => {
+                Self::init_roles_ip(p, flow);
+            }
+            t if t == PktType::Tcp as u8 => {
+                swapped = Self::init_roles_tcp(p, flow);
+            }
+            t if t == PktType::Udp as u8 => {
+                Self::init_roles_udp(p, flow);
+            }
+            t if t == PktType::File as u8 || t == PktType::User as u8 => {
+                swapped = Self::init_roles_user(p, flow);
+            }
+            _ => {}
+        }
+
+        if swapped {
+            let pkth = p.pkth;
+            if !pkth.is_null() {
+                unsafe {
+                    let h = &*pkth;
+                    flow.client_intf = h.egress_index;
+                    flow.server_intf = h.ingress_index;
+                    flow.client_group = h.egress_group;
+                    flow.server_group = h.ingress_group;
+                }
+            }
+        }
+    }
+
+    /// Test seam: ground `init_roles(Packet*, Flow*)` is file-static (flow_control.cc:342).
+    #[doc(hidden)]
+    pub fn __init_roles_for_test(p: &crate::protocols::packet::Packet, flow: &mut crate::flow::flow::Flow) {
+        Self::init_roles(p, flow);
+    }
+
     /// Per-flow process seam (ground flow_control.cc:569 calls the private
     /// `unsigned process(Flow*, Packet*, bool new_ha_flow)` overload; ground decl
     /// flow_control.h:121 `unsigned process(snort::Flow*, snort::Packet*, bool new_ha_flow);`,
