@@ -118,6 +118,8 @@ fn flow_control_instance_methods() {
         proto: vec![],
         prune_flows: 10,
         allowlist_cache: false,
+    move_to_allowlist_on_excess: false,
+    allowlist_max_excess_flows: 0,
     };
     let mut fc = snort3::flow::flow_control::FlowControl::new(config);
     
@@ -137,6 +139,8 @@ fn flow_control_exp_cache_cluster() {
         proto: vec![],
         prune_flows: 10,
         allowlist_cache: false,
+    move_to_allowlist_on_excess: false,
+    allowlist_max_excess_flows: 0,
     };
     let mut fc = FlowControl::new(config);
 
@@ -187,6 +191,8 @@ fn flow_control_init_proto_registry() {
         proto: vec![],
         prune_flows: 10,
         allowlist_cache: false,
+    move_to_allowlist_on_excess: false,
+    allowlist_max_excess_flows: 0,
     };
     let mut fc = FlowControl::new(config);
 
@@ -250,6 +256,8 @@ fn test_config() -> snort3::flow::flow_config::FlowCacheConfig {
         proto: vec![],
         prune_flows: 10,
         allowlist_cache: false,
+    move_to_allowlist_on_excess: false,
+    allowlist_max_excess_flows: 0,
     }
 }
 

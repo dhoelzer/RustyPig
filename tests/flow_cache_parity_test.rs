@@ -118,6 +118,8 @@ fn flow_cache_instance_methods() {
         proto: vec![],
         prune_flows: 10,
         allowlist_cache: false,
+        move_to_allowlist_on_excess: false,
+        allowlist_max_excess_flows: 0,
     };
     let mut cache = snort3::flow::flow_cache::FlowCache::new(config);
     
@@ -156,6 +158,8 @@ fn delete_flows_config() -> snort3::flow::flow_config::FlowCacheConfig {
         }],
         prune_flows: 10,
         allowlist_cache: false,
+        move_to_allowlist_on_excess: false,
+        allowlist_max_excess_flows: 0,
     }
 }
 

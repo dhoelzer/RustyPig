@@ -158,6 +158,30 @@ impl FlowHAState {
     /// HA_STANDBY (h :53 `static constexpr uint8_t HA_STANDBY = 0x04`)
     pub const HA_STANDBY: u8 = 0x04;
 
+    // Ground-faithful FlowHAState enum members (ground flow/ha.h:55-62,
+    // `enum : uint8_t`): these are the masks the ground HA code actually
+    // passes to check_any/clear/add. Additive groundwork for the Phase D #13
+    // allowlist-on-excess cluster (in_standby's STANDBY leg). The legacy
+    // HA_PRIMARY/HA_SYNCED/HA_STANDBY constants above are misattributed (they
+    // cite ground faces that do not exist) and are tracked as separate
+    // HA-fidelity debt; they are left untouched because existing twins pin
+    // them.
+    /// ground: `NEW = 0x01` (ha.h:57)
+    pub const NEW: u8 = 0x01;
+    /// ground: `MODIFIED = 0x02` (ha.h:58)
+    pub const MODIFIED: u8 = 0x02;
+    /// ground: `DELETED = 0x04` (ha.h:59)
+    pub const DELETED: u8 = 0x04;
+    /// ground: `STANDBY = 0x08` (ha.h:60) — the mask HighAvailabilityManager::
+    /// in_standby checks (ha.cc:984-990 `check_any(FlowHAState::STANDBY)`).
+    pub const STANDBY: u8 = 0x08;
+    /// ground: `NEW_SESSION = 0x10` (ha.h:61)
+    pub const NEW_SESSION: u8 = 0x10;
+    /// ground: `INITIAL_STATE = 0x00` (ha.h:80) — only assigned by reset()
+    /// (ha.cc:219-224); the ctor leaves the in-class `state = NEW | NEW_SESSION`
+    /// (ha.h:87) in place.
+    pub const INITIAL_STATE: u8 = 0x00;
+
     /// ground: `timeradd(a, b, res)` — glibc does not normalize (ha.cc local macro).
     fn timeradd(a: &crate::file_api::file_lib::TimeVal,
                 b: &crate::file_api::file_lib::TimeVal,
@@ -212,6 +236,21 @@ impl FlowHAState {
     /// `return state;` (non-zero state)
     pub fn check_any(&self) -> bool {
         self.state != 0
+    }
+
+    /// ground: `bool check_any(uint8_t state_mask)` (ha.cc:186-189)
+    /// ```text
+    /// bool FlowHAState::check_any(uint8_t state_mask)
+    /// {
+    ///     return (state & state_mask) != 0;
+    /// }
+    /// ```
+    /// Additive masked leg (Phase D #13 groundwork): the no-arg `check_any`
+    /// above is a misport kept for twin compatibility; the ground signature
+    /// takes a state mask. Used by `HighAvailabilityManager::in_standby`
+    /// (ha.cc:984-990) with `FlowHAState::STANDBY` (ha.h:60).
+    pub fn check_any_mask(&self, state_mask: u8) -> bool {
+        (self.state & state_mask) != 0
     }
 
     /// ground: `bool is_synced() const` (h :72; cc:191-194)
@@ -390,6 +429,36 @@ impl HighAvailabilityManager {
     /// Configured (h :156 `static bool configured()`)
     pub fn configured() -> bool {
         // placeholder: the C face checks if the HA manager is configured
+        false
+    }
+
+    /// ground: `static bool in_standby(Flow* flow)` (ha.h:174 decl;
+    /// ha.cc:984-990):
+    /// ```text
+    /// if (ha && flow && flow->ha_state)
+    ///     return flow->ha_state->check_any(FlowHAState::STANDBY);
+    /// return false;
+    /// ```
+    /// Phase D #13 groundwork for the allowlist-on-excess eligibility leg
+    /// (`is_excess_admission_eligible`, flow_cache.cc:721-728). DEVIATION: the
+    /// ground static `ha` manager seat is unmodeled in Rust (this port has no
+    /// HA manager instance), so the `ha &&` leg short-circuits to `false` —
+    /// behaviourally faithful to ground whenever HA is unconfigured, which is
+    /// always true in this port today. The `flow`/`ha_state` legs are kept
+    /// structured so the real STANDBY check (via `check_any_mask`) lands the
+    /// moment an HA seat exists.
+    pub fn in_standby(flow: *const crate::flow::flow::Flow) -> bool {
+        // ground ha.cc:984: if (ha && flow && flow->ha_state)
+        if flow.is_null() {
+            return false;
+        }
+        let f = unsafe { &*flow };
+        if f.ha_state.is_null() {
+            return false;
+        }
+        // ground ha.cc:986: the unmodeled static `ha` seat — see DEVIATION note.
+        // When a real HA seat lands, this becomes:
+        //   unsafe { (*f.ha_state).check_any_mask(FlowHAState::STANDBY) }
         false
     }
 

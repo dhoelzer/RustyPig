@@ -18,21 +18,28 @@
 //!   PacketTracer accessor (blocker #5b) and `output_flow` (un-landed).
 //! - `flow_log` calls are emitted as plain strings (the Rust `flow_log`
 //!   takes `&str`, no format args).
-//! - `HighAvailabilityManager::in_standby` leg of `timeout()` is OMITTED
-//!   (HA un-landed); only the `is_suspended()` leg is kept.
+//! - `HighAvailabilityManager::in_standby` leg of `timeout()` is OMITTED here
+//!   (the face is now landed in flow/ha.rs as a placeholder that short-circuits
+//!   `false` because the ground static HA manager seat is unmodeled); wiring the
+//!   leg into `timeout()` is a separate lever — only the `is_suspended()` leg is
+//!   kept in this path. The NEW allowlist-on-excess cluster DOES call the landed
+//!   `in_standby` (see `is_excess_admission_eligible` / `allowlist_on_excess_check`).
 //! - `PolicySwitcher` ctor/dtor in `retire()`/`release()` is a no-op (the
 //!   Rust PolicySwitcher operates on `PolicySwitcherFlow`, not `Flow`).
 //! - `SESSION_CACHE_FLAG_PURGING` flag context in `purge()` is a no-op
 //!   (the Rust FlowCache has no `flags` field the C face toggles).
 
-use crate::flow::flow::{Flow, PktType};
+use crate::flow::flow::{Flow, FlowState, PktType};
 use crate::flow::flow_config::FlowCacheConfig;
 use crate::flow::flow_key::FlowKey;
 use crate::flow::flow_uni_list::FlowUniList;
+use crate::flow::ha::HighAvailabilityManager;
 use crate::flow::prune_stats::{PruneReason, PruneStats, FlowDeleteState, FlowDeleteStats};
 use crate::hash::zhash::ZHash;
 use crate::time::packet_time::packet_time;
 use crate::stream::stream_log_impl::flow_log;
+use crate::stream::stream_impl::stream_disable_reassembly;
+use crate::packet_io::sfdaq::DAQ_VERDICT_WHITELIST;
 
 // ---- LRU constants (flow_cache.h:45-51) ----
 
@@ -68,6 +75,13 @@ const OFFLOADED_FLOWS_TOO: u32 = 2;
 
 /// ground: `static const unsigned ALL_FLOWS = 3` (cc:63)
 const ALL_FLOWS: u32 = 3;
+
+// ---- allowlist-on-excess scan cap (flow_cache.h:49-51) ----
+
+/// ground: `constexpr unsigned allowlist_admission_scan_cap = 8`
+/// (h:50, under `#ifdef ALLOWLIST_MOVE_ON_EXCESS`). Max LRU entries examined
+/// per candidate ring in `FlowCache::allowlist_on_excess_check` (cc:766-769).
+const ALLOWLIST_ADMISSION_SCAN_CAP: u32 = 8;
 
 // ---- prune tuning constants (flow_cache.h:210-213) ----
 
@@ -344,6 +358,17 @@ impl FlowCache {
     pub fn allocate(&mut self, key: &FlowKey) -> *mut Flow {
         let timestamp = packet_time();
 
+        // ground cc:187-189:
+        // ```text
+        // #ifdef ALLOWLIST_MOVE_ON_EXCESS
+        //     allowlist_on_excess_check(timestamp);
+        // #endif
+        // ```
+        // The ground macro is a CMake option (create_options.cmake:23, OFF by
+        // default, forced ON for unit tests); in Rust the function is always
+        // present and self-gates on is_allowlist_on_excess() (cc:760-761).
+        self.allowlist_on_excess_check(timestamp);
+
         // ground: if (hash_table->get_num_nodes() >= config.max_flows) { ... prune ... }
         if self.hash_table.get_num_nodes() >= self.config.max_flows {
             flow_log("Flow: at max_flows limit, attempting to prune for new allocation");
@@ -542,6 +567,199 @@ impl FlowCache {
             return true;
         }
         false
+    }
+
+    /// ground: `inline bool is_allowlist_on_excess() const`
+    /// (flow_cache.h:170-178):
+    /// ```text
+    /// #ifdef ALLOWLIST_MOVE_ON_EXCESS
+    ///     return config.allowlist_cache and config.move_to_allowlist_on_excess
+    ///         and config.allowlist_max_excess_flows > 0
+    ///         and config.allowlist_max_excess_flows < config.max_flows;
+    /// #else
+    ///     return false;
+    /// #endif
+    /// ```
+    /// Rust strategy: the ground macro is a CMake option (create_options.cmake:23,
+    /// OFF by default for perf; forced ON for unit tests via
+    /// configure_options.cmake:27-28). There is no conditional-compilation seam
+    /// here, so the gate is data-driven through the two `FlowCacheConfig`
+    /// fields — behaviourally identical to the macro-OFF build (both gates false
+    /// => false) and to the macro-ON build (config decides).
+    pub fn is_allowlist_on_excess(&self) -> bool {
+        self.config.allowlist_cache
+            && self.config.move_to_allowlist_on_excess
+            && self.config.allowlist_max_excess_flows > 0
+            && self.config.allowlist_max_excess_flows < self.config.max_flows
+    }
+
+    /// ground: `static inline bool is_excess_admission_eligible(snort::Flow* f)`
+    /// (flow_cache.cc:721-728):
+    /// ```text
+    /// return !f->was_blocked() and !f->cannot_trust()
+    ///     and f->flow_state != snort::Flow::FlowState::BLOCK
+    ///     and f->flow_state != snort::Flow::FlowState::RESET
+    ///     and !f->is_suspended()
+    ///     and !HighAvailabilityManager::in_standby(f);
+    /// ```
+    /// Free function (ground is file-static inline), taking the raw pointer the
+    /// ground callers pass. SAFETY: caller must supply a live Flow pointer.
+    pub fn is_excess_admission_eligible(f: *mut Flow) -> bool {
+        // SAFETY: caller guarantees a live Flow.
+        let flow = unsafe { &*f };
+        !flow.was_blocked()
+            && !flow.cannot_trust()
+            && flow.flow_state != FlowState::Block
+            && flow.flow_state != FlowState::Reset
+            && !flow.is_suspended()
+            && !HighAvailabilityManager::in_standby(f)
+    }
+
+    /// ground: `bool FlowCache::allowlist_on_excess(snort::Flow* f)`
+    /// (flow_cache.cc:733-753):
+    /// ```text
+    /// if ( is_allowlist_on_excess() and is_excess_admission_eligible(f) )
+    /// {
+    ///     Stream::disable_reassembly(f);
+    ///     f->free_flow_data();
+    ///     f->trust();
+    ///     f->last_verdict = DAQ_VERDICT_WHITELIST;
+    ///     if ( move_to_allowlist(f) )
+    ///     {
+    ///         excess_to_allowlist_count++;
+    ///         f->flags.allowed_on_excess = true;
+    ///         return true;
+    ///     }
+    /// }
+    /// else if ( config.move_to_allowlist_on_excess and !config.allowlist_cache )
+    ///     flow_log("Flow: Warning! move_to_allowlist_on_excess is enabled with no allowlist cache\n");
+    /// return false;
+    /// ```
+    /// Note the ground `else if` fires whenever the first condition is false —
+    /// including a gate-ON-but-ineligible flow — so the warning leg is kept
+    /// outside the eligibility check, exactly as written.
+    pub fn allowlist_on_excess(&mut self, f: *mut Flow) -> bool {
+        if self.is_allowlist_on_excess() && Self::is_excess_admission_eligible(f) {
+            // ground cc:737: Stream::disable_reassembly(f) — the Rust stream
+            // face is a documented no-op DEVIATION (stream_impl.rs:934-940;
+            // ground stream.cc:797-801 delegates to flow->session, and the
+            // Rust TcpSession face is not yet ported).
+            stream_disable_reassembly(f);
+            // ground cc:738-739: free_flow_data + trust (flow.cc:276-280, 249-254)
+            let flow = unsafe { &mut *f };
+            flow.free_flow_data();
+            flow.trust();
+            // ground cc:740: f->last_verdict = DAQ_VERDICT_WHITELIST (= 3)
+            flow.last_verdict = DAQ_VERDICT_WHITELIST;
+            // ground cc:741-746
+            if self.move_to_allowlist(f) {
+                self.excess_to_allowlist_count += 1;
+                let flow = unsafe { &mut *f };
+                flow.flags.allowed_on_excess = true;
+                return true;
+            }
+        } else if self.config.move_to_allowlist_on_excess && !self.config.allowlist_cache {
+            // ground cc:748-749
+            flow_log("Flow: Warning! move_to_allowlist_on_excess is enabled with no allowlist cache\n");
+        }
+        false
+    }
+
+    /// ground: `void FlowCache::allowlist_on_excess_check(time_t now)`
+    /// (flow_cache.cc:755-806). Called ONLY from `allocate` (cc:188).
+    ///
+    /// The ground `#ifndef ALLOWLIST_MOVE_ON_EXCESS` stub (`(void)now;`) collapses
+    /// into the runtime `is_allowlist_on_excess()` gate: with the macro off the
+    /// gate is always false, so the function returns immediately — identical.
+    ///
+    /// C++ operator-precedence note (do NOT "simplify"): in the `expired`
+    /// expression `and` binds tighter than `or`, so the non-hard-expiration
+    /// branch parses as
+    /// `(idle_timeout > 0 and last+idle <= now) or (pruning_timeout > 0 and last+pt < now)`,
+    /// all under `now > 0 and (...)`. Explicit parentheses below.
+    pub fn allowlist_on_excess_check(&mut self, now: i64) {
+        // ground cc:760-761: if (!is_allowlist_on_excess()) return;
+        if !self.is_allowlist_on_excess() {
+            return;
+        }
+        // ground cc:762-764:
+        // ```text
+        // if ( hash_table->get_num_nodes() < config.max_flows - config.allowlist_max_excess_flows )
+        //     return;
+        // ```
+        if (self.hash_table.get_num_nodes() as u32)
+            < self.config.max_flows - self.config.allowlist_max_excess_flows
+        {
+            return;
+        }
+
+        // ground cc:766: candidate_lrus = { to_utype(PktType::TCP), to_utype(PktType::UDP) } = {2, 3}
+        let candidate_lrus = [PktType::Tcp as u8, PktType::Udp as u8];
+        let mut admitted = false;
+
+        for lru_idx in candidate_lrus {
+            let mut scanned: u32 = 0;
+            // ground: auto* victim = static_cast<Flow*>(hash_table->lru_first(lru_idx));
+            let mut victim: *mut Flow = match self.hash_table.lru_first(lru_idx) {
+                Some(p) => p as *mut Flow,
+                None => std::ptr::null_mut(),
+            };
+
+            // ground cc:769: while ( victim and scanned < allowlist_admission_scan_cap )
+            while !victim.is_null() && scanned < ALLOWLIST_ADMISSION_SCAN_CAP {
+                // SAFETY: victim is a live node data value from the hash table.
+                let v = unsafe { &*victim };
+
+                // ground cc:770-776 (expired), precedence preserved:
+                // now > 0 and ( hard ? expire<=now : (idle leg) or (pruning leg) )
+                let expired = now > 0
+                    && (if v.is_hard_expiration() {
+                            v.expire_time <= now as u64
+                        } else {
+                            ((v.idle_timeout > 0)
+                                && (v.last_data_seen as i64 + v.idle_timeout as i64 <= now))
+                                || ((self.config.pruning_timeout > 0)
+                                    && ((v.last_data_seen as i64
+                                        + self.config.pruning_timeout as i64)
+                                        < now))
+                        });
+                let suspended = v.is_suspended();
+                let standby = HighAvailabilityManager::in_standby(victim);
+
+                // ground cc:781-782: a live expired flow blocks admission — bail.
+                if expired && !suspended && !standby {
+                    return;
+                }
+
+                // ground cc:784-789: admit the first eligible non-expired flow.
+                if !expired
+                    && Self::is_excess_admission_eligible(victim)
+                    && self.allowlist_on_excess(victim)
+                {
+                    admitted = true;
+                    break;
+                }
+
+                // ground cc:790-791: advance to the next LRU victim.
+                victim = match self.hash_table.lru_next(lru_idx) {
+                    Some(p) => p as *mut Flow,
+                    None => std::ptr::null_mut(),
+                };
+                scanned += 1;
+            }
+
+            if admitted {
+                break;
+            }
+
+            // ground cc:795-800: ring fully scanned — refresh the LRU cursor head.
+            if scanned == ALLOWLIST_ADMISSION_SCAN_CAP {
+                let head = self.hash_table.lru_first(lru_idx);
+                if head.is_some() {
+                    self.hash_table.lru_touch(lru_idx);
+                }
+            }
+        }
     }
 
     // ---- pruning ----
@@ -768,22 +986,59 @@ impl FlowCache {
             (*flow).ssn_state.session_flags |= crate::flow::flow::SSNFLAG_PRUNED;
         }
 
-        // ground: bool flow_handled;
-        //         if (handle_allowlist_pruning(flow, reason, type, flow_handled))
-        //             return flow_handled;
-        //         return release(flow, reason, do_cleanup);
-        // DEVIATION: handle_allowlist_pruning is a ground-private helper that
-        // only special-cases the allowlist LRU for EXCESS/MEMCAP. It is
-        // inlined below.
-        if typ == ALLOWLIST_LRU_INDEX {
-            if reason == PruneReason::Excess || reason == PruneReason::Memcap {
-                return false;
-            }
-            // ground: flow_handled = false; return true;  (non-excess allowlist prune is a no-op success)
-            return true;
+        // ground cc:461-466:
+        // ```text
+        // bool flow_handled;
+        // if (handle_allowlist_pruning(flow, reason, type, flow_handled))
+        //     return flow_handled;
+        // return release(flow, reason, do_cleanup);
+        // ```
+        let (handled, flow_handled) = self.handle_allowlist_pruning(flow, reason, typ);
+        if handled {
+            return flow_handled;
         }
 
         self.release(flow, reason, do_cleanup)
+    }
+
+    /// ground: `bool FlowCache::handle_allowlist_pruning(snort::Flow*,
+    /// PruneReason, uint8_t, bool& flow_handled)` (cc:808-823, decl h:166).
+    /// Called ONLY from `prune_one` (cc:464) — never from `prune_excess`.
+    /// Always compiled in ground (it sits outside every `#ifdef`).
+    ///
+    /// Port of the C++ `bool&` out-parameter: the Rust face returns
+    /// `(handled: bool, flow_handled: bool)`. Ground semantics:
+    /// - allowlist LRU + EXCESS/MEMCAP reason -> `(false, true)` — the caller
+    ///   falls through to `release()` (hard-prune), because EXCESS admission is
+    ///   proactive at allocate-time (cc:821).
+    /// - allowlist LRU + any other reason -> `(true, false)` — the caller
+    ///   returns `flow_handled` (false) WITHOUT releasing: a non-excess prune
+    ///   must not hard-prune an allowlisted flow.
+    /// - any other LRU -> `(false, true)` — the caller falls through to
+    ///   `release()`.
+    pub fn handle_allowlist_pruning(
+        &self,
+        _flow: *mut Flow,
+        reason: PruneReason,
+        typ: u8,
+    ) -> (bool, bool) {
+        if typ == ALLOWLIST_LRU_INDEX {
+            // ground cc:813-818:
+            // ```text
+            // if ( reason == PruneReason::EXCESS or reason == PruneReason::MEMCAP )
+            //     return false;
+            // flow_handled = false;
+            // return true;
+            // ```
+            if reason == PruneReason::Excess || reason == PruneReason::Memcap {
+                return (false, true);
+            }
+            return (true, false);
+        }
+
+        // ground cc:821-822: EXCESS admission is proactive (allocate); at
+        // prune time EXCESS hard-prunes.
+        (false, true)
     }
 
     /// ground: `unsigned prune_multiple(PruneReason reason, bool do_cleanup)` (cc:470-512).
@@ -881,7 +1136,11 @@ impl FlowCache {
 
                 // ground: else if (HighAvailabilityManager::in_standby(flow) or flow->is_suspended())
                 //            { if (!hash_table->lru_next(lru_idx)) pending &= ~lru_mask; }
-                // DEVIATION: in_standby leg OMITTED (HA un-landed).
+                // DEVIATION: in_standby leg OMITTED from this path — the face
+                // is landed in flow/ha.rs as a placeholder (short-circuits
+                // false; ground static HA seat unmodeled). Wiring it into
+                // timeout() is a separate lever; the allowlist-on-excess
+                // cluster does use the landed face.
                 if unsafe { (*flow).is_suspended() } {
                     if self.hash_table.lru_next(lru_idx).is_none() {
                         pending &= !lru_mask;
