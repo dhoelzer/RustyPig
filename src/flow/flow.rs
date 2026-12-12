@@ -697,6 +697,52 @@ impl Flow {
         self.flow_data.call_handlers(p as *mut std::os::raw::c_void, handler_type);
     }
 
+    /// ground: `void Flow::restart(bool dump_flow_data)` (flow.cc:179-206) —
+    /// resets the flow for reuse as a new logical session.
+    pub fn restart(&mut self, dump_flow_data: bool) {
+        // ground flow.cc:181: DetectionEngine::onload(this);
+        // DEVIATION: onload requires a DetectionEngineRuntime seam which Flow
+        // cannot reach; the leg is omitted (the offloader/offload path is
+        // never wired in this port).
+        // ground flow.cc:183-184: if (dump_flow_data) free_flow_data();
+        if dump_flow_data {
+            self.free_flow_data();
+        }
+        // ground flow.cc:186: clean();
+        self.clean();
+        // ground flow.cc:188: flags.svc_event_generated = false;
+        self.flags.svc_event_generated = false;
+        // ground flow.cc:190: const uint32_t prev_session_flags = ssn_state.session_flags;
+        let prev_session_flags = self.ssn_state.session_flags;
+        // ground flow.cc:192: ssn_state.ignore_direction = 0;
+        self.ssn_state.ignore_direction = 0;
+        // ground flow.cc:193: ssn_state.session_flags = SSNFLAG_NONE;
+        self.ssn_state.session_flags = crate::flow::flow::SSNFLAG_NONE;
+        // ground flow.cc:195: update_uni_candidacy(prev_session_flags);
+        self.update_uni_candidacy(prev_session_flags);
+        // ground flow.cc:197: session_state = STREAM_STATE_NONE;
+        self.session_state = crate::flow::flow::STREAM_STATE_NONE;
+        // ground flow.cc:198: expire_time = 0;
+        self.expire_time = 0;
+        // ground flow.cc:199: previous_ssn_state = ssn_state;
+        self.previous_ssn_state = self.ssn_state;
+        // ground flow.cc:203-205: peak_mem_bytes = mem_bytes;
+        self.peak_mem_bytes = self.mem_bytes;
+    }
+
+    /// ground: `void Flow::update_uni_candidacy(uint32_t prev_session_flags)`
+    /// (flow.cc:500-512) — unlinks/relinks the flow from the unidirectional
+    /// cache based on block state and two-way traffic.
+    pub fn update_uni_candidacy(&mut self, prev_session_flags: u32) {
+        // ground flow.cc:502: if (!key or !flow_con) return;
+        // DEVIATION: ground key is a const FlowKey* (null unless set); Rust
+        // key is by-value so the guard is always false. flow_con is a
+        // THREAD_LOCAL global that Flow cannot reach; the leg is omitted.
+        // ground flow.cc:505-506: if (was_blocked()) flow_con->unlink_uni(this);
+        // ground flow.cc:508-511: else if ((prev & SSNFLAG_BLOCK) and (prev & SSNFLAG_SEEN_BOTH) != SSNFLAG_SEEN_BOTH and !two_way_traffic()) flow_con->relink_uni(this);
+        // Both legs omitted — flow_con is not reachable from Flow.
+    }
+
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
     /// packet type, clears bitop, and (when HA is active) allocates a
     /// FlowHAState and records the previous session state.
