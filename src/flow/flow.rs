@@ -382,6 +382,50 @@ pub struct Flow {
     /// ground: `std::bitset<64> data_log_filtering_state` (flow.h:538) — per-bit
     /// filtering state for data logging.
     pub data_log_filtering_state: u64,
+
+    /// ground: `Layer* mpls_client = nullptr` (flow.h:516) — per-direction MPLS
+    /// layer. Null seat; the Layer face is not yet wired into Flow.
+    pub mpls_client: *mut crate::protocols::layer::Layer,
+
+    /// ground: `Layer* mpls_server = nullptr` (flow.h:517)
+    pub mpls_server: *mut crate::protocols::layer::Layer,
+
+    /// ground: `FlowStats flowstats = {}` (flow.h:520)
+    pub flowstats: FlowStats,
+}
+
+/// ground: `struct FlowStats` (flow.h:145-155) — per-flow packet/byte counters
+/// and latency accumulators.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FlowStats {
+    /// ground: `uint64_t client_pkts` (flow.h:147)
+    pub client_pkts: u64,
+    /// ground: `uint64_t server_pkts` (flow.h:148)
+    pub server_pkts: u64,
+    /// ground: `uint64_t client_bytes` (flow.h:149)
+    pub client_bytes: u64,
+    /// ground: `uint64_t server_bytes` (flow.h:150)
+    pub server_bytes: u64,
+    /// ground: `struct timeval start_time` (flow.h:151)
+    pub start_time: crate::file_api::file_lib::TimeVal,
+    /// ground: `uint64_t total_flow_latency` (flow.h:152)
+    pub total_flow_latency: u64,
+    /// ground: `uint64_t total_rule_latency` (flow.h:153)
+    pub total_rule_latency: u64,
+}
+
+impl Default for FlowStats {
+    fn default() -> Self {
+        Self {
+            client_pkts: 0,
+            server_pkts: 0,
+            client_bytes: 0,
+            server_bytes: 0,
+            start_time: crate::file_api::file_lib::TimeVal::default(),
+            total_flow_latency: 0,
+            total_rule_latency: 0,
+        }
+    }
 }
 
 /// ground: the anonymous `flags` bitfield struct (flow.h:553-580). All
@@ -523,6 +567,12 @@ impl Flow {
             previous_ssn_state: LwState::default(),
             last_verdict: crate::packet_io::sfdaq::MAX_DAQ_VERDICT,
             data_log_filtering_state: 0,
+            // ground: Layer* mpls_client = nullptr (flow.h:516)
+            mpls_client: std::ptr::null_mut(),
+            // ground: Layer* mpls_server = nullptr (flow.h:517)
+            mpls_server: std::ptr::null_mut(),
+            // ground: FlowStats flowstats = {} (flow.h:520)
+            flowstats: FlowStats::default(),
         }
     }
 }
@@ -534,6 +584,32 @@ impl Default for Flow {
 }
 
 impl Flow {
+    /// ground: `void Flow::swap_roles()` (flow.cc:478-491) — swaps the
+    /// client/server halves of the flow (stats, MPLS, IPs, interfaces, groups,
+    /// ports, TTLs) and flips the client_initiated flag.
+    pub fn swap_roles(&mut self) {
+        // ground flow.cc:480: std::swap(flowstats.client_pkts, flowstats.server_pkts);
+        std::mem::swap(&mut self.flowstats.client_pkts, &mut self.flowstats.server_pkts);
+        // ground flow.cc:481: std::swap(flowstats.client_bytes, flowstats.server_bytes);
+        std::mem::swap(&mut self.flowstats.client_bytes, &mut self.flowstats.server_bytes);
+        // ground flow.cc:482: std::swap(mpls_client, mpls_server);
+        std::mem::swap(&mut self.mpls_client, &mut self.mpls_server);
+        // ground flow.cc:483: std::swap(client_ip, server_ip);
+        std::mem::swap(&mut self.client_ip, &mut self.server_ip);
+        // ground flow.cc:484: std::swap(client_intf, server_intf);
+        std::mem::swap(&mut self.client_intf, &mut self.server_intf);
+        // ground flow.cc:485: std::swap(client_group, server_group);
+        std::mem::swap(&mut self.client_group, &mut self.server_group);
+        // ground flow.cc:486: std::swap(client_port, server_port);
+        std::mem::swap(&mut self.client_port, &mut self.server_port);
+        // ground flow.cc:487: std::swap(inner_client_ttl, inner_server_ttl);
+        std::mem::swap(&mut self.inner_client_ttl, &mut self.inner_server_ttl);
+        // ground flow.cc:488: std::swap(outer_client_ttl, outer_server_ttl);
+        std::mem::swap(&mut self.outer_client_ttl, &mut self.outer_server_ttl);
+        // ground flow.cc:489: flags.client_initiated = !flags.client_initiated;
+        self.flags.client_initiated = !self.flags.client_initiated;
+    }
+
     /// ground: void set_block_flags(uint32_t drop_flags) - flow.cc
     /// Rust: stub - updates session_flags, defers update_uni_candidacy
     pub fn set_block_flags(&mut self, drop_flags: u32) {
