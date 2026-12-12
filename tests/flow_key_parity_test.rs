@@ -114,25 +114,39 @@ mod tests {
     #[test]
     fn rust_port_callable_faces() {
         use snort3::flow::flow_key::*;
-        
-        // Test FlowHashKeyOps
+
+        // FlowHashKeyOps: real bob-jenkins do_hash + key_compare.
         let ops = FlowHashKeyOps::new(100);
-        assert_eq!(ops.do_hash(std::ptr::null(), 0), 0);
+        // null/0-len key hashes to the finalized accumulator over zero words.
+        let h = ops.do_hash(std::ptr::null(), 0);
+        // deterministic for a fixed hardener.
+        assert_eq!(h, ops.do_hash(std::ptr::null(), 0));
+        // null operands compare false (guard), mirroring the memcmp-on-null path.
         assert!(!ops.key_compare(std::ptr::null(), std::ptr::null()));
-        
-        // Test FlowKey
+
+        // FlowKey defaults.
         let mut key = FlowKey::new();
         assert_eq!(key.ip_l, [0; 4]);
         assert_eq!(key.ip_h, [0; 4]);
         assert_eq!(key.mpls_label, 0);
         assert_eq!(key.port_l, 0);
         assert_eq!(key.port_h, 0);
-        
-        key.init_mpls(std::ptr::null(), 100);
-        key.init_vlan(std::ptr::null(), 200);
+
+        // init_vlan/init_mpls deref the SnortConfig, so pass a real one.
+        let sc = snort3::main::snort_configp::SnortConfig::default();
+        let scp = &sc as *const snort3::main::snort_configp::SnortConfig as *const std::os::raw::c_void;
+        // defaults: vlan_agnostic=false, mpls_agnostic=true.
+        key.init_vlan(scp, 200);
+        key.init_mpls(scp, 100);
+        assert_eq!(key.vlan_tag, 200); // not agnostic -> keep id
+        assert_eq!(key.mpls_label, 0); // agnostic -> 0
         key.init_address_space(std::ptr::null(), 300);
         key.init_groups(400, 500, true);
-        
-        assert!(!FlowKey::is_equal(&key, &key));
+        // group_used=false -> both groups DAQ_PKTHDR_UNKNOWN.
+        assert_eq!(key.group_l, DAQ_PKTHDR_UNKNOWN);
+        assert_eq!(key.group_h, DAQ_PKTHDR_UNKNOWN);
+
+        // is_equal is field-wise; a key equals itself.
+        assert!(FlowKey::is_equal(&key, &key));
     }
 }
