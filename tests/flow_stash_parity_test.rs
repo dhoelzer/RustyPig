@@ -111,12 +111,30 @@ fn ground_cc_identity() {
 
 #[test]
 fn flow_stash_static_methods_callable() {
-    // The C face has 3 classes with 15+ methods total; the Rust face has static method placeholders
-    snort3::flow::flow_stash::StashItem::get_key();
-    snort3::flow::flow_stash::StashItem::get_type();
-    snort3::flow::flow_stash::StashItem::get_string_capacity();
-    snort3::flow::flow_stash::FlowStash::reset();
-    snort3::flow::flow_stash::FlowStash::get();
-    snort3::flow::flow_stash::FlowStash::store();
-    snort3::flow::flow_stash::FlowStash::get_aux_ip_list();
+    // The C face has 3 classes with 15+ methods total; the Rust face has full impl
+    // with instance methods (2026-12-12 rewrite).
+    let mut stash = snort3::flow::flow_stash::FlowStash::new(std::ptr::null_mut());
+
+    // StashItem construction + accessors
+    let item = snort3::flow::flow_stash::StashItem::new_int32("test_key", 42);
+    let _ = item.get_key();
+    let _ = item.get_type();
+    let _ = item.get_string_capacity();
+    let _ = item.item_mem_usage();
+
+    // FlowStash methods
+    stash.store_i32("key1", 100);
+    stash.store_u32("key2", 200);
+    stash.store_string("key3", "hello");
+    stash.store_string_owned("key4", String::from("world"));
+    stash.store_generic("key5", std::ptr::null_mut());
+
+    let _ = stash.get_i32("key1");
+    let _ = stash.get_u32("key2");
+    let _ = stash.get_string("key3");
+    let _ = stash.get_generic("key5");
+    let _ = stash.is_empty();
+    let _ = stash.get_aux_ip_list();
+
+    stash.reset();
 }
