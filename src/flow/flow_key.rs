@@ -230,20 +230,43 @@ impl FlowKey {
         reversed
     }
 
-    pub fn init_mpls(&mut self, _config: *const c_void, _mpls_id: u32) {
-        // Stub for now
+    /// ground: flow_key.cc:226-232 `void FlowKey::init_mpls(...)`.
+    pub fn init_mpls(&mut self, config: *const c_void, mpls_id: u32) {
+        // ground cc:228-231: mpls-agnostic -> label 0, else the id.
+        let sc = unsafe { &*(config as *const crate::main::snort_configp::SnortConfig) };
+        self.mpls_label = if !sc.get_mpls_agnostic() { mpls_id } else { 0 };
     }
 
-    pub fn init_vlan(&mut self, _config: *const c_void, _vlan_id: u16) {
-        // Stub for now
+    /// ground: flow_key.cc:191-197 `void FlowKey::init_vlan(...)`.
+    pub fn init_vlan(&mut self, config: *const c_void, vlan_id: u16) {
+        // ground cc:193-196: vlan-agnostic -> tag 0, else the id.
+        let sc = unsafe { &*(config as *const crate::main::snort_configp::SnortConfig) };
+        self.vlan_tag = if !sc.get_vlan_agnostic() { vlan_id } else { 0 };
     }
 
+    /// ground: flow_key.cc:199-205 `void FlowKey::init_address_space(...)`.
+    /// DEVIATION (faithful): ground assigns to the PARAMETER `addressSpaceId`,
+    /// not to the `address_space_id` field, so this is a no-op in C++ too. The
+    /// Rust port reproduces the no-op rather than silently "fixing" ground.
     pub fn init_address_space(&mut self, _config: *const c_void, _addr_space_id: u32) {
-        // Stub for now
+        // ground cc:201-204 assigns the parameter, not the field -> no-op.
     }
 
-    pub fn init_groups(&mut self, _group_h: i16, _group_l: i16, _significant_groups: bool) {
-        // Stub for now
+    /// ground: flow_key.cc:207-223 `void FlowKey::init_groups(...)`.
+    pub fn init_groups(&mut self, ingress_group: i16, egress_group: i16, rev: bool) {
+        // ground cc:209-222: swap groups on reversed keys; unknown when unused.
+        if self.flags.group_used {
+            if rev {
+                self.group_l = egress_group;
+                self.group_h = ingress_group;
+            } else {
+                self.group_l = ingress_group;
+                self.group_h = egress_group;
+            }
+        } else {
+            self.group_l = DAQ_PKTHDR_UNKNOWN;
+            self.group_h = DAQ_PKTHDR_UNKNOWN;
+        }
     }
 
     pub fn is_equal(_k1: &FlowKey, _k2: &FlowKey) -> bool {
