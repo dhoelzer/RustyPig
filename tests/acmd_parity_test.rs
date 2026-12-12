@@ -546,7 +546,7 @@ fn p10_one_home_walk() {
         vec![
             "src/file_api/file_module.rs",     // the CI-TE-ON-L-Y fa-ce (a DIO-C-T-L he-ad ci-te al-re-a-dy at 23i)
             "src/flow/dump_flows.rs",
-
+            "src/flow/flow_control.rs",        // the TIME-cmp bor-r-ow-er (is_packet_stale cc:481-484 re-uses the an-zl se-at's tim-erc-m-p_gt, the ONE home re-u-se fa-ce — NO se-cond for-k)
             "src/helpers/scratch_allocator.rs", // the ROW-74 land-i-ng-pair ci-te hom-e (the Scratch-Up-d--ate-Fa-ce im-p-or-t :502; the ONE-HOME law, NO se-cond for-k)
             "src/main/ac_shell_cmd.rs",         // the ROW-105 land-i-ng (the AC-Shell-Cmd con-trol-cha-nnel wrap-Per; the Analyzer-Command sub-class, RE-U-SE-S the 24i own-er home — the ONE-HOME law, NO se-cond for-k)
             "src/main/analyzer.rs",            // the UN-com-pl-e-t-e-WR-AP-P-E bor-r-ow-er (the 24d hom-e, the ONE home re-u-s-e fa-ce)
