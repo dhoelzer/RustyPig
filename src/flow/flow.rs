@@ -677,6 +677,15 @@ impl Flow {
         self.flow_data.get(id)
     }
 
+    /// ground: `void Flow::set_flow_data(FlowData* fd)` (flow.h:195-199) —
+    /// attaches a FlowData entry to this flow.
+    pub fn set_flow_data(&mut self, fd: *mut crate::flow::flow_data::FlowData) {
+        // ground flow.h:197: assert(fd);
+        debug_assert!(!fd.is_null());
+        // ground flow.h:198: flow_data.set(fd);
+        self.flow_data.set(fd);
+    }
+
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
     /// packet type, clears bitop, and (when HA is active) allocates a
     /// FlowHAState and records the previous session state.
