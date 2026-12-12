@@ -112,9 +112,9 @@ fn ground_cc_identity() {
 #[test]
 fn mp_data_bus_static_methods_callable() {
     // The C face has 4 classes/structs with 20 methods total; the Rust face has static method placeholders
-    snort3::framework::mp_data_bus::MPDataBusStats;
-    snort3::framework::mp_data_bus::MPEventInfo;
-    snort3::framework::mp_data_bus::MPHelperFunctions;
+    let _ = snort3::framework::mp_data_bus::MPDataBusStats;
+    let _ = snort3::framework::mp_data_bus::MPEventInfo;
+    let _ = snort3::framework::mp_data_bus::MPHelperFunctions;
     snort3::framework::mp_data_bus::MPDataBus::init();
     snort3::framework::mp_data_bus::MPDataBus::get_id();
     snort3::framework::mp_data_bus::MPDataBus::get_name_from_id();

@@ -116,7 +116,7 @@ mod tests {
         use snort3::events::sfeventq::*;
         
         // Test SF_EVENTQ
-        let mut q = SF_EVENTQ::new();
+        let q = SF_EVENTQ::new();
         assert!(q.head.is_null());
         assert!(q.last.is_null());
         assert_eq!(q.max_nodes, 0);

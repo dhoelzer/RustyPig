@@ -562,8 +562,8 @@ fn p3_add_seams_and_tables() {
     // C15 the allocate faces on FRESH seats (the stock XHash posture:
     // fhead None -> full() TRUE at the fresh table — the probe's vector
     // shows the same 1 1 face):
-    let mut ht = allocate_option_hash_table();
-    let mut tt = allocate_tree_hash_table();
+    let ht = allocate_option_hash_table();
+    let tt = allocate_tree_hash_table();
     assert_eq!(ht.x.get_num_nodes(), 0, "C15 empty nodes (the :?: fresh ctor)");
     assert_eq!(tt.x.get_num_nodes(), 0);
     assert!(ht.x.full() && tt.x.full(), "C15 the full() !fhead stock face (the vector leg 1 1)");

@@ -126,7 +126,6 @@ fn request_new_defaults() {
     use snort3::service_inspectors::http_inspect::http_msg_start::HttpMsgStart;
     use snort3::service_inspectors::http_inspect::http_msg_section::HttpMsgSection;
     use snort3::service_inspectors::http_inspect::http_common::SourceId;
-    use snort3::service_inspectors::http_inspect::http_field::Field;
 
     let section = HttpMsgSection::new(
         std::ptr::null_mut(),

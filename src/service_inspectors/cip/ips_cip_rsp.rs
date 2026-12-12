@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn test_cip_rsp_module_new() {
-        let module = CipRspModule::new();
+        let _module = CipRspModule::new();
         // Module has no state to check
     }
 

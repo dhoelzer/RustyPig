@@ -129,7 +129,7 @@ mod tests {
         buffer.flush();
         
         // Test BatchQueue construction
-        let mut queue = BatchQueue::new();
+        let queue = BatchQueue::new();
         assert!(queue.empty());
         assert_eq!(BatchQueue::get_overwrite_count(), 0);
         

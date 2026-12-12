@@ -174,7 +174,7 @@ fn process_no_proto_returns_false_and_counts() {
     // registry is empty by construction (FlowControl::new sets all slots None).
     let before = snort3::stream::base::stream_module::BaseStats::with_stats(|s| s.no_flow_no_proto_handler);
 
-    let p = unsafe { boxed_ctrl_with_context() };
+    let p = boxed_ctrl_with_context();
     // SAFETY: boxed_ctrl_with_context returns a live Box pointer; the no-proto
     // leg returns at cc:504 before dereferencing the packet body.
     let r = unsafe { fc.process(snort3::framework::decode_data::PktType::Tcp, p, None) };
@@ -197,9 +197,9 @@ fn process_no_proto_returns_false_and_counts() {
 /// returns null and the caller falls through to the want_flow / allocate path.
 #[test]
 fn ha_import_seam_returns_null_cold() {
-    let p = unsafe { boxed_ctrl_with_context() };
+    let p = boxed_ctrl_with_context();
     let key = snort3::flow::flow_key::FlowKey::default();
-    let imported = unsafe { snort3::flow::ha::HighAvailabilityManager::import_seam(p, &key) };
+    let imported = snort3::flow::ha::HighAvailabilityManager::import_seam(p, &key);
     assert!(imported.is_null(), "cold HA import seam -> null (ha.cc:995-996)");
 
     unsafe {
@@ -227,7 +227,7 @@ fn per_flow_process_seam_returns_zero() {
     // Instead pin the observable consequence: a fresh FlowControl's num_flows
     // stays 0 after a no-proto early-out (the seam never ran).
     let mut fc = snort3::flow::flow_control::FlowControl::new(cfg());
-    let p = unsafe { boxed_ctrl_with_context() };
+    let p = boxed_ctrl_with_context();
     let _ = unsafe { fc.process(snort3::framework::decode_data::PktType::Udp, p, None) };
     assert_eq!(fc.num_flows, 0, "num_flows stays 0 (seam returns 0)");
 

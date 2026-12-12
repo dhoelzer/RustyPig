@@ -113,7 +113,7 @@ fn trailer_new_defaults() {
     use snort3::service_inspectors::http_inspect::http_msg_head_shared::HttpMsgHeadShared;
     
     let shared = HttpMsgHeadShared::new();
-    let trailer = HttpMsgTrailer::new(shared);
+    let _trailer = HttpMsgTrailer::new(shared);
     
     // Verify base is set (trailer has no additional fields)
     // The base HttpMsgHeadShared is present

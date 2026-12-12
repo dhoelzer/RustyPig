@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn test_hex_book_new() {
-        let hb = HexBook::new();
+        let _hb = HexBook::new();
         // HexBook is a placeholder, just verify it constructs
         assert!(true);
     }

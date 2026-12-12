@@ -113,7 +113,6 @@ fn status_new_defaults() {
     use snort3::service_inspectors::http_inspect::http_msg_status::HttpMsgStatus;
     use snort3::service_inspectors::http_inspect::http_msg_start::HttpMsgStart;
     use snort3::service_inspectors::http_inspect::http_msg_section::HttpMsgSection;
-    use snort3::service_inspectors::http_inspect::http_field::Field;
     use snort3::service_inspectors::http_inspect::http_common::SourceId;
     
     let section = HttpMsgSection::new(

@@ -215,7 +215,6 @@ fn free_packet(p: *mut snort3::protocols::packet::Packet) {
 
 #[test]
 fn snapshot_previous_ssn_state_and_packet_time() {
-    use snort3::flow::flow::FlowState;
     let mut fc = snort3::flow::flow_control::FlowControl::new(cfg());
     let mut flow = snort3::flow::flow::Flow::default();
     // give the flow a distinct ssn_state so the snapshot is observable
@@ -335,7 +334,6 @@ fn setup_leg_runs_init_roles_and_sets_allow_and_start_time() {
 
 #[test]
 fn mpls_leg_sets_per_direction_layer() {
-    use snort3::flow::flow::FlowState;
     let mut fc = snort3::flow::flow_control::FlowControl::new(cfg());
     let flow = Box::into_raw(Box::new(snort3::flow::flow::Flow::default()));
     let p = boxed_packet(1, 2);

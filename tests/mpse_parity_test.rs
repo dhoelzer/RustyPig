@@ -117,7 +117,7 @@ fn ground_cc_identity() {
 
 #[test]
 fn mpse_callable_faces() {
-    use snort3::framework::mpse::{Mpse, MpseType, MpseRespType, PatternDescriptor};
+    use snort3::framework::mpse::{Mpse, PatternDescriptor};
     
     let mut engine = Mpse::new("ac_full");
     assert_eq!(engine.get_method(), "ac_full");

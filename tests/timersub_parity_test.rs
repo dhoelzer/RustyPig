@@ -113,7 +113,6 @@ mod tests {
 
     #[test]
     fn rust_port_callable_faces() {
-        use snort3::time::timersub::*;
         
         // Test timersub macro
         // Note: This is a stub — the macro is not fully functional yet

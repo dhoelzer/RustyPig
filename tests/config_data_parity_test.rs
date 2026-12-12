@@ -116,12 +116,12 @@ mod tests {
         use snort3::dump_config::config_data::*;
         
         // Test BaseConfigNode
-        let mut base = BaseConfigNode::new(std::ptr::null_mut());
+        let base = BaseConfigNode::new(std::ptr::null_mut());
         assert!(base.get_children().is_empty());
         assert!(base.get_parent_node().is_null());
         
         // Test TreeConfigNode
-        let mut tree = TreeConfigNode::new(std::ptr::null_mut(), "test".to_string(), 0);
+        let tree = TreeConfigNode::new(std::ptr::null_mut(), "test".to_string(), 0);
         assert_eq!(tree.get_name(), "test");
         assert_eq!(tree.get_type(), 0);
         

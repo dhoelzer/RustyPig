@@ -113,9 +113,9 @@ fn ground_cc_identity() {
 fn ha_static_methods_callable() {
     // FlowHAState is a real per-flow state struct (ha.h:47; ha.cc:149-334):
     // exercise every instance method on a live instance.
-    snort3::flow::ha::ALL_CLIENTS;
-    snort3::flow::ha::FlowHAState::CRITICAL;
-    snort3::flow::ha::FlowHAState::MAJOR;
+    let _ = snort3::flow::ha::ALL_CLIENTS;
+    let _ = snort3::flow::ha::FlowHAState::CRITICAL;
+    let _ = snort3::flow::ha::FlowHAState::MAJOR;
     let mut st = snort3::flow::ha::FlowHAState::default();
     st.set_pending(0x01);
     st.clear_pending(0x01);

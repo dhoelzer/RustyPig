@@ -123,7 +123,7 @@ fn trace_callable_faces() {
     assert_eq!(opt.name, "test");
     assert_eq!(opt.id, 1);
     
-    let mut tracer = Trace::new(std::ptr::null());
+    let tracer = Trace::new(std::ptr::null());
     assert_eq!(tracer.module_name(), "");
     assert!(!tracer.enabled(0, DEFAULT_TRACE_LOG_LEVEL));
     

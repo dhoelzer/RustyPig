@@ -114,7 +114,7 @@ fn body_chunk_new_defaults() {
     use snort3::service_inspectors::http_inspect::http_msg_section::HttpMsgSection;
     
     let body = HttpMsgBody::new(HttpMsgSection::new(std::ptr::null_mut(), std::ptr::null_mut(), None, std::ptr::null_mut(), snort3::service_inspectors::http_inspect::http_common::SourceId::SRC_CLIENT));
-    let body_chunk = HttpMsgBodyChunk::new(body);
+    let _body_chunk = HttpMsgBodyChunk::new(body);
     
     // Verify base is set (body_chunk has no additional fields)
     // The base HttpMsgBody is present

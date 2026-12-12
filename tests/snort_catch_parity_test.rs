@@ -118,8 +118,8 @@ mod tests {
         // Test that the module exists and has the expected faces
         // (stub functions — just verify they exist)
         let name = b"test\0";
-        let installer = TestCaseInstaller::new(|| {}, name.as_ptr() as *const i8);
-        let installer_with_group = TestCaseInstaller::new_with_group(|| {}, name.as_ptr() as *const i8, name.as_ptr() as *const i8);
+        let _installer = TestCaseInstaller::new(|| {}, name.as_ptr() as *const i8);
+        let _installer_with_group = TestCaseInstaller::new_with_group(|| {}, name.as_ptr() as *const i8, name.as_ptr() as *const i8);
         
         snort_test_case_example();
     }

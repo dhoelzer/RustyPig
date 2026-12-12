@@ -111,7 +111,7 @@ fn ground_cc_identity() {
 
 #[test]
 fn data_decrypt_event_handler_new() {
-    let handler = snort3::network_inspectors::appid::appid_data_decrypt_event_handler::DataDecryptEventHandler::new(
+    let _handler = snort3::network_inspectors::appid::appid_data_decrypt_event_handler::DataDecryptEventHandler::new(
         std::ptr::null_mut()
     );
     // handler should be created without panic

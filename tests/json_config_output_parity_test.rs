@@ -119,8 +119,8 @@ fn ground_cc_identity() {
 fn json_config_output_callable_faces() {
     use snort3::dump_config::json_config_output::{JsonAllConfigOutput, JsonTopConfigOutput};
     
-    let all = JsonAllConfigOutput::new(None);
-    let top = JsonTopConfigOutput::new();
+    let _all = JsonAllConfigOutput::new(None);
+    let _top = JsonTopConfigOutput::new();
     
     assert!(true);
 }

@@ -117,7 +117,7 @@ fn ground(rel: &str) -> Vec<u8> {
 }
 
 const TCP_SESSION_CC_REL: &str = "stream/tcp/tcp_session.cc";
-const TCP_SESSION_H_REL: &str = "stream/tcp/tcp_session.h";
+const _TCP_SESSION_H_REL: &str = "stream/tcp/tcp_session.h";
 const SESSION_H_REL: &str = "flow/session.h";
 
 // ---------------------------------------------------------------------------
@@ -352,7 +352,7 @@ fn precheck_not_expired_returns_true() {
     use snort3::flow::flow::Flow;
     use snort3::protocols::packet::Packet;
     use snort3::stream::tcp::tcp_session::TcpSession;
-    let mut flow = Flow::default();
+    let flow = Flow::default();
     let pkt = Packet::new(vec![0u8; 0], 0);
     // session_state starts 0 (no TIMEDOUT bit)
     let fp = Box::into_raw(Box::new(flow));

@@ -120,7 +120,7 @@ mod tests {
         assert_eq!(MpseRespType::Offload as u8, 1);
         
         // Test MpseGroup
-        let mut group = MpseGroup::new();
+        let group = MpseGroup::new();
         assert!(group.get_normal_mpse().is_null());
         assert!(group.get_offload_mpse().is_null());
         

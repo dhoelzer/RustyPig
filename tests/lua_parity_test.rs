@@ -117,7 +117,7 @@ fn ground_cc_identity() {
 
 #[test]
 fn lua_callable_faces() {
-    use snort3::lua::{State, ManageStack, TopOfStack};
+    use snort3::lua::State;
     
     // Verify State is constructible
     let mut state = State::<u32>::new(true);

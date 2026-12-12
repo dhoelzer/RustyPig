@@ -118,7 +118,7 @@ fn http_form_data_event_new_and_fields() {
         ("key2".to_string(), "value2".to_string()),
     ];
     
-    let mut event = snort3::pub_sub::http_form_data_event::HttpFormDataEvent::new(fields, MethodId::METH_POST);
+    let event = snort3::pub_sub::http_form_data_event::HttpFormDataEvent::new(fields, MethodId::METH_POST);
     assert_eq!(event.get_method_id(), MethodId::METH_POST, "method_id should be METH_POST");
     assert!(event.form_data_fields.len() == 2, "form_data_fields should have 2 entries");
 }
