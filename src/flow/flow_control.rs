@@ -66,8 +66,10 @@
 //     u64 placeholders.
 //   - FlowCache (h :92-:93; cc :50-:52) not landed — the C face has FlowCache pointers; the Rust
 //     face uses *mut c_void placeholders.
-//   - ExpectCache (h :96-:97; cc :72-:74) not landed — the C face has ExpectCache pointers; the
-//     Rust face uses *mut c_void placeholders.
+//   - ExpectCache (h :96-:97; cc :72-:74) LANDED — the Rust face holds an
+//     Option<ExpectCache> exp_cache field (None = ground nullptr), allocated
+//     by init_exp(max). add_expected / add_expected_ignore / get_exp_cache
+//     delegate to it (cc:770-806).
 
 
 /// Flow control class (h :55-:134 `class FlowControl`)
@@ -77,13 +79,19 @@
 /// timeout_flows, get_flow_cache, get_flows, get_allowlist_flow_count,
 /// get_excess_to_allowlist_count, get_total_prunes, get_prunes, get_proto_prune_count,
 /// get_total_deletes, get_deletes, clear_counts, get_uni_flows, get_uni_ip_flows, get_num_flows,
-/// get_released_max_flow_mem, and get_released_total_flow_mem.
+/// get_released_max_flow_mem, get_released_total_flow_mem, and the expected-flow cluster
+/// (init_exp / get_exp_cache / add_expected / add_expected_ignore).
 /// Still placeholders (blocked on un-landed deps): delete_flows (delete_active_flows /
-/// ActiveSuspendContext), add_expected_ignore / add_expected / get_exp_cache / init_exp /
-/// init_proto (ExpectCache + proto-session registry).
+/// ActiveSuspendContext), init_proto (proto-session registry).
 pub struct FlowControl {
     /// ground: `FlowCache* cache` (h:56, cc:50-52)
     pub cache: crate::flow::flow_cache::FlowCache,
+    /// ground: `class ExpectCache* exp_cache = nullptr` (h:129, cc:54-58 dtor
+    /// `delete exp_cache`). Ground leaves this null until `init_exp(max)`
+    /// (cc:770-778) allocates it. Rust mirrors that with `Option<ExpectCache>`:
+    /// `None` stands for the ground null pointer. The `ExpectCache` is held by
+    /// value and dropped with the FlowControl (ground `delete exp_cache`).
+    pub exp_cache: Option<crate::flow::expect_cache::ExpectCache>,
 }
 
 /// The `flow_con` seat (ground `stream_base.cc:56`
@@ -127,6 +135,9 @@ impl FlowControl {
     pub fn new(cfg: crate::flow::flow_config::FlowCacheConfig) -> Self {
         FlowControl {
             cache: crate::flow::flow_cache::FlowCache::new(cfg),
+            // ground h:129 `ExpectCache* exp_cache = nullptr` — allocated later
+            // by init_exp(max) (cc:770-778).
+            exp_cache: None,
         }
     }
 
@@ -147,8 +158,22 @@ impl FlowControl {
     }
 
     /// Init exp (h :63 `void init_exp(uint32_t max)`)
-    pub fn init_exp() {
-        // placeholder: the C face initializes the exp cache
+    /// ground: cc:770-778 `max >>= 9; if (!max) max = 2; exp_cache = new ExpectCache(max);`
+    /// DEVIATION: ground stores a heap `ExpectCache*`; Rust holds the
+    /// `ExpectCache` by value in `Option` and drops it with the FlowControl
+    /// (ground dtor `delete exp_cache`, cc:54-58). `init_exp` can be called
+    /// multiple times (ground `new`s a fresh cache each call, leaking the
+    /// prior one — ground has no guard here); Rust replaces the value, which
+    /// drops the prior cache. That is a SAFETY IMPROVEMENT over the ground
+    /// leak, noted as a deviation.
+    pub fn init_exp(&mut self, max: u32) {
+        // ground cc:772: max >>= 9;
+        let mut max = max >> 9;
+        // ground cc:774-775: if (!max) max = 2;
+        if max == 0 {
+            max = 2;
+        }
+        self.exp_cache = Some(crate::flow::expect_cache::ExpectCache::new(max));
     }
 
     /// Get flows allocated (h :64 `unsigned get_flows_allocated() const`)
@@ -268,15 +293,84 @@ impl FlowControl {
     }
 
     /// Add expected ignore (h :80-:85 `int add_expected_ignore(...)`)
-    pub fn add_expected_ignore() -> i32 {
-        // placeholder: the C face adds the expected ignore
-        0
+    /// ground: cc:791-797 delegates to the same `exp_cache->add_flow` with the
+    /// C++ default tail args (snort_protocol_id = UNKNOWN_PROTOCOL_ID,
+    /// swap_app_direction/expect_multi/bidirectional/expect_persist = false).
+    /// DEVIATION: ground returns `exp_cache->add_flow(...)` unguarded (a null
+    /// `exp_cache` is UB). Rust returns -1 when `exp_cache` is None (not yet
+    /// `init_exp`'d) — a SAFETY GUARD, noted as a deviation.
+    pub fn add_expected_ignore(
+        &mut self,
+        ctrl_pkt: *const crate::protocols::packet::Packet,
+        pkt_type: crate::framework::decode_data::PktType,
+        ip_proto: crate::framework::codec::IpProtocol,
+        src_ip: *const crate::sfip::sf_ip::SfIp,
+        src_port: u16,
+        dst_ip: *const crate::sfip::sf_ip::SfIp,
+        dst_port: u16,
+        direction: i32,
+        fd: *mut crate::flow::flow_data::FlowData,
+    ) -> i32 {
+        match self.exp_cache.as_mut() {
+            Some(ec) => ec.add_flow(
+                ctrl_pkt as *mut crate::protocols::packet::Packet,
+                pkt_type as u8,
+                ip_proto,
+                src_ip,
+                src_port,
+                dst_ip,
+                dst_port,
+                direction,
+                fd,
+                crate::target_based::snort_protocols::UNKNOWN_PROTOCOL_ID,
+                false,
+                false,
+                false,
+                false,
+            ),
+            None => -1,
+        }
     }
 
     /// Add expected (h :87-:90 `int add_expected(...)`)
-    pub fn add_expected() -> i32 {
-        // placeholder: the C face adds the expected
-        0
+    /// ground: cc:799-806 delegates to `exp_cache->add_flow` with
+    /// `SSN_DIR_BOTH` and the supplied tail args. Same null-guard deviation
+    /// as add_expected_ignore above.
+    pub fn add_expected(
+        &mut self,
+        ctrl_pkt: *const crate::protocols::packet::Packet,
+        pkt_type: crate::framework::decode_data::PktType,
+        ip_proto: crate::framework::codec::IpProtocol,
+        src_ip: *const crate::sfip::sf_ip::SfIp,
+        src_port: u16,
+        dst_ip: *const crate::sfip::sf_ip::SfIp,
+        dst_port: u16,
+        snort_protocol_id: crate::target_based::snort_protocols::SnortProtocolId,
+        fd: *mut crate::flow::flow_data::FlowData,
+        swap_app_direction: bool,
+        expect_multi: bool,
+        bidirectional: bool,
+        expect_persist: bool,
+    ) -> i32 {
+        match self.exp_cache.as_mut() {
+            Some(ec) => ec.add_flow(
+                ctrl_pkt as *mut crate::protocols::packet::Packet,
+                pkt_type as u8,
+                ip_proto,
+                src_ip,
+                src_port,
+                dst_ip,
+                dst_port,
+                crate::flow::expect_cache::SSN_DIR_BOTH,
+                fd,
+                snort_protocol_id,
+                swap_app_direction,
+                expect_multi,
+                bidirectional,
+                expect_persist,
+            ),
+            None => -1,
+        }
     }
 
     /// Get flow cache (h :92-93 `FlowCache* get_flow_cache() { return cache; }`)
@@ -290,8 +384,17 @@ impl FlowControl {
     }
 
     /// Get exp cache (h :96-:97 `class ExpectCache* get_exp_cache() { return exp_cache; }`)
-    pub fn get_exp_cache() {
-        // placeholder: the C face gets the exp cache
+    /// DEVIATION: ground returns the stored heap `ExpectCache*`; Rust holds the
+    /// cache by value in `Option`, so this returns a pointer to the inline
+    /// value's `Some` payload, or null when `exp_cache` is None. SAFETY: the
+    /// caller must keep the owning FlowControl alive for the lifetime of the
+    /// returned pointer (same contract as get_flow_cache above).
+    pub fn get_exp_cache(&self) -> *mut crate::flow::expect_cache::ExpectCache {
+        match &self.exp_cache {
+            Some(ec) => ec as *const crate::flow::expect_cache::ExpectCache
+                as *mut crate::flow::expect_cache::ExpectCache,
+            None => std::ptr::null_mut(),
+        }
     }
 
     /// Get flows (h :100-101 `PegCount get_flows() { return num_flows; }`)
