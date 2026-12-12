@@ -66,6 +66,11 @@ pub struct Packet {
     /// next encap.
     pub num_layers: u8,
 
+    /// ground: `Layer* layers = nullptr` (packet.h:169) — decoded encapsulations.
+    /// DEVIATION: ground is a raw C array allocated by the decoder; Rust uses
+    /// a raw pointer. The decoder (not yet ported) populates this.
+    pub layers: *mut crate::protocols::layer::Layer,
+
     /// ground: `IpProtocol ip_proto_next = IpProtocol::PROTO_NOT_SET`
     /// (packet.h:144) — protocol ID after IP and all IP6 extension. Rust rides
     /// it as u8 (PROTO_NOT_SET = 255, protocol_ids.h:85).
@@ -335,6 +340,7 @@ impl Packet {
             proto_bits: 0,
             xtradata_mask: 0,
             num_layers: 0,
+            layers: std::ptr::null_mut(),
             ip_proto_next: PROTO_NOT_SET,
             disable_inspect: false,
             filtering_state: crate::flow::flow::FilteringState::default(),
