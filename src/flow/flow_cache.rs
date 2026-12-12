@@ -183,6 +183,11 @@ impl FlowCache {
         &self.config
     }
 
+    /// ground: `void set_flow_cache_config(const FlowCacheConfig& cfg) { config = cfg; }` (h:122-124)
+    pub fn set_flow_cache_config(&mut self, cfg: FlowCacheConfig) {
+        self.config = cfg;
+    }
+
     /// ground: `unsigned get_flows_allocated() const` (cc:87-91)
     pub fn get_flows_allocated(&mut self) -> u32 {
         self.hash_table.get_num_nodes()
