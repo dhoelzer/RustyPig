@@ -189,8 +189,14 @@ pub fn stream_is_active() -> bool {
 /// ground: return flow_con->find_flow(key);
 pub fn stream_get_flow(key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
     // ground :91: return flow_con->find_flow(key);
-    crate::flow::flow_control::FlowControl::with_flow_con(|fc| unsafe { (*fc).find_flow(key) })
-        .unwrap_or(std::ptr::null_mut())
+    if key.is_null() {
+        return std::ptr::null_mut();
+    }
+    if let Some(flow_con) = flow_con_get() {
+        flow_con.find_flow(unsafe { &*key })
+    } else {
+        std::ptr::null_mut()
+    }
 }
 
 /// Stream::new_flow - ground: stream.cc:93-94
@@ -199,8 +205,14 @@ pub fn stream_get_flow(key: *const crate::flow::flow_key::FlowKey) -> *mut crate
 /// ground: return flow_con->new_flow(key);
 pub fn stream_new_flow(key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
     // ground :94: return flow_con->new_flow(key);
-    crate::flow::flow_control::FlowControl::with_flow_con(|fc| unsafe { (*fc).new_flow(key) })
-        .unwrap_or(std::ptr::null_mut())
+    if key.is_null() {
+        return std::ptr::null_mut();
+    }
+    if let Some(flow_con) = flow_con_get() {
+        flow_con.new_flow(unsafe { &*key })
+    } else {
+        std::ptr::null_mut()
+    }
 }
 
 /// Stream::get_flow_data - ground: stream.cc:170-176
