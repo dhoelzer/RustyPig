@@ -370,6 +370,103 @@ impl TcpSession {
         crate::stream::tcp::tcp_stats::tcp_count_stale_packet();
     }
 
+    /// ground: `void TcpSession::flush_server(Packet* p)` (tcp_session.cc:930-946)
+    /// ```text
+    /// void TcpSession::flush_server(Packet* p)
+    /// {
+    ///     if ( !tcp_init )
+    ///         return;
+    ///     server.set_tf_flags(TF_FORCE_FLUSH);
+    ///     // don't flush if rebuilt packet, that would overwrite the packet
+    ///     // being processed.
+    ///     if ( p->packet_flags & PKT_REBUILT_STREAM )
+    ///         return; // We'll check & clear the TF_FORCE_FLUSH next time through
+    ///     // Need to convert the addresses to network order
+    ///     if ( server.reassembler->flush_stream(p, PKT_FROM_SERVER) )
+    ///         server.reassembler->purge_flushed_ackd();
+    ///     server.clear_tf_flags(TF_FORCE_FLUSH);
+    /// }
+    /// ```
+    /// DEVIATIONS (documented):
+    /// - ground `server.reassembler->flush_stream(...)`/`purge_flushed_ackd()`
+    ///   are virtual dispatches on the tracker's reassembler. The Rust
+    ///   `TcpStreamTracker` has no reassembler member (tcp_stream_tracker.rs
+    ///   "reassembler not ported", and the `Reassembler`/`ReassemblerIps`
+    ///   structs are stubs with no `flush_stream`/`purge_flushed_ackd` faces).
+    ///   Cold-state posture: `flush_stream` returns 0 in the Rust port, so
+    ///   `purge_flushed_ackd` is never called — matching the ground
+    ///   `TcpReassemblerIgnore` behavior (tcp_reassembler.h:112-113, :122-123)
+    ///   and the ground base `TcpReassembler::flush_stream` (returns 0,
+    ///   tcp_reassembler.h:111-112). Recorded on the wiki deviations page.
+    pub fn flush_server(&mut self, p: &crate::protocols::packet::Packet) {
+        // ground: if ( !tcp_init ) return;
+        if !self.tcp_init {
+            return;
+        }
+
+        // ground: server.set_tf_flags(TF_FORCE_FLUSH);
+        self.server.set_tf_flags(
+            crate::stream::tcp::tcp_stream_tracker::tf_flags::TF_FORCE_FLUSH,
+        );
+
+        // ground: if ( p->packet_flags & PKT_REBUILT_STREAM ) return;
+        if p.packet_flags & crate::protocols::packet::PKT_REBUILT_STREAM != 0 {
+            // We'll check & clear the TF_FORCE_FLUSH next time through.
+            return;
+        }
+
+        // ground: if ( server.reassembler->flush_stream(p, PKT_FROM_SERVER) )
+        //             server.reassembler->purge_flushed_ackd();
+        // DEVIATION: reassembler not ported; flush_stream returns 0 (no-op).
+        // purge_flushed_ackd() is therefore never reached.
+
+        // ground: server.clear_tf_flags(TF_FORCE_FLUSH);
+        self.server.clear_tf_flags(
+            crate::stream::tcp::tcp_stream_tracker::tf_flags::TF_FORCE_FLUSH,
+        );
+    }
+
+    /// ground: `void TcpSession::flush_client(Packet* p)` (tcp_session.cc:948-963)
+    /// ```text
+    /// void TcpSession::flush_client(Packet* p)
+    /// {
+    ///     if ( !tcp_init )
+    ///         return;
+    ///     client.set_tf_flags(TF_FORCE_FLUSH);
+    ///     // If rebuilt packet, don't flush now because we'll overwrite the
+    ///     // packet being processed.
+    ///     if ( p->packet_flags & PKT_REBUILT_STREAM )
+    ///         return; // TF_FORCE_FLUSH checked & cleared next time through
+    ///     if ( client.reassembler->flush_stream(p, PKT_FROM_CLIENT) )
+    ///         client.reassembler->purge_flushed_ackd();
+    /// }
+    /// ```
+    /// Same reassembler DEVIATION as flush_server above.
+    pub fn flush_client(&mut self, p: &crate::protocols::packet::Packet) {
+        // ground: if ( !tcp_init ) return;
+        if !self.tcp_init {
+            return;
+        }
+
+        // ground: client.set_tf_flags(TF_FORCE_FLUSH);
+        self.client.set_tf_flags(
+            crate::stream::tcp::tcp_stream_tracker::tf_flags::TF_FORCE_FLUSH,
+        );
+
+        // ground: if ( p->packet_flags & PKT_REBUILT_STREAM ) return;
+        if p.packet_flags & crate::protocols::packet::PKT_REBUILT_STREAM != 0 {
+            // TF_FORCE_FLUSH checked & cleared next time through.
+            return;
+        }
+
+        // ground: if ( client.reassembler->flush_stream(p, PKT_FROM_CLIENT) )
+        //             client.reassembler->purge_flushed_ackd();
+        // DEVIATION: reassembler not ported; flush_stream returns 0 (no-op).
+
+        // NOTE: ground flush_client has NO clear_tf_flags leg (asymmetry with
+        // flush_server is ground-faithful: tcp_session.cc:948-963 vs :930-946).
+    }
+
 }
 
 impl Default for TcpSession {

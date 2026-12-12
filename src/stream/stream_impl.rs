@@ -263,6 +263,119 @@ pub fn stream_delete_flow_with_reason(
     }
 }
 
+/// Stream::stop_inspection - ground: stream.cc:270-303
+/// (void Stream::stop_inspection(Flow* flow, Packet* p, char dir,
+///                               int32_t /*bytes*/, int /*response*/))
+/// ```text
+/// void Stream::stop_inspection(Flow* flow, Packet* p, char dir,
+///                              int32_t /*bytes*/, int /*response*/)
+/// {
+///     assert(flow && flow->session);
+///     debug_logf(stream_trace, TRACE_BASE, p, "stop inspection on flow, dir %s \n", ...);
+///     switch (dir)
+///     {
+///     case SSN_DIR_BOTH:
+///     case SSN_DIR_FROM_CLIENT:
+///     case SSN_DIR_FROM_SERVER:
+///         flow->ssn_state.ignore_direction = dir;
+///         break;
+///     }
+///     /* Flush any queued data on the client and/or server */
+///     if (flow->pkt_type == PktType::TCP)
+///     {
+///         if (flow->ssn_state.ignore_direction & SSN_DIR_FROM_CLIENT)
+///             flow->session->flush_client(p);
+///         if (flow->ssn_state.ignore_direction & SSN_DIR_FROM_SERVER)
+///             flow->session->flush_server(p);
+///     }
+///     /* FIXIT-M handle bytes/response parameters */
+///     DetectionEngine::disable_all(p);
+///     flow->set_state(Flow::FlowState::ALLOW);
+/// }
+/// ```
+/// Notes:
+/// - The `bytes`/`response` parameters are ignored in ground (FIXIT-M,
+///   stream.cc:299), so they are not part of the Rust signature.
+/// - The `debug_logf` leg is compiled out unless DEBUG_MSGS (house precedent:
+///   check_expected_flow, flow_control.rs).
+/// - Ground's `assert(flow && flow->session)` is a SAFETY-GUARD null check in
+///   the Rust port (house pattern): a null flow or session leaves the face a
+///   no-op instead of UB.
+/// - The TCP flush legs ride the concrete `*mut TcpSession` (`Flow::session`,
+///   flow.rs:239). Ground dispatches the virtual `Session*` (flow.h:510), but
+///   the flush legs only run for `pkt_type == TCP`, where the session is
+///   always a TcpSession — so the concrete dispatch is faithful here.
+/// - `DetectionEngine::disable_all(p)` is inlined as the single guarded write
+///   `active_rules = ActiveRules::None` (ground body cc:393-398), per the
+///   check_expected_flow precedent (flow_control.rs:1673-1680).
+pub fn stream_stop_inspection(
+    flow: *mut crate::flow::flow::Flow,
+    p: *mut crate::protocols::packet::Packet,
+    dir: u8,
+) {
+    // ground: assert(flow && flow->session);
+    if flow.is_null() || p.is_null() {
+        // SAFETY-GUARD: ground asserts both non-null (stream.cc:274).
+        return;
+    }
+
+    // ground: flow->ssn_state.ignore_direction = dir; (switch over the three
+    // SSN_DIR values; no default arm — any other value leaves the field).
+    let ignore_dir = dir as i8;
+    if dir == crate::stream::tcp::tcp_session::SSN_DIR_BOTH
+        || dir == crate::stream::tcp::tcp_session::SSN_DIR_FROM_CLIENT
+        || dir == crate::stream::tcp::tcp_session::SSN_DIR_FROM_SERVER
+    {
+        unsafe {
+            (*flow).ssn_state.ignore_direction = ignore_dir;
+        }
+    }
+
+    // ground: if (flow->pkt_type == PktType::TCP) { ... flush legs ... }
+    let pkt_type = unsafe { (*flow).pkt_type };
+    if pkt_type == crate::framework::decode_data::PktType::Tcp as u8 {
+        let ignore_direction = unsafe { (*flow).ssn_state.ignore_direction };
+
+        // ground: if (ignore_direction & SSN_DIR_FROM_CLIENT)
+        //             flow->session->flush_client(p);
+        if ignore_direction & crate::stream::tcp::tcp_session::SSN_DIR_FROM_CLIENT as i8 != 0 {
+            let session: *mut crate::stream::tcp::tcp_session::TcpSession =
+                unsafe { (*flow).session };
+            // SAFETY-GUARD: ground asserted flow->session non-null (cc:274).
+            if !session.is_null() {
+                unsafe {
+                    (*session).flush_client(&*p);
+                }
+            }
+        }
+
+        // ground: if (ignore_direction & SSN_DIR_FROM_SERVER)
+        //             flow->session->flush_server(p);
+        if ignore_direction & crate::stream::tcp::tcp_session::SSN_DIR_FROM_SERVER as i8 != 0 {
+            let session: *mut crate::stream::tcp::tcp_session::TcpSession =
+                unsafe { (*flow).session };
+            if !session.is_null() {
+                unsafe {
+                    (*session).flush_server(&*p);
+                }
+            }
+        }
+    }
+
+    // ground: DetectionEngine::disable_all(p); — inlined single guarded write
+    // (ground body cc:393-398), per the check_expected_flow precedent.
+    if !unsafe { (*p).context }.is_null() {
+        unsafe {
+            (*(*p).context).active_rules = crate::detection::ips_context::ActiveRules::None;
+        }
+    }
+
+    // ground: flow->set_state(Flow::FlowState::ALLOW);
+    unsafe {
+        (*flow).set_state(crate::flow::flow::FlowState::Allow);
+    }
+}
+
 /// Stream::get_packet_direction - ground: stream.cc:304-312
 /// (uint32_t Stream::get_packet_direction(Packet* p))
 ///
