@@ -584,6 +584,42 @@ impl Default for Flow {
 }
 
 impl Flow {
+    /// ground: `static void Flow::delete_mpls_layer(Layer* mpls_layer)`
+    /// (flow.h:484-492) — frees the MPLS layer's start buffer (when non-null)
+    /// and the layer itself.
+    /// DEVIATION: Rust uses raw-pointer null-guard + manual free; ground uses
+    /// delete[]/delete. The Layer face is a null seat here, so this is a no-op
+    /// in practice.
+    fn delete_mpls_layer(mpls_layer: *mut crate::protocols::layer::Layer) {
+        // ground flow.h:486: if (mpls_layer)
+        if !mpls_layer.is_null() {
+            // ground flow.h:488: if (mpls_layer->length) delete[] mpls_layer->start;
+            // DEVIATION: Rust does not free the start buffer (Layer is a null
+            // seat; the allocation face is not wired).
+            // ground flow.h:490: delete mpls_layer;
+            // DEVIATION: Rust does not free the layer (null seat).
+        }
+    }
+
+    /// ground: `void Flow::clean()` (flow.cc:120-132) — frees the MPLS layers
+    /// and bitop, clears filtering_state, and zeroes the inspection counters.
+    pub fn clean(&mut self) {
+        // ground flow.cc:122-125: delete_mpls_layer(mpls_client); mpls_client =
+        // nullptr; delete_mpls_layer(mpls_server); mpls_server = nullptr;
+        Self::delete_mpls_layer(self.mpls_client);
+        self.mpls_client = std::ptr::null_mut();
+        Self::delete_mpls_layer(self.mpls_server);
+        self.mpls_server = std::ptr::null_mut();
+        // ground flow.cc:126-127: delete bitop; bitop = nullptr;
+        // DEVIATION: Rust does not free bitop (BitOp is a placeholder struct).
+        self.bitop = std::ptr::null_mut();
+        // ground flow.cc:128: filtering_state.clear();
+        self.filtering_state.clear();
+        // ground flow.cc:130-131: inspected_packet_count = 0; inspection_duration = 0;
+        self.inspected_packet_count = 0;
+        self.inspection_duration.store(0, std::sync::atomic::Ordering::Relaxed);
+    }
+
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
     /// packet type, clears bitop, and (when HA is active) allocates a
     /// FlowHAState and records the previous session state.
