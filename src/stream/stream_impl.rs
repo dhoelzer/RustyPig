@@ -253,6 +253,16 @@ pub fn stream_get_packet_direction(p: *mut crate::protocols::packet::Packet) -> 
     (pp.packet_flags & (crate::protocols::packet::PKT_FROM_SERVER | crate::protocols::packet::PKT_FROM_CLIENT)) as u32
 }
 
+/// Stream::is_midstream - ground: stream.h:237-238 (inline)
+/// (static bool is_midstream(Flow* flow))
+/// Body: ((flow->ssn_state.session_flags & SSNFLAG_MIDSTREAM) != 0)
+pub fn stream_is_midstream(flow: *mut crate::flow::flow::Flow) -> bool {
+    // ground stream.h:237-238: ((flow->ssn_state.session_flags & SSNFLAG_MIDSTREAM) != 0)
+    if flow.is_null() { return false; }
+    let f = unsafe { &*flow };
+    (f.ssn_state.session_flags & crate::flow::flow::SSNFLAG_MIDSTREAM) != 0
+}
+
 /// Stream::drop_traffic - ground: stream.cc:314-328
 /// (void Stream::drop_traffic(const Packet* p, char dir))
 ///
