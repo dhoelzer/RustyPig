@@ -111,26 +111,27 @@ fn ground_cc_identity() {
 
 #[test]
 fn ha_static_methods_callable() {
-    // The C face has 4 classes with 50+ methods; the Rust face has static method placeholders
+    // FlowHAState is a real per-flow state struct (ha.h:47; ha.cc:149-334):
+    // exercise every instance method on a live instance.
     snort3::flow::ha::ALL_CLIENTS;
     snort3::flow::ha::FlowHAState::CRITICAL;
     snort3::flow::ha::FlowHAState::MAJOR;
-    snort3::flow::ha::FlowHAState::set_pending();
-    snort3::flow::ha::FlowHAState::clear_pending();
-    snort3::flow::ha::FlowHAState::check_pending();
-    snort3::flow::ha::FlowHAState::set();
-    snort3::flow::ha::FlowHAState::add();
-    snort3::flow::ha::FlowHAState::clear();
-    snort3::flow::ha::FlowHAState::check_any();
+    let mut st = snort3::flow::ha::FlowHAState::default();
+    st.set_pending(0x01);
+    st.clear_pending(0x01);
+    assert!(!st.check_pending(0x01));
+    st.set(snort3::flow::ha::FlowHAState::MAJOR);
+    st.add(snort3::flow::ha::FlowHAState::CRITICAL);
+    assert!(st.check_any());
     snort3::flow::ha::FlowHAState::config_timers();
     snort3::flow::ha::FlowHAState::sync_interval_elapsed();
-    snort3::flow::ha::FlowHAState::init_next_update();
-    snort3::flow::ha::FlowHAState::set_next_update();
-    snort3::flow::ha::FlowHAState::reset();
-    snort3::flow::ha::FlowHAState::set_primary();
-    snort3::flow::ha::FlowHAState::set_standby();
-    snort3::flow::ha::FlowHAState::is_primary();
-    snort3::flow::ha::FlowHAState::is_standby();
+    st.init_next_update();
+    st.set_next_update(1500);
+    st.reset();
+    assert!(!st.check_any());
+    st.set_primary();
+    st.set_standby();
+    assert!(st.is_standby());
     snort3::flow::ha::FlowHAClient::consume();
     snort3::flow::ha::FlowHAClient::produce();
     snort3::flow::ha::FlowHAClient::is_update_required();
