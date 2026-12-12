@@ -835,6 +835,69 @@ impl Flow {
         self.assistant_gadget = std::ptr::null_mut();
     }
 
+    /// ground: `void Flow::set_client(Inspector* ins)` (flow.h:323-330) —
+    /// sets the client-direction session inspector. DEVIATION: ground calls
+    /// rem_ref/add_ref; Rust Inspector has no refcount, so those legs are no-ops.
+    pub fn set_client(&mut self, ins: *mut crate::framework::inspector::Inspector) {
+        // ground flow.h:325-326: if (ssn_client) ssn_client->rem_ref();
+        // ground flow.h:327: ssn_client = ins;
+        self.ssn_client = ins;
+        // ground flow.h:328-329: if (ssn_client) ssn_client->add_ref();
+    }
+
+    /// ground: `void Flow::set_server(Inspector* ins)` (flow.h:332-339) —
+    /// sets the server-direction session inspector. DEVIATION: ground calls
+    /// rem_ref/add_ref; Rust Inspector has no refcount, so those legs are no-ops.
+    pub fn set_server(&mut self, ins: *mut crate::framework::inspector::Inspector) {
+        // ground flow.h:334-335: if (ssn_server) ssn_server->rem_ref();
+        // ground flow.h:336: ssn_server = ins;
+        self.ssn_server = ins;
+        // ground flow.h:337-338: if (ssn_server) ssn_server->add_ref();
+    }
+
+    /// ground: `void Flow::set_clouseau(Inspector* ins)` (flow.h:341-346) —
+    /// sets the clouseau (service identifier) inspector. DEVIATION: ground
+    /// calls rem_ref/add_ref; Rust Inspector has no refcount, so those legs
+    /// are no-ops. NOTE: ground has a null-deref bug here — it calls
+    /// `clouseau->add_ref()` unconditionally after assignment; Rust avoids
+    /// this by not calling any method on the pointer.
+    pub fn set_clouseau(&mut self, ins: *mut crate::framework::inspector::Inspector) {
+        // ground flow.h:343-344: if (clouseau) clouseau->rem_ref();
+        // ground flow.h:345: clouseau = ins;
+        self.clouseau = ins;
+        // ground flow.h:346: clouseau->add_ref(); — null-deref bug in ground; not replicated
+    }
+
+    /// ground: `bool Flow::searching_for_service()` (flow.h:355-358) —
+    /// returns true if a clouseau inspector is attached.
+    pub fn searching_for_service(&self) -> bool {
+        // ground flow.h:357: return clouseau != nullptr;
+        !self.clouseau.is_null()
+    }
+
+    /// ground: `void Flow::set_gadget(Inspector* ins)` (flow.h:360-370) —
+    /// sets the gadget (service handler) inspector. DEVIATION: ground calls
+    /// pin_survivor_flow_data + release_gadget on the old gadget; Rust
+    /// Inspector has no refcount and survivor-flow-data pinning is not wired,
+    /// so those legs are no-ops.
+    pub fn set_gadget(&mut self, ins: *mut crate::framework::inspector::Inspector) {
+        // ground flow.h:362-367: if (gadget) { pin_survivor_flow_data(*gadget); release_gadget(); }
+        // DEVIATION: pin_survivor_flow_data + release_gadget not wired.
+        // ground flow.h:368: gadget = ins;
+        self.gadget = ins;
+        // ground flow.h:369-370: if (gadget) gadget->add_ref();
+    }
+
+    /// ground: `void Flow::set_assistant_gadget(Inspector* ins)` (flow.h:381-387) —
+    /// sets the assistant_gadget inspector. DEVIATION: ground calls rem_ref/add_ref;
+    /// Rust Inspector has no refcount, so those legs are no-ops.
+    pub fn set_assistant_gadget(&mut self, ins: *mut crate::framework::inspector::Inspector) {
+        // ground flow.h:383-384: if (assistant_gadget) assistant_gadget->rem_ref();
+        // ground flow.h:385: assistant_gadget = ins;
+        self.assistant_gadget = ins;
+        // ground flow.h:386: assistant_gadget->add_ref();
+    }
+
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
     /// packet type, clears bitop, and (when HA is active) allocates a
     /// FlowHAState and records the previous session state.
