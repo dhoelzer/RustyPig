@@ -124,7 +124,25 @@ pub const ALL_CLIENTS: FlowHAClientHandle = 0xffff;
 /// check_any, config_timers, sync_interval_elapsed, init_next_update, set_next_update, reset,
 /// set_primary, set_standby, is_primary, and is_standby; the Rust face is a placeholder struct
 /// with static method placeholders.
-pub struct FlowHAState;
+pub struct FlowHAState {
+    /// ground: `struct timeval next_update = {0,0}` (ha.h:159)
+    pub next_update: crate::file_api::file_lib::TimeVal,
+    /// ground: `unsigned pending = 0` (ha.h:154)
+    pub pending: u32,
+    /// ground: `uint8_t state = 0` (ha.h:155)
+    pub state: u8,
+}
+
+impl Default for FlowHAState {
+    /// ground: `FlowHAState::FlowHAState()` (ha.cc:149-155) — all three fields zeroed.
+    fn default() -> Self {
+        Self {
+            next_update: crate::file_api::file_lib::TimeVal { tv_sec: 0, tv_usec: 0 },
+            pending: 0,
+            state: 0,
+        }
+    }
+}
 
 impl FlowHAState {
     /// CRITICAL (h :51 `static constexpr uint8_t CRITICAL = 0x80`)
@@ -133,89 +151,140 @@ impl FlowHAState {
     /// MAJOR (h :52 `static constexpr uint8_t MAJOR = 0x40`)
     pub const MAJOR: u8 = 0x40;
 
-    /// Set pending (h :63 `void set_pending(FlowHAClientHandle)`)
-    pub fn set_pending() {
-        // placeholder: the C face sets the pending handle
+    /// HA_PRIMARY (h :49 `static constexpr uint8_t HA_PRIMARY = 0x01`)
+    pub const HA_PRIMARY: u8 = 0x01;
+    /// HA_SYNCED (h :50 `static constexpr uint8_t HA_SYNCED = 0x02`)
+    pub const HA_SYNCED: u8 = 0x02;
+    /// HA_STANDBY (h :53 `static constexpr uint8_t HA_STANDBY = 0x04`)
+    pub const HA_STANDBY: u8 = 0x04;
+
+    /// ground: `timeradd(a, b, res)` — glibc does not normalize (ha.cc local macro).
+    fn timeradd(a: &crate::file_api::file_lib::TimeVal,
+                b: &crate::file_api::file_lib::TimeVal,
+                res: &mut crate::file_api::file_lib::TimeVal) {
+        res.tv_sec = a.tv_sec + b.tv_sec;
+        res.tv_usec = a.tv_usec + b.tv_usec;
     }
 
-    /// Clear pending (h :64 `void clear_pending(FlowHAClientHandle)`)
-    pub fn clear_pending() {
-        // placeholder: the C face clears the pending handle
+    /// ground: `void set_pending(FlowHAClientHandle handle)` (h :61; cc:156-159)
+    /// `pending |= handle;`
+    pub fn set_pending(&mut self, handle: u32) {
+        self.pending |= handle;
     }
 
-    /// Check pending (h :65 `bool check_pending(FlowHAClientHandle)`)
-    pub fn check_pending() -> bool {
-        // placeholder: the C face checks if the pending handle is set
-        false
+    /// ground: `bool check_pending(FlowHAClientHandle handle) const` (h :62; cc:161-164)
+    /// `return (pending & handle);`
+    pub fn check_pending(&self, handle: u32) -> bool {
+        (self.pending & handle) != 0
     }
 
-    /// Set (h :66 `void set(uint8_t state)`)
-    pub fn set() {
-        // placeholder: the C face sets the state
+    /// ground: `void clear_pending(FlowHAClientHandle handle)` (h :63; cc:166-169)
+    /// `pending &= ~handle;`
+    pub fn clear_pending(&mut self, handle: u32) {
+        self.pending &= !handle;
     }
 
-    /// Add (h :67 `void add(uint8_t state)`)
-    pub fn add() {
-        // placeholder: the C face adds the state
+    /// ground: `void clear_all_pending()` (h :64; cc:290-293)
+    /// `pending = 0;`
+    pub fn clear_all_pending(&mut self) {
+        self.pending = 0;
     }
 
-    /// Clear (h :68 `void clear(uint8_t state)`)
-    pub fn clear() {
-        // placeholder: the C face clears the state
+    /// ground: `void set(uint8_t new_state)` (h :67; cc:171-174)
+    /// `state = new_state;`
+    pub fn set(&mut self, new_state: u8) {
+        self.state = new_state;
     }
 
-    /// Check any (h :69 `bool check_any(uint8_t state)`)
-    pub fn check_any() -> bool {
-        // placeholder: the C face checks if any state is set
-        false
+    /// ground: `void add(uint8_t new_state)` (h :68; cc:176-179)
+    /// `state |= new_state;`
+    pub fn add(&mut self, new_state: u8) {
+        self.state |= new_state;
     }
 
-    /// Config timers (h :70 `static void config_timers(struct timeval, struct timeval)`)
+    /// ground: `void clear()` (h :69; cc:181-184)
+    /// `state = 0;`
+    pub fn clear(&mut self) {
+        self.state = 0;
+    }
+
+    /// ground: `bool check_any() const` (h :70; cc:186-189)
+    /// `return state;` (non-zero state)
+    pub fn check_any(&self) -> bool {
+        self.state != 0
+    }
+
+    /// ground: `bool is_synced() const` (h :72; cc:191-194)
+    /// `return (state & HA_SYNCED);` — HA_SYNCED = 0x02 (ha.h:50)
+    pub fn is_synced(&self) -> bool {
+        (self.state & Self::HA_SYNCED) != 0
+    }
+
+    /// ground: `static void config_timers()` (h :75; cc:196-205) — mutates the
+    /// two statics from the Tunables::config() HA block.
+    /// DEVIATION: the ground statics `min_session_lifetime` / `min_sync_interval`
+    /// are not yet modelled in Rust; this leg is a no-op until they land.
     pub fn config_timers() {
-        // placeholder: the C face configures the timers
+        // placeholder: statics not yet modelled (ha.cc:196-205)
     }
 
-    /// Sync interval elapsed (h :71 `bool sync_interval_elapsed()`)
+    /// ground: `static bool sync_interval_elapsed()` (h :76; cc:207-211)
+    /// `return (min_sync_interval.tv_sec == 0);`
+    /// DEVIATION: `min_sync_interval` static not yet modelled; returns false.
     pub fn sync_interval_elapsed() -> bool {
-        // placeholder: the C face checks if the sync interval elapsed
         false
     }
 
-    /// Init next update (h :72 `void init_next_update()`)
-    pub fn init_next_update() {
-        // placeholder: the C face initializes the next update
+    /// ground: `void init_next_update()` (h :80; cc:295-298)
+    /// `packet_gettimeofday(&next_update);`
+    pub fn init_next_update(&mut self) {
+        crate::time::packet_time::packet_gettimeofday(&mut self.next_update);
     }
 
-    /// Set next update (h :73 `void set_next_update()`)
-    pub fn set_next_update() {
-        // placeholder: the C face sets the next update
+    /// ground: `void set_next_update(uint32_t timeout_ms)` (h :81; cc:300-308)
+    /// `struct timeval tv; tv.tv_sec = timeout_ms / 1000; tv.tv_usec = (timeout_ms % 1000) * 1000; timeradd(&next_update, &tv, &next_update);`
+    pub fn set_next_update(&mut self, timeout_ms: u32) {
+        let tv = crate::file_api::file_lib::TimeVal {
+            tv_sec: (timeout_ms / 1000) as i64,
+            tv_usec: ((timeout_ms % 1000) * 1000) as i64,
+        };
+        // ground reads &next_update then timeradd's back into it; copy first to
+        // satisfy the borrow checker (same semantics, no aliasing).
+        let cur = self.next_update;
+        let mut res = crate::file_api::file_lib::TimeVal { tv_sec: 0, tv_usec: 0 };
+        Self::timeradd(&cur, &tv, &mut res);
+        self.next_update = res;
     }
 
-    /// Reset (h :75 `void reset(Flow*)`)
-    pub fn reset() {
-        // placeholder: the C face resets the state
+    /// ground: `void reset()` (h :86; cc:310-314)
+    /// `state = 0; pending = 0;` (next_update untouched)
+    pub fn reset(&mut self) {
+        self.state = 0;
+        self.pending = 0;
     }
 
-    /// Set primary (h :76 `void set_primary()`)
-    pub fn set_primary() {
-        // placeholder: the C face sets the state to primary
+    /// ground: `void set_primary()` (h :89; cc:316-319)
+    /// `set(HA_PRIMARY);` — HA_PRIMARY = 0x01 (ha.h:49)
+    pub fn set_primary(&mut self) {
+        self.set(Self::HA_PRIMARY);
     }
 
-    /// Set standby (h :77 `void set_standby()`)
-    pub fn set_standby() {
-        // placeholder: the C face sets the state to standby
+    /// ground: `void set_standby()` (h :90; cc:321-324)
+    /// `set(HA_STANDBY);` — HA_STANDBY = 0x04 (ha.h:53)
+    pub fn set_standby(&mut self) {
+        self.set(Self::HA_STANDBY);
     }
 
-    /// Is primary (h :78 `bool is_primary()`)
-    pub fn is_primary() -> bool {
-        // placeholder: the C face checks if the state is primary
-        false
+    /// ground: `bool is_primary() const` (h :91; cc:326-329)
+    /// `return (state & HA_PRIMARY);`
+    pub fn is_primary(&self) -> bool {
+        (self.state & Self::HA_PRIMARY) != 0
     }
 
-    /// Is standby (h :79 `bool is_standby()`)
-    pub fn is_standby() -> bool {
-        // placeholder: the C face checks if the state is standby
-        false
+    /// ground: `bool is_standby() const` (h :92; cc:331-334)
+    /// `return (state & HA_STANDBY);`
+    pub fn is_standby(&self) -> bool {
+        (self.state & Self::HA_STANDBY) != 0
     }
 }
 
