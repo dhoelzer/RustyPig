@@ -115,8 +115,17 @@ fn expect_cache_instance_methods_callable() {
     // expect_cache.h:41-95 `class ExpectCache`). The old static-method
     // placeholder pin is replaced by the instance-method face.
     let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
-    // add_flow placeholder until the write-path sub-lever lands its body.
-    assert_eq!(ec.add_flow(), 0);
+    // Sub-lever 4: add_flow is now the real write-path face (ground
+    // expect_cache.cc:335-472). The write-path behavior is pinned by
+    // expect_cache_add_flow_creates_node below; here we only keep the
+    // callable-shape pin. A real Packet with a null pkth (Packet::new
+    // default) trips the pkth guard at the top of add_flow -> early -1
+    // (ground derefs pkth->egress_group with no guard; the Rust -1 guard is
+    // a documented safety deviation).
+    let ctrl = snort3::protocols::packet::Packet::new(vec![0u8; 0], 0);
+    let ctrl_ptr = Box::into_raw(Box::new(ctrl));
+    assert_eq!(ec.add_flow(ctrl_ptr, 0, 0, std::ptr::null(), 0, std::ptr::null(), 0, 0, std::ptr::null_mut(), 0, false, false, false, false), -1);
+    std::mem::forget(unsafe { Box::from_raw(ctrl_ptr) });
     // check now takes (p, lws). An empty cache short-circuits at the
     // get_num_nodes()==0 guard (ground find_node_by_packet cc:161-162) before
     // any packet deref, so null pointers are safe here and return false —
@@ -302,4 +311,111 @@ fn expect_cache_process_expected_sets_protocol_id_and_swap() {
         assert!((*flow_ptr).flags.app_direction_swapped);
     }
     std::mem::forget(unsafe { Box::from_raw(flow_ptr) });
+}
+
+#[test]
+fn expect_cache_add_flow_creates_node() {
+    // Sub-lever 4: ground add_flow (expect_cache.cc:335-472). A fresh
+    // ExpectCache with a real control Packet (pkth set, no VLAN/MPLS proto
+    // bits) creates a new node, splices one ExpectFlow off the free list,
+    // attaches the FlowData, bumps expires/expects, and returns 0.
+    use snort3::flow::expect_flow::ExpectFlow;
+    use snort3::sfip::sf_ip::SfIp;
+
+    // Clear the TLS expect-flows seat so this test observes only its own push.
+    ExpectFlow::reset_expect_flows();
+
+    let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
+
+    // Build a real IPv4 SfIp pair (family AF_INET=2, raw 4 bytes).
+    fn ip4(x: u32) -> SfIp {
+        let mut ip = SfIp::new();
+        ip.set_raw(&x.to_be_bytes(), 2);
+        ip
+    }
+    let cli = ip4(0x0A000001); // 10.0.0.1
+    let srv = ip4(0x0A000002); // 10.0.0.2
+
+    // A real Packet with a pkth but no VLAN/MPLS proto_bits (so vlan_id and
+    // mpls_id are 0 and the DAQ add_expected leg is skipped because daq_msg
+    // is null). context is left null -> the SnortConfig fallback in add_flow.
+    let mut pkth = snort3::detection::ips_context::DAQ_PktHdr_t::default();
+    pkth.ingress_group = 11;
+    pkth.egress_group = 22;
+    pkth.address_space_id = 5;
+    pkth.tenant_id = 77;
+    let mut ctrl = snort3::protocols::packet::Packet::new(vec![0u8; 0], 0);
+    let pkth_ptr = Box::into_raw(Box::new(pkth));
+    ctrl.pkth = pkth_ptr;
+    ctrl.proto_bits = 0;
+    let ctrl_ptr = Box::into_raw(Box::new(ctrl));
+
+    // A FlowData to attach.
+    let fd = Box::into_raw(Box::new(snort3::flow::flow_data::FlowData::new(42)));
+
+    let ret = ec.add_flow(
+        ctrl_ptr,
+        2, // PktType::Tcp
+        6, // ip_proto TCP
+        &cli as *const SfIp,
+        1234,
+        &srv as *const SfIp,
+        80,
+        snort3::flow::expect_cache::SSN_DIR_BOTH,
+        fd,
+        3, // snort_protocol_id (SNORT_PROTO_TCP)
+        false,
+        false,
+        false,
+        false,
+    );
+    assert_eq!(ret, 0, "add_flow returns 0 on success");
+
+    // expects bumped once (ground cc:442).
+    assert_eq!(ec.get_expects(), 1);
+    // Find the created node by scanning: exactly one node holds the new
+    // ExpectFlow (count 1). The node index is hash-determined (ZHash::get
+    // pops a free node), so do not assume index 0.
+    let mut found_idx: Option<usize> = None;
+    let mut found_count = 0u32;
+    let mut found_head: *mut ExpectFlow = std::ptr::null_mut();
+    let mut found_tail: *mut ExpectFlow = std::ptr::null_mut();
+    let mut found_pid = 0u16;
+    let mut found_dir = 0i32;
+    for i in 0..4 {
+        let n = ec.__node_mut_for_test(i);
+        if n.count > 0 {
+            found_idx = Some(i);
+            found_count = n.count;
+            found_head = n.head;
+            found_tail = n.tail;
+            found_pid = n.snort_protocol_id;
+            found_dir = n.direction;
+        }
+    }
+    found_idx.expect("a node should have been created");
+    assert_eq!(found_count, 1);
+    assert!(!found_head.is_null());
+    assert!(!found_tail.is_null());
+    assert_eq!(found_pid, 3);
+    assert_eq!(found_dir, snort3::flow::expect_cache::SSN_DIR_BOTH);
+
+    // The ExpectFlow was spliced off the free list (ground cc:431-433).
+    // Verify the node's ExpectFlow carries the FlowData.
+    let ef = found_head;
+    let ef_data: &Vec<*mut snort3::flow::flow_data::FlowData> = unsafe { &(*ef).data };
+    assert_eq!(ef_data.len(), 1);
+    assert_eq!(ef_data[0], fd);
+
+    // The ExpectFlow was pushed onto the TLS expect-flows seat (ground cc:445).
+    let seat = ExpectFlow::get_expect_flows();
+    assert!(!seat.is_null());
+    let seat_len = unsafe { (*seat).len() };
+    assert!(seat_len >= 1, "expect-flows seat got the new ExpectFlow");
+
+    // Cleanup: reset the TLS seat, forget the boxes (house no-free convention).
+    ExpectFlow::reset_expect_flows();
+    std::mem::forget(unsafe { Box::from_raw(fd) });
+    std::mem::forget(unsafe { Box::from_raw(ctrl_ptr) });
+    std::mem::forget(unsafe { Box::from_raw(pkth_ptr as *mut snort3::detection::ips_context::DAQ_PktHdr_t) });
 }
