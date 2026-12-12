@@ -109,6 +109,11 @@ pub struct FlowControl {
     /// counter stays 0 here too. It is read by `get_flows()` (h:100-101) and
     /// zeroed by `clear_counts()` (cc:87).
     pub num_flows: u64,
+    /// ground: `PktType last_pkt_type = PktType::NONE;` (flow_control.h:130).
+    /// Written by the per-flow `process` overload at flow_control.cc:649
+    /// (`last_pkt_type = p->type();`) — the ICMP-reload guard (cc:646-648)
+    /// compares against it. Cold seed NONE (0) per the h:130 NSDMI.
+    pub last_pkt_type: crate::framework::decode_data::PktType,
 }
 
 /// ground: `typedef Session* (* InspectSsnFunc)(class Flow*)` (inspector.h:261).
@@ -170,6 +175,8 @@ impl FlowControl {
             get_proto_session: [None; PROTO_SESSION_SLOTS],
             // ground h:126 `PegCount num_flows = 0`
             num_flows: 0,
+            // ground h:130 `PktType last_pkt_type = PktType::NONE`
+            last_pkt_type: crate::framework::decode_data::PktType::None,
         }
     }
 
@@ -1679,5 +1686,208 @@ impl FlowControl {
                 }
             }
         }
+    }
+
+    /// ground: flow_control.h:79 `static bool apply_flow_state(snort::Flow*,
+    /// snort::Packet*, bool new_flow);` — body flow_control.cc:587-633.
+    ///
+    /// ```text
+    /// bool FlowControl::apply_flow_state(Flow* flow, Packet* p, bool new_flow)
+    /// {
+    ///     switch ( flow->flow_state )
+    ///     {
+    ///     case Flow::FlowState::SETUP:
+    ///         flow->set_state(Flow::FlowState::ALLOW);
+    ///         return false;
+    ///
+    ///     case Flow::FlowState::INSPECT:
+    ///         assert(flow->ssn_client);
+    ///         assert(flow->ssn_server);
+    ///         return true;
+    ///
+    ///     case Flow::FlowState::ALLOW:
+    ///         if ( new_flow )
+    ///             Stream::stop_inspection(flow, p, SSN_DIR_BOTH, -1, 0);
+    ///         else
+    ///             DetectionEngine::disable_all(p);
+    ///         return false;
+    ///
+    ///     case Flow::FlowState::BLOCK:
+    ///         if ( new_flow )
+    ///             Stream::drop_traffic(p, SSN_DIR_BOTH);
+    ///         else
+    ///             p->active->block_again();
+    ///
+    ///         p->active->set_drop_reason("session");
+    ///         DetectionEngine::disable_all(p);
+    ///         flow_log("Session: session has been blocked, drop\n");
+    ///         return false;
+    ///
+    ///     case Flow::FlowState::RESET:
+    ///         if ( new_flow )
+    ///             Stream::drop_traffic(p, SSN_DIR_BOTH);
+    ///         else
+    ///             p->active->reset_again();
+    ///
+    ///         // Apply any existing block response; RESET always stops processing.
+    ///         (void)Stream::blocked_flow(p);
+    ///         p->active->set_drop_reason("session");
+    ///         DetectionEngine::disable_all(p);
+    ///         flow_log("Session: session has been reset\n");
+    ///         return false;
+    ///     }
+    ///
+    ///     return false;
+    /// }
+    /// ```
+    ///
+    /// Notes:
+    /// - Ground is `static` (h:79) — no `&mut self` is read; the Rust face
+    ///   still rides `&mut self` per the house FlowControl method shape.
+    /// - The BLOCK/RESET `set_drop_reason("session")` legs ride the ctx seat
+    ///   (`crate::flow::active_ctx::apply_flow_state_session`), which borrows
+    ///   the thread-local `ActiveWorld` through `with_ctx` (active_ctx.rs:432)
+    ///   — the same pattern as `drop_stale_packet_active` (active_ctx.rs:497).
+    /// - `DetectionEngine::disable_all(p)` is inlined as the single guarded
+    ///   write `active_rules = ActiveRules::None` (per the check_expected_flow
+    ///   precedent, flow_control.rs:1673-1680).
+    /// - `flow_log` is a no-op stub (stream_log_impl.rs:88) — house posture.
+    /// - The INSPECT `assert(flow->ssn_client/ssn_server)` legs are debug-only
+    ///   in ground; the port compiles them out (house precedent).
+    pub fn apply_flow_state(
+        &mut self,
+        flow: *mut crate::flow::flow::Flow,
+        p: *mut crate::protocols::packet::Packet,
+        new_flow: bool,
+    ) -> bool {
+        // SAFETY-GUARD: ground derefs flow unconditionally (cc:589).
+        if flow.is_null() || p.is_null() {
+            return false;
+        }
+
+        let flow_state = unsafe { (*flow).flow_state };
+        use crate::flow::flow::FlowState;
+
+        match flow_state {
+            FlowState::Setup => {
+                // ground cc:592: `flow->set_state(Flow::FlowState::ALLOW);`
+                unsafe {
+                    (*flow).set_state(FlowState::Allow);
+                }
+                false
+            }
+            FlowState::Inspect => {
+                // ground cc:596-598: the two asserts are debug-only; compiled
+                // out per the house precedent. Return true.
+                true
+            }
+            FlowState::Allow => {
+                if new_flow {
+                    // ground cc:602: `Stream::stop_inspection(flow, p,
+                    // SSN_DIR_BOTH, -1, 0);` — the bytes/response params are
+                    // ground-ignored (FIXIT-M, stream.cc:299).
+                    crate::stream::stream_impl::stream_stop_inspection(
+                        flow,
+                        p,
+                        crate::stream::tcp::tcp_session::SSN_DIR_BOTH,
+                    );
+                } else {
+                    // ground cc:604: `DetectionEngine::disable_all(p);`
+                    Self::disable_all_inlined(p);
+                }
+                false
+            }
+            FlowState::Block => {
+                if new_flow {
+                    // ground cc:609: `Stream::drop_traffic(p, SSN_DIR_BOTH);`
+                    crate::stream::stream_impl::stream_drop_traffic(
+                        p as *const crate::protocols::packet::Packet,
+                        crate::stream::tcp::tcp_session::SSN_DIR_BOTH,
+                    );
+                } else if let Some(active) = unsafe { (*p).active.as_mut() } {
+                    // ground cc:611: `p->active->block_again();`
+                    active.block_again();
+                }
+
+                // ground cc:613: `p->active->set_drop_reason("session");`
+                // rides the ctx seat (active_ctx.rs with_ctx pattern).
+                Self::set_drop_reason_session(p);
+
+                // ground cc:614: `DetectionEngine::disable_all(p);`
+                Self::disable_all_inlined(p);
+
+                // ground cc:615: `flow_log(...)` — no-op stub (house posture).
+                crate::stream::stream_log_impl::flow_log(
+                    "Session: session has been blocked, drop\n",
+                );
+                false
+            }
+            FlowState::Reset => {
+                if new_flow {
+                    // ground cc:620: `Stream::drop_traffic(p, SSN_DIR_BOTH);`
+                    crate::stream::stream_impl::stream_drop_traffic(
+                        p as *const crate::protocols::packet::Packet,
+                        crate::stream::tcp::tcp_session::SSN_DIR_BOTH,
+                    );
+                } else if let Some(active) = unsafe { (*p).active.as_mut() } {
+                    // ground cc:622: `p->active->reset_again();`
+                    active.reset_again();
+                }
+
+                // ground cc:626: `(void)Stream::blocked_flow(p);`
+                crate::stream::stream_impl::stream_blocked_flow(p);
+
+                // ground cc:627: `p->active->set_drop_reason("session");`
+                Self::set_drop_reason_session(p);
+
+                // ground cc:628: `DetectionEngine::disable_all(p);`
+                Self::disable_all_inlined(p);
+
+                // ground cc:629: `flow_log(...)` — no-op stub.
+                crate::stream::stream_log_impl::flow_log("Session: session has been reset\n");
+                false
+            }
+            // ground cc:632: the fall-through return (no state matched).
+            _ => false,
+        }
+    }
+
+    /// ground: `DetectionEngine::disable_all(p);` (detection_engine.cc body:
+    /// `p->context->active_rules = IpsContext::NONE;` plus a debug log).
+    /// Inlined as the single guarded write, per the check_expected_flow
+    /// precedent (flow_control.rs:1673-1680). Null context refuses (ground
+    /// would deref unconditionally).
+    fn disable_all_inlined(p: *mut crate::protocols::packet::Packet) {
+        if !unsafe { (*p).context }.is_null() {
+            unsafe {
+                (*(*p).context).active_rules =
+                    crate::detection::ips_context::ActiveRules::None;
+            }
+        }
+    }
+
+    /// ground cc:613/cc:627: `p->active->set_drop_reason("session");`
+    /// (active.cc:1050-1054 first-wins law, gated by the static
+    /// `is_suspended()`). The `ActiveWorld` rides the thread-local ctx seat
+    /// through `with_ctx` (active_ctx.rs:432) — the same pattern as
+    /// `drop_stale_packet_active` (active_ctx.rs:497).
+    fn set_drop_reason_session(p: *mut crate::protocols::packet::Packet) {
+        let active: *mut crate::packet_io::active::Active = unsafe { (*p).active };
+        if active.is_null() {
+            // SAFETY-GUARD: ground derefs p->active unconditionally.
+            return;
+        }
+        // The conf face: p->context->conf (the decode-path contract).
+        let conf: &crate::main::snort_configp::SnortConfig =
+            match unsafe { (*p).context.as_ref() } {
+                Some(ctx) if !ctx.conf.is_null() => unsafe { &*ctx.conf },
+                _ => return, // SAFETY-GUARD: ground would deref null; refuse.
+            };
+        let active = unsafe { &mut *active };
+        crate::flow::active_ctx::with_ctx(conf, |ctx| {
+            // ground cc:1050-1054: `if ( !drop_reason and !is_suspended() )
+            // drop_reason = reason;`
+            active.set_drop_reason(&ctx.world, "session");
+        });
     }
 }
