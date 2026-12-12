@@ -27,7 +27,19 @@
 //! the `next` field.
 
 use crate::flow::expect_flow::ExpectFlow;
+use crate::flow::flow_data::FlowData;
+use crate::flow::flow_key::FlowKey;
 use crate::hash::zhash::ZHash;
+use crate::protocols::packet::Packet;
+
+/// `#define SSN_DIR_NONE 0x00` (ground stream/stream.h:56).
+pub const SSN_DIR_NONE: i32 = 0;
+/// `#define SSN_DIR_FROM_CLIENT 0x01` (ground stream/stream.h:57).
+pub const SSN_DIR_FROM_CLIENT: i32 = 1;
+/// `#define SSN_DIR_FROM_SERVER 0x02` (ground stream/stream.h:58).
+pub const SSN_DIR_FROM_SERVER: i32 = 2;
+/// `#define SSN_DIR_BOTH 0x03` (ground stream/stream.h:59).
+pub const SSN_DIR_BOTH: i32 = 3;
 
 /// `#define MAX_HASH 1021` (expect_cache.cc:44, "Reasonably small, and prime").
 pub const MAX_HASH: i32 = 1021;
@@ -200,10 +212,15 @@ impl ExpectCache {
 
     /// Check (expect_cache.h:54, cc:474-483).
     ///
-    /// PLACEHOLDER — lands with the next sub-lever. The real face calls
-    /// `find_node_by_packet` then `process_expected`.
-    pub fn check(&mut self) -> bool {
-        false
+    /// Builds the FlowKey off the packet, finds the matching node, and — on
+    /// a hit — applies the first pending ExpectFlow set to `lws`. Returns
+    /// `ignoring` (ground cc:482: the `process_expected` return).
+    pub fn check(&mut self, p: *mut Packet, lws: *mut crate::flow::flow::Flow) -> bool {
+        let mut key = FlowKey::new();
+        let Some(node_idx) = self.find_node_by_packet(p, &mut key) else {
+            return false;
+        };
+        self.process_expected(node_idx, &key, p, lws)
     }
 
     /// `unsigned long get_expects()` (expect_cache.h:57).
@@ -264,5 +281,258 @@ impl ExpectCache {
     #[doc(hidden)]
     pub fn __prune_lru_for_test(&mut self) {
         self.prune_lru();
+    }
+
+    /// Test-only hook to drive the private `find_node_by_packet` from the
+    /// twin (ground cc:159-237). Returns the node index (or None).
+    #[doc(hidden)]
+    pub fn __find_node_by_packet_for_test(
+        &mut self,
+        p: *mut Packet,
+        key: &mut FlowKey,
+    ) -> Option<usize> {
+        self.find_node_by_packet(p, key)
+    }
+
+    /// Test-only hook to drive the private `process_expected` from the twin
+    /// (ground cc:239-277). Returns `ignoring`.
+    #[doc(hidden)]
+    pub fn __process_expected_for_test(
+        &mut self,
+        node_idx: usize,
+        key: &FlowKey,
+        p: *mut Packet,
+        lws: *mut crate::flow::flow::Flow,
+    ) -> bool {
+        self.process_expected(node_idx, key, p, lws)
+    }
+
+    /// Mutable access to node `idx` for the twin (test-only; the arena seat
+    /// is private).
+    #[doc(hidden)]
+    pub fn __node_mut_for_test(&mut self, idx: usize) -> &mut ExpectNode {
+        &mut self.nodes[idx]
+    }
+
+    /// The free-list head for the twin (test-only; the seat is private).
+    #[doc(hidden)]
+    pub fn __free_list_head_for_test(&self) -> *mut ExpectFlow {
+        self.free_list
+    }
+
+    // ------------------------------------------------------------------
+    // Read path (sub-lever 3)
+    // ------------------------------------------------------------------
+
+    /// ground `ExpectNode* find_node_by_packet(Packet* p, FlowKey& key)`
+    /// (expect_cache.cc:159-237). PRIVATE in ground; Rust keeps it private.
+    ///
+    /// Builds the key off the packet, then walks the ground lookup order:
+    ///   1. full match
+    ///   2. zeroed source port (or port_h when reversed)
+    ///   3. zeroed destination port (or port_l when reversed)
+    /// A matched node with no pending flows, or past its expiry, is cleared
+    /// and released (returns None). Direction mismatch returns None.
+    ///
+    /// DEVIATION: ground returns `ExpectNode*`; Rust returns the node INDEX
+    /// (usize) into `self.nodes` (the node-handle convention documented at
+    /// the module head).
+    fn find_node_by_packet(&mut self, p: *mut Packet, key: &mut FlowKey) -> Option<usize> {
+        // ground cc:161-162: if (!hash_table->get_num_nodes()) return nullptr;
+        if self.hash_table.get_num_nodes() == 0 {
+            return None;
+        }
+        let pkt = unsafe { &*p };
+
+        // ground cc:164-165: const SfIp* srcIP = p->ptrs.ip_api.get_src();
+        // DEVIATION: ground derefs a possibly-null pointer; Rust guards.
+        let Some(src_ip) = pkt.ptrs.ip_api.get_src() else {
+            return None;
+        };
+        let Some(dst_ip) = pkt.ptrs.ip_api.get_dst() else {
+            return None;
+        };
+
+        // ground cc:166: vlanId = (proto_bits & PROTO_BIT__VLAN) ? get_vlan_layer(p)->vid() : 0;
+        // DEVIATION: Rust get_vlan_layer returns raw Layer bytes; vid() =
+        // ntohs(vth_pri_cfi_vlan) & 0x0FFF (vlan.h:40-41).
+        let vlan_id: u16 = if pkt.proto_bits & crate::framework::decode_data::PROTO_BIT__VLAN != 0 {
+            match pkt.get_vlan_layer() {
+                Some(start) => {
+                    let vth = unsafe { (start as *const u16).read_unaligned() };
+                    vth.swap_bytes() & 0x0FFF
+                }
+                None => 0,
+            }
+        } else {
+            0
+        };
+        // ground cc:167: mplsId = (proto_bits & PROTO_BIT__MPLS) ? p->ptrs.mplsHdr.label : 0;
+        let mpls_id: u32 = if pkt.proto_bits & crate::framework::decode_data::PROTO_BIT__MPLS != 0 {
+            pkt.ptrs.mpls_hdr.label
+        } else {
+            0
+        };
+        // ground cc:168-169: PktType type = p->type(); IpProtocol ip_proto = p->get_ip_proto_next();
+        let pkt_type = pkt.ptrs.get_pkt_type() as u8;
+        let ip_proto = pkt.get_ip_proto_next();
+
+        // ground cc:171-172: key.init(p->context->conf, type, ip_proto, srcIP,
+        //   p->ptrs.sp, dstIP, p->ptrs.dp, vlanId, mplsId, *p->pkth);
+        // DEVIATION: Rust init_from_pkthdr takes &DAQ_PktHdr_t, not *.
+        if pkt.pkth.is_null() {
+            return None;
+        }
+        let conf = unsafe { (*pkt.context).conf as *const std::os::raw::c_void };
+        let reversed_key = key.init_from_pkthdr(
+            conf,
+            pkt_type,
+            ip_proto,
+            src_ip as *const crate::sfip::sf_ip::SfIp,
+            pkt.ptrs.sp,
+            dst_ip as *const crate::sfip::sf_ip::SfIp,
+            pkt.ptrs.dp,
+            vlan_id,
+            mpls_id,
+            unsafe { &*pkt.pkth },
+        );
+        // ground cc:173: key.flags.tunnel_encapsulated = p->is_tunnel_encapsulated();
+        key.flags.tunnel_encapsulated = pkt.is_tunnel_encapsulated();
+
+        // ground cc:183: node = hash_table->get_user_data(&key);
+        let key_bytes = key.to_bytes();
+        let mut node_idx = self.hash_table.get_user_data(&key_bytes, EXPECT_LRU_TYPE, true);
+
+        // ground cc:185-209: partial-port fallback (full -> zeroed src port
+        // -> zeroed dst port).
+        if node_idx.is_none() {
+            let (port1, port2);
+            if reversed_key {
+                port1 = 0;
+                port2 = key.port_h;
+                key.port_h = 0;
+            } else {
+                port1 = key.port_l;
+                port2 = 0;
+                key.port_l = 0;
+            }
+            let kb = key.to_bytes();
+            node_idx = self.hash_table.get_user_data(&kb, EXPECT_LRU_TYPE, true);
+            if node_idx.is_none() {
+                key.port_l = port1;
+                key.port_h = port2;
+                let kb2 = key.to_bytes();
+                node_idx = self.hash_table.get_user_data(&kb2, EXPECT_LRU_TYPE, true);
+                if node_idx.is_none() {
+                    return None;
+                }
+            }
+        }
+        let node_idx = node_idx?;
+
+        // ground cc:211-219: no pending flows or past expiry -> clear + release.
+        let (head_null, expired) = {
+            let node = &self.nodes[node_idx];
+            (
+                node.head.is_null(),
+                !pkt.pkth.is_null() && unsafe { (*pkt.pkth).ts_sec } > node.expires,
+            )
+        };
+        if head_null || expired {
+            if !head_null {
+                let node = &mut self.nodes[node_idx];
+                node.clear(&mut self.free_list);
+            }
+            let kb = key.to_bytes();
+            self.hash_table.release_node_key(&kb, EXPECT_LRU_TYPE);
+            return None;
+        }
+
+        // ground cc:221-231: direction check.
+        let direction = self.nodes[node_idx].direction;
+        let node_reversed = self.nodes[node_idx].reversed_key;
+        match direction {
+            SSN_DIR_BOTH => {}
+            SSN_DIR_FROM_CLIENT | SSN_DIR_FROM_SERVER => {
+                if node_reversed != reversed_key {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+
+        Some(node_idx)
+    }
+
+    /// ground `bool process_expected(ExpectNode* node, const FlowKey& key,
+    /// Packet* p, Flow* lws)` (expect_cache.cc:239-277). PRIVATE in ground.
+    ///
+    /// Pulls the first pending ExpectFlow set off the node, applies every
+    /// FlowData to `lws` via `set_flow_data` + `handle_expected`, returns the
+    /// set to the free list, updates `realized`, and releases the node when
+    /// the count drops to 0. Returns `ignoring`.
+    fn process_expected(
+        &mut self,
+        node_idx: usize,
+        key: &FlowKey,
+        p: *mut Packet,
+        lws: *mut crate::flow::flow::Flow,
+    ) -> bool {
+        // ground cc:234: assert(node->count && node->head);
+        debug_assert!(self.nodes[node_idx].count > 0 && !self.nodes[node_idx].head.is_null());
+
+        // ground cc:238-240: node->count--; head = node->head; node->head = head->next;
+        self.nodes[node_idx].count -= 1;
+        let head = self.nodes[node_idx].head;
+        self.nodes[node_idx].head = unsafe { (*head).next };
+
+        // ground cc:242-251: for_each(head->data) { lws->set_flow_data(fd);
+        //   ++realized; fd->handle_expected(p); }
+        // DEVIATION: ground's lambda captures `this` for `realized`; Rust
+        // increments the counter between the two per-entry calls (the
+        // borrow-checker forces explicit sequencing — GROUND-ALIASING LAW).
+        let data: &mut Vec<*mut FlowData> = unsafe { &mut (*head).data };
+        for &fd in data.iter() {
+            unsafe {
+                (*lws).set_flow_data(fd);
+            }
+            self.realized += 1;
+            unsafe {
+                (*fd).handle_expected(p as *mut std::os::raw::c_void);
+            }
+        }
+
+        // ground cc:252-254: head->data.clear(); head->next = free_list; free_list = head;
+        data.clear();
+        unsafe {
+            (*head).next = self.free_list;
+        }
+        self.free_list = head;
+
+        // ground cc:257-267: ignoring = !snort_protocol_id && direction != 0;
+        // else set lws->ssn_state.snort_protocol_id / flags.app_direction_swapped.
+        let (snort_protocol_id, direction, swap_app_direction) = {
+            let node = &self.nodes[node_idx];
+            (node.snort_protocol_id, node.direction, node.swap_app_direction)
+        };
+        let mut ignoring = false;
+        if snort_protocol_id == 0 {
+            ignoring = direction != SSN_DIR_NONE;
+        } else {
+            unsafe {
+                (*lws).ssn_state.snort_protocol_id = snort_protocol_id;
+                if swap_app_direction {
+                    (*lws).flags.app_direction_swapped = true;
+                }
+            }
+        }
+
+        // ground cc:269: if (!node->count) hash_table->release_node(&key);
+        if self.nodes[node_idx].count == 0 {
+            let kb = key.to_bytes();
+            self.hash_table.release_node_key(&kb, EXPECT_LRU_TYPE);
+        }
+
+        ignoring
     }
 }
