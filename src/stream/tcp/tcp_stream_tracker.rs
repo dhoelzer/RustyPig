@@ -122,6 +122,9 @@ pub mod tf_flags {
 /// ACTION_NOTHING - ground: tcp_defs.h:33
 pub const ACTION_NOTHING: u32 = 0x00000000;
 
+/// ACTION_RST - ground: tcp_defs.h:34
+pub const ACTION_RST: u32 = 0x00000001;
+
 /// TcpStreamTracker - ground: stream/tcp/tcp_stream_tracker.h:51-410 (class TcpStreamTracker)
 ///
 /// Per-direction TCP stream state tracker. Ground constructs two instances
@@ -387,6 +390,31 @@ impl TcpStreamTracker {
     /// (tcp_stream_tracker.h:107-109)
     pub fn is_server_tracker(&self) -> bool {
         !self.client_tracker
+    }
+
+    /// ground: TcpState get_tcp_state() const { return tcp_state; }
+    /// (tcp_stream_tracker.h:110-111)
+    pub fn get_tcp_state(&self) -> TcpState {
+        self.tcp_state
+    }
+
+    /// ground: void set_tcp_state(TcpState state) { tcp_state = state; }
+    /// (tcp_stream_tracker.h:113-114)
+    pub fn set_tcp_state(&mut self, state: TcpState) {
+        self.tcp_state = state;
+    }
+
+    /// ground: void update_on_rst_sent() — tcp_stream_tracker.cc:941-945
+    /// ```text
+    /// void TcpStreamTracker::update_on_rst_sent()
+    /// {
+    ///     tcp_state = TcpStreamTracker::TCP_CLOSED;
+    ///     rst_pkt_sent = true;
+    /// }
+    /// ```
+    pub fn update_on_rst_sent(&mut self) {
+        self.tcp_state = TcpState::Closed;
+        self.rst_pkt_sent = true;
     }
 
     /// ground: uint16_t get_tf_flags() const { return tf_flags; }
