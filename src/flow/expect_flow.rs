@@ -13,7 +13,6 @@
 //! lands instead.
 
 use std::cell::RefCell;
-use std::os::raw::c_void;
 
 use crate::flow::flow_data::{FlowData, FLOW_DATA_INCREMENTS};
 

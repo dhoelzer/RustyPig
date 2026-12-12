@@ -164,6 +164,12 @@ impl ZHash {
         self.inner.touch_last_found(lru_idx)
     }
 
+    /// C `void XHash::release(uint8_t type)` (xhash.cc:411). Releases the
+    /// current (most recently touched/found) node in the given LRU cache.
+    pub fn release(&mut self, typ: u8) {
+        self.inner.release(typ)
+    }
+
     /// C `bool XHash::release_node(const void* key, uint8_t typ)`
     /// (xhash.cc:349). Releases the node for the given key, recycling or
     /// freeing it per the recycle_nodes flag. Rust `release_node_key` returns

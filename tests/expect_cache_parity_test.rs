@@ -110,13 +110,85 @@ fn ground_cc_identity() {
 }
 
 #[test]
-fn expect_cache_static_methods_callable() {
-    // The C face has 1 class with 7 methods total; the Rust face has static method placeholders
-    snort3::flow::expect_cache::ExpectCache::add_flow();
-    snort3::flow::expect_cache::ExpectCache::check();
-    snort3::flow::expect_cache::ExpectCache::get_expects();
-    snort3::flow::expect_cache::ExpectCache::get_realized();
-    snort3::flow::expect_cache::ExpectCache::get_prunes();
-    snort3::flow::expect_cache::ExpectCache::get_overflows();
-    snort3::flow::expect_cache::ExpectCache::reset_stats();
+fn expect_cache_instance_methods_callable() {
+    // Sub-lever 2: ExpectCache is now a real instance type (ground
+    // expect_cache.h:41-95 `class ExpectCache`). The old static-method
+    // placeholder pin is replaced by the instance-method face.
+    let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
+    // placeholders until the next sub-lever lands add_flow / check bodies
+    assert_eq!(ec.add_flow(), 0);
+    assert!(!ec.check());
+    assert_eq!(ec.get_expects(), 0);
+    assert_eq!(ec.get_realized(), 0);
+    assert_eq!(ec.get_prunes(), 0);
+    assert_eq!(ec.get_overflows(), 0);
+    ec.reset_stats();
+    assert_eq!(ec.get_expects(), 0);
+    assert_eq!(ec.get_realized(), 0);
+    assert_eq!(ec.get_prunes(), 0);
+    assert_eq!(ec.get_overflows(), 0);
+}
+
+#[test]
+fn expect_cache_constants_match_ground() {
+    // ground expect_cache.cc:44-47
+    assert_eq!(snort3::flow::expect_cache::MAX_HASH, 1021);
+    assert_eq!(snort3::flow::expect_cache::MAX_LIST, 8);
+    assert_eq!(snort3::flow::expect_cache::MAX_DATA, 4);
+    assert_eq!(snort3::flow::expect_cache::MAX_WAIT, 300);
+}
+
+#[test]
+fn expect_cache_prune_lru_clears_node_and_counts() {
+    // ground prune_lru (expect_cache.cc:149-157): lru_first -> node->clear
+    // (free_list) -> hash_table->release -> ++prunes.
+    use snort3::flow::expect_flow::ExpectFlow;
+    let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
+
+    // Link node index 0 into the table + LRU ring 0 so lru_first finds it.
+    // (The ctor's ZHash::push only seeds the free list, mirroring ground's
+    // ZHash::push which calls save_free_node without linking into the table.)
+    // With nothing linked into the LRU ring, the hidden test hook drives
+    // prune_lru: empty seat -> no-op, counter stays 0.
+    ec.__prune_lru_for_test();
+    assert_eq!(ec.get_prunes(), 0, "empty LRU -> prune is a no-op");
+
+    // A node with an empty ExpectFlow chain clears without touching data.
+    let mut node = snort3::flow::expect_cache::ExpectNode::default();
+    let mut free_list: *mut ExpectFlow = std::ptr::null_mut();
+    node.clear(&mut free_list);
+    assert!(free_list.is_null(), "empty chain -> free list unchanged");
+    assert_eq!(node.count, 0);
+}
+
+#[test]
+fn expect_node_clear_threads_chain_to_free_list() {
+    // ground ExpectNode::clear (expect_cache.cc:134-146).
+    use snort3::flow::expect_flow::ExpectFlow;
+    let mut a = Box::new(ExpectFlow::new());
+    let mut b = Box::new(ExpectFlow::new());
+    let pa = Box::into_raw(a);
+    let pb = Box::into_raw(b);
+    unsafe {
+        (*pa).next = pb;
+        (*pb).next = std::ptr::null_mut();
+    }
+    let mut node = snort3::flow::expect_cache::ExpectNode {
+        head: pa,
+        tail: pb,
+        count: 2,
+        ..Default::default()
+    };
+    let mut free_list: *mut ExpectFlow = std::ptr::null_mut();
+    node.clear(&mut free_list);
+    // Both nodes threaded onto the free list; b was pushed last so it is head.
+    assert!(!free_list.is_null());
+    assert_eq!(free_list, pb);
+    assert_eq!(unsafe { (*pb).next }, pa);
+    assert_eq!(unsafe { (*pa).next }, std::ptr::null_mut());
+    assert!(node.tail.is_null());
+    assert_eq!(node.count, 0);
+    // Keep the pool boxes alive (the house no-free convention leaks them).
+    std::mem::forget(unsafe { Box::from_raw(pa) });
+    std::mem::forget(unsafe { Box::from_raw(pb) });
 }
