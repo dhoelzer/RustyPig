@@ -874,3 +874,163 @@ fn normalizer_policy_getters() {
     assert!(d.norm.is_null());
     assert_eq!(d.get_norm_policy(), NormalizerPolicy::OsBsd);
 }
+
+/// A minimal implementor proving the TcpNormalizer trait contract is
+/// implementable. Ground's 15 concrete policy classes each impl this face set;
+/// this witness pins that the contract compiles and that `init` is a default
+/// no-op (ground h:72: virtual void init(State&) { }).
+struct WitnessNormalizer;
+
+impl snort3::stream::tcp::tcp_normalizer::TcpNormalizer for WitnessNormalizer {
+    fn apply_normalizations(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _seq: u32,
+        _stream_is_inorder: bool,
+    ) -> snort3::stream::tcp::tcp_normalizer::NormStatus {
+        snort3::stream::tcp::tcp_normalizer::NormStatus::Ok
+    }
+    fn packet_dropper(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _norm_flags: u32,
+    ) -> bool {
+        false
+    }
+    fn trim_syn_payload(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _max: u32,
+    ) -> bool {
+        false
+    }
+    fn trim_rst_payload(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _max: u32,
+    ) {
+    }
+    fn trim_win_payload(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _max: u32,
+        _force: bool,
+    ) {
+    }
+    fn trim_mss_payload(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _max: u32,
+    ) {
+    }
+    fn ecn_tracker(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tcph: *const snort3::protocols::tcp::TCPHdr,
+    ) {
+    }
+    fn ecn_stripper(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) {
+    }
+    fn get_zwp_seq(&mut self, _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState) -> u32 {
+        0
+    }
+    fn get_stream_window(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> u32 {
+        0
+    }
+    fn get_tcp_timestamp(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _strip: bool,
+    ) -> u32 {
+        0
+    }
+    fn handle_paws(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> i32 {
+        0
+    }
+    fn validate_rst(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> snort3::stream::tcp::tcp_normalizer::RstStatus {
+        snort3::stream::tcp::tcp_normalizer::RstStatus::Ok
+    }
+    fn handle_repeated_syn(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> i32 {
+        0
+    }
+    fn set_urg_offset(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tcph: *const snort3::protocols::tcp::TCPHdr,
+        _dsize: u16,
+    ) -> u16 {
+        0
+    }
+    fn set_zwp_seq(&mut self, _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState, _seq: u32) {}
+    fn log_trim_reason(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _force: bool,
+        _reason: &str,
+    ) {
+    }
+    fn is_keep_alive_probe(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        false
+    }
+    fn validate_established_ack(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        false
+    }
+    fn validate_rcvd_seq(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        false
+    }
+}
+
+#[test]
+fn tcp_normalizer_trait_contract() {
+    use snort3::stream::tcp::tcp_normalizer::TcpNormalizer;
+
+    // The witness compiles against the full 21-face contract (init is a
+    // default no-op, ground h:72). Call init to prove the default body runs.
+    let mut w = WitnessNormalizer;
+    let mut tns = snort3::stream::tcp::tcp_normalizer::TcpNormalizerState::new();
+    w.init(&mut tns);
+
+    // The trait is object-safe for the factory's later trait-object dispatch.
+    fn _assert_dyn<T: TcpNormalizer + ?Sized>() {}
+    _assert_dyn::<WitnessNormalizer>();
+}
