@@ -170,7 +170,9 @@ impl XHash {
     pub fn get_mem_used(&self) -> u64 {
         self.mem_allocator.get_mem_allocated()
     }
-    pub fn get_num_nodes(&mut self) -> u32 {
+    /// ground: `unsigned get_num_nodes() { return num_nodes; }` (xhash.h:79-81)
+    /// — a const accessor in ground; `num_nodes` is a plain counter.
+    pub fn get_num_nodes(&self) -> u32 {
         self.num_nodes
     }
     pub fn get_num_free_nodes(&mut self) -> u32 {

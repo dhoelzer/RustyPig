@@ -221,8 +221,8 @@ impl FlowCache {
         self.hash_table.get_num_nodes()
     }
 
-    /// ground: `size_t flows_size() const` (cc:938-943)
-    pub fn flows_size(&mut self) -> usize {
+    /// ground: `size_t flows_size() const` (cc:938-941) — a const accessor.
+    pub fn flows_size(&self) -> usize {
         self.hash_table.get_num_nodes() as usize
     }
 

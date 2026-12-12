@@ -101,6 +101,14 @@ pub struct FlowControl {
     /// `PktType::MAX` (8) via `to_utype` (the underlying-type cast,
     /// protocol_ids.h:41-45); `None` stands for a null fn pointer.
     pub get_proto_session: [Option<crate::flow::flow_control::InspectSsnFunc>; crate::flow::flow_control::PROTO_SESSION_SLOTS],
+    /// ground: `PegCount num_flows = 0` (flow_control.h:126).
+    /// NOTE (fidelity): ground's only writer is `num_flows +=
+    /// process(flow, p, new_ha_flow)` inside the PktType-process body
+    /// (flow_control.cc:569), and the private `process(Flow*, Packet*, bool)`
+    /// (flow_control.cc:635) always returns 0 in the current tree — so the
+    /// counter stays 0 here too. It is read by `get_flows()` (h:100-101) and
+    /// zeroed by `clear_counts()` (cc:87).
+    pub num_flows: u64,
 }
 
 /// ground: `typedef Session* (* InspectSsnFunc)(class Flow*)` (inspector.h:261).
@@ -160,6 +168,8 @@ impl FlowControl {
             // ground h:125 `InspectSsnFunc get_proto_session[...] = {}` — all
             // null fn pointers until init_proto(type, fn) registers them.
             get_proto_session: [None; PROTO_SESSION_SLOTS],
+            // ground h:126 `PegCount num_flows = 0`
+            num_flows: 0,
         }
     }
 
@@ -427,10 +437,13 @@ impl FlowControl {
     }
 
     /// Get flows (h :100-101 `PegCount get_flows() { return num_flows; }`)
-    /// DEVIATION: ground keeps a separate `num_flows` counter; Rust returns the
-    /// cache's live flow count (`flows_size()` = hash_table count).
-    pub fn get_flows(&mut self) -> u64 {
-        self.cache.flows_size() as u64
+    /// ground: h:100-101 `{ return num_flows; }` — the separate processed-packet
+    /// counter (h:126), not the cache's live flow count. Exact port; the counter
+    /// stays 0 because ground's only writer (`num_flows += process(...)` at
+    /// cc:569) adds the private process()'s return, which is 0 in the current
+    /// tree (cc:635 body). See the `num_flows` field docblock.
+    pub fn get_flows(&self) -> u64 {
+        self.num_flows
     }
 
     /// Get allowlist flow count (h :102-103 `PegCount get_allowlist_flow_count() const`)
@@ -479,6 +492,8 @@ impl FlowControl {
     /// ground: `{ cache->reset_stats(); }`
     pub fn clear_counts(&mut self) {
         self.cache.reset_stats();
+        // ground cc:87 `num_flows = 0;`
+        self.num_flows = 0;
     }
 
     /// Get uni flows (h :112; cc:145-146 `PegCount get_uni_flows() const`)
@@ -494,9 +509,10 @@ impl FlowControl {
     }
 
     /// Get num flows (h :114 `PegCount get_num_flows() const`)
-    /// DEVIATION: ground returns the separate `num_flows` counter; Rust returns
-    /// the cache's live flow count, matching get_flows().
-    pub fn get_num_flows(&mut self) -> u64 {
+    /// ground: cc:96-97 `{ return cache->flows_size(); }` — the CACHE's live
+    /// flow count, deliberately distinct from get_flows()'s processed-packet
+    /// counter (h:100-101 returns `num_flows`). Exact port.
+    pub fn get_num_flows(&self) -> u64 {
         self.cache.flows_size() as u64
     }
 
