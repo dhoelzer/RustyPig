@@ -1431,6 +1431,38 @@ impl Flow {
         }
     }
 
+    /// ground: `void Flow::set_service(Packet*, const char* new_service)`
+    /// (flow.cc:472-477) — sets the service name string and publishes a
+    /// FLOW_SERVICE_CHANGE event via the DataBus.
+    /// DEVIATION: ground stores a raw C string pointer; Rust stores the pointer
+    /// as-is (no ownership). The DataBus publish leg uses the existing
+    /// placeholder publish method (no-op).
+    pub fn set_service(&mut self, pkt: *mut crate::protocols::packet::Packet, new_service: *const std::os::raw::c_char) {
+        // ground flow.cc:474: service = new_service;
+        self.service = new_service;
+        // ground flow.cc:475: DataBus::publish(intrinsic_pub_id, IntrinsicEventIds::FLOW_SERVICE_CHANGE, pkt);
+        // DEVIATION: DataBus::publish is a placeholder (no-op); intrinsic_pub_id = 1.
+        let _ = (crate::file_api::file_lib::INTRINSIC_PUB_ID,
+                 crate::pub_sub::intrinsic_event_ids::IntrinsicEventIds::FLOW_SERVICE_CHANGE,
+                 pkt);
+    }
+
+    /// ground: `const char* Flow::get_service() const` (flow.h:533 accessor) —
+    /// returns the current service name string.
+    pub fn get_service(&self) -> *const std::os::raw::c_char {
+        // ground flow.h:533: return service;
+        self.service
+    }
+
+    /// ground: `void Flow::finalize_trust(Active& active)` (flow.h:442-445) —
+    /// finalizes deferred trust by delegating to DeferredTrust::finalize.
+    /// DEVIATION: Rust DeferredTrust::finalize takes `*mut c_void`; ground takes
+    /// `Active&`. The pointer cast is safe because Active is a plain struct.
+    pub fn finalize_trust(&mut self, active: &mut crate::packet_io::active::Active) {
+        // ground flow.h:444: deferred_trust.finalize(active);
+        self.deferred_trust.finalize(active as *mut crate::packet_io::active::Active as *mut std::os::raw::c_void);
+    }
+
     /// ground: `bool was_blocked() const` (flow.h:308-309)
     pub fn was_blocked(&self) -> bool {
         (self.ssn_state.session_flags & (SSNFLAG_DROP_CLIENT | SSNFLAG_DROP_SERVER)) != 0
