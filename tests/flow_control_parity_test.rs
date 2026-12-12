@@ -125,3 +125,53 @@ fn flow_control_instance_methods() {
     let _ = fc.get_flow_cache_config();
     let _ = fc.get_flows_allocated();
 }
+
+#[test]
+fn flow_control_exp_cache_cluster() {
+    use snort3::flow::flow_config::FlowCacheConfig;
+    use snort3::flow::flow_control::FlowControl;
+
+    let config = FlowCacheConfig {
+        max_flows: 100,
+        pruning_timeout: 60,
+        proto: vec![],
+        prune_flows: 10,
+        allowlist_cache: false,
+    };
+    let mut fc = FlowControl::new(config);
+
+    // ground h:129 `ExpectCache* exp_cache = nullptr` — get_exp_cache is null
+    // before init_exp.
+    assert!(fc.get_exp_cache().is_null(), "exp_cache null before init_exp");
+
+    // Ground add_expected_ignore/add_expected deref a null exp_cache (UB); the
+    // Rust SAFETY GUARD returns -1 while exp_cache is None.
+    let ret = fc.add_expected_ignore(
+        std::ptr::null(),
+        snort3::framework::decode_data::PktType::Tcp,
+        6,
+        std::ptr::null(),
+        0,
+        std::ptr::null(),
+        0,
+        snort3::flow::expect_cache::SSN_DIR_BOTH,
+        std::ptr::null_mut(),
+    );
+    assert_eq!(ret, -1, "add_expected_ignore returns -1 when exp_cache unset");
+
+    // init_exp(max): ground cc:772 `max >>= 9`, cc:774-775 `if (!max) max = 2`.
+    // max=1 -> 1>>9 == 0 -> bumped to 2, so the cache is allocated.
+    fc.init_exp(1);
+    assert!(!fc.get_exp_cache().is_null(), "exp_cache allocated after init_exp");
+
+    // add_expected now delegates to the real ExpectCache. With a null ctrl_pkt
+    // the write path would deref it, so instead exercise the delegation via the
+    // null-pkth safety guard inside ExpectCache::add_flow is NOT reachable here
+    // (ctrl_pkt null derefs first). We only assert the delegate is wired by
+    // confirming a non-null exp_cache pointer and that get_exp_cache returns the
+    // same address across calls.
+    let p1 = fc.get_exp_cache();
+    let p2 = fc.get_exp_cache();
+    assert_eq!(p1, p2, "get_exp_cache is stable");
+    assert!(!p1.is_null(), "exp_cache pointer non-null after init_exp");
+}
