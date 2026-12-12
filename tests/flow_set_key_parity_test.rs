@@ -1,0 +1,365 @@
+// Parity twin: FlowControl::set_key
+// (ground flow_control.h:119-120 `private: bool set_key(snort::FlowKey*, snort::Packet*);`,
+//  body flow_control.cc:211-251) -> src/flow/flow_control.rs `FlowControl::set_key`.
+//
+// The twin drives set_key through the `#[doc(hidden)] __set_key_for_test` seam
+// (house test-seam law, expect_cache.rs:576 precedent). set_key populates a
+// FlowKey from the packet's decoded state and returns the `reversed` flag
+// (ground cc:250 `return reversed;`).
+//
+// Delegation targets: FlowKey::init_from_pkthdr (flow_key.rs:190, the
+// faithful port of ground's `DAQ_PktHdr_t&` init overload, flow_key.cc:284)
+// and FlowKey::init_fragment_from_pkthdr (flow_key.rs:239, the FRAG overload,
+// flow_key.cc:329).
+//
+// The conf leg dereferences `p->context->conf` (ground ips_context.h:151), so
+// every fixture installs a non-NULL context with a leaked SnortConfig.
+
+use std::fs;
+use std::path::Path;
+
+use snort3::detection::ips_context::{DAQ_PktHdr_t, IpsContext};
+use snort3::flow::flow_control::FlowControl;
+use snort3::flow::flow_key::FlowKey;
+use snort3::framework::codec::ip_protocol;
+use snort3::framework::decode_data::{PktType, PROTO_BIT__MPLS, PROTO_BIT__VLAN};
+use snort3::main::snort_configp::SnortConfig;
+use snort3::protocols::icmp4::ICMPHdr;
+use snort3::protocols::layer::Layer;
+use snort3::protocols::packet::Packet;
+use snort3::sfip::sf_ip::SfIp;
+
+fn read(p: &Path) -> Vec<u8> {
+    fs::read(p).expect("read ground")
+}
+
+fn md5_hex(bytes: &[u8]) -> String {
+    // house std-only MD5 (no md5 crate; the house-md5 law)
+    fn md5_rust(input: &[u8]) -> [u8; 16] {
+        let mut s = [0x67452301u32, 0xefcdab89, 0x98badcfe, 0x10325476];
+        let mut msg = input.to_vec();
+        let bit_len = (msg.len() as u64) * 8;
+        msg.push(0x80);
+        while msg.len() % 64 != 56 {
+            msg.push(0);
+        }
+        msg.extend_from_slice(&bit_len.to_le_bytes());
+        const K: [u32; 64] = [
+            0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613,
+            0xfd469501, 0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193,
+            0xa679438e, 0x49b40821, 0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d,
+            0x02441453, 0xd8a1e681, 0xe7d3fbc8, 0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+            0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a, 0xfffa3942, 0x8771f681, 0x6d9d6122,
+            0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70, 0x289b7ec6, 0xeaa127fa,
+            0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665, 0xf4292244,
+            0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+            0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb,
+            0xeb86d391,
+        ];
+        const S: [u32; 64] = [
+            7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20,
+            5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+            6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+        ];
+        for chunk in msg.chunks(64) {
+            let mut m = [0u32; 16];
+            for i in 0..16 {
+                m[i] = u32::from_le_bytes([
+                    chunk[i * 4],
+                    chunk[i * 4 + 1],
+                    chunk[i * 4 + 2],
+                    chunk[i * 4 + 3],
+                ]);
+            }
+            let (mut a, mut b, mut c, mut d) = (s[0], s[1], s[2], s[3]);
+            for i in 0..64 {
+                let (f, g) = match i {
+                    0..=15 => ((b & c) | ((!b) & d), i),
+                    16..=31 => ((d & b) | ((!d) & c), (5 * i + 1) % 16),
+                    32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                    _ => (c ^ (b | (!d)), (7 * i) % 16),
+                };
+                let tmp = d;
+                d = c;
+                c = b;
+                b = b
+                    .wrapping_add(
+                        a
+                            .wrapping_add(f)
+                            .wrapping_add(K[i])
+                            .wrapping_add(m[g])
+                            .rotate_left(S[i]),
+                    );
+                a = tmp;
+            }
+            s[0] = s[0].wrapping_add(a);
+            s[1] = s[1].wrapping_add(b);
+            s[2] = s[2].wrapping_add(c);
+            s[3] = s[3].wrapping_add(d);
+        }
+        let mut out = [0u8; 16];
+        for i in 0..4 {
+            out[i * 4..i * 4 + 4].copy_from_slice(&s[i].to_le_bytes());
+        }
+        out
+    }
+    md5_rust(bytes)
+        .iter()
+        .map(|b| format!("{:02x}", b))
+        .collect()
+}
+
+const GROUND_DIR: &str = "/opt/data/snort3-src/src/flow";
+
+#[test]
+fn ground_cc_identity() {
+    let path = format!("{}/flow_control.cc", GROUND_DIR);
+    let bytes = read(std::path::Path::new(&path));
+    assert_eq!(md5_hex(&bytes), "a914651ae31252a23f483181e3dabb12", "flow_control.cc md5");
+    assert_eq!(String::from_utf8_lossy(&bytes).lines().count(), 806, "flow_control.cc line count");
+}
+
+#[test]
+fn ground_header_identity() {
+    let path = format!("{}/flow_control.h", GROUND_DIR);
+    let bytes = read(std::path::Path::new(&path));
+    assert_eq!(md5_hex(&bytes), "e7b7b7cd98c9da886518c86406410d22", "flow_control.h md5");
+    assert_eq!(String::from_utf8_lossy(&bytes).lines().count(), 134, "flow_control.h line count");
+}
+
+fn cfg() -> snort3::flow::flow_config::FlowCacheConfig {
+    snort3::flow::flow_config::FlowCacheConfig {
+        max_flows: 100,
+        pruning_timeout: 60,
+        proto: vec![],
+        prune_flows: 10,
+        allowlist_cache: false,
+        move_to_allowlist_on_excess: false,
+        allowlist_max_excess_flows: 0,
+    }
+}
+
+/// A leaked SnortConfig with mpls_agnostic/vlan_agnostic forced false so the
+/// init_mpls / init_vlan gates (snort_configp.rs:636-637 default mpls_agnostic
+/// = true) keep the ids instead of zeroing them.
+fn leaked_sc() -> *const SnortConfig {
+    let mut sc = Box::new(SnortConfig::default());
+    sc.mpls_agnostic = false;
+    sc.vlan_agnostic = false;
+    Box::into_raw(sc)
+}
+
+fn ip4(o1: u8, o2: u8, o3: u8, o4: u8) -> SfIp {
+    let mut ip = SfIp::new();
+    ip.set_raw(&[o1, o2, o3, o4], 2); // 2 = FAMILY_IP4 (sf_ip.rs)
+    ip
+}
+
+/// Box a packet with the ip_api addresses set and a non-NULL context carrying
+/// a leaked SnortConfig (set_key dereferences `p.context->conf`, DEVIATION 2).
+fn boxed_packet(src: &SfIp, dst: &SfIp) -> *mut Packet {
+    let mut p = Box::new(Packet::new(vec![0u8; 0], 0));
+    p.ptrs.ip_api.set_addresses(src, dst);
+    p.context = Box::into_raw(Box::new(IpsContext {
+        conf: leaked_sc(),
+        ..Default::default()
+    }));
+    Box::into_raw(p)
+}
+
+fn free_packet(p: *mut Packet) {
+    if p.is_null() {
+        return;
+    }
+    let p = unsafe { Box::from_raw(p) };
+    if !p.context.is_null() {
+        drop(unsafe { Box::from_raw(p.context) });
+    }
+    if !p.pkth.is_null() {
+        drop(unsafe { Box::from_raw(p.pkth as *mut DAQ_PktHdr_t) });
+    }
+    if !p.layers.is_null() {
+        drop(unsafe { Box::from_raw(p.layers) });
+    }
+}
+
+/// DEVIATION 1: ground cc:213/232-243 has no NULL guards; the Rust port must
+/// refuse NULL key/p and must NOT crash.
+#[test]
+fn set_key_null_guards() {
+    let mut fc = FlowControl::new(cfg());
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    let mut key = FlowKey::new();
+    // null p -> false, key untouched
+    assert!(!fc.__set_key_for_test(&mut key, std::ptr::null_mut()), "null p -> false");
+    assert_eq!(key.version, 0, "null p: key untouched");
+    // null key -> false (must not crash)
+    assert!(!fc.__set_key_for_test(std::ptr::null_mut(), p), "null key -> false");
+    free_packet(p);
+}
+
+/// DEVIATION 1: a NULL p.context is refused (ground would deref nullptr).
+#[test]
+fn set_key_null_context_guard() {
+    let mut fc = FlowControl::new(cfg());
+    let mut p = Box::new(Packet::new(vec![0u8; 0], 0));
+    p.ptrs.ip_api.set_addresses(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    p.context = std::ptr::null_mut();
+    let mut key = FlowKey::new();
+    let pp = Box::into_raw(p);
+    assert!(
+        !fc.__set_key_for_test(&mut key, pp),
+        "null context -> false (SAFETY-GUARD, DEVIATION 1/2)"
+    );
+    assert_eq!(key.version, 0, "null context: key untouched");
+    drop(unsafe { Box::from_raw(pp) });
+}
+
+/// ground cc:216-217/240-243: the default (non-frag, non-ICMP) leg passes
+/// sp/dp and returns the reversed flag. src 10.0.0.1 < dst 10.0.0.2 -> not
+/// reversed; sp 1111 < dp 2222.
+#[test]
+fn set_key_basic_ipv4_leg() {
+    let mut fc = FlowControl::new(cfg());
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).ptrs.set_pkt_type(PktType::Ip);
+        (*p).ip_proto_next = ip_protocol::TCP;
+        (*p).ptrs.sp = 1111;
+        (*p).ptrs.dp = 2222;
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t::default())) as *const _;
+    }
+    let mut key = FlowKey::new();
+    let reversed = fc.__set_key_for_test(&mut key, p);
+    assert!(!reversed, "src < dst -> not reversed");
+    assert_eq!(key.version, 4, "ipv4");
+    assert_eq!(key.pkt_type, PktType::Ip as u8, "pkt_type from ptrs.get_pkt_type()");
+    assert_eq!(key.ip_protocol, ip_protocol::TCP, "ip_proto from get_ip_proto_next()");
+    assert_eq!(key.port_l, 1111, "port_l = sp");
+    assert_eq!(key.port_h, 2222, "port_h = dp");
+    free_packet(p);
+}
+
+/// ground cc:225-228: the MPLS proto bit routes mplsHdr.label into mpls_id.
+#[test]
+fn set_key_mpls_bit_sets_label() {
+    let mut fc = FlowControl::new(cfg());
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).ptrs.set_pkt_type(PktType::Ip);
+        (*p).ip_proto_next = ip_protocol::TCP;
+        (*p).ptrs.sp = 0;
+        (*p).ptrs.dp = 0;
+        (*p).proto_bits |= PROTO_BIT__MPLS;
+        (*p).ptrs.mpls_hdr.label = 4242;
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t::default())) as *const _;
+    }
+    let mut key = FlowKey::new();
+    fc.__set_key_for_test(&mut key, p);
+    assert_eq!(key.mpls_label, 4242, "MPLS bit -> label kept");
+    free_packet(p);
+}
+
+/// ground cc:220-223: the VLAN proto bit reads vid from the layer
+/// (vlan.h:40-41 `vid() = ntohs(vth_pri_cfi_vlan) & 0x0FFF`).
+#[test]
+fn set_key_vlan_bit_reads_vid() {
+    let mut fc = FlowControl::new(cfg());
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).ptrs.set_pkt_type(PktType::Ip);
+        (*p).ip_proto_next = ip_protocol::TCP;
+        (*p).ptrs.sp = 0;
+        (*p).ptrs.dp = 0;
+        (*p).proto_bits |= PROTO_BIT__VLAN;
+        (*p).num_layers = 1;
+        // LEAK the 2-byte buffer so the layer start stays valid for the call.
+        let layer_bytes: &'static mut [u8] = Box::leak(Box::new([0x00u8, 0xC8u8])); // vid 200, BE
+        let layer = Box::new(Layer { start: layer_bytes.as_ptr(), prot_id: 0, length: 2 });
+        (*p).layers = Box::into_raw(layer);
+        (*p).vlan_idx = 0;
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t::default())) as *const _;
+    }
+    let mut key = FlowKey::new();
+    fc.__set_key_for_test(&mut key, p);
+    assert_eq!(key.vlan_tag, 200, "VLAN bit -> vid 200");
+    free_packet(p);
+}
+
+/// ground cc:235-238: the ICMP leg substitutes `p->ptrs.icmph->type` for the
+/// client port and passes 0 for the server port.
+#[test]
+fn set_key_icmp_leg_uses_icmph_type() {
+    let mut fc = FlowControl::new(cfg());
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).ptrs.set_pkt_type(PktType::Icmp);
+        (*p).ip_proto_next = ip_protocol::ICMPV4;
+        (*p).ptrs.sp = 9999; // must be IGNORED on the ICMP leg
+        (*p).ptrs.dp = 8888;
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t::default())) as *const _;
+        let hdr = Box::leak(Box::new(ICMPHdr { type_: 8, code: 0, csum: 0, data: [0; 4] }));
+        (*p).ptrs.icmph = hdr as *const ICMPHdr;
+    }
+    let mut key = FlowKey::new();
+    let reversed = fc.__set_key_for_test(&mut key, p);
+    assert!(!reversed, "src < dst -> not reversed");
+    // DEVIATION-5-adjacent: init4's update_icmp4 (flow_key.rs:500-524, ground
+    // cc:60-66) rewrites the ICMP pseudo-port. For type 8 (echo, neither
+    // ECHOREPLY nor ROUTER_*), the else-arm sets dst_port = 0 and leaves the
+    // client port at icmph->type = 8. src(10.0.0.1) < dst(10.0.0.2) so src
+    // stays low: port_l = 8 (client type), port_h = 0 (server).
+    assert_eq!(key.port_l, 8, "client port = icmph->type = 8 (src stays low)");
+    assert_eq!(key.port_h, 0, "server port zeroed by update_icmp4 else-arm");
+    free_packet(p);
+}
+
+/// DEVIATION 5: a NULL icmph falls back to sp instead of crashing (ground
+/// would dereference nullptr).
+#[test]
+fn set_key_icmp_null_icmph_falls_back() {
+    let mut fc = FlowControl::new(cfg());
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).ptrs.set_pkt_type(PktType::Icmp);
+        (*p).ip_proto_next = ip_protocol::ICMPV4;
+        (*p).ptrs.sp = 1111;
+        (*p).ptrs.dp = 2222;
+        (*p).ptrs.icmph = std::ptr::null();
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t::default())) as *const _;
+    }
+    let mut key = FlowKey::new();
+    let reversed = fc.__set_key_for_test(&mut key, p);
+    assert!(!reversed, "src < dst -> not reversed");
+    // Fallback: client port = sp = 1111. update_icmp4 else-arm still zeroes the
+    // server pseudo-port, so port_h = 0. src stays low: port_l = 1111.
+    assert_eq!(key.port_l, 1111, "NULL icmph -> client port falls back to sp");
+    assert_eq!(key.port_h, 0, "server port zeroed by update_icmp4 else-arm");
+    free_packet(p);
+}
+
+/// ground cc:230-233: the DECODE_FRAG leg routes through the fragment overload,
+/// passing `ip_api.id()` and NO ports. DEVIATION 4 pins the u64->u32 cast.
+#[test]
+fn set_key_frag_leg() {
+    let mut fc = FlowControl::new(cfg());
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).ptrs.set_pkt_type(PktType::Ip);
+        (*p).ip_proto_next = ip_protocol::TCP;
+        (*p).ptrs.sp = 1111;
+        (*p).ptrs.dp = 2222;
+        // DECODE_FRAG = 0x00000040 (ground decode_data.h:141; cd_frag.rs:80)
+        (*p).ptrs.decode_flags |= 0x0000_0040u32;
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t::default())) as *const _;
+    }
+    let mut key = FlowKey::new();
+    let _reversed = fc.__set_key_for_test(&mut key, p);
+    // The FRAG overload splits id into src/dst ports; with a default pkt_hdr
+    // id() is 0, so both ports land at 0 and addresses are NOT ordered.
+    assert_eq!(key.version, 4, "frag leg still ipv4");
+    assert_eq!(key.pkt_type, PktType::Ip as u8, "frag leg pkt_type");
+    assert_eq!(key.port_l, 0, "frag leg: id 0 -> low port 0");
+    assert_eq!(key.port_h, 0, "frag leg: id 0 -> high port 0");
+    free_packet(p);
+}
