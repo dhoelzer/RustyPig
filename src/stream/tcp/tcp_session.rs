@@ -292,6 +292,12 @@ impl TcpSession {
         // or flush_tracker(client, p, PKT_FROM_SERVER, final_flush)
     }
 
+    /// ground: void set_pkt_action_flag(uint32_t flag) { pkt_action_mask |= flag; }
+    /// (tcp_session.h:112-113)
+    pub fn set_pkt_action_flag(&mut self, flag: u32) {
+        self.pkt_action_mask |= flag;
+    }
+
     /// ground: void flush_listener(Packet* p, bool final_flush) - tcp_session.cc
     /// Rust: stub - not yet implemented
     pub fn flush_listener(&mut self, _p: *mut crate::protocols::packet::Packet, _final_flush: bool) {

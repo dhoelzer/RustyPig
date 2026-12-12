@@ -683,3 +683,60 @@ fn setup_routes_init_tcp_state() {
         "cc:309 server FLIGNORE"
     );
 }
+
+/// h:110-114 — get_tcp_state / set_tcp_state round trip.
+#[test]
+fn tracker_get_set_tcp_state() {
+    use snort3::stream::tcp::tcp_stream_tracker::{TcpState, TcpStreamTracker};
+
+    let mut trk = TcpStreamTracker::new(true);
+    assert_eq!(trk.get_tcp_state(), TcpState::StateNone, "new tracker");
+    trk.set_tcp_state(TcpState::Closing);
+    assert_eq!(trk.get_tcp_state(), TcpState::Closing, "h:111 round trip");
+    trk.set_tcp_state(TcpState::Closed);
+    assert_eq!(trk.get_tcp_state(), TcpState::Closed, "h:111 round trip 2");
+}
+
+/// cc:941-945 — update_on_rst_sent: TCP_CLOSED + rst_pkt_sent = true.
+#[test]
+fn tracker_update_on_rst_sent() {
+    use snort3::stream::tcp::tcp_stream_tracker::{TcpState, TcpStreamTracker};
+
+    let mut trk = TcpStreamTracker::new(true);
+    // dirty the legs first (ORDER-INDEPENDENT LAW)
+    trk.tcp_state = TcpState::Established;
+    trk.rst_pkt_sent = false;
+
+    trk.update_on_rst_sent();
+
+    assert_eq!(trk.tcp_state, TcpState::Closed, "cc:943 TCP_CLOSED");
+    assert!(trk.rst_pkt_sent, "cc:944 rst_pkt_sent = true");
+}
+
+/// tcp_defs.h:34 — ACTION_RST = 0x00000001.
+#[test]
+fn action_rst_constant() {
+    use snort3::stream::tcp::tcp_stream_tracker::ACTION_RST;
+    assert_eq!(ACTION_RST, 0x00000001, "tcp_defs.h:34");
+}
+
+/// tcp_session.h:112-113 — set_pkt_action_flag OR-accumulates into pkt_action_mask.
+#[test]
+fn session_set_pkt_action_flag() {
+    use snort3::stream::tcp::tcp_session::TcpSession;
+    use snort3::stream::tcp::tcp_stream_tracker::{ACTION_NOTHING, ACTION_RST};
+
+    let mut s = TcpSession::new();
+    assert_eq!(s.pkt_action_mask, ACTION_NOTHING, "h:140 init ACTION_NOTHING");
+
+    s.set_pkt_action_flag(ACTION_RST);
+    assert_eq!(s.pkt_action_mask, ACTION_RST, "session.h:113 |= ACTION_RST");
+
+    // ground uses |= — a second flag accumulates, never replaces
+    s.set_pkt_action_flag(0x00000002);
+    assert_eq!(
+        s.pkt_action_mask,
+        ACTION_RST | 0x00000002,
+        "session.h:113 accumulates"
+    );
+}
