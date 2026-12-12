@@ -1264,3 +1264,82 @@ pub fn stream_get_pub_id() -> u32 {
     // ground :933: return stream_pub_id
     unsafe { STREAM_PUB_ID }
 }
+
+/// Stream::ignore_flow - ground: stream.cc:250-260
+/// (int Stream::ignore_flow(const Packet*, PktType, IpProtocol, const SfIp*, uint16_t,
+///  const SfIp*, uint16_t, char direction, FlowData*))
+///
+/// ground: assert(flow_con);
+///         return flow_con->add_expected_ignore(ctrlPkt, type, ip_proto, srcIP, srcPort,
+///             dstIP, dstPort, direction, fd);
+/// DEVIATION: ground `assert(flow_con)` aborts on a null seat; Rust returns -1
+/// when flow_con is not initialized — a SAFETY GUARD, noted as a deviation.
+/// FlowControl::add_expected_ignore itself returns -1 while exp_cache is unset.
+pub fn stream_ignore_flow(
+    ctrl_pkt: *const crate::protocols::packet::Packet,
+    pkt_type: crate::framework::decode_data::PktType,
+    ip_proto: crate::framework::codec::IpProtocol,
+    src_ip: *const crate::sfip::sf_ip::SfIp,
+    src_port: u16,
+    dst_ip: *const crate::sfip::sf_ip::SfIp,
+    dst_port: u16,
+    direction: i32,
+    fd: *mut crate::flow::flow_data::FlowData,
+) -> i32 {
+    if let Some(flow_con) = flow_con_get() {
+        // ground cc:258-259: flow_con->add_expected_ignore(...)
+        flow_con.add_expected_ignore(
+            ctrl_pkt, pkt_type, ip_proto, src_ip, src_port, dst_ip, dst_port, direction, fd,
+        )
+    } else {
+        -1
+    }
+}
+
+/// Stream::set_snort_protocol_id_expected - ground: stream.cc:417-428
+/// (int Stream::set_snort_protocol_id_expected(const Packet*, PktType, IpProtocol,
+///  const SfIp*, uint16_t, const SfIp*, uint16_t, SnortProtocolId, FlowData*, bool×4))
+///
+/// ground: assert(flow_con);
+///         return flow_con->add_expected(ctrlPkt, type, ip_proto, srcIP, srcPort, dstIP,
+///             dstPort, snort_protocol_id, fd, swap_app_direction, expect_multi,
+///             bidirectional, expect_persist);
+/// DEVIATION: ground `assert(flow_con)` aborts on a null seat; Rust returns -1
+/// when flow_con is not initialized — a SAFETY GUARD, noted as a deviation.
+/// FlowControl::add_expected itself returns -1 while exp_cache is unset.
+pub fn stream_set_snort_protocol_id_expected(
+    ctrl_pkt: *const crate::protocols::packet::Packet,
+    pkt_type: crate::framework::decode_data::PktType,
+    ip_proto: crate::framework::codec::IpProtocol,
+    src_ip: *const crate::sfip::sf_ip::SfIp,
+    src_port: u16,
+    dst_ip: *const crate::sfip::sf_ip::SfIp,
+    dst_port: u16,
+    snort_protocol_id: crate::target_based::snort_protocols::SnortProtocolId,
+    fd: *mut crate::flow::flow_data::FlowData,
+    swap_app_direction: bool,
+    expect_multi: bool,
+    bidirectional: bool,
+    expect_persist: bool,
+) -> i32 {
+    if let Some(flow_con) = flow_con_get() {
+        // ground cc:426-428: flow_con->add_expected(...)
+        flow_con.add_expected(
+            ctrl_pkt,
+            pkt_type,
+            ip_proto,
+            src_ip,
+            src_port,
+            dst_ip,
+            dst_port,
+            snort_protocol_id,
+            fd,
+            swap_app_direction,
+            expect_multi,
+            bidirectional,
+            expect_persist,
+        )
+    } else {
+        -1
+    }
+}
