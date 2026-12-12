@@ -19,6 +19,15 @@ impl UdpSession {
             _placeholder: 0,
         }
     }
+
+    /// ground: udp_session.cc:236-:239 / udp_session.h:39
+    /// `void UdpSession::count_stale_packet() override { udpStats.stale_packets++; }`
+    /// — the stale-packet peg increment. Mirrors `TcpSession::count_stale_packet`
+    /// (tcp_session.h:129-:130); delegates to the `udp_module` ONE-HOME seat.
+    /// Called from `FlowControl::process`'s stale branch (flow_control.cc:515).
+    pub fn count_stale_packet(&mut self) {
+        crate::stream::udp::udp_module::udp_count_stale_packet();
+    }
 }
 
 impl Default for UdpSession {
