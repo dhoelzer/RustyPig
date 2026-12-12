@@ -768,13 +768,13 @@ pub fn stream_ignored_flow(flow: *mut crate::flow::flow::Flow, p: *mut crate::pr
     false
 }
 
-/// Stream::expired_flow - ground: stream.cc:678-687
+/// Stream::expired_flow - ground: stream.cc:685-694
 /// (bool Stream::expired_flow(Flow* flow, Packet* p))
 ///
 /// ground: check if flow has expired
 /// Rust: packet not available, returns false
 pub fn stream_expired_flow(flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet) -> bool {
-    // ground stream.cc:685-693: check TIMEDOUT state or StreamExpire
+    // ground stream.cc:685-694: check TIMEDOUT state or StreamExpire
     // DEV: StreamExpire(p, flow) deferred - not ported (needs codec/parser layer).
     // Only the STREAM_STATE_TIMEDOUT predicate is wired.
     if flow.is_null() || p.is_null() { return false; }

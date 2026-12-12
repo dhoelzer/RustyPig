@@ -420,3 +420,34 @@ pub fn tcp_count_stale_packet() {
 pub fn tcp_stale_packets() -> PegCount {
     TCP_STATS.with(|c| c.borrow().stale_packets)
 }
+
+/// ground: tcp_session.cc:136-140 `TcpSession::setup` stats legs — the
+/// `is_restart` branch over `tcpStats.created` / `SESSION_STATS_ADD` /
+/// `tcpStats.setups`. `SESSION_STATS_ADD` is ground session.h:118-124:
+/// ```text
+/// #define SESSION_STATS_ADD(stats) \
+///     { \
+///         (stats).sessions++; \
+///         (stats).created++; \
+///         if ( (stats).max < (stats).sessions ) \
+///             (stats).max = (stats).sessions; \
+///     }
+/// ```
+pub fn tcp_setup_stats(is_restart: bool) {
+    TCP_STATS.with(|c| {
+        let mut s = c.borrow_mut();
+        if is_restart {
+            // ground cc:137 `tcpStats.created++;`
+            s.created += 1;
+        } else {
+            // ground cc:139 `SESSION_STATS_ADD(tcpStats)`
+            s.sessions += 1;
+            s.created += 1;
+            if s.max < s.sessions {
+                s.max = s.sessions;
+            }
+        }
+        // ground cc:140 `tcpStats.setups++;`
+        s.setups += 1;
+    });
+}
