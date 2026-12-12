@@ -406,3 +406,82 @@ fn set_key_frag_leg() {
     assert_eq!(key.port_h, 0, "frag leg: id 0 -> high port 0");
     free_packet(p);
 }
+
+// ---------------------------------------------------------------------------
+// FlowControl::is_packet_stale (ground flow_control.cc:481-484)
+//   `return timercmp(&flow->prev_packet_time, &p->pkth->ts, >);`
+// A packet is stale when its timestamp is EARLIER than the flow's last-seen
+// packet timestamp. Rust seat: timercmp_gt (analyzer_command.rs:309).
+// ---------------------------------------------------------------------------
+
+fn stale_packet(ts_sec: i64, ts_usec: i64) -> *mut Packet {
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t {
+            ts_sec,
+            ts_usec,
+            ..Default::default()
+        })) as *const _;
+    }
+    p
+}
+
+#[test]
+fn is_packet_stale_pkt_earlier_than_prev() {
+    // prev_packet_time = 100.5s; packet ts = 100.4s -> stale (cur < prev)
+    let mut f = snort3::flow::flow::Flow::default();
+    f.prev_packet_time.tv_sec = 100;
+    f.prev_packet_time.tv_usec = 500000;
+
+    let p = stale_packet(100, 400000);
+    assert!(
+        FlowControl::is_packet_stale(&f, unsafe { &*p }),
+        "packet ts earlier than prev -> stale"
+    );
+    free_packet(p);
+}
+
+#[test]
+fn is_packet_stale_pkt_later_than_prev() {
+    // prev_packet_time = 100.5s; packet ts = 100.6s -> NOT stale (cur > prev)
+    let mut f = snort3::flow::flow::Flow::default();
+    f.prev_packet_time.tv_sec = 100;
+    f.prev_packet_time.tv_usec = 500000;
+
+    let p = stale_packet(100, 600000);
+    assert!(
+        !FlowControl::is_packet_stale(&f, unsafe { &*p }),
+        "packet ts later than prev -> not stale"
+    );
+    free_packet(p);
+}
+
+#[test]
+fn is_packet_stale_pkt_equal_to_prev() {
+    // prev_packet_time == packet ts -> NOT stale (timercmp '>' is strict)
+    let mut f = snort3::flow::flow::Flow::default();
+    f.prev_packet_time.tv_sec = 100;
+    f.prev_packet_time.tv_usec = 500000;
+
+    let p = stale_packet(100, 500000);
+    assert!(
+        !FlowControl::is_packet_stale(&f, unsafe { &*p }),
+        "equal timestamps -> not stale (strict >)"
+    );
+    free_packet(p);
+}
+
+#[test]
+fn is_packet_stale_sec_only_difference() {
+    // prev = 200.0s; packet = 199.9s -> stale across the second boundary
+    let mut f = snort3::flow::flow::Flow::default();
+    f.prev_packet_time.tv_sec = 200;
+    f.prev_packet_time.tv_usec = 0;
+
+    let p = stale_packet(199, 900000);
+    assert!(
+        FlowControl::is_packet_stale(&f, unsafe { &*p }),
+        "sec-boundary earlier -> stale"
+    );
+    free_packet(p);
+}

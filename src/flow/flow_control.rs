@@ -422,6 +422,32 @@ impl FlowControl {
         (flow.ssn_state.session_flags & BIDIR) == BIDIR
     }
 
+    /// ground: flow_control.cc:481-484 `static inline bool is_packet_stale(const
+    /// Flow* flow, const Packet* p)` — `return timercmp(&flow->prev_packet_time,
+    /// &p->pkth->ts, >);`. A packet is stale when its timestamp is EARLIER than
+    /// the flow's last-seen packet timestamp (out-of-order / retransmit-behind).
+    ///
+    /// Rust seat: `timercmp_gt` (main/analyzer_command.rs:309, the sys/time
+    /// `timercmp(a,b,>)` macro face, `Timeval = (i64, i64)` per analyzer.rs:127).
+    /// The two operands convert to the `(tv_sec, tv_usec)` tuple:
+    /// - `flow->prev_packet_time` — `file_api::file_lib::TimeVal`
+    ///   (`flow.rs:363`, ground flow.h:545 `struct timeval prev_packet_time`).
+    /// - `p->pkth->ts` — `DAQ_PktHdr_t { ts_sec, ts_usec }`
+    ///   (`detection/ips_context.rs:107-108`, libdaq `daq_common.h:134-148`).
+    ///
+    /// DEVIATION: ground passes the two `struct timeval*` to the `timercmp`
+    /// macro; the Rust port destructures each into its `(sec, usec)` tuple and
+    /// calls `timercmp_gt`. Same comparison, no pointer dance. `p.pkth` is a
+    /// raw pointer (ground `packet.h:160`); the caller guarantees non-null.
+    pub fn is_packet_stale(flow: &crate::flow::flow::Flow, p: &crate::protocols::packet::Packet) -> bool {
+        let prev = (flow.prev_packet_time.tv_sec, flow.prev_packet_time.tv_usec);
+        let cur = unsafe {
+            let pkth = &*p.pkth;
+            (pkth.ts_sec, pkth.ts_usec)
+        };
+        crate::main::analyzer_command::timercmp_gt(prev, cur)
+    }
+
     /// Find flow (h :67 `snort::Flow* find_flow(const snort::FlowKey*)`)
     /// ground: cc:119-120 `Flow* FlowControl::find_flow(const FlowKey* key) { return cache->find(key); }`
     pub fn find_flow(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
