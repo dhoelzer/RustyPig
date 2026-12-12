@@ -22,6 +22,8 @@ fn default_cfg() -> FlowCacheConfig {
         proto: vec![],
         prune_flows: 10,
         allowlist_cache: false,
+        move_to_allowlist_on_excess: false,
+        allowlist_max_excess_flows: 0,
     }
 }
 
