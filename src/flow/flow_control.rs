@@ -404,6 +404,24 @@ impl FlowControl {
         }
     }
 
+    /// ground: flow_control.cc:253-257 `static bool is_bidirectional(const Flow* flow)`
+    ///
+    /// True when the flow has been seen in BOTH directions:
+    /// `(flow->ssn_state.session_flags & (SSNFLAG_SEEN_CLIENT | SSNFLAG_SEEN_SERVER))
+    ///  == (SSNFLAG_SEEN_CLIENT | SSNFLAG_SEEN_SERVER)`.
+    /// Ground constants: SSNFLAG_SEEN_CLIENT 0x01 (flow.h:53), SSNFLAG_SEEN_SERVER
+    /// 0x02 (flow.h:55). Rust seats: flow.rs:103/106, LwState::session_flags
+    /// (flow.rs:38, ground flow.h `uint32_t session_flags`).
+    ///
+    /// DEVIATION: ground is a file-local `static` free function; the Rust port
+    /// makes it an associated fn on FlowControl (the process body will call it as
+    /// `Self::is_bidirectional`). No semantic change — it reads only the flow.
+    pub fn is_bidirectional(flow: &crate::flow::flow::Flow) -> bool {
+        const BIDIR: u32 =
+            crate::flow::flow::SSNFLAG_SEEN_CLIENT | crate::flow::flow::SSNFLAG_SEEN_SERVER;
+        (flow.ssn_state.session_flags & BIDIR) == BIDIR
+    }
+
     /// Find flow (h :67 `snort::Flow* find_flow(const snort::FlowKey*)`)
     /// ground: cc:119-120 `Flow* FlowControl::find_flow(const FlowKey* key) { return cache->find(key); }`
     pub fn find_flow(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {

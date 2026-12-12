@@ -338,6 +338,49 @@ fn set_key_icmp_null_icmph_falls_back() {
     free_packet(p);
 }
 
+/// ground cc:253-257 `is_bidirectional`: true iff session_flags carries BOTH
+/// SSNFLAG_SEEN_CLIENT (0x01) and SSNFLAG_SEEN_SERVER (0x02).
+#[test]
+fn is_bidirectional_both_flags() {
+    let mut f = snort3::flow::flow::Flow::default();
+    // neither -> false
+    f.ssn_state.session_flags = 0;
+    assert!(!FlowControl::is_bidirectional(&f), "no flags -> not bidirectional");
+    // client only -> false
+    f.ssn_state.session_flags = snort3::flow::flow::SSNFLAG_SEEN_CLIENT;
+    assert!(!FlowControl::is_bidirectional(&f), "client only -> not bidirectional");
+    // server only -> false
+    f.ssn_state.session_flags = snort3::flow::flow::SSNFLAG_SEEN_SERVER;
+    assert!(!FlowControl::is_bidirectional(&f), "server only -> not bidirectional");
+    // both -> true
+    f.ssn_state.session_flags = snort3::flow::flow::SSNFLAG_SEEN_CLIENT
+        | snort3::flow::flow::SSNFLAG_SEEN_SERVER;
+    assert!(FlowControl::is_bidirectional(&f), "both -> bidirectional");
+    // both + an unrelated high flag -> still true (the & mask ignores extras)
+    f.ssn_state.session_flags |= 0x4000_0000;
+    assert!(FlowControl::is_bidirectional(&f), "both + extra -> bidirectional");
+}
+
+/// ground cc:250 `return reversed;` — the reversed flag is the init return.
+/// Pinned via the basic leg: src 10.0.0.1 < dst 10.0.0.2 -> reversed == false.
+#[test]
+fn set_key_returns_reversed_flag() {
+    let mut fc = FlowControl::new(cfg());
+    // src > dst -> reversed true
+    let p = boxed_packet(&ip4(10, 0, 0, 9), &ip4(10, 0, 0, 2));
+    unsafe {
+        (*p).ptrs.set_pkt_type(PktType::Ip);
+        (*p).ip_proto_next = ip_protocol::TCP;
+        (*p).ptrs.sp = 1111;
+        (*p).ptrs.dp = 2222;
+        (*p).pkth = Box::into_raw(Box::new(DAQ_PktHdr_t::default())) as *const _;
+    }
+    let mut key = FlowKey::new();
+    let reversed = fc.__set_key_for_test(&mut key, p);
+    assert!(reversed, "src > dst -> reversed true");
+    free_packet(p);
+}
+
 /// ground cc:230-233: the DECODE_FRAG leg routes through the fragment overload,
 /// passing `ip_api.id()` and NO ports. DEVIATION 4 pins the u64->u32 cast.
 #[test]
