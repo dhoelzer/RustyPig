@@ -468,6 +468,22 @@ impl HighAvailabilityManager {
         false
     }
 
+    /// Import seam (ground flow_control.cc:535 calls `HighAvailabilityManager::import(*p, key)`;
+    /// ground ha.cc:993-998 `static Flow* HighAvailabilityManager::import(Packet& p, FlowKey& key)`
+    /// returns nullptr when `!ha`, else `ha->process_daq_import(p, key)`).
+    ///
+    /// DEVIATION: the full import cluster (`use_daq_channel`, `DAQ_PKT_FLAG_HA_STATE_AVAIL`,
+    /// `DIOCTL_GET_FLOW_HA_STATE`, real `HAMessage`, `consume_ha_message`) is a deferred
+    /// multi-lever. This seam reproduces the cold posture: the ground returns nullptr when
+    /// `!ha` (ha.cc:995-996), and `active()` is false here, so the seam returns null and the
+    /// caller (FlowControl::process) falls through to the want_flow / allocate path.
+    pub fn import_seam(
+        _p: *mut crate::protocols::packet::Packet,
+        _key: &crate::flow::flow_key::FlowKey,
+    ) -> *mut crate::flow::flow::Flow {
+        std::ptr::null_mut()
+    }
+
     /// Process update (h :159 `static void process_update(snort::Flow*, snort::Packet*)`)
     pub fn process_update() {
         // placeholder: the C face processes the update

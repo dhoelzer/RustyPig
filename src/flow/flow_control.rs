@@ -221,10 +221,205 @@ impl FlowControl {
         self.cache.get_flows_allocated()
     }
 
-    /// Process (h :66 `bool process(PktType, snort::Packet*, bool* new_flow = nullptr)`)
-    pub fn process() -> bool {
-        // placeholder: the C face processes the packet
-        false
+    /// ground: flow_control.h:63 `bool process(PktType, snort::Packet*, bool* new_flow = nullptr);`
+    /// ground: flow_control.cc:498-577 `bool FlowControl::process(PktType type, Packet* p, bool* new_flow)`
+    ///
+    /// The main no-flow dispatch: find/create a flow for the packet, wire its
+    /// session, and hand it to the per-flow process overload.
+    ///
+    /// DEVIATIONS (each pinned below):
+    ///
+    /// 1. HIGH-AVAILABILITY IMPORT SEAM — ground cc:535
+    ///    `flow = HighAvailabilityManager::import(*p, key);` is a cold no-op:
+    ///    the ground import returns nullptr when `!ha` (ha.cc:995-996), and the
+    ///    Rust HA manager is not active in this posture, so the twin returns
+    ///    None and falls through to the want_flow / allocate path. The full
+    ///    `process_daq_import` cluster (use_daq_channel, DIOCTL_GET_FLOW_HA_STATE,
+    ///    HAMessage, consume_ha_message) is a deferred multi-lever.
+    ///
+    /// 2. PER-FLOW PROCESS SEAM — ground cc:569
+    ///    `num_flows += process(flow, p, new_ha_flow);` calls the private
+    ///    `unsigned process(Flow*, Packet*, bool)` overload (cc:635-750). That
+    ///    deep body (set_direction, session->precheck/setup, init_roles,
+    ///    update_stats, apply_flow_state, DataBus::publish) is a deferred lever;
+    ///    the twin is a no-op seam returning 0, matching the current tree where
+    ///    num_flows stays 0 (the struct doc at flow_control.rs:104-110 pins this).
+    ///
+    /// 3. TRACER LEG — ground cc:524-525 `if (PacketTracer::is_active())
+    ///    log_stale_packet(p, flow, false);` — the Rust PacketTracer leg is a
+    ///    no-op (active_ctx.rs:41), so `pt` is None and log_stale_packet is only
+    ///    invoked when a tracer is present (never in the cold posture).
+    ///
+    /// # Safety
+    /// The caller guarantees `p` is non-null (ground cc:508 `set_key(&key, p)`
+    /// and cc:513 `p->is_retry()` deref it unguarded). `p.context`/`conf`/`pkth`
+    /// must be valid for the stale + allocate legs.
+    pub unsafe fn process(
+        &mut self,
+        type_: crate::framework::decode_data::PktType,
+        p: *mut crate::protocols::packet::Packet,
+        new_flow: Option<&mut bool>,
+    ) -> bool {
+        // SAFETY: caller guarantees non-null p.
+        let p = unsafe { &mut *p };
+
+        // ground cc:500-505 `if ( !get_proto_session[to_utype(type)] ) { flow_log;
+        //   stream_base_stats.no_flow_no_proto_handler++; return false; }`
+        // to_utype (protocol_ids.h:41-45) is the underlying-type cast; PktType is
+        // repr(u8) so to_utype(type) == type as usize.
+        let slot = type_ as usize;
+        if self.get_proto_session[slot].is_none() {
+            crate::stream::stream_log_impl::flow_log(
+                "Flow: packet without flow - no protocol handler registered for PktType=%u\n",
+            );
+            crate::stream::base::stream_module::stream_base_stats_inc(|s| s.no_flow_no_proto_handler += 1);
+            return false;
+        }
+
+        // ground cc:507-508 `FlowKey key; bool reversed = set_key(&key, p);`
+        let mut key = crate::flow::flow_key::FlowKey::default();
+        let reversed = self.set_key(&mut key as *mut _, p);
+
+        // ground cc:509 `Flow* flow = cache->find(&key);`
+        let mut flow = self.cache.find(&key);
+
+        // ground cc:511-530 `if ( flow ) { ... stale handling ... }`
+        if !flow.is_null() {
+            // ground cc:513-527 `if ( !p->is_retry() and is_packet_stale(flow, p) )`
+            if !p.is_retry() {
+                let flow_ref = unsafe { &mut *flow };
+                if Self::is_packet_stale(flow_ref, p) {
+                    // ground cc:515 `flow->session->count_stale_packet();`
+                    // DEVIATION: ground derefs flow->session unguarded (UB if null);
+                    // the Rust leg null-guards and degrades safely (established port pattern).
+                    if !flow_ref.session.is_null() {
+                        unsafe { (*flow_ref.session).count_stale_packet() };
+                    }
+
+                    // ground cc:517-526
+                    // DEVIATION: ground derefs p->context->conf unguarded; the Rust leg
+                    // null-guards context/conf and degrades to false (no drop).
+                    let drop_stale = match p.context.as_ref() {
+                        Some(ctx) if !ctx.conf.is_null() => unsafe { (*ctx.conf).drop_stale_packets() },
+                        _ => false, // SAFETY-GUARD: ground would deref null.
+                    };
+                    if drop_stale {
+                        // ground cc:519 `drop_stale_packet(p, flow);` then cc:520 return true.
+                        let active = p.active;
+                        if !active.is_null() {
+                            // ground cc:491 `p->active->set_drop_reason("snort")` + cc:492
+                            // `drop_packet(p)` — the ctx-seat drop_stale_packet face.
+                            Self::__drop_stale_packet_for_test(
+                                p,
+                                unsafe { &mut *active },
+                                None, // tracer leg: cold no-op (DEVIATION 3)
+                            );
+                        }
+                        return true;
+                    } else {
+                        // ground cc:524-525 `if (PacketTracer::is_active()) log_stale_packet(p, flow, false);`
+                        // cold posture: no tracer, so this leg is a no-op.
+                    }
+                }
+            }
+
+            // ground cc:529 `flow = stale_flow_cleanup(cache, flow, p);`
+            flow = self.stale_flow_cleanup(flow, p);
+        }
+
+        // ground cc:532-533 `bool new_ha_flow = false; if ( !flow )`
+        let mut new_ha_flow = false;
+        if flow.is_null() {
+            // ground cc:535 `flow = HighAvailabilityManager::import(*p, key);`
+            // DEVIATION 1: cold HA import seam -> None (ha.cc:995-996 returns nullptr when !ha).
+            let imported = crate::flow::ha::HighAvailabilityManager::import_seam(p, &key);
+
+            if !imported.is_null() {
+                // ground cc:537-538 `if ( flow ) new_ha_flow = true;`
+                flow = imported;
+                new_ha_flow = true;
+            } else {
+                // ground cc:541-542 `if ( !want_flow(type, p) ) return true;`
+                if !Self::want_flow(type_, p, true) {
+                    return true;
+                }
+
+                // ground cc:544 `flow = cache->allocate(&key);`
+                flow = self.cache.allocate(&key);
+
+                // ground cc:546-550 `if ( !flow ) { stream_base_stats.no_flow_alloc_failure++; return true; }`
+                if flow.is_null() {
+                    crate::stream::base::stream_module::stream_base_stats_inc(|s| s.no_flow_alloc_failure += 1);
+                    return true;
+                }
+
+                let flow_ref = unsafe { &mut *flow };
+                // ground cc:552 `flow->flow_id = p->pkth->flow_id;`
+                flow_ref.flow_id = unsafe { (*p.pkth).flow_id };
+
+                // ground cc:553-556
+                // `if ( p->is_tcp() and p->ptrs.tcph->is_syn_ack() ) flow->flags.key_is_reversed = !reversed;
+                //  else flow->flags.key_is_reversed = reversed;`
+                let is_syn_ack = match unsafe { p.ptrs.tcph.as_ref() } {
+                    Some(tcph) => tcph.is_syn_ack(),
+                    None => false,
+                };
+                if p.is_tcp() && is_syn_ack {
+                    flow_ref.flags.key_is_reversed = !reversed;
+                } else {
+                    flow_ref.flags.key_is_reversed = reversed;
+                }
+
+                // ground cc:558-559 `if ( new_flow ) *new_flow = true;`
+                if let Some(nf) = new_flow {
+                    *nf = true;
+                }
+            }
+        }
+
+        // ground cc:563-567 `if ( !flow->session ) { flow->init(type); flow->session = get_proto_session[to_utype(type)](flow); }`
+        let flow_ref = unsafe { &mut *flow };
+        if flow_ref.session.is_null() {
+            flow_ref.init(type_);
+            // SAFETY: the registry entry was checked non-null at cc:500 for this slot.
+            let ctor = self.get_proto_session[slot];
+            if let Some(ctor) = ctor {
+                flow_ref.session = unsafe { ctor(flow) };
+            }
+        }
+
+        // ground cc:569 `num_flows += process(flow, p, new_ha_flow);`
+        // DEVIATION 2: per-flow process seam -> 0 (the cc:635-750 overload is a deferred lever).
+        let added = Self::process_flow_seam(flow, p, new_ha_flow);
+        self.num_flows += added as u64;
+
+        // ground cc:573-574 `if ( is_bidirectional(flow) ) cache->unlink_uni(flow);`
+        if Self::is_bidirectional(unsafe { &*flow }) {
+            self.cache.unlink_uni(flow);
+        }
+
+        // ground cc:576 `return true;`
+        true
+    }
+
+    /// Per-flow process seam (ground flow_control.cc:569 calls the private
+    /// `unsigned process(Flow*, Packet*, bool new_ha_flow)` overload; ground decl
+    /// flow_control.h:121 `unsigned process(snort::Flow*, snort::Packet*, bool new_ha_flow);`,
+    /// ground body flow_control.cc:635-750).
+    ///
+    /// DEVIATION: the full body (set_direction, session->precheck/setup, init_roles,
+    /// check_expected_flow, update_stats, set_client_initiate, StreamLog::add_tunnel_info,
+    /// DataBus::publish, policy IDs, apply_flow_state) is a deferred multi-lever. This seam
+    /// is a no-op returning 0, which reproduces the current tree posture where `num_flows`
+    /// stays 0 (the struct doc at flow_control.rs:104-110 pins this). The ground returns
+    /// 0 on the early-out legs too (cc:650-651 no-3whs drop, cc:657-659 no_proto), so a 0
+    /// return is consistent with the cold posture.
+    fn process_flow_seam(
+        _flow: *mut crate::flow::flow::Flow,
+        _p: *mut crate::protocols::packet::Packet,
+        _new_ha_flow: bool,
+    ) -> u32 {
+        0
     }
 
     /// ground: flow_control.h:119-120 `private: bool set_key(snort::FlowKey*, snort::Packet*);`
