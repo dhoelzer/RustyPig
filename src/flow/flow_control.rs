@@ -289,75 +289,78 @@ impl FlowControl {
         // placeholder: the C face gets the exp cache
     }
 
-    /// Get flows (h :100-:101 `PegCount get_flows() { return num_flows; }`)
-    pub fn get_flows() -> u64 {
-        // placeholder: the C face gets the number of flows
-        0
+    /// Get flows (h :100-101 `PegCount get_flows() { return num_flows; }`)
+    /// DEVIATION: ground keeps a separate `num_flows` counter; Rust returns the
+    /// cache's live flow count (`flows_size()` = hash_table count).
+    pub fn get_flows(&mut self) -> u64 {
+        self.cache.flows_size() as u64
     }
 
-    /// Get allowlist flow count (h :103 `PegCount get_allowlist_flow_count() const`)
-    pub fn get_allowlist_flow_count() -> u64 {
-        // placeholder: the C face gets the allowlist flow count
-        0
+    /// Get allowlist flow count (h :102-103 `PegCount get_allowlist_flow_count() const`)
+    /// ground: cc:154 `{ return cache->flows_size(allowlist_lru_index); }`
+    pub fn get_allowlist_flow_count(&self) -> u64 {
+        self.cache.get_lru_flow_count(crate::flow::flow_cache::ALLOWLIST_LRU_INDEX) as u64
     }
 
-    /// Get excess to allowlist count (h :104 `PegCount get_excess_to_allowlist_count() const`)
-    pub fn get_excess_to_allowlist_count() -> u64 {
-        // placeholder: the C face gets the excess to allowlist count
-        0
+    /// Get excess to allowlist count (h :104; cc:162-163)
+    /// ground: `{ return cache->get_excess_to_allowlist_count(); }`
+    pub fn get_excess_to_allowlist_count(&self) -> u64 {
+        self.cache.get_excess_to_allowlist_count()
     }
 
-    /// Get total prunes (h :105 `PegCount get_total_prunes() const`)
-    pub fn get_total_prunes() -> u64 {
-        // placeholder: the C face gets the total prunes
-        0
+    /// Get total prunes (h :105; cc:69-70 `PegCount get_total_prunes() const`)
+    /// ground: `{ return cache->get_total_prunes(); }`
+    pub fn get_total_prunes(&self) -> u64 {
+        self.cache.get_total_prunes()
     }
 
-    /// Get prunes (h :106 `PegCount get_prunes(PruneReason) const`)
-    pub fn get_prunes() -> u64 {
-        // placeholder: the C face gets the prunes
-        0
+    /// Get prunes (h :106; cc:73-74 `PegCount get_prunes(PruneReason) const`)
+    /// ground: `{ return cache->get_prunes(reason); }`
+    pub fn get_prunes(&self, reason: crate::flow::prune_stats::PruneReason) -> u64 {
+        self.cache.get_prunes(reason)
     }
 
-    /// Get proto prune count (h :107 `PegCount get_proto_prune_count(PruneReason, PktType) const`)
-    pub fn get_proto_prune_count() -> u64 {
-        // placeholder: the C face gets the proto prune count
-        0
+    /// Get proto prune count (h :107; cc:77-78 `PegCount get_proto_prune_count(PruneReason, PktType) const`)
+    /// ground: `{ return cache->get_proto_prune_count(reason, pkt_type); }`
+    pub fn get_proto_prune_count(&self, reason: crate::flow::prune_stats::PruneReason, pkt_type: crate::flow::flow::PktType) -> u64 {
+        self.cache.get_proto_prune_count(reason, pkt_type as u8)
     }
 
-    /// Get total deletes (h :108 `PegCount get_total_deletes() const`)
-    pub fn get_total_deletes() -> u64 {
-        // placeholder: the C face gets the total deletes
-        0
+    /// Get total deletes (h :108; cc:81-82 `PegCount get_total_deletes() const`)
+    /// ground: `{ return cache->get_total_deletes(); }`
+    pub fn get_total_deletes(&self) -> u64 {
+        self.cache.get_total_deletes()
     }
 
-    /// Get deletes (h :109 `PegCount get_deletes(FlowDeleteState state) const`)
-    pub fn get_deletes() -> u64 {
-        // placeholder: the C face gets the deletes
-        0
+    /// Get deletes (h :109; cc:85-86 `PegCount get_deletes(FlowDeleteState state) const`)
+    /// ground: `{ return cache->get_deletes(state); }`
+    pub fn get_deletes(&self, state: crate::flow::prune_stats::FlowDeleteState) -> u64 {
+        self.cache.get_deletes(state)
     }
 
-    /// Clear counts (h :110 `void clear_counts()`)
-    pub fn clear_counts() {
-        // placeholder: the C face clears the counts
+    /// Clear counts (h :110; cc:89-90 `void clear_counts()`)
+    /// ground: `{ cache->reset_stats(); }`
+    pub fn clear_counts(&mut self) {
+        self.cache.reset_stats();
     }
 
-    /// Get uni flows (h :112 `PegCount get_uni_flows() const`)
-    pub fn get_uni_flows() -> u64 {
-        // placeholder: the C face gets the unidirectional flows
-        0
+    /// Get uni flows (h :112; cc:145-146 `PegCount get_uni_flows() const`)
+    /// ground: `{ return cache->uni_flows_size(); }`
+    pub fn get_uni_flows(&self) -> u64 {
+        self.cache.uni_flows_size() as u64
     }
 
-    /// Get uni ip flows (h :113 `PegCount get_uni_ip_flows() const`)
-    pub fn get_uni_ip_flows() -> u64 {
-        // placeholder: the C face gets the unidirectional IP flows
-        0
+    /// Get uni ip flows (h :113; cc:148-149 `PegCount get_uni_ip_flows() const`)
+    /// ground: `{ return cache->uni_ip_flows_size(); }`
+    pub fn get_uni_ip_flows(&self) -> u64 {
+        self.cache.uni_ip_flows_size() as u64
     }
 
     /// Get num flows (h :114 `PegCount get_num_flows() const`)
-    pub fn get_num_flows() -> u64 {
-        // placeholder: the C face gets the number of flows
-        0
+    /// DEVIATION: ground returns the separate `num_flows` counter; Rust returns
+    /// the cache's live flow count, matching get_flows().
+    pub fn get_num_flows(&mut self) -> u64 {
+        self.cache.flows_size() as u64
     }
 
     /// Get released max flow mem (h :116 `PegCount get_released_max_flow_mem() const`)
