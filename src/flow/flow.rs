@@ -404,6 +404,28 @@ pub struct Flow {
     /// ground: `FlowDataStore flow_data{this};` (flow.h:497) — per-flow
     /// FlowData store. Same DEVIATION/owner-seat note as `stash` above.
     pub flow_data: crate::flow::flow_data::FlowDataStore,
+
+    /// ground: `Inspector* ssn_client = nullptr;` (flow.h:511) — the session
+    /// inspector for the client direction. DEVIATION: ground calls add_ref/rem_ref
+    /// on the Inspector; Rust's Inspector is an empty placeholder with no refcount,
+    /// so the set/clear methods are no-ops.
+    pub ssn_client: *mut crate::framework::inspector::Inspector,
+
+    /// ground: `Inspector* ssn_server = nullptr;` (flow.h:512) — the session
+    /// inspector for the server direction. Same DEVIATION as `ssn_client`.
+    pub ssn_server: *mut crate::framework::inspector::Inspector,
+
+    /// ground: `Inspector* clouseau = nullptr;` (flow.h:529) — service identifier
+    /// inspector. Same DEVIATION as `ssn_client`.
+    pub clouseau: *mut crate::framework::inspector::Inspector,
+
+    /// ground: `Inspector* gadget = nullptr;` (flow.h:530) — service handler
+    /// inspector. Same DEVIATION as `ssn_client`.
+    pub gadget: *mut crate::framework::inspector::Inspector,
+
+    /// ground: `Inspector* assistant_gadget = nullptr;` (flow.h:531) — assistant
+    /// service handler inspector. Same DEVIATION as `ssn_client`.
+    pub assistant_gadget: *mut crate::framework::inspector::Inspector,
 }
 
 /// ground: `struct FlowStats` (flow.h:145-155) — per-flow packet/byte counters
@@ -590,6 +612,16 @@ impl Flow {
             stash: crate::flow::flow_stash::FlowStash::new(std::ptr::null_mut()),
             // ground: FlowDataStore flow_data{this}; (flow.h:497)
             flow_data: crate::flow::flow_data::FlowDataStore::new(std::ptr::null_mut()),
+            // ground: Inspector* ssn_client = nullptr (flow.h:511)
+            ssn_client: std::ptr::null_mut(),
+            // ground: Inspector* ssn_server = nullptr (flow.h:512)
+            ssn_server: std::ptr::null_mut(),
+            // ground: Inspector* clouseau = nullptr (flow.h:529)
+            clouseau: std::ptr::null_mut(),
+            // ground: Inspector* gadget = nullptr (flow.h:530)
+            gadget: std::ptr::null_mut(),
+            // ground: Inspector* assistant_gadget = nullptr (flow.h:531)
+            assistant_gadget: std::ptr::null_mut(),
         };
         // ground: stash{this} / flow_data{this} (flow.h:496-497) — the owner
         // seat is the Flow itself. Raw self-pointer: only dereferenced for
@@ -741,6 +773,66 @@ impl Flow {
         // ground flow.cc:505-506: if (was_blocked()) flow_con->unlink_uni(this);
         // ground flow.cc:508-511: else if ((prev & SSNFLAG_BLOCK) and (prev & SSNFLAG_SEEN_BOTH) != SSNFLAG_SEEN_BOTH and !two_way_traffic()) flow_con->relink_uni(this);
         // Both legs omitted — flow_con is not reachable from Flow.
+    }
+
+    /// ground: `void Flow::clear(bool dump_flow_data = true)` (flow.cc:227-248) —
+    /// full teardown: restart, reset state to SETUP, drop session inspectors,
+    /// clouseau, gadget, and assistant_gadget.
+    pub fn clear(&mut self, dump_flow_data: bool) {
+        // ground flow.cc:229: restart(dump_flow_data);
+        self.restart(dump_flow_data);
+        // ground flow.cc:230: set_state(FlowState::SETUP);
+        self.set_state(crate::flow::flow::FlowState::Setup);
+        // ground flow.cc:232-236: if (ssn_client) { ssn_client->rem_ref(); ssn_client = nullptr; }
+        // DEVIATION: Rust Inspector has no refcount; the rem_ref leg is a no-op.
+        if !self.ssn_client.is_null() {
+            self.ssn_client = std::ptr::null_mut();
+        }
+        // ground flow.cc:237-241: if (ssn_server) { ssn_server->rem_ref(); ssn_server = nullptr; }
+        if !self.ssn_server.is_null() {
+            self.ssn_server = std::ptr::null_mut();
+        }
+        // ground flow.cc:242-243: if (clouseau) clear_clouseau();
+        if !self.clouseau.is_null() {
+            self.clear_clouseau();
+        }
+        // ground flow.cc:245-246: if (gadget) clear_gadget();
+        if !self.gadget.is_null() {
+            self.clear_gadget();
+        }
+    }
+
+    /// ground: `void Flow::clear_clouseau()` (flow.h:349-353) — drops the
+    /// clouseau inspector. DEVIATION: ground calls rem_ref; Rust Inspector has
+    /// no refcount, so the leg is a no-op.
+    pub fn clear_clouseau(&mut self) {
+        // ground flow.h:351: clouseau->rem_ref();
+        // ground flow.h:352: clouseau = nullptr;
+        self.clouseau = std::ptr::null_mut();
+    }
+
+    /// ground: `void Flow::clear_gadget()` (flow.h:372-379) — drops the gadget
+    /// and (if present) the assistant_gadget. DEVIATION: ground calls
+    /// pin_survivor_flow_data + release_gadget; Rust Inspector has no refcount
+    /// and survivor-flow-data pinning is not wired, so the legs are no-ops.
+    pub fn clear_gadget(&mut self) {
+        // ground flow.h:374-375: if (gadget) pin_survivor_flow_data(*gadget);
+        // ground flow.h:376: release_gadget();
+        // DEVIATION: pin_survivor_flow_data + release_gadget not wired.
+        self.gadget = std::ptr::null_mut();
+        // ground flow.h:377-378: if (assistant_gadget != nullptr) clear_assistant_gadget();
+        if !self.assistant_gadget.is_null() {
+            self.clear_assistant_gadget();
+        }
+    }
+
+    /// ground: `void Flow::clear_assistant_gadget()` (flow.h:388-392) — drops
+    /// the assistant_gadget inspector. DEVIATION: ground calls rem_ref; Rust
+    /// Inspector has no refcount, so the leg is a no-op.
+    pub fn clear_assistant_gadget(&mut self) {
+        // ground flow.h:390: assistant_gadget->rem_ref();
+        // ground flow.h:391: assistant_gadget = nullptr;
+        self.assistant_gadget = std::ptr::null_mut();
     }
 
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
