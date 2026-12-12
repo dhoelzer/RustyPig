@@ -9,7 +9,9 @@
 //   FlowStash struct (h :125-:182) — full impl with container, reset, get/store overloads
 //
 // DEVIATIONS (row 962, revised 2026-12-12):
-//   - Flow not landed — owner_flow is *mut c_void; sub_mem calls are deferred.
+//   - Accounting: owner_flow is *mut Flow (landed 2026-12-12); reset/store_*
+//     run the ground sub_mem/add_mem legs, null-guarded for tests that build
+//     FlowStash::new(null) (ground would crash there).
 //   - SfIp not landed — store(SfIp) is a placeholder.
 //   - DataBus / AuxiliaryIpEvent not landed — store(SfIp) is a placeholder.
 //   - String items: ground uses std::string*; Rust uses String (owned).
@@ -165,13 +167,12 @@ pub struct FlowStash {
     /// DEVIATION: HashMap keyed by item key for O(1) lookup.
     container: HashMap<String, StashItem>,
     /// ground: Flow* const owner_flow; (h :173)
-    /// DEVIATION: *mut c_void placeholder; sub_mem calls deferred.
-    owner_flow: *mut c_void,
+    owner_flow: *mut crate::flow::flow::Flow,
 }
 
 impl FlowStash {
     /// ground: explicit FlowStash(Flow* f) : owner_flow(f) { } (h :130)
-    pub fn new(owner_flow: *mut c_void) -> Self {
+    pub fn new(owner_flow: *mut crate::flow::flow::Flow) -> Self {
         Self {
             container: HashMap::new(),
             owner_flow,
@@ -182,17 +183,24 @@ impl FlowStash {
     /// ctor (`FlowStash stash{this}` at flow.h:496); Rust cannot form a
     /// self-pointer inside Flow's struct literal, so Flow::new() calls this
     /// after the Flow exists. The seat is a raw pointer, so no borrow conflict.
-    pub fn set_owner(&mut self, owner_flow: *mut c_void) {
+    pub fn set_owner(&mut self, owner_flow: *mut crate::flow::flow::Flow) {
         self.owner_flow = owner_flow;
     }
 
     /// ground: void reset(); (h :135, cc :47-:58)
     /// Body: for each item, owner_flow->sub_mem(item_mem_usage(*up)); container.clear();
-    /// DEVIATION: sub_mem call deferred (owner_flow is a null placeholder).
+    /// DEVIATION: sub_mem leg is null-guarded (tests build FlowStash::new(null);
+    /// ground would crash there).
     pub fn reset(&mut self) {
         // ground cc :50-:52: for (const auto& up : container)
         //                      if (up) owner_flow->sub_mem(item_mem_usage(*up));
-        // DEVIATION: sub_mem deferred (owner_flow is *mut c_void placeholder)
+        unsafe {
+            if !self.owner_flow.is_null() {
+                for item in self.container.values() {
+                    (*self.owner_flow).sub_mem(item.item_mem_usage());
+                }
+            }
+        }
         // ground cc :54: container.clear();
         self.container.clear();
     }
@@ -221,28 +229,46 @@ impl FlowStash {
         self.container.get(key).and_then(|item| item.get_val_generic())
     }
 
+    /// Shared accounting for the store_* overloads (ground `internal_store`,
+    /// cc :124-:149). On a duplicate key the old item's footprint is sub_mem'd,
+    /// the new item's is add_mem'd. Null-owner guard: tests build
+    /// FlowStash::new(null); ground would crash dereferencing a null owner.
+    fn insert_accounted(&mut self, key_str: String, item: StashItem) {
+        let usage = item.item_mem_usage();
+        // HashMap::insert returns the replaced value (ground lower_item).
+        let old_item = self.container.insert(key_str, item);
+        unsafe {
+            if !self.owner_flow.is_null() {
+                // ground cc :140: owner_flow->sub_mem(item_mem_usage(*lower_item));
+                if let Some(ref old) = old_item {
+                    (*self.owner_flow).sub_mem(old.item_mem_usage());
+                }
+                // ground cc :148: owner_flow->add_mem(item_mem_usage(*new_item));
+                (*self.owner_flow).add_mem(usage);
+            }
+        }
+    }
+
     /// ground: void store(const std::string& key, int32_t val); (h :142)
-    /// DEVIATION: sub_mem call deferred (owner_flow is a null placeholder).
+    /// DEVIATION: routes through insert_accounted for the add_mem/sub_mem legs.
     pub fn store_i32(&mut self, key: impl Into<String>, val: i32) {
         let key_str = key.into();
         let item = StashItem::new_int32(&key_str, val);
-        // ground cc :100-:105: owner_flow->add_mem(item_mem_usage(item));
-        // DEVIATION: add_mem deferred
-        self.container.insert(key_str, item);
+        self.insert_accounted(key_str, item);
     }
 
     /// ground: void store(const std::string& key, uint32_t val); (h :143)
     pub fn store_u32(&mut self, key: impl Into<String>, val: u32) {
         let key_str = key.into();
         let item = StashItem::new_uint32(&key_str, val);
-        self.container.insert(key_str, item);
+        self.insert_accounted(key_str, item);
     }
 
     /// ground: void store(const std::string& key, const std::string& val); (h :144)
     pub fn store_string(&mut self, key: impl Into<String>, val: impl Into<String>) {
         let key_str = key.into();
         let item = StashItem::new_string(&key_str, val);
-        self.container.insert(key_str, item);
+        self.insert_accounted(key_str, item);
     }
 
     /// ground: void store(const std::string& key, std::string* val); (h :145)
@@ -250,14 +276,14 @@ impl FlowStash {
     pub fn store_string_owned(&mut self, key: impl Into<String>, val: String) {
         let key_str = key.into();
         let item = StashItem::new_string_owned(&key_str, val);
-        self.container.insert(key_str, item);
+        self.insert_accounted(key_str, item);
     }
 
     /// ground: void store(const std::string& key, StashGenericObject* val); (h :146)
     pub fn store_generic(&mut self, key: impl Into<String>, val: *mut StashGenericObject) {
         let key_str = key.into();
         let item = StashItem::new_generic(&key_str, val);
-        self.container.insert(key_str, item);
+        self.insert_accounted(key_str, item);
     }
 
     /// ground: bool store(const snort::SfIp&, const SnortConfig*); (h :148)

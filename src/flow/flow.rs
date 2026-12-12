@@ -644,11 +644,12 @@ impl Flow {
             deferred_trust: crate::flow::deferred_trust::DeferredTrust::default(),
         };
         // ground: stash{this} / flow_data{this} (flow.h:496-497) — the owner
-        // seat is the Flow itself. Raw self-pointer: only dereferenced for
-        // sub_mem (deferred), so no borrow/aliasing hazard while the Flow lives.
+        // seat is the Flow itself. Raw self-pointer: dereferenced for
+        // sub_mem/add_mem accounting legs (null-guarded inside the stores),
+        // so no borrow/aliasing hazard while the Flow lives.
         let me = &mut flow as *mut Flow;
-        flow.stash.set_owner(me as *mut std::os::raw::c_void);
-        flow.flow_data.set_owner(me as *mut std::os::raw::c_void);
+        flow.stash.set_owner(me);
+        flow.flow_data.set_owner(me);
         flow
     }
 }

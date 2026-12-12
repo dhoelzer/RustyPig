@@ -22,7 +22,7 @@ pub struct FlowData {
     /// DEVIATION: un-landed; *mut c_void placeholder
     plugin: *mut c_void,
     /// ground: Flow* owner_flow (flow_data.h :75)
-    pub owner_flow: *mut c_void,
+    pub owner_flow: *mut crate::flow::flow::Flow,
 }
 
 impl FlowData {
@@ -87,7 +87,7 @@ impl FlowData {
 
     /// ground: void set_flow(Flow* f) (flow_data.h :73)
     /// Body: owner_flow = f;
-    pub fn set_flow(&mut self, f: *mut c_void) {
+    pub fn set_flow(&mut self, f: *mut crate::flow::flow::Flow) {
         self.owner_flow = f;
     }
 
@@ -122,12 +122,12 @@ pub struct FlowDataStore {
     /// Invariant: sorted by id (ground uses std::lower_bound for lookup).
     flow_data: Vec<*mut FlowData>,
     /// ground: Flow* const owner_flow (flow_data.h :117)
-    owner_flow: *mut c_void,
+    owner_flow: *mut crate::flow::flow::Flow,
 }
 
 impl FlowDataStore {
     /// ground: explicit FlowDataStore(Flow* f) : owner_flow(f) { } (flow_data.h :95)
-    pub fn new(f: *mut c_void) -> Self {
+    pub fn new(f: *mut crate::flow::flow::Flow) -> Self {
         Self {
             flow_data: Vec::new(),
             owner_flow: f,
@@ -138,14 +138,16 @@ impl FlowDataStore {
     /// ctor (`FlowDataStore flow_data{this}` at flow.h:497); Rust cannot form a
     /// self-pointer inside Flow's struct literal, so Flow::new() calls this
     /// after the Flow exists. The seat is a raw pointer, so no borrow conflict.
-    pub fn set_owner(&mut self, f: *mut c_void) {
+    pub fn set_owner(&mut self, f: *mut crate::flow::flow::Flow) {
         self.owner_flow = f;
     }
 
     /// ground: void set(FlowData*) (flow_data.cc :37-:65)
     /// Body: lower_bound insert into sorted vector; replace existing or emplace;
     ///       fd->set_flow(owner_flow); owner_flow->add_mem(fd->size_of()).
-    /// DEVIATION: add_mem/sub_mem calls deferred (owner_flow is *mut c_void).
+    /// DEVIATION (accounting): ground dereferences owner_flow unconditionally;
+    /// Rust null-guards it because tests construct FlowDataStore::new(null)
+    /// (ground would crash there). Null owner => accounting skipped.
     pub fn set(&mut self, fd: *mut FlowData) {
         debug_assert!(!fd.is_null());
         let id = unsafe { (*fd).get_id() };
@@ -165,9 +167,14 @@ impl FlowDataStore {
         match pos {
             Ok(idx) => {
                 // ground cc :51-:57: replacing existing entry
-                // DEVIATION: sub_mem deferred
                 let old_fd = self.flow_data[idx];
                 self.flow_data[idx] = fd;
+                // ground cc :54: owner_flow->sub_mem(lower_fd->size_of());
+                unsafe {
+                    if !self.owner_flow.is_null() && !old_fd.is_null() {
+                        (*self.owner_flow).sub_mem((*old_fd).size_of());
+                    }
+                }
                 // ground cc :56: delete lower_fd;
                 // DEVIATION: Rust cannot safely delete raw pointers; leak the old
                 // entry (ground uses delete; Rust has no equivalent without a
@@ -181,9 +188,13 @@ impl FlowDataStore {
         }
 
         // ground cc :63: fd->set_flow(owner_flow);
-        unsafe { (*fd).set_flow(self.owner_flow) };
         // ground cc :64: owner_flow->add_mem(fd->size_of());
-        // DEVIATION: add_mem deferred (owner_flow is *mut c_void placeholder)
+        unsafe {
+            (*fd).set_flow(self.owner_flow);
+            if !self.owner_flow.is_null() {
+                (*self.owner_flow).add_mem((*fd).size_of());
+            }
+        }
     }
 
     /// ground: FlowData* get(unsigned) const (flow_data.cc :100-:108)
@@ -200,15 +211,20 @@ impl FlowDataStore {
 
     /// ground: void erase(unsigned) (flow_data.cc :67-:78)
     /// Body: lower_bound; if match, sub_mem + erase + delete.
-    /// DEVIATION: sub_mem deferred; Rust cannot safely delete raw pointers.
+    /// DEVIATION: Rust cannot safely delete raw pointers. Null-owner guard on
+    /// sub_mem (see set()).
     pub fn erase(&mut self, id: u32) {
         let pos = self.flow_data
             .binary_search_by(|&ptr| unsafe { (*ptr).get_id().cmp(&id) });
 
         if let Ok(idx) = pos {
-            // ground cc :73: owner_flow->sub_mem(lower_fd->size_of());
-            // DEVIATION: sub_mem deferred
             let fd = self.flow_data.remove(idx);
+            // ground cc :73: owner_flow->sub_mem(lower_fd->size_of());
+            unsafe {
+                if !self.owner_flow.is_null() && !fd.is_null() {
+                    (*self.owner_flow).sub_mem((*fd).size_of());
+                }
+            }
             // ground cc :75: delete lower_fd;
             // DEVIATION: Rust cannot safely delete; leak
             drop(fd);
@@ -217,11 +233,16 @@ impl FlowDataStore {
 
     /// ground: void clear() (flow_data.cc :80-:91)
     /// Body: while (!flow_data.empty()) { fd = back; pop_back; sub_mem; delete; }
-    /// DEVIATION: sub_mem deferred; Rust cannot safely delete raw pointers.
+    /// DEVIATION: Rust cannot safely delete raw pointers. Null-owner guard on
+    /// sub_mem (see set()).
     pub fn clear(&mut self) {
         while let Some(fd) = self.flow_data.pop() {
             // ground cc :87: owner_flow->sub_mem(fd->size_of());
-            // DEVIATION: sub_mem deferred
+            unsafe {
+                if !self.owner_flow.is_null() && !fd.is_null() {
+                    (*self.owner_flow).sub_mem((*fd).size_of());
+                }
+            }
             // ground cc :88: delete fd;
             // DEVIATION: Rust cannot safely delete; leak
             drop(fd);
