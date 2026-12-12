@@ -353,6 +353,23 @@ impl TcpSession {
         trk.get_splitter()
     }
 
+    /// ground: tcp_session.h:129-:130
+    /// ```text
+    /// void count_stale_packet() override
+    /// { tcpStats.stale_packets++; }
+    /// ```
+    /// The stale-packet peg increment. The ground rides the `Session` virtual
+    /// (session.h:85 base no-op; the TCP override increments the thread-local
+    /// `tcpStats` global, tcp_module.h:141 / tcp_module.cc:147). The Rust port
+    /// rides the tcp_stats.rs seat (`tcp_count_stale_packet`), which is the
+    /// ONE-HOME increment face for `tcpStats.stale_packets`. The full `Session`
+    /// trait is NOT implemented here (it requires a `flow` back-pointer the
+    /// ground `Session` base ctor supplies but `TcpSession` lacks); the
+    /// ground-faithful behavior is the peg increment alone.
+    pub fn count_stale_packet(&mut self) {
+        crate::stream::tcp::tcp_stats::tcp_count_stale_packet();
+    }
+
 }
 
 impl Default for TcpSession {
