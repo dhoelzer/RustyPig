@@ -317,6 +317,20 @@ impl SfIp {
     fn set_ip32_raw(&mut self, k: usize, v: u32) {
         self.ip8[4 * k..4 * k + 4].copy_from_slice(&v.to_le_bytes());
     }
+    /// ground: sf_ip.h:159-162 `inline const uint32_t* SfIp::get_ip6_ptr() const { return ip32; }`
+    /// Returns a pointer to the 16-byte address as 4 LE-host u32 words (the C
+    /// union's ip32 view). DEVIATION: ground returns a raw pointer into the
+    /// union; Rust reconstructs a temporary [u32;4] and returns its address, so
+    /// the caller must copy before any mutation (COPY4 semantics).
+    #[inline]
+    pub fn get_ip6_ptr(&self) -> [u32; 4] {
+        [
+            u32::from_le_bytes([self.ip8[0], self.ip8[1], self.ip8[2], self.ip8[3]]),
+            u32::from_le_bytes([self.ip8[4], self.ip8[5], self.ip8[6], self.ip8[7]]),
+            u32::from_le_bytes([self.ip8[8], self.ip8[9], self.ip8[10], self.ip8[11]]),
+            u32::from_le_bytes([self.ip8[12], self.ip8[13], self.ip8[14], self.ip8[15]]),
+        ]
+    }
     #[inline]
     fn ip16_raw(&self, k: usize) -> u16 {
         u16::from_le_bytes([self.ip8[2 * k], self.ip8[2 * k + 1]])
