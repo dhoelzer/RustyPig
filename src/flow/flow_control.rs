@@ -162,18 +162,43 @@ impl FlowControl {
     }
 
     /// Find flow (h :67 `snort::Flow* find_flow(const snort::FlowKey*)`)
-    pub fn find_flow() {
-        // placeholder: the C face finds the flow
+    /// ground: cc:119-120 `Flow* FlowControl::find_flow(const FlowKey* key) { return cache->find(key); }`
+    pub fn find_flow(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
+        if key.is_null() {
+            return std::ptr::null_mut();
+        }
+        self.cache.find(unsafe { &*key })
     }
 
     /// Find flow either tunnel state (h :68 `snort::Flow* find_flow_either_tunnel_state(const snort::FlowKey&)`)
-    pub fn find_flow_either_tunnel_state() {
-        // placeholder: the C face finds the flow in either tunnel state
+    /// ground: cc:122-133 — assert not tunnel_encapsulated; try the bare key, then
+    /// fall back to the tunneled variant of the same tuple.
+    pub fn find_flow_either_tunnel_state(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
+        if key.is_null() {
+            return std::ptr::null_mut();
+        }
+        let key = unsafe { &*key };
+        debug_assert!(!key.flags.tunnel_encapsulated);
+
+        let flow = self.cache.find(key);
+        if !flow.is_null() {
+            return flow;
+        }
+
+        // ground cc:129-132: tuple-only metadata cannot disambiguate when both
+        // variants exist; keep the bare-flow preference, use the tunneled key on a miss.
+        let mut tunneled_key = key.clone();
+        tunneled_key.flags.tunnel_encapsulated = true;
+        self.cache.find(&tunneled_key)
     }
 
     /// New flow (h :69 `snort::Flow* new_flow(const snort::FlowKey*)`)
-    pub fn new_flow() {
-        // placeholder: the C face creates a new flow
+    /// ground: cc:135-136 `Flow* FlowControl::new_flow(const FlowKey* key) { return cache->allocate(key); }`
+    pub fn new_flow(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
+        if key.is_null() {
+            return std::ptr::null_mut();
+        }
+        self.cache.allocate(unsafe { &*key })
     }
 
     /// Unlink uni (h :70 `void unlink_uni(snort::Flow*)`)

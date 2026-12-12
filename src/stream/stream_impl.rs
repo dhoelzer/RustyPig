@@ -187,22 +187,38 @@ pub fn stream_is_active() -> bool {
 /// (Flow* Stream::get_flow(const FlowKey* key))
 ///
 /// ground: return flow_con->find_flow(key);
-/// Rust: flow_con not available, returns null
-pub fn stream_get_flow(_key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
+pub fn stream_get_flow(key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
     // ground :91: return flow_con->find_flow(key);
-    // Rust: flow_con not available
-    std::ptr::null_mut()
+    crate::flow::flow_control::FlowControl::with_flow_con(|fc| unsafe { (*fc).find_flow(key) })
+        .unwrap_or(std::ptr::null_mut())
 }
 
 /// Stream::new_flow - ground: stream.cc:93-94
 /// (Flow* Stream::new_flow(const FlowKey* key))
 ///
 /// ground: return flow_con->new_flow(key);
-/// Rust: flow_con not available, returns null
-pub fn stream_new_flow(_key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
+pub fn stream_new_flow(key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
     // ground :94: return flow_con->new_flow(key);
-    // Rust: flow_con not available
-    std::ptr::null_mut()
+    crate::flow::flow_control::FlowControl::with_flow_con(|fc| unsafe { (*fc).new_flow(key) })
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Stream::get_flow_data - ground: stream.cc:170-176
+/// (FlowData* Stream::get_flow_data(const FlowKey*, unsigned flowdata_id))
+///
+/// ground: Flow* flow = get_flow(key); if (!flow) return nullptr;
+///         return flow->get_flow_data(flowdata_id);
+pub fn stream_get_flow_data(
+    key: *const crate::flow::flow_key::FlowKey,
+    flowdata_id: u32,
+) -> *mut crate::flow::flow_data::FlowData {
+    // ground cc:173-174
+    let flow = stream_get_flow(key);
+    if flow.is_null() {
+        return std::ptr::null_mut();
+    }
+    // ground cc:175: return flow->get_flow_data(flowdata_id);
+    unsafe { (*flow).get_flow_data(flowdata_id) }
 }
 
 /// Stream::delete_flow - ground: stream.cc:96-97
