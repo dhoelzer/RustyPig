@@ -19,10 +19,51 @@
 use std::collections::HashMap;
 use std::os::raw::c_void;
 
+/// Stash key for the auxiliary-IP fifo (cc :151 `#define STASH_AUX_IP "aux_ip"`).
+const STASH_AUX_IP: &str = "aux_ip";
+
 /// Stash generic object struct (h :43-:46 `class StashGenericObject`)
 /// The C face is a base class with default constructor and destructor; the Rust face is a
 /// placeholder struct.
 pub struct StashGenericObject;
+
+/// ground: class AuxIPStashItem : public StashGenericObject (cc :153-:176)
+/// A FIFO of at most `sc->max_aux_ip` addresses. `update` appends an address
+/// unless it is already present; the oldest entry is popped when the FIFO is
+/// full. DEVIATION: ground stores this as a heap object behind a
+/// `StashGenericObject*` in the container; Rust models it as a `Box` value
+/// wrapped in a raw pointer so the container's raw-pointer contract holds and
+/// the item can be downcast by `as_mut()` on the way back out.
+pub struct AuxIPStashItem {
+    /// ground: list<snort::SfIp> aux_ip_fifo; (cc :174)
+    /// DEVIATION: std::deque/list -> Vec<SfIp>; index 0 is the newest.
+    aux_ip_fifo: Vec<crate::sfip::sf_ip::SfIp>,
+}
+
+impl AuxIPStashItem {
+    /// ground: bool update(const SfIp& ip, const SnortConfig* sc) (cc :156-:169)
+    pub fn update(&mut self, ip: &crate::sfip::sf_ip::SfIp, max_aux_ip: i16) -> bool {
+        // ground cc :157-:160: if the address is already present, nothing to do.
+        for existing in self.aux_ip_fifo.iter() {
+            // ground uses SfIp::operator== == fast_equals_raw (sf_ip.h :458-:460).
+            if existing.fast_equals_raw(ip) {
+                return false;
+            }
+        }
+        // ground cc :162-:163: while (fifo.size() >= max_aux_ip) pop the oldest.
+        while (self.aux_ip_fifo.len() as i64) >= max_aux_ip as i64 {
+            self.aux_ip_fifo.pop();
+        }
+        // ground cc :165: fifo.emplace_front(ip) — newest at the front.
+        self.aux_ip_fifo.insert(0, ip.clone());
+        true
+    }
+
+    /// ground: const list<snort::SfIp>& get_aux_ip_list() const (cc :171-:172)
+    pub fn get_aux_ip_list(&self) -> &Vec<crate::sfip::sf_ip::SfIp> {
+        &self.aux_ip_fifo
+    }
+}
 
 /// Stash item type enum (h :48-:55 `enum StashItemType`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -286,16 +327,66 @@ impl FlowStash {
         self.insert_accounted(key_str, item);
     }
 
-    /// ground: bool store(const snort::SfIp&, const SnortConfig*); (h :148)
-    /// DEVIATION: SfIp and SnortConfig not landed; placeholder returns false.
-    pub fn store_sfip(&mut self, _ip: *mut c_void, _sc: *mut c_void) -> bool {
-        false
+    /// ground: bool store(const snort::SfIp&, const SnortConfig*); (h :148, cc :178-:206)
+    /// Appends the address to the aux-IP FIFO (bounded by sc->max_aux_ip), then
+    /// publishes the AUXILIARY_IP event. Returns false when max_aux_ip < 0 or the
+    /// address is already present. DEVIATION: DataBus::publish is a placeholder,
+    /// so the AUXILIARY_IP publish leg is a no-op.
+    pub fn store_sfip(&mut self, ip: &crate::sfip::sf_ip::SfIp, sc: *const crate::main::snort_configp::SnortConfig) -> bool {
+        // ground cc :180-:181: if (!sc) sc = SnortConfig::get_conf();
+        // Rust: read max_aux_ip once. `sc` null or absent -> fall back to the
+        // thread-local conf seat.
+        let max_aux_ip: i16 = unsafe {
+            if !sc.is_null() {
+                (*sc).max_aux_ip
+            } else {
+                crate::main::snort_configp::SnortConfig::get_conf()
+                    .map(|c| c.borrow().max_aux_ip)
+                    .unwrap_or(0)
+            }
+        };
+        // ground cc :183-:184: if (sc->max_aux_ip < 0) return false;
+        if max_aux_ip < 0 {
+            return false;
+        }
+        if max_aux_ip > 0 {
+            // ground cc :188-:195: get or create the AuxIPStashItem under STASH_AUX_IP.
+            // DEVIATION: the container holds a raw StashGenericObject* that is
+            // actually a Box<AuxIPStashItem>; leak it here (never freed — matches
+            // the deferred-free posture of the rest of the stash port).
+            let existing = self.get_generic(STASH_AUX_IP);
+            if existing.is_none() {
+                let item = Box::into_raw(Box::new(AuxIPStashItem { aux_ip_fifo: Vec::new() }));
+                self.store_generic(STASH_AUX_IP, item as *mut StashGenericObject);
+            }
+            // ground cc :197-:199: if (!item->update(ip, sc)) return false;
+            let ptr = self
+                .get_generic(STASH_AUX_IP)
+                .expect("aux_ip stash item was just stored")
+                .cast::<AuxIPStashItem>();
+            let updated = unsafe { (*ptr).update(ip, max_aux_ip) };
+            if !updated {
+                return false;
+            }
+        }
+        // ground cc :203-:204: publish AUXILIARY_IP event (DataBus is a no-op).
+        // DEVIATION: AuxiliaryIpEvent + DataBus publish not landed; skipped.
+        let _ = (crate::file_api::file_lib::INTRINSIC_PUB_ID,
+                 crate::pub_sub::intrinsic_event_ids::IntrinsicEventIds::AUXILIARY_IP);
+        true
     }
 
-    /// ground: const std::list<snort::SfIp>* get_aux_ip_list() const; (h :150)
-    /// DEVIATION: std::list<SfIp> not landed; placeholder returns null.
-    pub fn get_aux_ip_list(&self) -> *mut c_void {
-        std::ptr::null_mut()
+    /// ground: const std::list<snort::SfIp>* get_aux_ip_list() const; (h :150, cc :208-:214)
+    /// DEVIATION: std::list<SfIp> not landed; returns a raw pointer to a leaked
+    /// Vec<SfIp> snapshot (ground returns a pointer into the stash item). Null
+    /// when no aux-IP item is present.
+    pub fn get_aux_ip_list(&self) -> *mut Vec<crate::sfip::sf_ip::SfIp> {
+        let ptr = match self.get_generic(STASH_AUX_IP) {
+            Some(p) => p,
+            None => return std::ptr::null_mut(),
+        };
+        let item = unsafe { &*(ptr.cast::<AuxIPStashItem>()) };
+        Box::into_raw(Box::new(item.get_aux_ip_list().clone()))
     }
 
     /// Check if the stash is empty (ground has no explicit empty() but the
