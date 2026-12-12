@@ -75,10 +75,10 @@ pub struct SegmentDescriptor {
     pub tcph: *const TCPHdr,
 
     /// ground: TcpStreamTracker* talker = nullptr (tcp_segment_descriptor.h:197)
-    pub talker: *mut u8,  // placeholder: TcpStreamTracker not yet ported
+    pub talker: *mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker,
 
     /// ground: TcpStreamTracker* listener = nullptr (tcp_segment_descriptor.h:198)
-    pub listener: *mut u8,  // placeholder: TcpStreamTracker not yet ported
+    pub listener: *mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker,
 
     /// ground: const uint64_t packet_number (tcp_segment_descriptor.h:200)
     pub packet_number: u64,
@@ -459,5 +459,29 @@ impl SegmentDescriptor {
         if !pkt.is_retry() {
             pkt.packet_flags |= crate::protocols::packet::PKT_RETRANSMIT;
         }
+    }
+
+    /// ground: `TcpStreamTracker* get_listener() const { return listener; }`
+    /// (tcp_segment_descriptor.h:171-172)
+    pub fn get_listener(&self) -> *mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker {
+        self.listener
+    }
+
+    /// ground: `void set_listener(TcpStreamTracker& tracker) { listener = &tracker; }`
+    /// (tcp_segment_descriptor.h:174-175)
+    pub unsafe fn set_listener(&mut self, tracker: &mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker) {
+        self.listener = tracker;
+    }
+
+    /// ground: `TcpStreamTracker* get_talker() const { return talker; }`
+    /// (tcp_segment_descriptor.h:177-178)
+    pub fn get_talker(&self) -> *mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker {
+        self.talker
+    }
+
+    /// ground: `void set_talker(TcpStreamTracker& tracker) { talker = &tracker; }`
+    /// (tcp_segment_descriptor.h:180-181)
+    pub unsafe fn set_talker(&mut self, tracker: &mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker) {
+        self.talker = tracker;
     }
 }
