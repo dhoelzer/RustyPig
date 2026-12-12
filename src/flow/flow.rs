@@ -1407,6 +1407,30 @@ impl Flow {
         self.ssn_state.ignore_direction
     }
 
+    /// ground: `void Flow::set_to_client_detection(bool enable)` (flow.h:621-626) —
+    /// enables or disables client-direction detection via SSNFLAG_NO_DETECT_TO_CLIENT.
+    pub fn set_to_client_detection(&mut self, enable: bool) {
+        // ground flow.h:623-624: if (enable) ssn_state.session_flags &= ~SSNFLAG_NO_DETECT_TO_CLIENT;
+        // ground flow.h:625-626: else ssn_state.session_flags |= SSNFLAG_NO_DETECT_TO_CLIENT;
+        if enable {
+            self.ssn_state.session_flags &= !crate::flow::flow::SSNFLAG_NO_DETECT_TO_CLIENT;
+        } else {
+            self.ssn_state.session_flags |= crate::flow::flow::SSNFLAG_NO_DETECT_TO_CLIENT;
+        }
+    }
+
+    /// ground: `void Flow::set_to_server_detection(bool enable)` (flow.h:628-633) —
+    /// enables or disables server-direction detection via SSNFLAG_NO_DETECT_TO_SERVER.
+    pub fn set_to_server_detection(&mut self, enable: bool) {
+        // ground flow.h:630-631: if (enable) ssn_state.session_flags &= ~SSNFLAG_NO_DETECT_TO_SERVER;
+        // ground flow.h:632-633: else ssn_state.session_flags |= SSNFLAG_NO_DETECT_TO_SERVER;
+        if enable {
+            self.ssn_state.session_flags &= !crate::flow::flow::SSNFLAG_NO_DETECT_TO_SERVER;
+        } else {
+            self.ssn_state.session_flags |= crate::flow::flow::SSNFLAG_NO_DETECT_TO_SERVER;
+        }
+    }
+
     /// ground: `bool was_blocked() const` (flow.h:308-309)
     pub fn was_blocked(&self) -> bool {
         (self.ssn_state.session_flags & (SSNFLAG_DROP_CLIENT | SSNFLAG_DROP_SERVER)) != 0
