@@ -426,6 +426,20 @@ pub struct Flow {
     /// ground: `Inspector* assistant_gadget = nullptr;` (flow.h:531) — assistant
     /// service handler inspector. Same DEVIATION as `ssn_client`.
     pub assistant_gadget: *mut crate::framework::inspector::Inspector,
+
+    /// ground: `Inspector* data = nullptr;` (flow.h:532) — protocol decoder
+    /// inspector. DEVIATION: ground calls add_ref/rem_ref; Rust Inspector has
+    /// no refcount, so the set/clear methods are no-ops.
+    pub data: *mut crate::framework::inspector::Inspector,
+
+    /// ground: `const char* service = nullptr;` (flow.h:533) — service name
+    /// string. DEVIATION: Rust stores a static &str or null; ground stores a
+    /// raw C string pointer.
+    pub service: *const std::os::raw::c_char,
+
+    /// ground: `DeferredTrust deferred_trust;` (flow.h:493) — deferred trust
+    /// state for session trust management.
+    pub deferred_trust: crate::flow::deferred_trust::DeferredTrust,
 }
 
 /// ground: `struct FlowStats` (flow.h:145-155) — per-flow packet/byte counters
@@ -622,6 +636,12 @@ impl Flow {
             gadget: std::ptr::null_mut(),
             // ground: Inspector* assistant_gadget = nullptr (flow.h:531)
             assistant_gadget: std::ptr::null_mut(),
+            // ground: Inspector* data = nullptr (flow.h:532)
+            data: std::ptr::null_mut(),
+            // ground: const char* service = nullptr (flow.h:533)
+            service: std::ptr::null(),
+            // ground: DeferredTrust deferred_trust; (flow.h:493)
+            deferred_trust: crate::flow::deferred_trust::DeferredTrust::default(),
         };
         // ground: stash{this} / flow_data{this} (flow.h:496-497) — the owner
         // seat is the Flow itself. Raw self-pointer: only dereferenced for
@@ -896,6 +916,62 @@ impl Flow {
         // ground flow.h:385: assistant_gadget = ins;
         self.assistant_gadget = ins;
         // ground flow.h:386: assistant_gadget->add_ref();
+    }
+
+    /// ground: `void Flow::set_data(Inspector* pd)` (flow.h:395-401) — sets
+    /// the protocol decoder inspector. DEVIATION: ground calls rem_ref/add_ref;
+    /// Rust Inspector has no refcount, so those legs are no-ops. NOTE: ground
+    /// has a null-deref bug here — it calls `data->add_ref()` unconditionally
+    /// after assignment; Rust avoids this by not calling any method on the pointer.
+    pub fn set_data(&mut self, pd: *mut crate::framework::inspector::Inspector) {
+        // ground flow.h:397-398: if (data) data->rem_ref();
+        // ground flow.h:399: data = pd;
+        self.data = pd;
+        // ground flow.h:400: data->add_ref(); — null-deref bug in ground; not replicated
+    }
+
+    /// ground: `void Flow::clear_data()` (flow.h:403-407) — drops the protocol
+    /// decoder inspector. DEVIATION: ground calls rem_ref; Rust Inspector has
+    /// no refcount, so the leg is a no-op.
+    pub fn clear_data(&mut self) {
+        // ground flow.h:405: data->rem_ref();
+        // ground flow.h:406: data = nullptr;
+        self.data = std::ptr::null_mut();
+    }
+
+    /// ground: `void Flow::set_deferred_trust(unsigned mod_id, bool on)`
+    /// (flow.h:430-431) — begins or ends deferred trust for a module.
+    pub fn set_deferred_trust(&mut self, mod_id: u32, on: bool) {
+        // ground flow.h:431: deferred_trust.set_deferred_trust(mod_id, on);
+        self.deferred_trust.set_deferred_trust(mod_id, on);
+    }
+
+    /// ground: `bool Flow::cannot_trust() const` (flow.h:433-434) —
+    /// returns true if trust is currently deferred.
+    pub fn cannot_trust(&self) -> bool {
+        // ground flow.h:434: return deferred_trust.is_active();
+        self.deferred_trust.is_active()
+    }
+
+    /// ground: `bool Flow::try_trust()` (flow.h:436-437) — attempts to trust
+    /// the session; returns true if trust was granted.
+    pub fn try_trust(&mut self) -> bool {
+        // ground flow.h:437: return deferred_trust.try_trust();
+        self.deferred_trust.try_trust()
+    }
+
+    /// ground: `void Flow::stop_deferring_trust()` (flow.h:439-440) —
+    /// clears the deferred trust state.
+    pub fn stop_deferring_trust(&mut self) {
+        // ground flow.h:440: deferred_trust.clear();
+        self.deferred_trust.clear();
+    }
+
+    /// ground: `bool Flow::trust_is_deferred() const` (flow.h:449-450) —
+    /// returns true if trust is currently deferred.
+    pub fn trust_is_deferred(&self) -> bool {
+        // ground flow.h:450: return deferred_trust.is_deferred();
+        self.deferred_trust.is_deferred()
     }
 
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
