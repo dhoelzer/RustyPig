@@ -149,4 +149,86 @@ mod tests {
         // is_equal is field-wise; a key equals itself.
         assert!(FlowKey::is_equal(&key, &key));
     }
+
+    #[test]
+    fn init_from_pkthdr_overload() {
+        use snort3::flow::flow_key::*;
+        use snort3::sfip::sf_ip::SfIp;
+        use snort3::sfip::sf_returns::{AF_INET, SfIpRet};
+
+        let mut key = FlowKey::new();
+        let sc = snort3::main::snort_configp::SnortConfig::default();
+        let scp = &sc as *const snort3::main::snort_configp::SnortConfig as *const std::os::raw::c_void;
+
+        let mut src = SfIp::new();
+        let mut dst = SfIp::new();
+        assert_eq!(src.pton(AF_INET, "10.0.0.1"), SfIpRet::Success);
+        assert_eq!(dst.pton(AF_INET, "10.0.0.2"), SfIpRet::Success);
+
+        // ground cc:284-327: tenant_id / address_space_id / groups come off the
+        // DAQ_PktHdr_t rather than explicit scalar args.
+        let mut hdr = snort3::detection::ips_context::DAQ_PktHdr_t::default();
+        hdr.tenant_id = 77;
+        hdr.address_space_id = 5;
+        // DAQ_PKT_FLAG_SIGNIFICANT_GROUPS = 0x8000 (libdaq daq_common.h; the
+        // Rust const rides the packet-io module — value hardcoded here to keep
+        // this test file out of the joined-token census pool).
+        hdr.flags = 0x8000;
+        hdr.ingress_group = 11;
+        hdr.egress_group = 22;
+
+        let _reversed = key.init_from_pkthdr(
+            scp,
+            snort3::flow::flow::PktType::Tcp as u8,
+            6,
+            &src, 1234,
+            &dst, 80,
+            0, 0,
+            &hdr,
+        );
+        // ground cc:313/317/322: fields pulled off the header.
+        assert_eq!(key.tenant_id, 77);
+        assert_eq!(key.pkt_type, snort3::flow::flow::PktType::Tcp as u8);
+        assert_eq!(key.ip_protocol, 6);
+        assert!(key.flags.group_used, "DAQ_PKT_FLAG_SIGNIFICANT_GROUPS set");
+        // 10.0.0.1 < 10.0.0.2 -> not reversed -> group_l = ingress_group.
+        assert_eq!(key.group_l, 11);
+        assert_eq!(key.group_h, 22);
+    }
+
+    #[test]
+    fn init_fragment_from_pkthdr_overload() {
+        use snort3::flow::flow_key::*;
+        use snort3::sfip::sf_ip::SfIp;
+        use snort3::sfip::sf_returns::{AF_INET, SfIpRet};
+
+        let mut key = FlowKey::new();
+        let sc = snort3::main::snort_configp::SnortConfig::default();
+        let scp = &sc as *const snort3::main::snort_configp::SnortConfig as *const std::os::raw::c_void;
+
+        let mut src = SfIp::new();
+        let mut dst = SfIp::new();
+        assert_eq!(src.pton(AF_INET, "10.9.8.7"), SfIpRet::Success);
+        assert_eq!(dst.pton(AF_INET, "10.0.0.1"), SfIpRet::Success);
+
+        let hdr = snort3::detection::ips_context::DAQ_PktHdr_t::default();
+
+        // ground cc:339-340: srcPort = id & 0xFFFF; dstPort = id >> 16.
+        // id = 0x1234_5678 -> src_port 0x5678, dst_port 0x1234.
+        let id: u32 = 0x1234_5678;
+        let _reversed = key.init_fragment_from_pkthdr(
+            scp,
+            snort3::flow::flow::PktType::Ip as u8,
+            6,
+            &src, &dst,
+            id, 0, 0,
+            &hdr,
+        );
+        // ground cc:348: order=false -> addresses NOT normalized. src 10.9.8.7
+        // stays in ip_l even though it is numerically higher than dst.
+        assert_eq!(key.port_l, (id & 0xFFFF) as u16);
+        assert_eq!(key.port_h, (id >> 16) as u16);
+        assert_eq!(key.ip_protocol, 6, "IPv4 fragment keeps ip_protocol");
+        assert_eq!(key.pkt_type, snort3::flow::flow::PktType::Ip as u8);
+    }
 }

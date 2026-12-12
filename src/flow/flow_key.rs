@@ -182,6 +182,105 @@ impl FlowKey {
         reversed
     }
 
+    /// ground: flow_key.cc:284-327 — the `DAQ_PktHdr_t&` overload. Pulls
+    /// tenant_id / address_space_id / significant-groups flag / ingress+egress
+    /// groups off the packet header instead of explicit scalar args.
+    /// Returns `reversed` (ground cc:326 `return reversed;`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_from_pkthdr(
+        &mut self,
+        config: *const c_void,
+        pkt_type: u8,
+        ip_proto: u8,
+        src_ip: *const crate::sfip::sf_ip::SfIp,
+        src_port: u16,
+        dst_ip: *const crate::sfip::sf_ip::SfIp,
+        dst_port: u16,
+        vlan_id: u16,
+        mpls_id: u32,
+        pkt_hdr: &crate::detection::ips_context::DAQ_PktHdr_t,
+    ) -> bool {
+        // ground cc:292-295: the key feeds hash lookups, so the fields are
+        // normalized such that the lower IP sits in ip_l / port_l.
+        let src = unsafe { &*src_ip };
+        let dst = unsafe { &*dst_ip };
+        let reversed;
+        if src.is_ip4() && dst.is_ip4() {
+            self.version = 4;
+            reversed = self.init4(ip_proto, src, src_port, dst, dst_port, true);
+        } else {
+            self.version = 6;
+            reversed = self.init6(ip_proto, src, src_port, dst, dst_port);
+        }
+        self.pkt_type = pkt_type;
+        self.ip_protocol = ip_proto;
+        // ground cc:313: tenant_id = pkt_hdr.tenant_id;
+        self.tenant_id = pkt_hdr.tenant_id;
+        self.init_vlan(config, vlan_id);
+        // ground cc:317: init_address_space(sc, pkt_hdr.address_space_id);
+        self.init_address_space(config, pkt_hdr.address_space_id);
+        self.init_mpls(config, mpls_id);
+        self.padding = 0;
+        self.flags.padding_bits = 0;
+        self.flags.tunnel_encapsulated = false;
+        // ground cc:322: group_used = 0 != (pkt_hdr.flags & DAQ_PKT_FLAG_SIGNIFICANT_GROUPS)
+        self.flags.group_used =
+            pkt_hdr.flags & crate::packet_io::sfdaq::DAQ_PKT_FLAG_SIGNIFICANT_GROUPS != 0;
+        self.init_groups(pkt_hdr.ingress_group, pkt_hdr.egress_group, reversed);
+        reversed
+    }
+
+    /// ground: flow_key.cc:329-372 — the IP-fragment `DAQ_PktHdr_t&` overload.
+    /// The fragment `id` is split into srcPort = id & 0xFFFF and
+    /// dstPort = id >> 16, and the addresses are NOT ordered (ground
+    /// cc:337-340: "we don't order the addresses"). For IPv6 the
+    /// ip_protocol is forced to 0 (ground cc:355). Returns `reversed`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_fragment_from_pkthdr(
+        &mut self,
+        config: *const c_void,
+        pkt_type: u8,
+        ip_proto: u8,
+        src_ip: *const crate::sfip::sf_ip::SfIp,
+        dst_ip: *const crate::sfip::sf_ip::SfIp,
+        id: u32,
+        vlan_id: u16,
+        mpls_id: u32,
+        pkt_hdr: &crate::detection::ips_context::DAQ_PktHdr_t,
+    ) -> bool {
+        // ground cc:339-340: srcPort = id & 0xFFFF; dstPort = id >> 16.
+        let src_port = (id & 0xFFFF) as u16;
+        let dst_port = (id >> 16) as u16;
+        let src = unsafe { &*src_ip };
+        let dst = unsafe { &*dst_ip };
+        let reversed;
+        if src.is_ip4() && dst.is_ip4() {
+            self.version = 4;
+            // ground cc:348: init4(..., false) — do NOT order.
+            reversed = self.init4(ip_proto, src, src_port, dst, dst_port, false);
+            self.ip_protocol = ip_proto;
+        } else {
+            self.version = 6;
+            reversed = self.init6(ip_proto, src, src_port, dst, dst_port);
+            // ground cc:355: ip_protocol = 0;
+            self.ip_protocol = 0;
+        }
+        self.pkt_type = pkt_type;
+        // ground cc:358: tenant_id = pkt_hdr.tenant_id;
+        self.tenant_id = pkt_hdr.tenant_id;
+        self.init_vlan(config, vlan_id);
+        self.init_address_space(config, pkt_hdr.address_space_id);
+        self.init_mpls(config, mpls_id);
+        self.padding = 0;
+        self.flags.padding_bits = 0;
+        self.flags.tunnel_encapsulated = false;
+        // ground cc:367: group_used = 0 != (pkt_hdr.flags & DAQ_PKT_FLAG_SIGNIFICANT_GROUPS)
+        self.flags.group_used =
+            pkt_hdr.flags & crate::packet_io::sfdaq::DAQ_PKT_FLAG_SIGNIFICANT_GROUPS != 0;
+        self.init_groups(pkt_hdr.ingress_group, pkt_hdr.egress_group, reversed);
+        reversed
+    }
+
     /// ground: flow_key.cc:97-145 `inline bool FlowKey::init4(...)`. Normalizes
     /// an IPv4 key so ip_l/port_l hold the lower address; returns `reversed`.
     #[allow(clippy::too_many_arguments)]
