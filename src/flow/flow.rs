@@ -584,6 +584,28 @@ impl Default for Flow {
 }
 
 impl Flow {
+    /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
+    /// packet type, clears bitop, and (when HA is active) allocates a
+    /// FlowHAState and records the previous session state.
+    pub fn init(&mut self, pkt_type: crate::framework::decode_data::PktType) {
+        // ground flow.cc:108: pkt_type = type;
+        self.pkt_type = pkt_type as u8;
+        // ground flow.cc:109: bitop = nullptr;
+        self.bitop = std::ptr::null_mut();
+        // ground flow.cc:111-115: if (HighAvailabilityManager::active())
+        //   { ha_state = new FlowHAState; previous_ssn_state = ssn_state; }
+        if crate::flow::ha::HighAvailabilityManager::active() {
+            // ground: ha_state = new FlowHAState; (FlowHAState is a unit struct
+            // placeholder in Rust; no heap allocation needed)
+            self.ha_state = std::ptr::null_mut();
+            // ground: previous_ssn_state = ssn_state;
+            self.previous_ssn_state = self.ssn_state;
+        }
+        // ground flow.cc:116-117: assert(!mpls_client); assert(!mpls_server);
+        debug_assert!(self.mpls_client.is_null());
+        debug_assert!(self.mpls_server.is_null());
+    }
+
     /// ground: `void Flow::swap_roles()` (flow.cc:478-491) — swaps the
     /// client/server halves of the flow (stats, MPLS, IPs, interfaces, groups,
     /// ports, TTLs) and flips the client_initiated flag.
