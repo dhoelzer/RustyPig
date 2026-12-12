@@ -690,6 +690,14 @@ impl Flow {
         // ground flow.cc:126-127: delete bitop; bitop = nullptr;
         // DEVIATION: Rust does not free bitop (BitOp is a placeholder struct).
         self.bitop = std::ptr::null_mut();
+        // ground flow.cc:90 (Flow::~Flow): delete ha_state; ha_state = nullptr;
+        // DEVIATION: Rust does not free ha_state here. When HA is active,
+        // Flow::init allocates it (Box::into_raw, flow.rs:1116); the box is
+        // leaked per the house leak convention (Flow itself is never freed
+        // either — flow_cache.rs remove() DEVIATION). Nothing frees ha_state,
+        // so no double-free is possible. Nulling here would orphan the pointer
+        // without freeing, so it is left as-is (ground nulls it only inside the
+        // destructor, which Rust never runs).
         // ground flow.cc:128: filtering_state.clear();
         self.filtering_state.clear();
         // ground flow.cc:130-131: inspected_packet_count = 0; inspection_duration = 0;
@@ -1114,9 +1122,19 @@ impl Flow {
         // ground flow.cc:111-115: if (HighAvailabilityManager::active())
         //   { ha_state = new FlowHAState; previous_ssn_state = ssn_state; }
         if crate::flow::ha::HighAvailabilityManager::active() {
-            // ground: ha_state = new FlowHAState; (FlowHAState is a unit struct
-            // placeholder in Rust; no heap allocation needed)
-            self.ha_state = std::ptr::null_mut();
+            // ground: ha_state = new FlowHAState; (flow.cc:113) — heap-allocate
+            // a fresh FlowHAState (Default zeroes all three fields; the ground
+            // in-class init state = NEW | NEW_SESSION (ha.h:87) is a documented
+            // deviation — FlowHAState::default() keeps state = 0 pending the
+            // full HA port).
+            // SAFETY (house leak convention): ground frees this in ~Flow via
+            // `delete ha_state` (flow.cc:90), but Rust Flow objects are
+            // Box::into_raw'd (flow_cache.rs:364) and deliberately leaked —
+            // Rust has no Flow Drop/free path (see remove(): "delete flow; //
+            // DEVIATION: Rust does not free here"). The allocated box is
+            // therefore leaked, mirroring the house convention for the Flow
+            // itself. No double-free is possible: nothing frees ha_state.
+            self.ha_state = Box::into_raw(Box::new(crate::flow::ha::FlowHAState::default()));
             // ground: previous_ssn_state = ssn_state;
             self.previous_ssn_state = self.ssn_state;
         }
