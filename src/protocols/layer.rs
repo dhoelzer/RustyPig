@@ -46,6 +46,53 @@ impl crate::protocols::packet::Packet {
         }
     }
 
+    /// ground: `const vlan::VlanTagHdr* get_vlan_layer(const Packet* const p)`
+    /// (layer.h:130, layer.cc:149-155).
+    /// DEVIATION: ground is a free function returning `*const vlan::VlanTagHdr`
+    /// (raw `uint16_t vth_pri_cfi_vlan, uint16_t vth_proto`). The Rust `Vlan`
+    /// struct (protocols/vlan.rs) has a different field layout (priority/
+    /// drop_eligible/vlan_id/ether_type as u8/u8/u16/u16), so this returns the
+    /// layer's raw `start` bytes as `*const u8`; callers reading vid()/pcp()
+    /// must interpret per the ground layout (vth_pri_cfi_vlan at offset 0).
+    /// Returns None if no layers are populated.
+    pub fn get_vlan_layer(&self) -> Option<*const u8> {
+        debug_assert!(
+            self.proto_bits & crate::framework::decode_data::PROTO_BIT__VLAN != 0,
+            "get_vlan_layer: PROTO_BIT__VLAN not set"
+        );
+        debug_assert!(
+            (self.vlan_idx as u32) < self.num_layers as u32,
+            "get_vlan_layer: vlan_idx out of range"
+        );
+        if self.layers.is_null() {
+            return None;
+        }
+        // ground: const Layer* lyr = p->layers + p->vlan_idx;
+        //         return reinterpret_cast<const vlan::VlanTagHdr*>(lyr->start);
+        let lyr = unsafe { &*self.layers.offset(self.vlan_idx as isize) };
+        Some(lyr.start)
+    }
+
+    /// ground: `const vlan::VlanTagHdr* get_outer_vlan_layer(const Packet* const p)`
+    /// (layer.h:131, layer.cc:157-164). DEVIATION: see get_vlan_layer above.
+    /// Returns None when vlan_idx_outer is 0 (ground returns nullptr) or no
+    /// layers are populated.
+    pub fn get_outer_vlan_layer(&self) -> Option<*const u8> {
+        // ground: if (!p->vlan_idx_outer) return nullptr;
+        if self.vlan_idx_outer == 0 {
+            return None;
+        }
+        debug_assert!(
+            (self.vlan_idx_outer as u32) < self.num_layers as u32,
+            "get_outer_vlan_layer: vlan_idx_outer out of range"
+        );
+        if self.layers.is_null() {
+            return None;
+        }
+        let lyr = unsafe { &*self.layers.offset(self.vlan_idx_outer as isize) };
+        Some(lyr.start)
+    }
+
     /// ground: `bool set_outer_ip_api(const Packet* const p, ip::IpApi& api, int8_t& curr_layer)`
     /// (layer.h:208, layer.cc:391-434) — walks layers outward-to-inward from curr_layer,
     /// setting api from the first IP layer found. On success, curr_layer points past
