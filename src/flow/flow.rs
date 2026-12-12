@@ -1454,10 +1454,8 @@ impl Flow {
 
     /// ground: `bool set_attr(const snort::SfIp& ip, const SnortConfig* sc = nullptr)` (flow.h:237-238)
     /// Body: `return stash.store(ip, sc);`
-    /// DEVIATION: ground stores the SfIp; Rust FlowStash::store_sfip is a
-    /// placeholder (owner_flow is null). This face delegates to it.
-    pub fn set_attr_sfip(&mut self, ip: *mut crate::sfip::sf_ip::SfIp, sc: *const crate::main::snort_configp::SnortConfig) -> bool {
-        self.stash.store_sfip(ip as *mut std::ffi::c_void, sc as *mut std::ffi::c_void)
+    pub fn set_attr_sfip(&mut self, ip: &crate::sfip::sf_ip::SfIp, sc: *const crate::main::snort_configp::SnortConfig) -> bool {
+        self.stash.store_sfip(ip, sc)
     }
 
     /// ground: `bool two_way_traffic() const` (flow.h:287-288)
