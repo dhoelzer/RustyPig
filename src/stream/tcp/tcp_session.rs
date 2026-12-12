@@ -65,6 +65,31 @@ pub struct TcpSession {
 
     /// ground: bool splitter_init = false (tcp_session.h:133, private)
     pub splitter_init: bool,
+
+    /// ground: int32_t ingress_index = DAQ_PKTHDR_UNKNOWN (tcp_session.h:142)
+    /// Rust: made pub for the #18b setup leg (reset to 0 at cc:127)
+    pub ingress_index: i32,
+
+    /// ground: int32_t egress_index = DAQ_PKTHDR_UNKNOWN (tcp_session.h:143)
+    pub egress_index: i32,
+
+    /// ground: int16_t ingress_group = DAQ_PKTHDR_UNKNOWN (tcp_session.h:144)
+    pub ingress_group: i16,
+
+    /// ground: int16_t egress_group = DAQ_PKTHDR_UNKNOWN (tcp_session.h:145)
+    pub egress_group: i16,
+
+    /// ground: uint32_t daq_flags = 0 (tcp_session.h:146)
+    pub daq_flags: u32,
+
+    /// ground: uint32_t address_space_id = 0 (tcp_session.h:147)
+    pub address_space_id: u32,
+
+    /// ground: TcpStreamConfig* tcp_config = nullptr (tcp_session.h:137)
+    /// Rust: made pub for the #18b setup leg (cc:131 get_tcp_cfg). The
+    /// ground get_tcp_cfg face is absent in Rust (see the setup DEVIATIONS),
+    /// so setup() reads the session's own default-config seat instead.
+    pub tcp_config: Option<Box<crate::stream::tcp::tcp_stream_config::TcpStreamConfig>>,
 }
 
 impl TcpSession {
@@ -93,6 +118,20 @@ impl TcpSession {
             proxy_cutover_ooo_drop: false,
             // ground: splitter_init = false
             splitter_init: false,
+            // ground: ingress_index = DAQ_PKTHDR_UNKNOWN (tcp_session.h:142)
+            ingress_index: 0,
+            // ground: egress_index = DAQ_PKTHDR_UNKNOWN (tcp_session.h:143)
+            egress_index: 0,
+            // ground: ingress_group = DAQ_PKTHDR_UNKNOWN (tcp_session.h:144)
+            ingress_group: 0,
+            // ground: egress_group = DAQ_PKTHDR_UNKNOWN (tcp_session.h:145)
+            egress_group: 0,
+            // ground: daq_flags = 0 (tcp_session.h:146)
+            daq_flags: 0,
+            // ground: address_space_id = 0 (tcp_session.h:147)
+            address_space_id: 0,
+            // ground: tcp_config = nullptr (tcp_session.h:137)
+            tcp_config: None,
         }
     }
 
@@ -465,6 +504,154 @@ impl TcpSession {
 
         // NOTE: ground flush_client has NO clear_tf_flags leg (asymmetry with
         // flush_server is ground-faithful: tcp_session.cc:948-963 vs :930-946).
+    }
+
+    /// ground: `bool TcpSession::setup(Packet*, bool is_restart)` (tcp_session.cc:115-141)
+    /// ```text
+    /// bool TcpSession::setup(Packet*, bool is_restart)
+    /// {
+    ///     client.init_tcp_state(this);
+    ///     server.init_tcp_state(this);
+    ///     tcp_init = false;
+    ///     cleaning = false;
+    ///     splitter_init = false;
+    ///
+    ///     initiator_watermark = 0;
+    ///     pkt_action_mask = ACTION_NOTHING;
+    ///     ecn = 0;
+    ///     ingress_index = egress_index = 0;
+    ///     ingress_group = egress_group = 0;
+    ///     daq_flags = address_space_id = 0;
+    ///
+    ///     tcp_config = get_tcp_cfg(flow->ssn_server);
+    ///     proxy_cutover_ooo_drop = tcp_config->proxy_mode_ooo_drop;
+    ///     flow->set_default_session_timeout(tcp_config->session_timeout, false);
+    ///     flow->set_idle_timeout(tcp_config->embryonic_timeout);
+    ///     set_os_policy();
+    ///
+    ///     if ( is_restart )
+    ///         tcpStats.created++;
+    ///     else
+    ///         SESSION_STATS_ADD(tcpStats)
+    ///     tcpStats.setups++;
+    ///
+    ///     return true;
+    /// }
+    /// ```
+    /// # Safety
+    /// `flow` must be non-null; the #18b legs that deref it (session-timeout
+    /// seeds) are guarded and degrade to no-ops on null.
+    ///
+    /// # DEVIATIONS (#18b deferred seams — faces absent in Rust)
+    /// - `get_tcp_cfg(flow->ssn_server)` (cc:130): the ground face is absent
+    ///   in Rust (no `get_tcp_cfg` / TCPConfig seat on the stream side). The
+    ///   config derefs read the session's own `tcp_config` seat instead, which
+    ///   starts `None` (ground `tcp_config = nullptr`, tcp_session.h:137).
+    /// - `set_os_policy()` (cc:135): the normalizer cluster is not ported
+    ///   (no `Normalizer` / `normalizer` member on `TcpStreamTracker`).
+    /// - `client/server.init_tcp_state(this)` (cc:117-118): the full tracker
+    ///   reset is deferred — the Rust `TcpStreamTracker` has no `session`
+    ///   back-pointer, no `held_packet` seat, no `seglist`/`reassembler`
+    ///   members (tcp_stream_tracker.rs "reassembler not ported"). The scalar
+    ///   legs that DO map (tcp_state, tf_flags, mss, wscale, flush_policy,
+    ///   order, rst_pkt_sent, seq/wnd counters) are landed below.
+    pub unsafe fn setup(&mut self, flow: *mut crate::flow::flow::Flow, is_restart: bool) -> bool {
+        // ground cc:117-118: client.init_tcp_state(this); server.init_tcp_state(this);
+        // DEVIATION (#18b): full tracker reset deferred; scalar legs only.
+        self.client.tcp_state = crate::stream::tcp::tcp_stream_tracker::TcpState::StateNone;
+        self.client.tf_flags = 0;
+        self.client.mss = 0;
+        self.client.wscale = 0;
+        self.client.flush_policy = crate::stream::tcp::tcp_stream_tracker::FlushPolicy::Ignore;
+        self.client.order = crate::stream::tcp::tcp_stream_tracker::PacketOrder::InSequence as u8;
+        self.client.rst_pkt_sent = false;
+        self.client.rcv_nxt = 0;
+        self.client.rcv_wnd = 0;
+        self.client.snd_una = 0;
+        self.client.snd_nxt = 0;
+        self.client.iss = 0;
+        self.client.irs = 0;
+        self.client.tcp_alerts.clear();
+
+        self.server.tcp_state = crate::stream::tcp::tcp_stream_tracker::TcpState::Listen;
+        self.server.tf_flags = 0;
+        self.server.mss = 0;
+        self.server.wscale = 0;
+        self.server.flush_policy = crate::stream::tcp::tcp_stream_tracker::FlushPolicy::Ignore;
+        self.server.order = crate::stream::tcp::tcp_stream_tracker::PacketOrder::InSequence as u8;
+        self.server.rst_pkt_sent = false;
+        self.server.rcv_nxt = 0;
+        self.server.rcv_wnd = 0;
+        self.server.snd_una = 0;
+        self.server.snd_nxt = 0;
+        self.server.iss = 0;
+        self.server.irs = 0;
+        self.server.tcp_alerts.clear();
+
+        // ground cc:119-121
+        self.tcp_init = false;
+        self.cleaning = false;
+        self.splitter_init = false;
+
+        // ground cc:123-128
+        self.initiator_watermark = 0;
+        self.pkt_action_mask = crate::stream::tcp::tcp_stream_tracker::ACTION_NOTHING;
+        self.ecn = 0;
+        self.ingress_index = 0;
+        self.egress_index = 0;
+        self.ingress_group = 0;
+        self.egress_group = 0;
+        self.daq_flags = 0;
+        self.address_space_id = 0;
+
+        // ground cc:130-134: tcp_config = get_tcp_cfg(flow->ssn_server);
+        // proxy_cutover_ooo_drop = tcp_config->proxy_mode_ooo_drop;
+        // flow->set_default_session_timeout(...); flow->set_idle_timeout(...);
+        // DEVIATION (#18b): get_tcp_cfg face absent; read the session's own
+        // tcp_config seat (None cold). The config derefs degrade to no-ops.
+        if let Some(cfg) = self.tcp_config.as_ref() {
+            self.proxy_cutover_ooo_drop = cfg.proxy_mode_ooo_drop;
+            if !flow.is_null() {
+                let flow_ref = &mut *flow;
+                flow_ref.set_default_session_timeout(cfg.session_timeout, false);
+                flow_ref.set_idle_timeout(cfg.embryonic_timeout);
+            }
+        }
+        // ground cc:135: set_os_policy(); DEVIATION (#18b): normalizer not ported.
+
+        // ground cc:137-140: stats legs
+        crate::stream::tcp::tcp_stats::tcp_setup_stats(is_restart);
+
+        // ground cc:141: return true;
+        true
+    }
+
+    /// ground: `bool TcpSession::precheck(Packet* p)` (tcp_session.cc:1087-1092)
+    /// ```text
+    /// bool TcpSession::precheck(Packet* p)
+    /// {
+    ///     // cleanup_session_if_expired will take care of removing the packet
+    ///     // from the held packet queue
+    ///     return !cleanup_session_if_expired(p);
+    /// }
+    /// ```
+    /// # Safety
+    /// `flow` must be non-null for the expiry predicate to fire; a null flow
+    /// degrades to `true` (the cold-posture skip).
+    ///
+    /// # DEVIATION (#18b)
+    /// `cleanup_session_if_expired` (tcp_session.cc:1063-1082) is deferred:
+    /// its `clear_session` body and `TcpHAManager::process_deletion` faces are
+    /// absent in Rust. Only the `Stream::expired_flow` predicate is wired
+    /// (stream_impl.rs `stream_expired_flow`, which itself defers
+    /// `StreamExpire`).
+    pub unsafe fn precheck(&mut self, flow: *mut crate::flow::flow::Flow, p: *mut crate::protocols::packet::Packet) -> bool {
+        // ground cc:1091: return !cleanup_session_if_expired(p);
+        // DEVIATION (#18b): only the expired_flow predicate is wired.
+        if flow.is_null() || p.is_null() {
+            return true; // SAFETY-GUARD: cold-posture skip
+        }
+        !crate::stream::stream_impl::stream_expired_flow(flow, p)
     }
 
 }

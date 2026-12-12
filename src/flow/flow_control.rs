@@ -793,18 +793,44 @@ impl FlowControl {
             flow.set_direction(p);
 
             // ground cc:658: `if ( flow->flow_state == INSPECT and
-            // !flow->session->precheck(p) )`. DEVIATION (#18b seam): the
-            // TcpSession precheck face is not landed (session.rs:48 is the
-            // trait default `false`); the leg degrades to `!false == true`
-            // ONLY when a session pointer is present. Cold posture: session
-            // null -> the leg is skipped, matching ground's never-null session
-            // for an INSPECT flow (an INSPECT flow always carries a session).
+            // !flow->session->precheck(p) )`. #18b: the TcpSession::precheck
+            // face is landed (tcp_session.rs); it wires the Stream::expired_flow
+            // predicate. The cleanup_session_if_expired body (clear_session +
+            // TcpHAManager::process_deletion) stays deferred (#18b), so a true
+            // expiry only sets SSNFLAG_TIMEDOUT + the STREAM_STATE_CLOSED
+            // early-return below — matching ground's observable posture for an
+            // expired INSPECT flow.
             if !unsafe { (*flow).session }.is_null()
                 && flow.flow_state == crate::flow::flow::FlowState::Inspect
             {
-                // DEVIATION (#18b): precheck degrades to true (no expiry check
-                // face landed). The expired-flow recheck branch is deferred.
-                // Recorded on the wiki Deviations page.
+                // ground cc:658: `!flow->session->precheck(p)`
+                if !unsafe { (*(*flow).session).precheck(flow, p) } {
+                    // ground cc:660-668: the expired-flow recheck leg.
+                    // ground cc:661: `if ( !want_flow(flow->pkt_type, p, false) )`
+                    // Rust: Flow::pkt_type is u8 (flow.rs:242); want_flow takes
+                    // PktType (repr(u8), decode_data.rs:13). Ground's enum only
+                    // ever holds valid discriminants; an out-of-range u8 (impossible
+                    // in ground-faithful state) maps to None, which want_flow treats
+                    // identically to any non-TCP value (cc:404-405 early return true).
+                    let pt = if flow.pkt_type == crate::framework::decode_data::PktType::Tcp as u8 {
+                        crate::framework::decode_data::PktType::Tcp
+                    } else {
+                        crate::framework::decode_data::PktType::None
+                    };
+                    if !unsafe { Self::want_flow(pt, p, false) } {
+                        // ground cc:663-664: `if ( flow->flow_state != SETUP )
+                        // (void)apply_flow_state(flow, p, false);`
+                        if flow.flow_state != crate::flow::flow::FlowState::Setup {
+                            self.apply_flow_state(flow, p, false);
+                        }
+                        // ground cc:666: `flow->session_state |= STREAM_STATE_CLOSED;`
+                        flow.session_state |= crate::flow::flow::STREAM_STATE_CLOSED;
+                        // ground cc:667: `return 0;  // flow will be deleted`
+                        return 0;
+                    }
+                    // ground cc:670: flow will restart using existing service
+                    // (FIXIT-M reuse direction or clear service and use wizard)
+                }
             }
         }
 
