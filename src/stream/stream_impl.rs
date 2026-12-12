@@ -1343,3 +1343,141 @@ pub fn stream_set_snort_protocol_id_expected(
         -1
     }
 }
+
+/// Stream::populate_flow_key - ground: stream.cc:145-164
+/// (static void Stream::populate_flow_key(const Packet*, FlowKey*); stream.h:240)
+///
+/// ground:
+/// ```text
+/// void Stream::populate_flow_key(const Packet* p, FlowKey* key)
+/// {
+///     if (!key || !p)
+///         return;
+///
+///     key->init(
+///         SnortConfig::get_conf(),
+///         p->type(), p->get_ip_proto_next(),
+///         p->ptrs.ip_api.get_src(), p->ptrs.sp,
+///         p->ptrs.ip_api.get_dst(), p->ptrs.dp,
+///         (p->proto_bits & PROTO_BIT__VLAN) ? layer::get_vlan_layer(p)->vid() : 0,
+///         (p->proto_bits & PROTO_BIT__MPLS) ? p->ptrs.mplsHdr.label : 0,
+///         *p->pkth);
+///
+///     // prefer the flow's key; a rebuilt PDU has lost the tunnel proto_bits
+///     key->flags.tunnel_encapsulated = ( p->flow and p->flow->key )
+///         ? p->flow->key->flags.tunnel_encapsulated
+///         : p->is_tunnel_encapsulated();
+/// }
+/// ```
+///
+/// DEVIATIONS (all documented):
+/// 1. ground is a static member; Rust is the house free-fn convention
+///    (`stream_populate_flow_key`, sibling of stream_ignore_flow).
+/// 2. The init leg delegates to FlowKey::init_from_pkthdr (flow_key.rs:190),
+///    the faithful port of ground's `DAQ_PktHdr_t&` overload (flow_key.cc:284).
+/// 3. conf: ground passes the global `SnortConfig::get_conf()` raw pointer;
+///    Rust get_conf() returns Option<Rc<RefCell<SnortConfig>>>, so the Rc is
+///    held for the whole call and Rc::as_ptr feeds init (init_vlan/init_mpls
+///    deref it during the call; nothing retains it past the call).
+///    SAFETY-GUARD: with no global conf installed the ground would pass
+///    nullptr into init_vlan/init_mpls, which deref unconditionally
+///    (flow_key.cc:193, :230 — UB on null); the FLOW-KEY-CONFIG-DEREF law
+///    forbids passing null, so the unset-conf case early-returns instead.
+/// 4. SAFETY-GUARD: ground get_src()/get_dst() return nullptr when the ip_api
+///    type is None and init4 derefs them (UB); Rust early-returns instead.
+/// 5. SAFETY-GUARD: ground derefs *p->pkth unconditionally (cc:158); a null
+///    pkth early-returns instead of UB.
+/// 6. VLAN: ground get_vlan_layer(p)->vid() = ntohs(vth_pri_cfi_vlan) &
+///    0x0FFF (vlan.h:40-41) — read as a big-endian u16 at the layer start.
+///    The Rust get_vlan_layer returns None when the layer array is not
+///    populated (the decoder is not yet ported); ground would deref null
+///    there, Rust falls back to vid 0.
+/// 7. tunnel leg: ground null-checks `p->flow->key` (a pointer, flow.h:503);
+///    the Rust Flow::key is a VALUE (flow.rs:276-278, documented), so a
+///    non-null flow always has a key and the null-check leg collapses.
+pub fn stream_populate_flow_key(
+    p: *const crate::protocols::packet::Packet,
+    key: *mut crate::flow::flow_key::FlowKey,
+) {
+    // ground cc:147-148: if (!key || !p) return;
+    if key.is_null() || p.is_null() {
+        return;
+    }
+    let p = unsafe { &*p };
+    let key = unsafe { &mut *key };
+
+    // ground cc:151: SnortConfig::get_conf() — the global conf seat. Hold the
+    // Rc so the raw pointer stays valid for the init call (DEVIATION 3).
+    // The address must be taken THROUGH the RefCell borrow: Rc::as_ptr on
+    // Rc<RefCell<SnortConfig>> points at the borrow-flag header, not the
+    // SnortConfig (an 8-byte shift would misread every field).
+    let conf_rc = crate::main::snort_configp::SnortConfig::get_conf();
+    let conf_ptr: *const std::ffi::c_void = match conf_rc.as_ref() {
+        Some(rc) => {
+            // SAFETY: rc: &Rc<RefCell<SnortConfig>>; rc.borrow() derefs to the
+            // inner SnortConfig. addr_of! takes its address without forming an
+            // intermediate reference (init_vlan/init_mpls only READ it). The Rc
+            // clone in conf_rc keeps the allocation alive until the end of this
+            // fn, so the pointer stays valid after the borrow guard drops.
+            let guard = rc.borrow();
+            std::ptr::addr_of!(*guard) as *const std::ffi::c_void
+        }
+        None => return, // SAFETY-GUARD (DEVIATION 3)
+    };
+
+    // ground cc:153-154: p->ptrs.ip_api.get_src() / get_dst().
+    // SAFETY-GUARD (DEVIATION 4).
+    let (Some(src), Some(dst)) = (p.ptrs.ip_api.get_src(), p.ptrs.ip_api.get_dst()) else {
+        return;
+    };
+
+    // ground cc:156: (p->proto_bits & PROTO_BIT__VLAN) ? get_vlan_layer(p)->vid() : 0
+    let vlan_id: u16 = if p.proto_bits & crate::framework::decode_data::PROTO_BIT__VLAN != 0 {
+        match p.get_vlan_layer() {
+            Some(lyr) => {
+                // ground vlan.h:40-41: vid() = ntohs(vth_pri_cfi_vlan) & 0x0FFF
+                let pri_cfi_vlan = unsafe { (lyr as *const u16).read_unaligned() };
+                u16::from_be(pri_cfi_vlan) & 0x0FFF
+            }
+            None => 0, // SAFETY-GUARD (DEVIATION 6)
+        }
+    } else {
+        0
+    };
+
+    // ground cc:157: (p->proto_bits & PROTO_BIT__MPLS) ? p->ptrs.mplsHdr.label : 0
+    let mpls_id: u32 = if p.proto_bits & crate::framework::decode_data::PROTO_BIT__MPLS != 0 {
+        p.ptrs.mpls_hdr.label
+    } else {
+        0
+    };
+
+    // ground cc:158: *p->pkth — SAFETY-GUARD (DEVIATION 5).
+    if p.pkth.is_null() {
+        return;
+    }
+    let pkt_hdr = unsafe { &*p.pkth };
+
+    // ground cc:150-158: key->init(...) — the DAQ_PktHdr_t& overload.
+    // p->type() = ptrs.get_pkt_type() (packet.h:255-256).
+    key.init_from_pkthdr(
+        conf_ptr,
+        p.ptrs.get_pkt_type() as u8,
+        p.get_ip_proto_next(),
+        src as *const crate::sfip::sf_ip::SfIp,
+        p.ptrs.sp,
+        dst as *const crate::sfip::sf_ip::SfIp,
+        p.ptrs.dp,
+        vlan_id,
+        mpls_id,
+        pkt_hdr,
+    );
+
+    // ground cc:161-163: prefer the flow's key; a rebuilt PDU has lost the
+    // tunnel proto_bits. DEVIATION 7: Flow::key is a value in Rust.
+    key.flags.tunnel_encapsulated = if !p.flow.is_null() {
+        unsafe { &*p.flow }.key.flags.tunnel_encapsulated
+    } else {
+        p.is_tunnel_encapsulated()
+    };
+}
