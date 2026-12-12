@@ -248,6 +248,12 @@ impl FlowControl {
         self.cache.purge();
     }
 
+    /// Prune multiple (h :77 `unsigned prune_multiple(PruneReason, bool do_cleanup)`)
+    /// ground: cc:178-179 `unsigned FlowControl::prune_multiple(PruneReason reason, bool do_cleanup) { return cache->prune_multiple(reason, do_cleanup); }`
+    pub fn prune_multiple(&mut self, reason: crate::flow::prune_stats::PruneReason, do_cleanup: bool) -> u32 {
+        self.cache.prune_multiple(reason, do_cleanup)
+    }
+
     /// Timeout flows (h :75 `void timeout_flows(unsigned int, time_t cur_time)`)
     /// ground: cc:181-182 `cache->timeout(max, cur_time);`
     pub fn timeout_flows(&mut self, max: u32, cur_time: i64) {

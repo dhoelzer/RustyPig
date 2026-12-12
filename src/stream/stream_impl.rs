@@ -413,15 +413,20 @@ pub fn stream_handle_timeouts(idle: bool) {
     }
 }
 
-/// Stream::prune_flows - ground: stream.cc:398-403
+/// Stream::prune_flows - ground: stream.cc:405-411
 /// (bool Stream::prune_flows())
 ///
-/// ground: flow_con->prune_multiple(MEMCAP, false)
-/// Rust: flow_con not available, returns false
+/// ground: if (!flow_con) return false; return flow_con->prune_multiple(MEMCAP, false);
 pub fn stream_prune_flows() -> bool {
-    // ground :400-402: if flow_con, prune_multiple
-    // Rust: flow_con not available
-    false
+    // ground :407-408: if (!flow_con) return false;
+    if let Some(flow_con) = flow_con_get() {
+        // ground :410: return flow_con->prune_multiple(PruneReason::MEMCAP, false);
+        // C++ returns the unsigned count as a bool (count != 0).
+        let pruned = flow_con.prune_multiple(crate::flow::prune_stats::PruneReason::Memcap, false);
+        pruned != 0
+    } else {
+        false
+    }
 }
 
 /// Stream::set_splitter - ground: stream.cc:516-519
