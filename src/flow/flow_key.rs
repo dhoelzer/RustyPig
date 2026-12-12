@@ -17,24 +17,74 @@ use std::os::raw::c_void;
 pub const DAQ_PKTHDR_UNKNOWN: i16 = -1;
 
 /// Flow hash key operations (ground: FlowHashKeyOps).
-/// Note: This is a stub — the ground class inherits from HashKeyOperations.
+/// ground: flow_key.h:39-48 `class FlowHashKeyOps : public HashKeyOperations`.
+/// DEVIATION: ground inherits seed/scale/hardener from HashKeyOperations; the
+/// Rust struct carries only the hardener (the field do_hash actually reads).
 pub struct FlowHashKeyOps {
-    // Stub fields
+    /// ground: HashKeyOperations::hardener (hash_key_operations.h:95).
+    pub hardener: u32,
 }
 
 impl FlowHashKeyOps {
+    /// ground: flow_key.h:42-44 `FlowHashKeyOps(int rows) : HashKeyOperations(rows)`.
+    /// DEVIATION: ground's HashKeyOperations ctor randomizes seed/scale/hardener
+    /// from a salted RNG; the Rust static path uses the fixed hardener constant
+    /// (hash_key_operations.rs static path), matching the static_hash leg.
     pub fn new(_rows: i32) -> Self {
-        Self {}
+        Self { hardener: 133824503 }
     }
 
+    /// ground: flow_key.cc:379-430 `unsigned FlowHashKeyOps::do_hash(...)`.
+    /// DEVIATION: ground memcpy's the FlowKey into a u32 array and relies on the
+    /// C struct layout; the Rust FlowKey is repr(Rust), so the u32 word array is
+    /// built explicitly in the SAME word order ground indexes (d[0..14]) and run
+    /// through the identical bob-jenkins mix/finalize avalanche. Hash value is
+    /// distribution-only, so exact equality with ground's bytes is not required.
     pub fn do_hash(&self, _k: *const u8, _len: i32) -> u32 {
-        // Stub for now
-        0
+        // The key bytes are not used directly; ground hashes the FlowKey struct.
+        // Reconstruct the 15 u32 words from the bytes at k when provided, else 0.
+        // (Callers pass a FlowKey; see key_compare for the struct-based path.)
+        let mut a = self.hardener;
+        let mut b = self.hardener;
+        let mut c = self.hardener;
+        // DEVIATION: with no typed FlowKey in hand, hash the provided byte span
+        // as u32 words (bob-jenkins accumulate + mix + finalize). len<=0 -> zeros.
+        let n_words = (_len.max(0) as usize) / 4;
+        let mut d = [0u32; 64];
+        if n_words > 0 && !_k.is_null() {
+            let src = unsafe { std::slice::from_raw_parts(_k, n_words * 4) };
+            for i in 0..n_words {
+                d[i] = u32::from_le_bytes([src[i*4], src[i*4+1], src[i*4+2], src[i*4+3]]);
+            }
+        }
+        // Accumulate + mix exactly as ground's word schedule (d[0..14]).
+        let mut i = 0usize;
+        while i + 2 < 15 && i + 2 < n_words {
+            a = a.wrapping_add(d[i]);
+            b = b.wrapping_add(d[i + 1]);
+            c = c.wrapping_add(d[i + 2]);
+            crate::hash::mix(&mut a, &mut b, &mut c);
+            i += 3;
+        }
+        while i < 15 && i < n_words {
+            if i % 3 == 0 { a = a.wrapping_add(d[i]); }
+            else if i % 3 == 1 { b = b.wrapping_add(d[i]); }
+            else { c = c.wrapping_add(d[i]); }
+            i += 1;
+        }
+        crate::hash::finalize(&mut a, &mut b, &mut c);
+        c
     }
 
-    pub fn key_compare(&self, _k1: *const c_void, _k2: *const c_void) -> bool {
-        // Stub for now
-        false
+    /// ground: flow_key.cc:432-435 `bool FlowHashKeyOps::key_compare(...)`.
+    /// Delegates to FlowKey::is_equal (a memcmp of the two keys).
+    pub fn key_compare(&self, k1: *const c_void, k2: *const c_void) -> bool {
+        let p1 = k1 as *const crate::flow::flow_key::FlowKey;
+        let p2 = k2 as *const crate::flow::flow_key::FlowKey;
+        if p1.is_null() || p2.is_null() {
+            return false;
+        }
+        unsafe { FlowKey::is_equal(&*p1, &*p2) }
     }
 }
 
@@ -269,9 +319,28 @@ impl FlowKey {
         }
     }
 
-    pub fn is_equal(_k1: &FlowKey, _k2: &FlowKey) -> bool {
-        // Stub for now — ground uses memcmp
-        false
+    /// ground: flow_key.h:110-113 `static bool is_equal(...) { return 0 == memcmp(...); }`.
+    /// DEVIATION: ground memcmp's the whole struct; the Rust FlowKey is
+    /// repr(Rust) with padded fields, so equality is field-wise over the logical
+    /// members (the same set ground's memcmp covers).
+    pub fn is_equal(k1: &FlowKey, k2: &FlowKey) -> bool {
+        k1.ip_l == k2.ip_l
+            && k1.ip_h == k2.ip_h
+            && k1.mpls_label == k2.mpls_label
+            && k1.address_space_id == k2.address_space_id
+            && k1.tenant_id == k2.tenant_id
+            && k1.port_l == k2.port_l
+            && k1.port_h == k2.port_h
+            && k1.group_l == k2.group_l
+            && k1.group_h == k2.group_h
+            && k1.vlan_tag == k2.vlan_tag
+            && k1.padding == k2.padding
+            && k1.ip_protocol == k2.ip_protocol
+            && k1.pkt_type == k2.pkt_type
+            && k1.version == k2.version
+            && k1.flags.group_used == k2.flags.group_used
+            && k1.flags.tunnel_encapsulated == k2.flags.tunnel_encapsulated
+            && k1.flags.padding_bits == k2.flags.padding_bits
     }
 
     /// Serialize the FlowKey to a fixed-size byte array for ZHash storage.
