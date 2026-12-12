@@ -118,6 +118,5 @@ fn ground_cc_identity() {
 #[test]
 fn profiler_callable_faces() {
     // profiler.h is just a re-export header; verify the module is accessible
-    use snort3::profiler::profiler;
     // Just verify the module exists and compiles
 }

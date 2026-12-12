@@ -10,7 +10,7 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/ssl_flow_data_parity_test.rs)
 // ---------------------------------------------------------------------------
-fn read(p: &Path) -> Vec<u8> {
+fn _read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
 
@@ -106,8 +106,8 @@ fn ground_header_identity() {
 fn deviceinfo_stash_callable_faces() {
     use snort3::network_inspectors::rna::deviceinfo_stash::{DeviceInfoStash, STASH_DEVICEINFO};
     
-    let stash = DeviceInfoStash::new();
-    let default = DeviceInfoStash::default();
+    let _stash = DeviceInfoStash::new();
+    let _default = DeviceInfoStash::default();
     
     assert_eq!(STASH_DEVICEINFO, "deviceinfo");
 }

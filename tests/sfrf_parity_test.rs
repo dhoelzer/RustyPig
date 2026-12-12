@@ -112,13 +112,13 @@ fn ground_cc_identity() {
 #[test]
 fn sfrf_static_methods_callable() {
     // The C face has 3 enums and 3 structs with 9 functions total; the Rust face has placeholder faces
-    snort3::filters::sfrf::SFRF_MAX_GENID;
-    snort3::filters::sfrf::SFRFTrack::SFRFTrackByNone;
-    snort3::filters::sfrf::SFRFCountOperation::SFRFCountNop;
-    snort3::filters::sfrf::FilterState::FsNew;
-    snort3::filters::sfrf::RateFilterConfig;
-    snort3::filters::sfrf::SFRFGaugeKey;
-    snort3::filters::sfrf::RateFilterStats;
+    let _ = snort3::filters::sfrf::SFRF_MAX_GENID;
+    let _ = snort3::filters::sfrf::SFRFTrack::SFRFTrackByNone;
+    let _ = snort3::filters::sfrf::SFRFCountOperation::SFRFCountNop;
+    let _ = snort3::filters::sfrf::FilterState::FsNew;
+    let _ = snort3::filters::sfrf::RateFilterConfig;
+    let _ = snort3::filters::sfrf::SFRFGaugeKey;
+    let _ = snort3::filters::sfrf::RateFilterStats;
     snort3::filters::sfrf::sfrf_delete();
     snort3::filters::sfrf::sfrf_flush();
     snort3::filters::sfrf::sfrf_config_add();

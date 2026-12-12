@@ -10,7 +10,7 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/ssl_flow_data_parity_test.rs)
 // ---------------------------------------------------------------------------
-fn read(p: &Path) -> Vec<u8> {
+fn _read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
 

@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn test_spell_book_new() {
-        let sb = SpellBook::new();
+        let _sb = SpellBook::new();
         // SpellBook is initialized, just verify it constructs
         assert!(true);
     }

@@ -185,7 +185,7 @@ fn init_roles_ip_sets_client_server() {
     use snort3::flow::flow::{Flow, FROM_CLIENT};
     use snort3::framework::decode_data::PktType;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::Ip as u8;
 
@@ -205,7 +205,7 @@ fn init_roles_udp_sets_client_server_ports() {
     use snort3::flow::flow::{Flow, FROM_CLIENT};
     use snort3::framework::decode_data::PktType;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::Udp as u8;
 
@@ -229,7 +229,7 @@ fn init_roles_tcp_syn_only() {
     use snort3::framework::decode_data::PktType;
     use snort3::protocols::tcp::tcp_flags;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::Tcp as u8;
 
@@ -259,7 +259,7 @@ fn init_roles_tcp_syn_ack_swaps() {
     use snort3::framework::decode_data::PktType;
     use snort3::protocols::tcp::tcp_flags;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::Tcp as u8;
 
@@ -308,7 +308,7 @@ fn init_roles_tcp_sp_gt_dp() {
     use snort3::flow::flow::{Flow, FROM_CLIENT};
     use snort3::framework::decode_data::PktType;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::Tcp as u8;
 
@@ -329,7 +329,7 @@ fn init_roles_tcp_sp_le_dp_swaps() {
     use snort3::flow::flow::{Flow, FROM_SERVER};
     use snort3::framework::decode_data::PktType;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::Tcp as u8;
 
@@ -350,7 +350,7 @@ fn init_roles_user_c2s() {
     use snort3::flow::flow::{Flow, FROM_CLIENT};
     use snort3::framework::decode_data::PktType;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::User as u8;
 
@@ -371,7 +371,7 @@ fn init_roles_user_no_c2s_swaps() {
     use snort3::flow::flow::{Flow, FROM_SERVER};
     use snort3::framework::decode_data::PktType;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::File as u8;
 
@@ -393,7 +393,7 @@ fn init_roles_dispatcher_default_noop() {
     use snort3::flow::flow::Flow;
     use snort3::framework::decode_data::PktType;
 
-    let fc = FlowControl::new(cfg());
+    let _fc = FlowControl::new(cfg());
     let mut flow = Flow::default();
     flow.pkt_type = PktType::None as u8; // default arm
 

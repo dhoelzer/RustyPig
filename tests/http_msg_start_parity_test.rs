@@ -152,9 +152,8 @@ fn start_get_length_with_content() {
     use snort3::service_inspectors::http_inspect::http_msg_start::HttpMsgStart;
     use snort3::service_inspectors::http_inspect::http_msg_section::HttpMsgSection;
     use snort3::service_inspectors::http_inspect::http_common::SourceId;
-    use snort3::service_inspectors::http_inspect::http_field::Field;
     
-    let mut base = HttpMsgSection::new(
+    let base = HttpMsgSection::new(
         std::ptr::null_mut(),
         std::ptr::null_mut(),
         None,

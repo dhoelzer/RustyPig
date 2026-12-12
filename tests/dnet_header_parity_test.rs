@@ -116,7 +116,7 @@ mod tests {
         use snort3::utils::dnet_header::*;
         
         // Test DnetHeader
-        let header = DnetHeader::new();
+        let _header = DnetHeader::new();
         assert!(true);
     }
 }

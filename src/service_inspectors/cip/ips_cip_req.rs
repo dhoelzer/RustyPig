@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn test_cip_req_module_new() {
-        let module = CipReqModule::new();
+        let _module = CipReqModule::new();
         // Module has no state to check
     }
 

@@ -119,7 +119,7 @@ fn ground_cc_identity() {
 fn text_config_output_callable_faces() {
     use snort3::dump_config::text_config_output::TextConfigOutput;
     
-    let output = TextConfigOutput::new();
+    let _output = TextConfigOutput::new();
     // Just verify it's constructible
     assert!(true);
 }

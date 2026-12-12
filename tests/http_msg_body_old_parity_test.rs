@@ -114,7 +114,7 @@ fn body_old_new_defaults() {
     use snort3::service_inspectors::http_inspect::http_msg_section::HttpMsgSection;
     
     let body = HttpMsgBody::new(HttpMsgSection::new(std::ptr::null_mut(), std::ptr::null_mut(), None, std::ptr::null_mut(), snort3::service_inspectors::http_inspect::http_common::SourceId::SRC_CLIENT));
-    let body_old = HttpMsgBodyOld::new(body);
+    let _body_old = HttpMsgBodyOld::new(body);
     
     // Verify base is set (body_old has no additional fields)
     // The base HttpMsgBody is present

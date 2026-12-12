@@ -232,7 +232,7 @@ fn free_packet(p: *mut snort3::protocols::packet::Packet) {
     }
 }
 
-fn free_flow_session(flow: *mut snort3::flow::flow::Flow, session: *mut snort3::stream::tcp::tcp_session::TcpSession) {
+fn _free_flow_session(flow: *mut snort3::flow::flow::Flow, session: *mut snort3::stream::tcp::tcp_session::TcpSession) {
     if !flow.is_null() {
         let _ = unsafe { Box::from_raw(flow) };
     }
@@ -356,7 +356,7 @@ fn allow_old_flow_disables_and_allows() {
 fn block_new_flow_drops_traffic_both_dirs() {
     use snort3::flow::flow::{FlowState, SSNFLAG_DROP_CLIENT, SSNFLAG_DROP_SERVER};
     let mut fc = snort3::flow::flow_control::FlowControl::new(cfg());
-    let mut flow = Box::new(snort3::flow::flow::Flow::default());
+    let flow = Box::new(snort3::flow::flow::Flow::default());
     let flow_ptr = Box::into_raw(flow);
     let p = boxed_packet_with_context();
 

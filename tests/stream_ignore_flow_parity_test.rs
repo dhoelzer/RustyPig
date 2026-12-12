@@ -7,7 +7,6 @@
 
 use snort3::flow::flow_config::FlowCacheConfig;
 use snort3::flow::flow_data::FlowData;
-use snort3::framework::codec::IpProtocol;
 use snort3::framework::decode_data::PktType;
 use snort3::sfip::sf_ip::SfIp;
 use snort3::stream::stream_impl::{

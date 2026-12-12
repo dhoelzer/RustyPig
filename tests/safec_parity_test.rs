@@ -113,7 +113,6 @@ mod tests {
 
     #[test]
     fn rust_port_callable_faces() {
-        use snort3::utils::safec::*;
         
         // Test the stub functions
         // Note: These are stubs — they don't do anything yet

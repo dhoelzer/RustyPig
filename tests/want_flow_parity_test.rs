@@ -159,7 +159,7 @@ fn boxed_ctrl_with_context_and_tcph(th_flags: u8) -> *mut snort3::protocols::pac
 #[test]
 fn want_flow_non_tcp_returns_true() {
     // SAFETY: boxed_ctrl_with_context_and_tcph returns a live Box pointer.
-    let p = unsafe { boxed_ctrl_with_context_and_tcph(0) };
+    let p = boxed_ctrl_with_context_and_tcph(0);
     // cc:404: type != PktType::TCP -> true (even a RST packet, cc:419, is moot).
     let r = unsafe {
         snort3::flow::flow_control::FlowControl::want_flow(
@@ -184,7 +184,7 @@ fn want_flow_non_tcp_returns_true() {
 #[test]
 fn want_flow_tcp_rst_returns_false() {
     use snort3::protocols::tcp::tcp_flags;
-    let p = unsafe { boxed_ctrl_with_context_and_tcph(tcp_flags::RST) };
+    let p = boxed_ctrl_with_context_and_tcph(tcp_flags::RST);
     let r = unsafe {
         snort3::flow::flow_control::FlowControl::want_flow(
             snort3::framework::decode_data::PktType::Tcp,
@@ -212,7 +212,7 @@ fn want_flow_tcp_rst_returns_false() {
 #[test]
 fn want_flow_syn_only_cold_policy_no_options_returns_false() {
     use snort3::protocols::tcp::tcp_flags;
-    let p = unsafe { boxed_ctrl_with_context_and_tcph(tcp_flags::SYN) };
+    let p = boxed_ctrl_with_context_and_tcph(tcp_flags::SYN);
     let r = unsafe {
         snort3::flow::flow_control::FlowControl::want_flow(
             snort3::framework::decode_data::PktType::Tcp,
@@ -241,7 +241,7 @@ fn want_flow_syn_only_cold_policy_no_options_returns_false() {
 fn want_flow_syn_only_with_mss_decode_flag_returns_true() {
     use snort3::framework::decode_data::{DECODE_TCP_MSS, PktType};
     use snort3::protocols::tcp::tcp_flags;
-    let mut p = unsafe { boxed_ctrl_with_context_and_tcph(tcp_flags::SYN) };
+    let p = boxed_ctrl_with_context_and_tcph(tcp_flags::SYN);
     // SAFETY: p is a live Box pointer owned by this test.
     unsafe { (*p).ptrs.decode_flags = DECODE_TCP_MSS };
     let r = unsafe {
@@ -266,7 +266,7 @@ fn want_flow_fallthrough_sets_pkt_from_client() {
     use snort3::protocols::packet::PKT_FROM_CLIENT;
     use snort3::protocols::tcp::tcp_flags;
     // A bare ACK (not syn_only, not syn_ack, not rst) with dsize 0.
-    let p = unsafe { boxed_ctrl_with_context_and_tcph(tcp_flags::ACK) };
+    let p = boxed_ctrl_with_context_and_tcph(tcp_flags::ACK);
     let r = unsafe {
         snort3::flow::flow_control::FlowControl::want_flow(
             snort3::framework::decode_data::PktType::Tcp,
@@ -297,7 +297,7 @@ fn want_flow_fallthrough_sets_pkt_from_client() {
 #[test]
 fn want_flow_syn_ack_cold_policy_returns_true() {
     use snort3::protocols::tcp::tcp_flags;
-    let p = unsafe { boxed_ctrl_with_context_and_tcph(tcp_flags::SYN | tcp_flags::ACK) };
+    let p = boxed_ctrl_with_context_and_tcph(tcp_flags::SYN | tcp_flags::ACK);
     let r = unsafe {
         snort3::flow::flow_control::FlowControl::want_flow(
             snort3::framework::decode_data::PktType::Tcp,
@@ -335,7 +335,7 @@ fn require_3whs_cold_seat_is_false() {
 /// the `t < 0` branch (stream.cc:186) returns true unconditionally.
 #[test]
 fn midstream_allowed_cold_policy_returns_true() {
-    let p = unsafe { boxed_ctrl_with_context_and_tcph(0) };
+    let p = boxed_ctrl_with_context_and_tcph(0);
     // SAFETY: p is a live Box pointer owned by this test.
     let r = unsafe {
         snort3::stream::stream::Stream::midstream_allowed(

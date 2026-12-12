@@ -112,7 +112,7 @@ fn ground_cc_identity() {
 #[test]
 fn dump_flows_static_methods_callable() {
     // The C face has 9 classes/structs with 23 methods total; the Rust face has static method placeholders
-    snort3::flow::dump_flows::DumpFlowsControl;
+    let _ = snort3::flow::dump_flows::DumpFlowsControl;
     snort3::flow::dump_flows::DumpFlowsBase::tinit();
     snort3::flow::dump_flows::DumpFlowsBase::stringify();
     snort3::flow::dump_flows::DumpFlows::open_file();
@@ -120,13 +120,13 @@ fn dump_flows_static_methods_callable() {
     snort3::flow::dump_flows::DumpFlows::stringify();
     snort3::flow::dump_flows::DumpFlowsSummary::execute();
     snort3::flow::dump_flows::DumpFlowsSummary::stringify();
-    snort3::flow::dump_flows::FlowMemStats;
-    snort3::flow::dump_flows::FlowMemRecord;
+    let _ = snort3::flow::dump_flows::FlowMemStats;
+    let _ = snort3::flow::dump_flows::FlowMemRecord;
     snort3::flow::dump_flows::TopFlows::set_cap();
     snort3::flow::dump_flows::TopFlows::consider();
     snort3::flow::dump_flows::TopFlows::merge();
     snort3::flow::dump_flows::TopFlows::sorted_desc();
-    snort3::flow::dump_flows::FlowMemThreadResult;
+    let _ = snort3::flow::dump_flows::FlowMemThreadResult;
     snort3::flow::dump_flows::DumpFlowMemSummary::execute();
     snort3::flow::dump_flows::DumpFlowMemSummary::stringify();
 }

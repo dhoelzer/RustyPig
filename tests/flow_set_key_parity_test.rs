@@ -673,19 +673,17 @@ fn drop_stale_packet_first_wins_preserves_preexisting_drop_reason() {
 
     FlowControl::__drop_stale_packet_for_test(p, &mut active, None);
 
-    unsafe {
-        assert_eq!(
-            active.drop_reason,
-            Some("preexisting"),
-            "cc:490 first-wins: pre-set drop_reason preserved"
-        );
-        // the cold ACT_MAX action is unchanged (only-escalate, active.cc:769).
-        assert_eq!(
-            active.active_action,
-            snort3::packet_io::active::ACT_MAX,
-            "cc:491 only-escalate: cold ACT_MAX unchanged"
-        );
-    }
+    assert_eq!(
+        active.drop_reason,
+        Some("preexisting"),
+        "cc:490 first-wins: pre-set drop_reason preserved"
+    );
+    // the cold ACT_MAX action is unchanged (only-escalate, active.cc:769).
+    assert_eq!(
+        active.active_action,
+        snort3::packet_io::active::ACT_MAX,
+        "cc:491 only-escalate: cold ACT_MAX unchanged"
+    );
     free_packet(p);
 }
 
@@ -697,7 +695,7 @@ fn drop_stale_packet_first_wins_preserves_preexisting_drop_reason() {
 fn drop_stale_packet_drives_the_caller_supplied_active() {
     let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
     let mut supplied = snort3::packet_io::active::Active::new();
-    let mut other = snort3::packet_io::active::Active::new();
+    let other = snort3::packet_io::active::Active::new();
 
     FlowControl::__drop_stale_packet_for_test(p, &mut supplied, None);
 

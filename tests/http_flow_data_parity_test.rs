@@ -121,7 +121,7 @@ fn flow_data_init_sets_inspector_id() {
 #[test]
 fn ctor_sets_defaults() {
     use snort3::service_inspectors::http_inspect::http_flow_data::HttpFlowData;
-    use snort3::service_inspectors::http_inspect::http_common::{SectionType, SourceId, StatusCode};
+    use snort3::service_inspectors::http_inspect::http_common::{SectionType, StatusCode};
     use snort3::service_inspectors::http_inspect::http_enum::{ChunkState, PartialFlushType, VersionId, MethodId};
     use snort3::service_inspectors::http_inspect::http_common::HXBodyState;
 
