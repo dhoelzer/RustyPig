@@ -115,9 +115,13 @@ fn expect_cache_instance_methods_callable() {
     // expect_cache.h:41-95 `class ExpectCache`). The old static-method
     // placeholder pin is replaced by the instance-method face.
     let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
-    // placeholders until the next sub-lever lands add_flow / check bodies
+    // add_flow placeholder until the write-path sub-lever lands its body.
     assert_eq!(ec.add_flow(), 0);
-    assert!(!ec.check());
+    // check now takes (p, lws). An empty cache short-circuits at the
+    // get_num_nodes()==0 guard (ground find_node_by_packet cc:161-162) before
+    // any packet deref, so null pointers are safe here and return false —
+    // mirroring ground's empty-table -> nullptr.
+    assert!(!ec.check(std::ptr::null_mut(), std::ptr::null_mut()));
     assert_eq!(ec.get_expects(), 0);
     assert_eq!(ec.get_realized(), 0);
     assert_eq!(ec.get_prunes(), 0);
@@ -165,8 +169,8 @@ fn expect_cache_prune_lru_clears_node_and_counts() {
 fn expect_node_clear_threads_chain_to_free_list() {
     // ground ExpectNode::clear (expect_cache.cc:134-146).
     use snort3::flow::expect_flow::ExpectFlow;
-    let mut a = Box::new(ExpectFlow::new());
-    let mut b = Box::new(ExpectFlow::new());
+    let a = Box::new(ExpectFlow::new());
+    let b = Box::new(ExpectFlow::new());
     let pa = Box::into_raw(a);
     let pb = Box::into_raw(b);
     unsafe {
@@ -191,4 +195,111 @@ fn expect_node_clear_threads_chain_to_free_list() {
     // Keep the pool boxes alive (the house no-free convention leaks them).
     std::mem::forget(unsafe { Box::from_raw(pa) });
     std::mem::forget(unsafe { Box::from_raw(pb) });
+}
+
+#[test]
+fn expect_cache_find_node_empty_table_returns_none() {
+    // ground find_node_by_packet (expect_cache.cc:161-162):
+    //   if (!hash_table->get_num_nodes()) return nullptr;
+    // An empty ExpectCache has no linked nodes, so the guard returns None
+    // before any packet deref — null pointers are safe here.
+    let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
+    let mut key = snort3::flow::flow_key::FlowKey::new();
+    assert!(ec
+        .__find_node_by_packet_for_test(std::ptr::null_mut(), &mut key)
+        .is_none());
+}
+
+#[test]
+fn expect_cache_process_expected_applies_flow_data_and_counts() {
+    // ground process_expected (expect_cache.cc:239-277): pop the head
+    // ExpectFlow, apply each FlowData via set_flow_data + ++realized +
+    // handle_expected, return the set to the free list, and release the node
+    // when count drops to 0.
+    let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
+
+    // Pull one ExpectFlow off the ctor free list and give it a FlowData.
+    let ef_ptr = {
+        let head = ec.__free_list_head_for_test();
+        assert!(!head.is_null());
+        // process_expected will push it back, so we only need the address.
+        head
+    };
+    let fd = Box::into_raw(Box::new(snort3::flow::flow_data::FlowData::new(42)));
+    unsafe {
+        (*ef_ptr).data.clear();
+        (*ef_ptr).data.push(fd);
+        (*ef_ptr).next = std::ptr::null_mut();
+    }
+
+    // Node 0 gets the head with count 1 (ground cc:238-240 preconditions).
+    {
+        let node = ec.__node_mut_for_test(0);
+        node.head = ef_ptr;
+        node.tail = ef_ptr;
+        node.count = 1;
+        node.snort_protocol_id = 0;
+        node.direction = snort3::flow::expect_cache::SSN_DIR_NONE;
+        node.swap_app_direction = false;
+    }
+
+    let flow = Box::new(snort3::flow::flow::Flow::new());
+    let flow_ptr = Box::into_raw(flow);
+    let key = snort3::flow::flow_key::FlowKey::new();
+
+    // snort_protocol_id == 0 and direction == SSN_DIR_NONE -> ignoring false.
+    let ignoring = ec.__process_expected_for_test(0, &key, std::ptr::null_mut(), flow_ptr);
+    assert!(!ignoring);
+
+    // realized incremented once (ground cc:247).
+    assert_eq!(ec.get_realized(), 1);
+    // The FlowData was applied to the flow's store (ground cc:246).
+    assert_eq!(unsafe { (*flow_ptr).flow_data.get(42) }, fd);
+    // count dropped to 0 -> node released from the hash table (no-op here:
+    // the key was never linked; ground cc:274-275).
+    assert_eq!(ec.__node_mut_for_test(0).count, 0);
+    // The ExpectFlow went back onto the free list (ground cc:258-260).
+    assert_eq!(ec.__free_list_head_for_test(), ef_ptr);
+
+    // Keep the Flow box alive (house no-free convention).
+    std::mem::forget(unsafe { Box::from_raw(flow_ptr) });
+}
+
+#[test]
+fn expect_cache_process_expected_sets_protocol_id_and_swap() {
+    // ground process_expected (expect_cache.cc:264-270): when
+    // snort_protocol_id != 0, ignoring stays false and lws->ssn_state.
+    // snort_protocol_id is set; swap_app_direction sets
+    // lws->flags.app_direction_swapped.
+    let mut ec = snort3::flow::expect_cache::ExpectCache::new(4);
+
+    let ef_ptr = ec.__free_list_head_for_test();
+    assert!(!ef_ptr.is_null());
+    unsafe {
+        (*ef_ptr).data.clear();
+        (*ef_ptr).next = std::ptr::null_mut();
+    }
+
+    {
+        let node = ec.__node_mut_for_test(0);
+        node.head = ef_ptr;
+        node.tail = ef_ptr;
+        node.count = 1;
+        node.snort_protocol_id = 3; // SNORT_PROTO_TCP
+        node.direction = snort3::flow::expect_cache::SSN_DIR_BOTH;
+        node.swap_app_direction = true;
+    }
+
+    let flow = Box::new(snort3::flow::flow::Flow::new());
+    let flow_ptr = Box::into_raw(flow);
+    let key = snort3::flow::flow_key::FlowKey::new();
+
+    let ignoring = ec.__process_expected_for_test(0, &key, std::ptr::null_mut(), flow_ptr);
+    assert!(!ignoring);
+    assert_eq!(ec.get_realized(), 0); // no FlowData in the set
+    unsafe {
+        assert_eq!((*flow_ptr).ssn_state.snort_protocol_id, 3);
+        assert!((*flow_ptr).flags.app_direction_swapped);
+    }
+    std::mem::forget(unsafe { Box::from_raw(flow_ptr) });
 }
