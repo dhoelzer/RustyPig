@@ -795,6 +795,40 @@ impl Flow {
         // Both legs omitted — flow_con is not reachable from Flow.
     }
 
+    /// ground: `void Flow::set_ttl(Packet* p, bool client)` (flow.cc:395-428) —
+    /// reads the outermost IP layer's TTL and the packet's inner ip_api TTL,
+    /// storing them into the per-direction TTL fields.
+    /// DEVIATION: ground is a member function taking Packet*; Rust takes &Packet.
+    pub fn set_ttl(&mut self, p: &crate::protocols::packet::Packet, client: bool) {
+        // ground flow.cc:397-399: uint8_t inner_ttl = 0, outer_ttl = 0;
+        //                          ip::IpApi outer_ip_api; int8_t tmp = 0;
+        let mut inner_ttl: u8 = 0;
+        let mut outer_ttl: u8 = 0;
+        let mut outer_ip_api = crate::protocols::ip_api::IpApi::default();
+        let mut curr_layer: i8 = 0;
+
+        // ground flow.cc:400: layer::set_outer_ip_api(p, outer_ip_api, tmp);
+        unsafe {
+            p.set_outer_ip_api(&mut outer_ip_api, &mut curr_layer);
+        }
+
+        // ground flow.cc:409-414: if (outer_ip_api.is_ip()) { outer_ttl = ...; inner_ttl = p->ptrs.ip_api.ttl(); }
+        if outer_ip_api.is_ip() {
+            // ground: FIXIT-L do we want more than just the outermost and innermost ttl()?
+            outer_ttl = unsafe { outer_ip_api.ttl() };
+            inner_ttl = unsafe { p.ptrs.ip_api.ttl() };
+        }
+
+        // ground flow.cc:416-427: if (client) { outer_client_ttl/inner_client_ttl } else { outer_server_ttl/inner_server_ttl }
+        if client {
+            self.outer_client_ttl = outer_ttl;
+            self.inner_client_ttl = inner_ttl;
+        } else {
+            self.outer_server_ttl = outer_ttl;
+            self.inner_server_ttl = inner_ttl;
+        }
+    }
+
     /// ground: `void Flow::clear(bool dump_flow_data = true)` (flow.cc:227-248) —
     /// full teardown: restart, reset state to SETUP, drop session inspectors,
     /// clouseau, gadget, and assistant_gadget.
