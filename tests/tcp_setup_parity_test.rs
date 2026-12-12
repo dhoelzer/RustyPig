@@ -831,3 +831,46 @@ fn normalizer_state_defaults() {
     assert_eq!(d.norm_policy, NormalizerPolicy::OsBsd);
     assert_eq!(d.zwp_seq, 0);
 }
+
+#[test]
+fn normalizer_policy_getters() {
+    use snort3::stream::tcp::tcp_defs::NormalizerPolicy;
+    use snort3::stream::tcp::tcp_normalizers::TcpNormalizerPolicy;
+
+    // ground: class TcpNormalizerPolicy (tcp_normalizers.h:43-155).
+    // Default posture: null norm + zeroed tns (tcp_normalizers.h:152-153).
+    let mut p = TcpNormalizerPolicy::new();
+    assert!(p.norm.is_null(), "norm starts null (h:152)");
+
+    // Pure getters read tns only (ground h:112-149). Defaults:
+    assert_eq!(p.get_norm_policy(), NormalizerPolicy::OsBsd, "h:112");
+    assert_eq!(p.is_paws_drop_zero_ts(), false, "h:115");
+    assert_eq!(p.get_paws_ts_fudge(), 0, "h:118");
+    assert_eq!(p.get_opt_block(), 0, "h:121");
+    assert_eq!(p.get_strip_ecn(), 0, "h:124");
+    assert_eq!(p.get_tcp_block(), 0, "h:127");
+    assert_eq!(p.get_trim_rst(), 0, "h:130");
+    assert_eq!(p.get_trim_syn(), 0, "h:133");
+    assert_eq!(p.get_trim_mss(), 0, "h:136");
+    assert_eq!(p.get_trim_win(), 0, "h:139");
+    assert_eq!(p.is_tcp_ips_enabled(), false, "h:142");
+    // handling_timestamps: tns.tcp_ts_flags != TF_NONE (h:145); TF_NONE=0
+    assert_eq!(p.handling_timestamps(), false, "h:145");
+    assert_eq!(p.get_timestamp_flags(), 0, "h:148");
+
+    // Dirty the state; assert the getters track it (ORDER-INDEPENDENT law).
+    p.tns.tcp_ips_enabled = true;
+    p.tns.tcp_ts_flags = 0x0010; // TF_FORCE_FLUSH != TF_NONE
+    p.tns.trim_rst = 1;
+    p.tns.norm_policy = NormalizerPolicy::First;
+    assert_eq!(p.is_tcp_ips_enabled(), true, "h:142 tracks tns");
+    assert_eq!(p.handling_timestamps(), true, "h:145 tracks tns");
+    assert_eq!(p.get_trim_rst(), 1, "h:130 tracks tns");
+    assert_eq!(p.get_norm_policy(), NormalizerPolicy::First, "h:112 tracks tns");
+    assert_eq!(p.get_timestamp_flags(), 0x0010, "h:148 tracks tns");
+
+    // Default impl parity
+    let d = TcpNormalizerPolicy::default();
+    assert!(d.norm.is_null());
+    assert_eq!(d.get_norm_policy(), NormalizerPolicy::OsBsd);
+}
