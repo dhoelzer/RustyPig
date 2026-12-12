@@ -134,6 +134,14 @@ impl FlowDataStore {
         }
     }
 
+    /// Post-construction owner attach. DEVIATION: ground sets owner_flow via the
+    /// ctor (`FlowDataStore flow_data{this}` at flow.h:497); Rust cannot form a
+    /// self-pointer inside Flow's struct literal, so Flow::new() calls this
+    /// after the Flow exists. The seat is a raw pointer, so no borrow conflict.
+    pub fn set_owner(&mut self, f: *mut c_void) {
+        self.owner_flow = f;
+    }
+
     /// ground: void set(FlowData*) (flow_data.cc :37-:65)
     /// Body: lower_bound insert into sorted vector; replace existing or emplace;
     ///       fd->set_flow(owner_flow); owner_flow->add_mem(fd->size_of()).
