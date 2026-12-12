@@ -72,14 +72,15 @@
 
 /// Flow control class (h :55-:134 `class FlowControl`)
 /// cc :50-:216 — the implementation
-/// The C face has constructor/destructor, set_flow_cache_config, get_flow_cache_config,
-/// init_proto, init_exp, get_flows_allocated, process, find_flow, find_flow_either_tunnel_state,
-/// new_flow, unlink_uni, relink_uni, release_flow, purge_flows, delete_flows, add_expected_ignore,
-/// add_expected, get_flow_cache, get_exp_cache, get_flows, get_allowlist_flow_count,
+/// Landed: set_flow_cache_config, find_flow, find_flow_either_tunnel_state, new_flow,
+/// unlink_uni, relink_uni, release_flow, release_flow_with_reason, purge_flows, prune_multiple,
+/// timeout_flows, get_flow_cache, get_flows, get_allowlist_flow_count,
 /// get_excess_to_allowlist_count, get_total_prunes, get_prunes, get_proto_prune_count,
 /// get_total_deletes, get_deletes, clear_counts, get_uni_flows, get_uni_ip_flows, get_num_flows,
-/// get_released_max_flow_mem, and get_released_total_flow_mem; the Rust face is a placeholder
-/// struct with static method placeholders.
+/// get_released_max_flow_mem, and get_released_total_flow_mem.
+/// Still placeholders (blocked on un-landed deps): delete_flows (delete_active_flows /
+/// ActiveSuspendContext), add_expected_ignore / add_expected / get_exp_cache / init_exp /
+/// init_proto (ExpectCache + proto-session registry).
 pub struct FlowControl {
     /// ground: `FlowCache* cache` (h:56, cc:50-52)
     pub cache: crate::flow::flow_cache::FlowCache,
@@ -279,9 +280,14 @@ impl FlowControl {
         0
     }
 
-    /// Get flow cache (h :92-:93 `FlowCache* get_flow_cache() { return cache; }`)
-    pub fn get_flow_cache() {
-        // placeholder: the C face gets the flow cache
+    /// Get flow cache (h :92-93 `FlowCache* get_flow_cache() { return cache; }`)
+    /// DEVIATION: ground returns the pointer stored in `FlowCache* cache`
+    /// (h:56); Rust holds the cache by value, so this returns a pointer to the
+    /// inline field. SAFETY: the caller must keep the owning FlowControl alive
+    /// for the lifetime of the returned pointer (ground has the same contract
+    /// with its THREAD_LOCAL-owned FlowControl).
+    pub fn get_flow_cache(&self) -> *mut crate::flow::flow_cache::FlowCache {
+        &self.cache as *const crate::flow::flow_cache::FlowCache as *mut crate::flow::flow_cache::FlowCache
     }
 
     /// Get exp cache (h :96-:97 `class ExpectCache* get_exp_cache() { return exp_cache; }`)
@@ -363,15 +369,15 @@ impl FlowControl {
         self.cache.flows_size() as u64
     }
 
-    /// Get released max flow mem (h :116 `PegCount get_released_max_flow_mem() const`)
-    pub fn get_released_max_flow_mem() -> u64 {
-        // placeholder: the C face gets the released max flow mem
-        0
+    /// Get released max flow mem (h :116; cc:99-100 `PegCount get_released_max_flow_mem() const`)
+    /// ground: `{ return cache->get_released_max_flow_mem(); }`
+    pub fn get_released_max_flow_mem(&self) -> u64 {
+        self.cache.get_released_max_flow_mem()
     }
 
-    /// Get released total flow mem (h :117 `PegCount get_released_total_flow_mem() const`)
-    pub fn get_released_total_flow_mem() -> u64 {
-        // placeholder: the C face gets the released total flow mem
-        0
+    /// Get released total flow mem (h :117; cc:102-103 `PegCount get_released_total_flow_mem() const`)
+    /// ground: `{ return cache->get_released_total_flow_mem(); }`
+    pub fn get_released_total_flow_mem(&self) -> u64 {
+        self.cache.get_released_total_flow_mem()
     }
 }
