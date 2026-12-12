@@ -1287,6 +1287,13 @@ impl Flow {
         self.ssn_state.session_flags
     }
 
+    /// ground: `uint32_t update_session_flags(uint32_t ssn_flags)` (flow.h:257-258)
+    /// Body: `return ssn_state.session_flags = ssn_flags;`
+    pub fn update_session_flags(&mut self, ssn_flags: u32) -> u32 {
+        self.ssn_state.session_flags = ssn_flags;
+        self.ssn_state.session_flags
+    }
+
     /// ground: `uint32_t set_session_flags(uint32_t ssn_flags)` (flow.h:260-261)
     /// Body: `return ssn_state.session_flags |= ssn_flags;`
     pub fn set_session_flags(&mut self, ssn_flags: u32) -> u32 {
@@ -1299,6 +1306,29 @@ impl Flow {
     pub fn clear_session_flags(&mut self, ssn_flags: u32) -> u32 {
         self.ssn_state.session_flags &= !ssn_flags;
         self.ssn_state.session_flags
+    }
+
+    /// ground: `bool get_attr(const std::string& attr_key, T& val) const` (flow.h:228-229)
+    /// Body: `return stash.get(attr_key, val);`
+    /// DEVIATION: ground is a C++ template over T; Rust provides typed getters
+    /// (get_i32/get_u32/get_string/get_generic) on FlowStash. This face covers
+    /// the string variant, the most common use.
+    pub fn get_attr_string(&self, attr_key: &str) -> Option<String> {
+        self.stash.get_string(attr_key)
+    }
+
+    /// ground: `void set_attr(const std::string& attr_key, const std::string& val)` (flow.h:233-234)
+    /// Body: `stash.store(attr_key, val);`
+    pub fn set_attr_string(&mut self, attr_key: &str, val: &str) {
+        self.stash.store_string(attr_key, val);
+    }
+
+    /// ground: `bool set_attr(const snort::SfIp& ip, const SnortConfig* sc = nullptr)` (flow.h:237-238)
+    /// Body: `return stash.store(ip, sc);`
+    /// DEVIATION: ground stores the SfIp; Rust FlowStash::store_sfip is a
+    /// placeholder (owner_flow is null). This face delegates to it.
+    pub fn set_attr_sfip(&mut self, ip: *mut crate::sfip::sf_ip::SfIp, sc: *const crate::main::snort_configp::SnortConfig) -> bool {
+        self.stash.store_sfip(ip as *mut std::ffi::c_void, sc as *mut std::ffi::c_void)
     }
 
     /// ground: `bool two_way_traffic() const` (flow.h:287-288)
