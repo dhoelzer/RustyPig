@@ -113,6 +113,26 @@ impl UdpStats {
             self.ignored,
         ]
     }
+
+    /// ground: udp_session.cc:236-:239 `udpStats.stale_packets++` — the
+    /// stale-packet peg increment (the count_stale_packet lever's ONE-HOME
+    /// increment face, mirroring `TcpStats::count_stale_packet`).
+    pub fn count_stale_packet(&mut self) {
+        self.stale_packets += 1;
+    }
+}
+
+/// ground: udp_session.cc:236-:239 `UdpSession::count_stale_packet()` ->
+/// `udpStats.stale_packets++`. The stale-packet peg increment seat (the
+/// count_stale_packet lever's ONE-HOME increment face, mirroring
+/// `tcp_count_stale_packet`).
+pub fn udp_count_stale_packet() {
+    UDP_STATS.with(|c| c.borrow_mut().count_stale_packet());
+}
+
+/// The stale_packets peg read face (the ground `udpStats.stale_packets` read).
+pub fn udp_stale_packets() -> PegCount {
+    UDP_STATS.with(|c| c.borrow().stale_packets)
 }
 
 // h:43 `extern THREAD_LOCAL struct UdpStats udpStats;` (defined
