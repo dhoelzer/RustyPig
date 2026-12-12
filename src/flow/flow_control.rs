@@ -490,6 +490,59 @@ impl FlowControl {
         }
     }
 
+    /// ground: flow_control.cc:185-205 `Flow* FlowControl::stale_flow_cleanup(
+    /// FlowCache* cache, Flow* flow, Packet* p)`. If the packet carries the
+    /// `DAQ_PKT_FLAG_NEW_FLOW` flag it was the first of a new flow that never
+    /// finished init, so the half-built session is released (PruneReason::STALE)
+    /// and both `flow` and `p->flow` are nulled. Returns the (possibly cleared)
+    /// flow pointer.
+    ///
+    /// Rust seats:
+    /// - `DAQ_PKT_FLAG_NEW_FLOW` (packet_io/sfdaq.rs:143, daq_common.h:126, 0x1000).
+    /// - `FlowCache::release` (flow_cache.rs:427) with `PruneReason::Stale`
+    ///   (prune_stats.rs:30) and the ground default `do_cleanup = true`
+    ///   (flow_cache.h:77).
+    ///
+    /// DEVIATIONS:
+    /// 1. ground wraps the release in `ActiveSuspendContext act_susp(Active::
+    ///    ASP_TIMEOUT)` + `PacketTracerSuspend pt_susp`. The Rust port is a no-op
+    ///    (house pattern — the RAII guards are un-landed; see flow_cache.rs:494).
+    /// 2. ground calls `cache->release(flow, PruneReason::STALE)` (2-arg); the
+    ///    Rust seat takes an explicit `do_cleanup`, defaulted to the ground
+    ///    header's `= true` (flow_cache.h:77).
+    ///
+    /// `cache` is borrowed from `self`; `flow`/`p` are raw (ground pointer
+    /// semantics — `flow` may be null on entry, `p` is non-null).
+    pub fn stale_flow_cleanup(
+        &mut self,
+        flow: *mut crate::flow::flow::Flow,
+        p: *mut crate::protocols::packet::Packet,
+    ) -> *mut crate::flow::flow::Flow {
+        // ground: if ( p->pkth->flags & DAQ_PKT_FLAG_NEW_FLOW )
+        let new_flow = unsafe {
+            let pkth = &*(*p).pkth;
+            pkth.flags & crate::packet_io::sfdaq::DAQ_PKT_FLAG_NEW_FLOW != 0
+        };
+        if new_flow {
+            crate::stream::stream_log_impl::flow_log(
+                "Session: deleting snort session, reason: stale and not cleaned \n",
+            );
+
+            // ground: ActiveSuspendContext act_susp(Active::ASP_TIMEOUT);
+            //         PacketTracerSuspend pt_susp;  // DEVIATION: RAII no-op.
+
+            // ground: if ( cache->release(flow, PruneReason::STALE) )
+            if self.cache.release(flow, crate::flow::prune_stats::PruneReason::Stale, true) {
+                // ground: flow = nullptr; p->flow = nullptr;
+                unsafe {
+                    (*p).flow = std::ptr::null_mut();
+                }
+                return std::ptr::null_mut();
+            }
+        }
+        flow
+    }
+
     /// Find flow (h :67 `snort::Flow* find_flow(const snort::FlowKey*)`)
     /// ground: cc:119-120 `Flow* FlowControl::find_flow(const FlowKey* key) { return cache->find(key); }`
     pub fn find_flow(&mut self, key: *const crate::flow::flow_key::FlowKey) -> *mut crate::flow::flow::Flow {
