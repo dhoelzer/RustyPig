@@ -855,6 +855,56 @@ impl Flow {
         self.assistant_gadget = std::ptr::null_mut();
     }
 
+    /// ground: `void Flow::set_mpls_layer_per_dir(const Packet* p)` (flow.cc:429-445) —
+    /// copies the MPLS layer from the packet into the per-direction field.
+    /// DEVIATION: ground allocates with new Layer + new uint8_t[]; Rust uses Box::leak.
+    pub fn set_mpls_layer_per_dir(&mut self, p: &crate::protocols::packet::Packet) {
+        // ground flow.cc:431: const Layer* mpls_lyr = layer::get_mpls_layer(p);
+        let mpls_lyr = match p.get_mpls_layer() {
+            Some(l) => l,
+            None => return,
+        };
+        // ground flow.cc:433-434: if ( !mpls_lyr || !(mpls_lyr->start) ) return;
+        unsafe {
+            if (*mpls_lyr).start.is_null() {
+                return;
+            }
+            // ground flow.cc:436: Layer*& mpls_layer = (p->packet_flags & PKT_FROM_CLIENT) ? mpls_client : mpls_server;
+            let is_client = (p.packet_flags & crate::protocols::packet::PKT_FROM_CLIENT) != 0;
+            // ground flow.cc:437-444: if ( !mpls_layer ) { allocate + copy }
+            if is_client && self.mpls_client.is_null() {
+                let mut layer = Box::new(crate::protocols::layer::Layer {
+                    start: std::ptr::null(),
+                    prot_id: (*mpls_lyr).prot_id,
+                    length: (*mpls_lyr).length,
+                });
+                // DEVIATION: ground uses new uint8_t[length] + memcpy; Rust uses Vec::leak.
+                let mut buf = vec![0u8; (*mpls_lyr).length as usize];
+                std::ptr::copy_nonoverlapping((*mpls_lyr).start, buf.as_mut_ptr(), (*mpls_lyr).length as usize);
+                layer.start = buf.as_mut_ptr() as *const u8;
+                std::mem::forget(buf);  // prevent drop; leak the allocation
+                self.mpls_client = Box::into_raw(layer);
+            } else if !is_client && self.mpls_server.is_null() {
+                let mut layer = Box::new(crate::protocols::layer::Layer {
+                    start: std::ptr::null(),
+                    prot_id: (*mpls_lyr).prot_id,
+                    length: (*mpls_lyr).length,
+                });
+                let mut buf = vec![0u8; (*mpls_lyr).length as usize];
+                std::ptr::copy_nonoverlapping((*mpls_lyr).start, buf.as_mut_ptr(), (*mpls_lyr).length as usize);
+                layer.start = buf.as_mut_ptr() as *const u8;
+                std::mem::forget(buf);  // prevent drop; leak the allocation
+                self.mpls_server = Box::into_raw(layer);
+            }
+        }
+    }
+
+    /// ground: `Layer* Flow::get_mpls_layer_per_dir(bool client)` (flow.cc:447-453) —
+    /// returns the per-direction MPLS layer.
+    pub fn get_mpls_layer_per_dir(&self, client: bool) -> *mut crate::protocols::layer::Layer {
+        if client { self.mpls_client } else { self.mpls_server }
+    }
+
     /// ground: `void Flow::set_client(Inspector* ins)` (flow.h:323-330) —
     /// sets the client-direction session inspector. DEVIATION: ground calls
     /// rem_ref/add_ref; Rust Inspector has no refcount, so those legs are no-ops.
