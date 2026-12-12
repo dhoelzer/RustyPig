@@ -788,3 +788,46 @@ fn tsd_tracker_pointer_faces() {
         "h:171 listener round trip"
     );
 }
+
+#[test]
+fn normalizer_state_defaults() {
+    use snort3::stream::tcp::tcp_defs::NormalizerPolicy;
+    use snort3::stream::tcp::tcp_normalizer::{NormStatus, RstStatus, TcpNormalizerState};
+
+    // Ground: struct TcpNormalizerState (tcp_normalizer.h:38-61) — every field
+    // has a default member initializer (h:40-60).
+    let s = TcpNormalizerState::new();
+    assert!(s.session.is_null(), "h:40 session default null");
+    assert!(s.tracker.is_null(), "h:41 tracker default null");
+    assert!(s.peer_tracker.is_null(), "h:42 peer_tracker default null");
+    assert!(s.prev_norm.is_null(), "h:43 prev_norm default null");
+    // h:45 norm_policy default = Normalizer::Policy::DEFAULT = OS_BSD = 4 (tcp_defs.h:90)
+    assert_eq!(s.norm_policy as u32, 4, "h:45 policy default OS_BSD");
+    assert_eq!(s.paws_ts_fudge, 0, "h:47");
+    assert_eq!(s.tcp_ts_flags, 0, "h:48");
+    assert_eq!(s.zwp_seq, 0, "h:49");
+    assert_eq!(s.trim_syn, 0, "h:51");
+    assert_eq!(s.trim_rst, 0, "h:52");
+    assert_eq!(s.trim_win, 0, "h:53");
+    assert_eq!(s.trim_mss, 0, "h:54");
+    assert_eq!(s.strip_ecn, 0, "h:55");
+    assert_eq!(s.tcp_block, 0, "h:56");
+    assert_eq!(s.opt_block, 0, "h:57");
+    assert!(!s.tcp_ips_enabled, "h:59 tcp_ips_enabled default false");
+    assert!(!s.paws_drop_zero_ts, "h:60 paws_drop_zero_ts default false");
+
+    // ground: enum NormStatus { NORM_BAD_SEQ = -1, NORM_TRIMMED = 0, NORM_OK = 1 } (h:67)
+    assert_eq!(NormStatus::BadSeq as i32, -1, "h:67");
+    assert_eq!(NormStatus::Trimmed as i32, 0, "h:67");
+    assert_eq!(NormStatus::Ok as i32, 1, "h:67");
+    // ground: enum RstStatus { RST_BAD_ACK = -2, RST_BAD_SEQ = -1, RST_OK = 1, RST_IN_WINDOW = 2 } (h:68-69)
+    assert_eq!(RstStatus::BadAck as i32, -2, "h:68");
+    assert_eq!(RstStatus::BadSeq as i32, -1, "h:68");
+    assert_eq!(RstStatus::Ok as i32, 1, "h:69");
+    assert_eq!(RstStatus::InWindow as i32, 2, "h:69");
+
+    // Default impl parity (ground uses default member initializers)
+    let d = TcpNormalizerState::default();
+    assert_eq!(d.norm_policy, NormalizerPolicy::OsBsd);
+    assert_eq!(d.zwp_seq, 0);
+}
