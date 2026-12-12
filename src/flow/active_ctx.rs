@@ -503,3 +503,25 @@ pub fn drop_stale_packet_active(
         active.drop_packet(ctx, p, false);
     });
 }
+
+/// `want_flow` retry-leg drop (ground flow_control.cc:410).
+///
+/// ```text
+/// p->active->drop_packet(p);
+/// ```
+///
+/// The ground `want_flow` retry branch (flow_control.cc:407-418) calls
+/// `p->active->drop_packet(p)` with the DEFAULT `force=false`
+/// (active.h:106 `void drop_packet(const Packet*, bool force = false)`) and
+/// — unlike `drop_stale_packet` (cc:490) — NEVER calls `set_drop_reason`.
+/// This helper is the ctx-seat twin of that bare drop leg.
+pub fn want_flow_retry_drop(
+    conf: &dyn ActiveConfigReadFace,
+    active: &mut Active,
+    p: &mut dyn ActivePacketFace,
+) {
+    with_ctx(conf, |ctx| {
+        // cc:410 `p->active->drop_packet(p)` (active.cc:766-772, force=false)
+        active.drop_packet(ctx, p, false);
+    });
+}

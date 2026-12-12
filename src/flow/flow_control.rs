@@ -681,6 +681,156 @@ impl FlowControl {
         Self::drop_stale_packet(p, active, pt)
     }
 
+    /// ground: flow_control.cc:402-464 `static bool want_flow(PktType type,
+    /// Packet* p, bool count_stats = true)`.
+    ///
+    /// ```text
+    /// static bool want_flow(PktType type, Packet* p, bool count_stats = true)
+    /// {
+    ///     if ( type != PktType::TCP )
+    ///         return true;
+    ///     if ( p->is_retry() ) { ... return false; }
+    ///     if ( p->ptrs.tcph->is_rst() ) { ... return false; }
+    ///     if ( p->ptrs.tcph->is_syn_only() ) { ... return true; }
+    ///     if ( p->ptrs.tcph->is_syn_ack() or p->dsize ) { ... return allowed; }
+    ///     p->packet_flags |= PKT_FROM_CLIENT;
+    ///     ... return false;
+    /// }
+    /// ```
+    ///
+    /// `want_flow` decides whether a packet WITHOUT a flow should start a new
+    /// one (TCP only). The ground is `static` (file-private), so the twin
+    /// rides the `__<name>_for_test` seam (the `__drop_stale_packet_for_test`
+    /// precedent). `p` is a raw pointer (ground pointer semantics); the caller
+    /// guarantees non-null `p`, `p.ptrs.tcph`, `p.context` and `p.context->conf`.
+    ///
+    /// # Safety
+    /// `p` must be non-null with non-null `ptrs.tcph` (ground derefs it
+    /// unguarded at cc:419/:431/:444), non-null `context`/`context->conf`
+    /// (cc:435), and — on the retry leg — non-null `active` (cc:410).
+    pub unsafe fn want_flow(
+        type_: crate::framework::decode_data::PktType,
+        p: *mut crate::protocols::packet::Packet,
+        count_stats: bool,
+    ) -> bool {
+        // ground cc:404-405 `if ( type != PktType::TCP ) return true;`
+        if type_ != crate::framework::decode_data::PktType::Tcp {
+            return true;
+        }
+
+        // SAFETY: caller guarantees non-null p (ground derefs unguarded).
+        let p = unsafe { &mut *p };
+
+        // ground cc:407-418 `if ( p->is_retry() ) { ... }` — a retry packet
+        // never starts a new flow: drop it, disable inspect, count, return false.
+        if p.is_retry() {
+            // ground cc:410 `p->active->drop_packet(p);` (force=false, NO set_drop_reason)
+            // through the ctx seat (DEVIATION 1: explicit active arg, ground derefs p->active).
+            let conf: &crate::main::snort_configp::SnortConfig = match unsafe { p.context.as_ref() } {
+                Some(ctx) if !ctx.conf.is_null() => unsafe { &*ctx.conf },
+                _ => return false, // SAFETY-GUARD: ground would deref null.
+            };
+            // Capture the active pointer BEFORE PacketFace::new(p) borrows *p.
+            let active_ptr: *mut crate::packet_io::active::Active = p.active;
+            let mut face = crate::flow::active_ctx::PacketFace::new(p);
+            if let Some(active) = unsafe { active_ptr.as_mut() } {
+                crate::flow::active_ctx::want_flow_retry_drop(conf, active, &mut face);
+            }
+            // ground cc:411 `p->disable_inspect = true;`
+            p.disable_inspect = true;
+            if count_stats {
+                // ground cc:413 flow_log("Flow: packet without flow - retry packets cannot initiate new flows\n");
+                crate::stream::stream_log_impl::flow_log(
+                    "Flow: packet without flow - retry packets cannot initiate new flows\n",
+                );
+                // ground cc:414 stream_base_stats.no_flow_retry_packet++;
+                crate::stream::base::stream_module::stream_base_stats_inc(|s| s.no_flow_retry_packet += 1);
+            }
+            // ground cc:415 return false;
+            return false;
+        }
+
+        // ground cc:419-429 `if ( p->ptrs.tcph->is_rst() ) { ... return false; }`
+        // SAFETY: caller guarantees non-null ptrs.tcph (ground derefs unguarded).
+        let tcph = unsafe { p.ptrs.tcph };
+        let tcph = unsafe { &*tcph };
+        if tcph.is_rst() {
+            // ground cc:422-425: guessing direction based on ports is misleading.
+            if count_stats {
+                // ground cc:423 flow_log("Flow: packet without flow - TCP RST packets cannot initiate new flows\n");
+                crate::stream::stream_log_impl::flow_log(
+                    "Flow: packet without flow - TCP RST packets cannot initiate new flows\n",
+                );
+                // ground cc:424 stream_base_stats.no_flow_tcp_rst++;
+                crate::stream::base::stream_module::stream_base_stats_inc(|s| s.no_flow_tcp_rst += 1);
+            }
+            // ground cc:426 return false;
+            return false;
+        }
+
+        // ground cc:431-441 `if ( p->ptrs.tcph->is_syn_only() ) { ... }`
+        if tcph.is_syn_only() {
+            // ground cc:432-433 `if ( Stream::require_3whs() ) return true;`
+            if crate::stream::stream::Stream::require_3whs() {
+                return true;
+            }
+            // ground cc:435-436 `if ( p->context->conf->track_on_syn() ) return true;`
+            let track_on_syn = match unsafe { p.context.as_ref() } {
+                Some(ctx) if !ctx.conf.is_null() => unsafe { (*ctx.conf).track_on_syn() },
+                _ => false, // SAFETY-GUARD: ground would deref null.
+            };
+            if track_on_syn {
+                return true;
+            }
+            // ground cc:438-439 `if ( p->ptrs.decode_flags & (DECODE_TCP_MSS | DECODE_TCP_TS | DECODE_TCP_WS) ) return true;`
+            if p.ptrs.decode_flags
+                & (crate::framework::decode_data::DECODE_TCP_MSS
+                    | crate::framework::decode_data::DECODE_TCP_TS
+                    | crate::framework::decode_data::DECODE_TCP_WS)
+                != 0
+            {
+                return true;
+            }
+        }
+
+        // ground cc:444-455 `if ( p->ptrs.tcph->is_syn_ack() or p->dsize ) { ... }`
+        if tcph.is_syn_ack() || p.dsize != 0 {
+            // ground cc:445 `bool allowed = Stream::midstream_allowed(p, true);`
+            // (alert=true — the midstream-reject alert leg IS reachable here).
+            let allowed = unsafe {
+                crate::stream::stream::Stream::midstream_allowed(
+                    p as *const crate::protocols::packet::Packet,
+                    true,
+                )
+            };
+            if !allowed && count_stats {
+                // ground cc:447-449 flow_log(... SYN_ACK=%d, dsize=%u ...);
+                crate::stream::stream_log_impl::flow_log(
+                    "Flow: packet without flow - midstream pickup rejected: SYN_ACK, dsize, require_3whs timeout exceeded\n",
+                );
+                // ground cc:450 stream_base_stats.no_flow_midstream_reject++;
+                crate::stream::base::stream_module::stream_base_stats_inc(|s| s.no_flow_midstream_reject += 1);
+            }
+            // ground cc:452 return allowed;
+            return allowed;
+        }
+
+        // ground cc:457 `p->packet_flags |= PKT_FROM_CLIENT;`
+        p.packet_flags |= crate::protocols::packet::PKT_FROM_CLIENT;
+
+        if count_stats {
+            // ground cc:460-461 flow_log(... require_3whs=%d ...);
+            crate::stream::stream_log_impl::flow_log(
+                "Flow: packet without flow - TCP packet without SYN options/SYN-ACK/data, require_3whs\n",
+            );
+            // ground cc:462 stream_base_stats.no_flow_unwanted++;
+            crate::stream::base::stream_module::stream_base_stats_inc(|s| s.no_flow_unwanted += 1);
+        }
+
+        // ground cc:464 return false;
+        false
+    }
+
     /// Find flow either tunnel state (h :68 `snort::Flow* find_flow_either_tunnel_state(const snort::FlowKey&)`)
     /// ground: cc:122-133 — assert not tunnel_encapsulated; try the bare key, then
     /// fall back to the tunneled variant of the same tuple.

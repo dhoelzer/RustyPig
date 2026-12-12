@@ -1033,6 +1033,49 @@ pub fn get_ips_policy() -> Option<usize> {
     S_DETECTION_POLICY.with(|c| c.get()) // cc:341-:342 (the s_detection_policy face)
 }
 
+// ---------------------------------------------------------------------------
+// s_network_policy the RECORD face (ground policy.cc:325 `static THREAD_LOCAL
+// NetworkPolicy* s_network_policy = nullptr;`).
+// ----------------------------------------------------------------------------
+// The slot leases above (:1010-:1016) mirror the POINTER-identity face
+// (`get_network_policy()` returns a slot index). But the ground STATIC
+// consumers — `Stream::require_3whs()` (stream.h:233) and
+// `Stream::midstream_allowed()` (stream.cc:185) — deref the RECORD directly:
+// ```text
+// int t = get_network_policy()->hs_timeout;
+// ```
+// There is no global `PolicyMap` in the free-function world to resolve a slot
+// to a `&NetworkPolicy`, so this seat holds the RECORD itself (an owned
+// `NetworkPolicy`, `None` = the ground nullptr NSDMI face). `want_flow`'s
+// `Stream::require_3whs`/`midstream_allowed` read `hs_timeout` from here.
+// The default record carries the ground NSDMI `int hs_timeout = -1;`
+// (policy.h:237), so `require_3whs()` = `-1 >= 0` = `false` cold — matching
+// ground's cold-seed posture.
+// ---------------------------------------------------------------------------
+thread_local! {
+    /// ground: `s_network_policy` (policy.cc:325) — the RECORD face. `None`
+    /// mirrors the ground `nullptr` NSDMI; `Some(np)` the installed record.
+    static S_ACTIVE_NETWORK_POLICY: std::cell::RefCell<Option<crate::main::policy::NetworkPolicy>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// ground: `get_network_policy()->hs_timeout` record read (policy.cc:333 the
+/// getter + stream.cc:185 / stream.h:233 the two static consumers). `None`
+/// (the ground nullptr face) resolves to the ground NSDMI `hs_timeout = -1`
+/// (policy.h:237), so a cold `want_flow` sees `require_3whs() == false`.
+pub fn active_network_policy_hs_timeout() -> i32 {
+    S_ACTIVE_NETWORK_POLICY.with(|c| {
+        c.borrow().as_ref().map(|np| np.hs_timeout).unwrap_or(-1) // policy.h:237 NSDMI
+    })
+}
+
+/// Install the active network-policy RECORD (the twin of ground
+/// `set_network_policy(NetworkPolicy* p) { s_network_policy = p; }`,
+/// policy.cc:347-:348). `None` = the ground nullptr face.
+pub fn set_active_network_policy(np: Option<crate::main::policy::NetworkPolicy>) {
+    S_ACTIVE_NETWORK_POLICY.with(|c| *c.borrow_mut() = np); // policy.cc:348
+}
+
 // h:96-:99 the four set_* (policy.cc:344-:354) — the slot writes over the
 // lease twins.
 pub fn set_network_policy(p: Option<usize>) {

@@ -168,6 +168,69 @@ impl Stream {
         // ground :76: return stream_flags;
         self.stream_flags
     }
+
+    // -----------------------------------------------------------------------
+    // want_flow support faces (ground stream.h:232-235 + stream.cc:183-205)
+    // -----------------------------------------------------------------------
+
+    /// ground: `static bool require_3whs() { return get_network_policy()->hs_timeout >= 0; }`
+    /// (stream.h:232-234).
+    ///
+    /// The ground reads the RECORD face of `s_network_policy` (policy.cc:325).
+    /// The Rust slot-lease `get_network_policy()` (policy.rs:1020) returns a
+    /// slot index with no global `PolicyMap` to resolve it, so this rides the
+    /// RECORD seat `active_network_policy_hs_timeout()` (policy.rs, the twin
+    /// of `s_network_policy`). Cold (None) resolves to the ground NSDMI
+    /// `hs_timeout = -1` (policy.h:237) → `-1 >= 0` → `false`.
+    pub fn require_3whs() -> bool {
+        // ground stream.h:233: return get_network_policy()->hs_timeout >= 0;
+        crate::main::policy::active_network_policy_hs_timeout() >= 0
+    }
+
+    /// ground: `static bool midstream_allowed(const Packet* p, bool alert = false)`
+    /// (stream.h:235; body stream.cc:183-205).
+    ///
+    /// The `want_flow` call site (flow_control.cc:428) passes the DEFAULT
+    /// `alert=false`, so the `if (alert)` leg (stream.cc:189-200:
+    /// `DetectionEngine::queue_event(GID_STREAM_TCP, STREAM_TCP_NO_3WHS)` +
+    /// `stream_log`) is NOT reached by `want_flow`. The `alert=true` leg is
+    /// cited below but its `queue_event` face is the deferred DetectionEngine
+    /// monolith (detection_engine.h:96 `static int queue_event(unsigned,
+    /// unsigned)`; the Rust `detection_engine.rs` has no `queue_event` — a
+    /// later row), recorded as a no-op seam.
+    ///
+    /// # Safety
+    /// `p` must be a valid packet with a non-null `pkth` (ground derefs
+    /// `p->pkth->ts` unguarded at stream.cc:186).
+    pub unsafe fn midstream_allowed(p: *const crate::protocols::packet::Packet, alert: bool) -> bool {
+        // ground stream.cc:185: int t = get_network_policy()->hs_timeout;
+        let t = crate::main::policy::active_network_policy_hs_timeout();
+
+        // ground stream.cc:186: if ( (t < 0) or (p->pkth->ts.tv_sec - packet_first_time() < t) )
+        //     return true;
+        // Rust: pkth is *const DAQ_PktHdr_t; ts flattened to ts_sec:i64 (ips_context.rs:107).
+        let pkth = unsafe { (*p).pkth };
+        let ts_sec = if pkth.is_null() { 0 } else { unsafe { (*pkth).ts_sec } };
+        // ground: packet_first_time() (time/packet_time.cc:81-84) — the s_first_packet seat.
+        let first = crate::time::packet_time::packet_first_time();
+        if (t < 0) || ((ts_sec as i64 - first as i64) < t as i64) {
+            return true;
+        }
+
+        // ground stream.cc:189-200: if ( alert ) { queue_event(...); stream_log(...); }
+        // The want_flow call site passes alert=false, so this leg is NOT reached.
+        // The queue_event face is the deferred DetectionEngine monolith (no-op seam).
+        if alert {
+            // ground stream.cc:192: DetectionEngine::queue_event(GID_STREAM_TCP, STREAM_TCP_NO_3WHS);
+            // Rust: DetectionEngine::queue_event is a later row (detection_engine.h:96);
+            // no-op seam recorded (event_gen.rs:18-22 DetectionEventSink precedent).
+            // ground stream.cc:194-198: stream_log(p, "Stream: midstream pickup disabled ...");
+            // Rust: stream_log is a no-op stub (stream_log_impl.rs:65).
+        }
+
+        // ground stream.cc:204: return false;
+        false
+    }
 }
 
 impl Default for Stream {
