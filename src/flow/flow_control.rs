@@ -306,7 +306,9 @@ impl FlowControl {
                     // ground cc:517-526
                     // DEVIATION: ground derefs p->context->conf unguarded; the Rust leg
                     // null-guards context/conf and degrades to false (no drop).
-                    let drop_stale = match p.context.as_ref() {
+                    // SAFETY: context is an Option<&ActiveCtx>; as_ref is unsafe only
+                    // because the pointer may be dangling — the match arm guards it.
+                    let drop_stale = match unsafe { p.context.as_ref() } {
                         Some(ctx) if !ctx.conf.is_null() => unsafe { (*ctx.conf).drop_stale_packets() },
                         _ => false, // SAFETY-GUARD: ground would deref null.
                     };
@@ -347,7 +349,8 @@ impl FlowControl {
                 new_ha_flow = true;
             } else {
                 // ground cc:541-542 `if ( !want_flow(type, p) ) return true;`
-                if !Self::want_flow(type_, p, true) {
+                // SAFETY: want_flow derefs p->ptrs; caller guarantees p is a live packet.
+                if !unsafe { Self::want_flow(type_, p, true) } {
                     return true;
                 }
 
@@ -391,7 +394,7 @@ impl FlowControl {
             // SAFETY: the registry entry was checked non-null at cc:500 for this slot.
             let ctor = self.get_proto_session[slot];
             if let Some(ctor) = ctor {
-                flow_ref.session = unsafe { ctor(flow) };
+                flow_ref.session = ctor(flow);
             }
         }
 
@@ -800,7 +803,7 @@ impl FlowControl {
             // expiry only sets SSNFLAG_TIMEDOUT + the STREAM_STATE_CLOSED
             // early-return below — matching ground's observable posture for an
             // expired INSPECT flow.
-            if !unsafe { (*flow).session }.is_null()
+            if !(*flow).session.is_null()
                 && flow.flow_state == crate::flow::flow::FlowState::Inspect
             {
                 // ground cc:658: `!flow->session->precheck(p)`
@@ -917,7 +920,7 @@ impl FlowControl {
             // fires via the first disjunct.
             let setup_leg = flow.flow_state == crate::flow::flow::FlowState::Setup
                 || (flow.flow_state == crate::flow::flow::FlowState::Inspect
-                    && (unsafe { (*flow).ssn_client }.is_null() || {
+                    && ((*flow).ssn_client.is_null() || {
                         // DEVIATION (#18b): session->setup degrades to true.
                         true
                     }));
@@ -1497,8 +1500,8 @@ impl FlowControl {
 
         // ground cc:419-429 `if ( p->ptrs.tcph->is_rst() ) { ... return false; }`
         // SAFETY: caller guarantees non-null ptrs.tcph (ground derefs unguarded).
-        let tcph = unsafe { p.ptrs.tcph };
-        let tcph = unsafe { &*tcph };
+        // SAFETY: caller guarantees non-null ptrs.tcph (ground derefs unguarded).
+        let tcph = unsafe { &*p.ptrs.tcph };
         if tcph.is_rst() {
             // ground cc:422-425: guessing direction based on ports is misleading.
             if count_stats {
@@ -2097,8 +2100,9 @@ impl FlowControl {
                 crate::stream::stream_log_impl::flow_log("Session: session has been reset\n");
                 false
             }
-            // ground cc:632: the fall-through return (no state matched).
-            _ => false,
+            // ground cc:632: the fall-through `return false;` — the Rust enum is
+            // exhaustive (5 variants, all matched above), so no trailing arm is
+            // needed; ground's total-function posture is preserved by totality.
         }
     }
 

@@ -95,7 +95,8 @@ impl IpApi {
         self.iph = Some(IpApiHeader::V4(h4));
         self.type_ = IpApiType::Ipv4;
         // ground: src.set(&h4->ip_src, AF_INET); dst.set(&h4->ip_dst, AF_INET);
-        let s = &(*h4);
+        // SAFETY: caller guarantees h4 is a live Ipv4 header.
+        let s = unsafe { &*h4 };
         self.src.set_raw(&s.saddr.to_ne_bytes(), AF_INET);
         self.dst.set_raw(&s.daddr.to_ne_bytes(), AF_INET);
     }
@@ -106,9 +107,10 @@ impl IpApi {
         self.iph = Some(IpApiHeader::V6(h6));
         self.type_ = IpApiType::Ipv6;
         // ground: src.set(&h6->ip6_src, AF_INET6); dst.set(&h6->ip6_dst, AF_INET6);
-        let s = &(*h6);
-        let saddr = std::slice::from_raw_parts(s.saddr.as_ptr() as *const u8, 16);
-        let daddr = std::slice::from_raw_parts(s.daddr.as_ptr() as *const u8, 16);
+        // SAFETY: caller guarantees h6 is a live Ipv6 header.
+        let s = unsafe { &*h6 };
+        let saddr = unsafe { std::slice::from_raw_parts(s.saddr.as_ptr() as *const u8, 16) };
+        let daddr = unsafe { std::slice::from_raw_parts(s.daddr.as_ptr() as *const u8, 16) };
         self.src.set_raw(saddr, AF_INET6);
         self.dst.set_raw(daddr, AF_INET6);
     }
@@ -126,15 +128,18 @@ impl IpApi {
     pub unsafe fn set_from_raw(&mut self, raw_ip_data: *const u8) -> bool {
         // ground: const IP4Hdr* h4 = reinterpret_cast<const IP4Hdr*>(raw_ip_data);
         // ground: if (h4->ver() == 4) { set(h4); return true; }
-        let verhl = *raw_ip_data;
+        // SAFETY: caller guarantees raw_ip_data is a live first byte.
+        let verhl = unsafe { *raw_ip_data };
         if (verhl >> 4) == 4 {
-            self.set_ip4(raw_ip_data as *const crate::protocols::ipv4::Ipv4);
+            // SAFETY: verhl>>4==4 confirms an Ipv4 header at raw_ip_data.
+            unsafe { self.set_ip4(raw_ip_data as *const crate::protocols::ipv4::Ipv4) };
             return true;
         }
         // ground: const IP6Hdr* h6 = reinterpret_cast<const IP6Hdr*>(raw_ip_data);
         // ground: if (h6->ver() == 6) { set(h6); return true; }
         if (verhl >> 4) == 6 {
-            self.set_ip6(raw_ip_data as *const crate::protocols::ipv6::Ipv6);
+            // SAFETY: verhl>>4==6 confirms an Ipv6 header at raw_ip_data.
+            unsafe { self.set_ip6(raw_ip_data as *const crate::protocols::ipv6::Ipv6) };
             return true;
         }
         false
@@ -213,7 +218,7 @@ impl IpApi {
         if self.type_ == IpApiType::Ipv4 {
             if let Some(IpApiHeader::V4(p)) = self.iph {
                 // ground: ((const IP4Hdr*)iph)->get_opt_len()  — ipv4.h:96: hlen() - IP4_HEADER_LEN
-                (*p).header_length().wrapping_sub(IP4_HEADER_LEN)
+                unsafe { (*p).header_length().wrapping_sub(IP4_HEADER_LEN) }
             } else {
                 0
             }
@@ -227,7 +232,7 @@ impl IpApi {
         if self.type_ == IpApiType::Ipv4 {
             if let Some(IpApiHeader::V4(p)) = self.iph {
                 // ground: reinterpret_cast<const uint8_t*>(iph) + IP4_HEADER_LEN
-                Some((p as *const u8).add(IP4_HEADER_LEN as usize))
+                Some(unsafe { (p as *const u8).add(IP4_HEADER_LEN as usize) })
             } else {
                 None
             }
@@ -241,10 +246,10 @@ impl IpApi {
     /// ground: ip.cc:92-101 `uint16_t IpApi::tos() const`
     pub unsafe fn tos(&self) -> u16 {
         match self.iph {
-            Some(IpApiHeader::V4(p)) => (*p).tos() as u16,
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).tos() as u16 },
             // ground: ((const IP6Hdr*)iph)->tos() — ipv6.h:88
             // tos = (ntohl(ip6_vtf) & 0x0FF00000) >> 20  == 8-bit traffic class
-            Some(IpApiHeader::V6(p)) => (*p).traffic_class() as u16,
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).traffic_class() as u16 },
             None => 0,
         }
     }
@@ -252,9 +257,9 @@ impl IpApi {
     /// ground: ip.cc:103-112 `uint8_t IpApi::ttl() const`
     pub unsafe fn ttl(&self) -> u8 {
         match self.iph {
-            Some(IpApiHeader::V4(p)) => (*p).ttl(),
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).ttl() },
             // ground: ((const IP6Hdr*)iph)->hop_lim() — ipv6.h:81
-            Some(IpApiHeader::V6(p)) => (*p).hop_limit(),
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).hop_limit() },
             None => 0,
         }
     }
@@ -263,9 +268,9 @@ impl IpApi {
     /// DEVIATION: returns u8 (IpProtocol enum not ported); 0 == PROTO_NOT_SET.
     pub unsafe fn proto(&self) -> u8 {
         match self.iph {
-            Some(IpApiHeader::V4(p)) => (*p).protocol(),
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).protocol() },
             // ground: ((const IP6Hdr*)iph)->next() — ipv6.h:78
-            Some(IpApiHeader::V6(p)) => (*p).next_header(),
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).next_header() },
             None => 0,
         }
     }
@@ -274,9 +279,9 @@ impl IpApi {
     pub unsafe fn raw_len(&self) -> u16 {
         match self.iph {
             // ground: ((const IP4Hdr*)iph)->raw_len() — ipv4.h:113 (raw ip_len field)
-            Some(IpApiHeader::V4(p)) => (*p).tot_len,
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).tot_len },
             // ground: ((const IP6Hdr*)iph)->raw_len() — ipv6.h:166 (raw payload_len field)
-            Some(IpApiHeader::V6(p)) => (*p).payload_len,
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).payload_len },
             None => 0,
         }
     }
@@ -284,7 +289,7 @@ impl IpApi {
     /// ground: ip.cc:142-151 `uint8_t IpApi::hlen() const`
     pub unsafe fn hlen(&self) -> u8 {
         match self.iph {
-            Some(IpApiHeader::V4(p)) => (*p).header_length(),
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).header_length() },
             // ground: ipv6.h:95 `return IP6_HEADER_LEN;` (constant 40)
             Some(IpApiHeader::V6(_)) => IP6_HEADER_LEN,
             None => 0,
@@ -294,8 +299,8 @@ impl IpApi {
     /// ground: ip.cc:153-162 `uint8_t IpApi::ver() const`
     pub unsafe fn ver(&self) -> u8 {
         match self.iph {
-            Some(IpApiHeader::V4(p)) => (*p).version(),
-            Some(IpApiHeader::V6(p)) => (*p).version(),
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).version() },
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).version() },
             None => 0,
         }
     }
@@ -306,7 +311,7 @@ impl IpApi {
     pub unsafe fn id(&self) -> u32 {
         if self.type_ == IpApiType::Ipv4 {
             if let Some(IpApiHeader::V4(p)) = self.iph {
-                return (*p).identification() as u32;
+                return unsafe { (*p).identification() as u32 };
             }
         }
         // ground: IPv6 path consults layer::get_inner_ip6_frag() — not ported.
@@ -320,7 +325,7 @@ impl IpApi {
             if let Some(IpApiHeader::V4(p)) = self.iph {
                 // ground: ((const IP4Hdr*)iph)->off() — ipv4.h:64
                 // off = (ntohs(ip_off) & 0x1FFF) << 3
-                return ((*p).frag_off.to_be() & 0x1FFF) << 3;
+                return unsafe { ((*p).frag_off.to_be() & 0x1FFF) << 3 };
             }
         }
         0
@@ -332,7 +337,7 @@ impl IpApi {
         if self.type_ == IpApiType::Ipv4 {
             if let Some(IpApiHeader::V4(p)) = self.iph {
                 // ground: ((const IP4Hdr*)iph)->off_w_flags() — ipv4.h:58
-                return (*p).frag_off.to_be();
+                return unsafe { (*p).frag_off.to_be() };
             }
         }
         0
@@ -342,9 +347,9 @@ impl IpApi {
     pub unsafe fn ip_data(&self) -> Option<*const u8> {
         match self.iph {
             // ground: reinterpret_cast<const uint8_t*>(iph) + ((const IP4Hdr*)iph)->hlen()
-            Some(IpApiHeader::V4(p)) => Some((p as *const u8).add((*p).header_length() as usize)),
+            Some(IpApiHeader::V4(p)) => Some(unsafe { (p as *const u8).add((*p).header_length() as usize) }),
             // ground: reinterpret_cast<const uint8_t*>(iph) + ((const IP6Hdr*)iph)->hlen()
-            Some(IpApiHeader::V6(p)) => Some((p as *const u8).add(IP6_HEADER_LEN as usize)),
+            Some(IpApiHeader::V6(p)) => Some(unsafe { (p as *const u8).add(IP6_HEADER_LEN as usize) }),
             None => None,
         }
     }
@@ -352,8 +357,8 @@ impl IpApi {
     /// ground: ip.cc:236-244 `uint16_t IpApi::actual_ip_len() const`
     pub unsafe fn actual_ip_len(&self) -> u16 {
         match self.iph {
-            Some(IpApiHeader::V4(p)) => (*p).total_length(),
-            Some(IpApiHeader::V6(p)) => (*p).payload_length(),
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).total_length() },
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).payload_length() },
             None => 0,
         }
     }
@@ -361,9 +366,9 @@ impl IpApi {
     /// ground: ip.cc:247-255 `uint16_t IpApi::dgram_len() const`
     pub unsafe fn dgram_len(&self) -> u16 {
         match self.iph {
-            Some(IpApiHeader::V4(p)) => (*p).total_length(),
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).total_length() },
             // ground: ((const IP6Hdr*)iph)->len() + IP6_HEADER_LEN
-            Some(IpApiHeader::V6(p)) => (*p).payload_length() + IP6_HEADER_LEN as u16,
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).payload_length() + IP6_HEADER_LEN as u16 },
             None => 0,
         }
     }
@@ -372,8 +377,8 @@ impl IpApi {
     pub unsafe fn pay_len(&self) -> u16 {
         match self.iph {
             // ground: ((const IP4Hdr*)iph)->len() - ((const IP4Hdr*)iph)->hlen()
-            Some(IpApiHeader::V4(p)) => (*p).total_length().wrapping_sub((*p).header_length() as u16),
-            Some(IpApiHeader::V6(p)) => (*p).payload_length(),
+            Some(IpApiHeader::V4(p)) => unsafe { (*p).total_length().wrapping_sub((*p).header_length() as u16) },
+            Some(IpApiHeader::V6(p)) => unsafe { (*p).payload_length() },
             None => 0,
         }
     }
