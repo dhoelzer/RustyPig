@@ -686,6 +686,17 @@ impl Flow {
         self.flow_data.set(fd);
     }
 
+    /// ground: `void Flow::call_handlers(Packet* p, FlowDataHandlerType handler_type = HANDLER_RETRANSMIT) const`
+    /// (flow.h:210-214) — dispatches handle_retransmit/handle_eof to all FlowData entries.
+    pub fn call_handlers(
+        &self,
+        p: *mut crate::protocols::packet::Packet,
+        handler_type: crate::flow::flow_data::FlowDataHandlerType,
+    ) {
+        // ground flow.h:213: flow_data.call_handlers(p, handler_type);
+        self.flow_data.call_handlers(p as *mut std::os::raw::c_void, handler_type);
+    }
+
     /// ground: `void Flow::init(PktType type)` (flow.cc:106-117) — sets the
     /// packet type, clears bitop, and (when HA is active) allocates a
     /// FlowHAState and records the previous session state.
