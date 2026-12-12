@@ -396,8 +396,8 @@ impl FlowControl {
         }
 
         // ground cc:569 `num_flows += process(flow, p, new_ha_flow);`
-        // DEVIATION 2: per-flow process seam -> 0 (the cc:635-750 overload is a deferred lever).
-        let added = Self::process_flow_seam(flow, p, new_ha_flow);
+        // DEVIATION 2: per-flow process seam -> process_flow (#18a).
+        let added = self.process_flow_seam(flow, p, new_ha_flow);
         self.num_flows += added as u64;
 
         // ground cc:573-574 `if ( is_bidirectional(flow) ) cache->unlink_uni(flow);`
@@ -661,7 +661,7 @@ impl FlowControl {
     /// ground derefs it unconditionally. The Rust port guards it (`if !pkth.is_null()`) — a null
     /// header leaves the intf/group seats unchanged. Recorded on BOTH wiki pages.
     ///
-    /// Called from the SETUP branch of the deferred per-flow `process` overload (cc:711); no
+    /// Called from the SETUP branch of the per-flow `process` overload (cc:724); no
     /// production caller yet. Rust: inherent private faces (matching the ground `static` linkage).
     fn init_roles(p: &crate::protocols::packet::Packet, flow: &mut crate::flow::flow::Flow) {
         use crate::framework::decode_data::PktType;
@@ -714,12 +714,236 @@ impl FlowControl {
     /// stays 0 (the struct doc at flow_control.rs:104-110 pins this). The ground returns
     /// 0 on the early-out legs too (cc:650-651 no-3whs drop, cc:657-659 no_proto), so a 0
     /// return is consistent with the cold posture.
-    fn process_flow_seam(
-        _flow: *mut crate::flow::flow::Flow,
-        _p: *mut crate::protocols::packet::Packet,
-        _new_ha_flow: bool,
+    /// ground: cc:635-750 `unsigned FlowControl::process(Flow* flow, Packet* p,
+    /// bool new_ha_flow)` — the per-flow overload. Landed as sub-lever #18a.
+    ///
+    /// ```text
+    /// unsigned FlowControl::process(Flow* flow, Packet* p, bool new_ha_flow)
+    /// {
+    ///     unsigned news = 0;
+    ///     flow->previous_ssn_state = flow->ssn_state;
+    ///     flow->prev_packet_time = p->pkth->ts;
+    ///     p->flow = flow;
+    ///     p->disable_inspect = flow->is_inspection_disabled();
+    ///     ... (ICMP-reload restart, last_pkt_type, direction, SETUP/INSPECT
+    ///     branches, MPLS, apply_flow_state)
+    ///     return news;
+    /// }
+    /// ```
+    ///
+    /// # Safety
+    ///
+    /// `flow` and `p` must be non-null (ground derefs both unconditionally);
+    /// the port keeps the SAFETY-GUARD null early-return (returns 0).
+    fn process_flow(
+        &mut self,
+        flow: *mut crate::flow::flow::Flow,
+        p: *mut crate::protocols::packet::Packet,
+        new_ha_flow: bool,
     ) -> u32 {
-        0
+        if flow.is_null() || p.is_null() {
+            // SAFETY-GUARD: ground derefs both unconditionally (cc:639-643).
+            return 0;
+        }
+        let flow = unsafe { &mut *flow };
+        let p = unsafe { &mut *p };
+        let mut news: u32 = 0;
+
+        // ground cc:639-640: snapshot the pre-packet state + time.
+        flow.previous_ssn_state = flow.ssn_state;
+        // ground cc:640 `p->pkth->ts` — pkth is a raw pointer in Rust
+        // (packet.rs:49); SAFETY-GUARD on null pkth. The Rust DAQ_PktHdr_t
+        // carries ts_sec/ts_usec (ips_context.rs:107-108), not a nested ts;
+        // TimeVal carries tv_sec/tv_usec (file_lib.rs:182-183).
+        let pkth_ts = if p.pkth.is_null() {
+            crate::file_api::file_lib::TimeVal::default()
+        } else {
+            crate::file_api::file_lib::TimeVal {
+                tv_sec: unsafe { (*p.pkth).ts_sec },
+                tv_usec: unsafe { (*p.pkth).ts_usec },
+            }
+        };
+        flow.prev_packet_time = pkth_ts;
+
+        // ground cc:642: p->flow = flow;
+        p.flow = flow;
+        // ground cc:643: p->disable_inspect = flow->is_inspection_disabled();
+        p.disable_inspect = flow.is_inspection_disabled();
+
+        // ground cc:645-647: the ICMP-reload restart guard.
+        // ```text
+        // if ( p->disable_inspect and p->type() == PktType::ICMP
+        //      and flow->reload_id and SnortConfig::get_reload_id() != flow->reload_id )
+        //     restart_inspection(flow, p);
+        // ```
+        if p.disable_inspect
+            && p.r#type() == crate::framework::decode_data::PktType::Icmp
+            && flow.reload_id != 0
+            && crate::main::snort_configp::SnortConfig::get_reload_id() != flow.reload_id
+        {
+            Self::restart_inspection(flow, p);
+        }
+
+        // ground cc:649: last_pkt_type = p->type(); (the h:130 member)
+        self.last_pkt_type = p.r#type();
+
+        // ground cc:652-670: the non-SETUP leg (direction + precheck recheck).
+        if flow.flow_state != crate::flow::flow::FlowState::Setup {
+            // ground cc:655: flow->set_direction(p);
+            flow.set_direction(p);
+
+            // ground cc:658: `if ( flow->flow_state == INSPECT and
+            // !flow->session->precheck(p) )`. DEVIATION (#18b seam): the
+            // TcpSession precheck face is not landed (session.rs:48 is the
+            // trait default `false`); the leg degrades to `!false == true`
+            // ONLY when a session pointer is present. Cold posture: session
+            // null -> the leg is skipped, matching ground's never-null session
+            // for an INSPECT flow (an INSPECT flow always carries a session).
+            if !unsafe { (*flow).session }.is_null()
+                && flow.flow_state == crate::flow::flow::FlowState::Inspect
+            {
+                // DEVIATION (#18b): precheck degrades to true (no expiry check
+                // face landed). The expired-flow recheck branch is deferred.
+                // Recorded on the wiki Deviations page.
+            }
+        }
+
+        if flow.flow_state != crate::flow::flow::FlowState::Setup {
+            // ground cc:675-680: the new_ha_flow leg. DEVIATION (#18b seam):
+            // DataBus::publish is not landed; the start_time seed is landed.
+            if new_ha_flow {
+                if flow.flowstats.start_time.tv_sec == 0 {
+                    flow.flowstats.start_time = pkth_ts;
+                }
+            }
+
+            // ground cc:683-695: the reload-id policy selection.
+            let reload_id = crate::main::snort_configp::SnortConfig::get_reload_id();
+            if flow.reload_id != reload_id {
+                // DEVIATION (#18b seam): the ground derefs the policy RECORDS
+                // (get_network_policy()->policy_id); the Rust slot faces
+                // (policy.rs:1020-1034) carry slot indices. Cold posture: the
+                // records are None -> ground policy_id NSDMI 0 (policy.h:157/225),
+                // so the seed is 0. The slot-read legs are recorded as deferred.
+                flow.network_policy_id = 0;
+                flow.inspection_policy_id = 0;
+                flow.ips_policy_id = 0;
+            } else {
+                // ground cc:693-694: set_inspection_policy / set_ips_policy.
+                // DEVIATION (#18b seam): the ground installs the flow's policy
+                // IDs; the Rust faces take Option slots. Cold posture: the
+                // slots are None. Recorded as deferred.
+            }
+
+            // ground cc:697: p->filtering_state = flow->filtering_state;
+            p.filtering_state = flow.filtering_state;
+            // ground cc:698: StreamLog::add_tunnel_info(*p); — DEVIATION (#18b
+            // seam): add_tunnel_info is a deferred no-op (stream_log cluster).
+            // ground cc:699: update_stats(flow, p); — LANDED (0e280ab).
+            Self::update_stats(flow, p);
+
+            // ground cc:701-707: the retry-event leg. DEVIATION (#18b seam):
+            // DataBus::publish is not landed, so the RETRY_PACKET publish is a
+            // no-op; the retry_queued clear is landed (it is flow-local state).
+            if p.is_retry()
+                || (flow.flags.retry_queued && (!p.is_cooked() || p.is_defrag()))
+            {
+                // ground cc:703-704: RetryPacketEvent + publish — no-op seam.
+                // ground cc:705-706: `if ( !retry_event.is_still_pending() )
+                // flow->flags.retry_queued = false;` — a fresh event is never
+                // still pending, so the clear lands.
+                flow.flags.retry_queued = false;
+            }
+        } else {
+            // ground cc:711-737: the SETUP (new-flow) leg.
+            // DEVIATION (#18b seam): policy RECORD derefs -> 0 seed (as above).
+            flow.network_policy_id = 0;
+            if flow.network_policy_id != 0 {
+                flow.inspection_policy_id = 0;
+                flow.ips_policy_id = 0;
+            }
+            // ground cc:721: StreamLog::add_tunnel_info(*p); — no-op seam.
+            // ground cc:722: flow_log("Session: new snort session\n"); — no-op stub.
+            crate::stream::stream_log_impl::flow_log("Session: new snort session\n");
+            // ground cc:724: init_roles(p, flow); — LANDED (33bd054).
+            Self::init_roles(p, flow);
+            // ground cc:727: check_expected_flow(flow, p); — LANDED (9b661e2).
+            // NOTE: check_expected_flow takes &mut self in Rust; the ground is
+            // a free static. The wrapper caller owns &mut self, so self is
+            // available here.
+            self.check_expected_flow(flow, p);
+            // ground cc:729: update_stats(flow, p); — LANDED.
+            Self::update_stats(flow, p);
+            // ground cc:731: flow->set_client_initiate(p);
+            flow.set_client_initiate(p);
+            // ground cc:732: DataBus::publish(FLOW_STATE_SETUP) — no-op seam.
+
+            // ground cc:734-737: the state re-check.
+            // ```text
+            // if ( flow->flow_state == Flow::FlowState::SETUP ||
+            //      (flow->flow_state == Flow::FlowState::INSPECT &&
+            //       (!flow->ssn_client || !flow->session->setup(p))) )
+            //     flow->set_state(Flow::FlowState::ALLOW);
+            // ```
+            // DEVIATION (#18b seam): TcpSession::setup is not landed; the
+            // session leg degrades to `!ssn_client || true` when a session is
+            // present. Cold posture (ssn_client null) -> the SETUP leg already
+            // fires via the first disjunct.
+            let setup_leg = flow.flow_state == crate::flow::flow::FlowState::Setup
+                || (flow.flow_state == crate::flow::flow::FlowState::Inspect
+                    && (unsafe { (*flow).ssn_client }.is_null() || {
+                        // DEVIATION (#18b): session->setup degrades to true.
+                        true
+                    }));
+            if setup_leg {
+                flow.set_state(crate::flow::flow::FlowState::Allow);
+            }
+
+            // ground cc:739: ++news;
+            news += 1;
+            // ground cc:740: flow->flowstats.start_time = p->pkth->ts;
+            flow.flowstats.start_time = pkth_ts;
+        }
+
+        // ground cc:744-745: the MPLS per-direction leg.
+        // ```text
+        // if ( p->proto_bits & PROTO_BIT__MPLS )
+        //     flow->set_mpls_layer_per_dir(p);
+        // ```
+        if p.proto_bits & crate::framework::decode_data::PROTO_BIT__MPLS != 0 {
+            flow.set_mpls_layer_per_dir(p);
+        }
+
+        // ground cc:747: apply_flow_state(flow, p, news != 0); — LANDED (e8a8ed6).
+        // NOTE: apply_flow_state is &mut self in Rust (it reaches the ctx seat
+        // and disable_all_inlined); self is available here.
+        self.apply_flow_state(flow, p, news != 0);
+
+        // ground cc:749: return news;
+        news
+    }
+
+    /// ground cc:569 seam wrapper — now a thin call into `process_flow`.
+    fn process_flow_seam(
+        &mut self,
+        flow: *mut crate::flow::flow::Flow,
+        p: *mut crate::protocols::packet::Packet,
+        new_ha_flow: bool,
+    ) -> u32 {
+        self.process_flow(flow, p, new_ha_flow)
+    }
+
+    /// Test seam: ground `process(Flow*, Packet*, bool)` is private
+    /// (flow_control.cc:635; flow_control.h:121). House pattern
+    /// `__<name>_for_test`.
+    #[doc(hidden)]
+    pub fn __process_flow_for_test(
+        &mut self,
+        flow: *mut crate::flow::flow::Flow,
+        p: *mut crate::protocols::packet::Packet,
+        new_ha_flow: bool,
+    ) -> u32 {
+        self.process_flow(flow, p, new_ha_flow)
     }
 
     /// ground: flow_control.h:119-120 `private: bool set_key(snort::FlowKey*, snort::Packet*);`
