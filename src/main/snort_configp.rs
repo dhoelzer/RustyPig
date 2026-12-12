@@ -2942,6 +2942,40 @@ impl SnortConfig {
     pub fn set_run_flags(&mut self, flag: u32) { self.run_flags |= flag; }
 }
 
+// h :534-:556 — the ActiveConfigReadFace read legs (active.rs :629): the
+// SIX faces the active verdict path reads through `p->context->conf`. The
+// method bodies above ALREADY carry the h :539/:542/:547/:555 cites; this
+// impl only re-binds them to the trait (the test mock precedent:
+// tests/act_parity_test.rs :201). respond_attempts rides the h :286 field
+// (:440); respond_device folds the h :291 empty-std::string -> None face.
+impl crate::packet_io::active::ActiveConfigReadFace for SnortConfig {
+    /// h :286 `uint8_t respond_attempts = 0` (the field face, :440):
+    fn respond_attempts(&self) -> u8 {
+        self.respond_attempts
+    }
+    /// h :291 `std::string respond_device` — the C `.empty()` arm -> None
+    /// (the test-mock precedent, tests/act_parity_test.rs :205-:207):
+    fn respond_device(&self) -> Option<&str> {
+        if self.respond_device.is_empty() { None } else { Some(&self.respond_device) }
+    }
+    /// h :539-:540 `read_mode`:
+    fn read_mode(&self) -> bool {
+        self.read_mode()
+    }
+    /// h :542-:545 `ips_inline_mode`:
+    fn ips_inline_mode(&self) -> bool {
+        self.ips_inline_mode()
+    }
+    /// h :547-:550 `ips_inline_test_mode`:
+    fn ips_inline_test_mode(&self) -> bool {
+        self.ips_inline_test_mode()
+    }
+    /// h :555-:556 `ips_passive_mode`:
+    fn ips_passive_mode(&self) -> bool {
+        self.ips_passive_mode()
+    }
+}
+
 // end of the h :444-:712 accessor block; the h :709-
 // :711 get_reload_resource_tuners + h :713-:794 faces landed with the
 // cc bodies above (clear_reload_resource_tuner_list / update_reload_id

@@ -12,6 +12,7 @@ pub mod expect_flow;
 pub mod flow_cache;
 pub mod flow_config;
 pub mod flow_control;
+pub mod active_ctx;
 pub mod flow_stash;
 pub mod flow_uni_list;
 pub mod ha;

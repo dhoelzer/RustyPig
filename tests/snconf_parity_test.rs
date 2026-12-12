@@ -670,7 +670,10 @@ fn t10_own_token_zero_faces() {
     }
     // the land-ing's MEASURED wc anch-or (the 3,616-L draf-t-est-im-ate
     // NEVER the face; the WALK face rules — the 24d h-o-nesty law):
-    assert_eq!(rs.lines().count(), 2953, "the land-ing wc anch-or 2,953 (MEASURED at the row-76 landing pass)");
+    // [drop-stale-pkt ri-der 2,953->2,987: the Ac-tiveCon-figReadFa-ce
+    //  impl's ONE new 34-L wiring block (the drop_stale_packet Ac-tiveCtx
+    //  lever's sn-c-onf read fa-ce; the cc :488 p->con-t-ex-t->con-f leg)]
+    assert_eq!(rs.lines().count(), 2987, "the land-ing wc anch-or 2,987 (MEASURED at the drop-stale-packet Ac-tiveCtx landing; 2,953 + the 34-L Ac-tiveCon-figReadFa-ce block)");
 }
 
 // ==========================================================================

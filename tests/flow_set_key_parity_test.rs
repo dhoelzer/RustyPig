@@ -577,3 +577,186 @@ fn stale_flow_cleanup_with_flag_nulls_p_flow_and_returns_null() {
     free_packet(p);
     drop(unsafe { Box::from_raw(f_ptr) });
 }
+
+// ---------------------------------------------------------------------------
+// drop_stale_packet (ground flow_control.cc:486-495) — the ActiveCtx lever.
+//
+// ground:
+//   static void drop_stale_packet(snort::Packet *p, snort::Flow *flow)
+//   {
+//       p->active->set_drop_reason("snort");   // cc:490 (active.cc:1050-1054)
+//       p->active->drop_packet(p);             // cc:491 (active.cc:766-772)
+//       p->disable_inspect = true;             // cc:493
+//       if ( PacketTracer::is_active() )       // cc:494
+//           log_stale_packet(p, flow, true);   // cc:495
+//   }
+//
+// The Rust port rides the __drop_stale_packet_for_test seam (ground is a
+// file-private `static`). The tracer leg (cc:494-495) is DEV-011: `pt` is
+// None, so the log never fires. With SnortConfig::default() (policy_map
+// None, run_flags 0) every ips-mode leg reads false, so update_status_
+// actionable is a no-op and active_status stays AST_MAX; the drop legs
+// still escalate active_action to ACT_DROP and set drop_reason "snort".
+// ---------------------------------------------------------------------------
+
+/// cc:490-493 + cc:494 false leg: drop_reason becomes "snort" and
+/// disable_inspect flips. The cc:491 action leg is the "only escalate"
+/// law (active.cc:769 `if ( active_action < ACT_DROP )`): a COLD Active
+/// seeds active_action = ACT_MAX (active.h:224), and ACT_MAX(8) is NOT
+/// < ACT_DROP(5), so the action is LEFT UNCHANGED on a cold packet -- the
+/// port is ground-faithful. (The tracer leg, cc:494-495, is DEV-011: pt
+/// None, so the stale-packet log never fires.)
+#[test]
+fn drop_stale_packet_sets_drop_reason_and_disables_inspect() {
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    let mut active = snort3::packet_io::active::Active::new();
+    // cold face: no drop reason, action at the ACT_MAX seed.
+    assert!(active.drop_reason.is_none(), "cold Active: drop_reason None");
+    assert_eq!(
+        active.active_action,
+        snort3::packet_io::active::ACT_MAX,
+        "cold Active: active_action ACT_MAX"
+    );
+
+    // ground cc:494 PacketTracer::is_active() -> false (pt None, DEV-011).
+    FlowControl::__drop_stale_packet_for_test(p, &mut active, None);
+
+    unsafe {
+        // cc:490 set_drop_reason("snort") (active.cc:1050-1054 first-wins).
+        assert_eq!(
+            active.drop_reason,
+            Some("snort"),
+            "cc:490 -> drop_reason \"snort\""
+        );
+        // cc:491 "only escalate": cold ACT_MAX is not < ACT_DROP, so the
+        // action is unchanged (active.cc:769 ground-faithful).
+        assert_eq!(
+            active.active_action,
+            snort3::packet_io::active::ACT_MAX,
+            "cc:491 only-escalate: cold ACT_MAX unchanged (not < ACT_DROP)"
+        );
+        // cc:493 disable_inspect = true.
+        assert!(
+            (*p).disable_inspect,
+            "cc:493 -> disable_inspect set"
+        );
+    }
+    free_packet(p);
+}
+
+/// cc:491 "only escalate" law (active.cc:769 `if ( active_action <
+/// ACT_DROP )`): a seed BELOW ACT_DROP (e.g. ACT_ALLOW) escalates to
+/// ACT_DROP. This is the positive leg of the escalation guard.
+#[test]
+fn drop_stale_packet_escalates_action_from_below_drop_seed() {
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    let mut active = snort3::packet_io::active::Active::new();
+    active.active_action = snort3::packet_io::active::ACT_ALLOW; // < ACT_DROP
+
+    FlowControl::__drop_stale_packet_for_test(p, &mut active, None);
+
+    assert_eq!(
+        active.active_action,
+        snort3::packet_io::active::ACT_DROP,
+        "cc:491: ACT_ALLOW seed escalates to ACT_DROP"
+    );
+    free_packet(p);
+}
+
+/// cc:490 first-wins law (active.cc:1050-1054 `if ( !drop_reason ... )`):
+/// a pre-set drop reason is NOT overwritten by "snort".
+#[test]
+fn drop_stale_packet_first_wins_preserves_preexisting_drop_reason() {
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    let mut active = snort3::packet_io::active::Active::new();
+    active.drop_reason = Some("preexisting");
+
+    FlowControl::__drop_stale_packet_for_test(p, &mut active, None);
+
+    unsafe {
+        assert_eq!(
+            active.drop_reason,
+            Some("preexisting"),
+            "cc:490 first-wins: pre-set drop_reason preserved"
+        );
+        // the cold ACT_MAX action is unchanged (only-escalate, active.cc:769).
+        assert_eq!(
+            active.active_action,
+            snort3::packet_io::active::ACT_MAX,
+            "cc:491 only-escalate: cold ACT_MAX unchanged"
+        );
+    }
+    free_packet(p);
+}
+
+/// DEVIATION 1 (the ActiveCtx lever): ground derefs the packet's own
+/// `p->active` back-pointer; the Rust port threads `active` as an explicit
+/// argument. Verify the caller-supplied Active is the one driven (the
+/// cold seat Active inside with_ctx is NOT the observable verdict).
+#[test]
+fn drop_stale_packet_drives_the_caller_supplied_active() {
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    let mut supplied = snort3::packet_io::active::Active::new();
+    let mut other = snort3::packet_io::active::Active::new();
+
+    FlowControl::__drop_stale_packet_for_test(p, &mut supplied, None);
+
+    assert_eq!(
+        supplied.drop_reason,
+        Some("snort"),
+        "DEVIATION 1: the supplied Active carries the verdict"
+    );
+    assert!(
+        other.drop_reason.is_none(),
+        "DEVIATION 1: a different Active is untouched"
+    );
+    free_packet(p);
+}
+
+/// The ctx seat is re-entrant-safe: two sequential drop_stale_packet calls
+/// on the same thread both complete (the take()/restore() legs in
+/// with_ctx return cleanly). A second call on a FRESH Active re-escalates.
+#[test]
+fn drop_stale_packet_seat_reentrant_two_calls() {
+    let p = boxed_packet(&ip4(10, 0, 0, 1), &ip4(10, 0, 0, 2));
+    let mut a1 = snort3::packet_io::active::Active::new();
+    let mut a2 = snort3::packet_io::active::Active::new();
+
+    FlowControl::__drop_stale_packet_for_test(p, &mut a1, None);
+    FlowControl::__drop_stale_packet_for_test(p, &mut a2, None);
+
+    assert_eq!(a1.drop_reason, Some("snort"), "call 1 verdict");
+    assert_eq!(a2.drop_reason, Some("snort"), "call 2 verdict");
+    // both cold Actives keep ACT_MAX (only-escalate, active.cc:769).
+    assert_eq!(
+        a1.active_action,
+        snort3::packet_io::active::ACT_MAX,
+        "call 1 action unchanged (only-escalate)"
+    );
+    assert_eq!(
+        a2.active_action,
+        snort3::packet_io::active::ACT_MAX,
+        "call 2 action unchanged (only-escalate)"
+    );
+    free_packet(p);
+}
+
+/// The production assembly surface (flow/active_ctx.rs) is reachable and
+/// object-safe: with_ctx assembles an ActiveCtx over the thread-local seat
+/// and the closure observes the conf face + the no-op seam legs. This is
+/// the structural counterpart of the twin's cx() builder.
+#[test]
+fn active_ctx_with_ctx_assembles_over_seat() {
+    let sc = SnortConfig::default();
+    let conf: &dyn snort3::packet_io::active::ActiveConfigReadFace = &sc;
+    // default conf: no ips inline/test/passive, no read mode.
+    assert!(!conf.ips_inline_mode(), "default: not inline");
+    assert!(!conf.ips_passive_mode(), "default: not passive");
+
+    // with_ctx borrows the seat, builds the ctx, runs the closure, restores.
+    let saw_suspended = snort3::flow::active_ctx::with_ctx(conf, |ctx| {
+        // the world leg starts unsuspended (ActiveWorld::new, s_suspend false).
+        snort3::packet_io::active::Active::is_suspended(&ctx.world)
+    });
+    assert!(!saw_suspended, "cold seat: world unsuspended");
+}

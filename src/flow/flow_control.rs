@@ -573,6 +573,114 @@ impl FlowControl {
         Self::log_stale_packet(unsafe { &*p }, unsafe { &*flow }, drop_packet)
     }
 
+    /// ground: flow_control.cc:486-495 `static void drop_stale_packet(
+    /// snort::Packet *p, snort::Flow *flow)`. The stale-packet verdict:
+    /// stamp the drop reason, drive the active drop through the ActiveCtx
+    /// bundle, disable inspection, and (tracer-armed) log the drop.
+    ///
+    /// ```text
+    /// flow_control.cc:486-495
+    /// static void drop_stale_packet(snort::Packet *p, snort::Flow *flow)
+    /// {
+    ///     // This is a stale packet, ignore it.
+    ///     p->active->set_drop_reason("snort");
+    ///     p->active->drop_packet(p);
+    ///     p->disable_inspect = true;
+    ///     if ( PacketTracer::is_active() )
+    ///         log_stale_packet(p, flow, true);
+    /// }
+    /// ```
+    ///
+    /// Rust seats:
+    /// - `crate::flow::active_ctx::drop_stale_packet_active` — the ctx
+    ///   assembly (the thread-local CtxSeat; the production counterpart
+    ///   of the twin's `cx()` builder, tests/act_parity_test.rs :679).
+    ///   The cc :490-:491 `p->active->...` legs ride the ctx world + the
+    ///   caller's Active instance (active.cc:766-772 / :1050-1054).
+    /// - `PacketFace` (flow/active_ctx.rs) — the production
+    ///   `ActivePacketFace` over the borrowed `Packet`.
+    /// - `SnortConfig` now impls `ActiveConfigReadFace`
+    ///   (main/snort_configp.rs) — the cc `p->context->conf` read face
+    ///   rides `p.context->conf`.
+    ///
+    /// DEVIATIONS:
+    /// 1. GROUND'S `p->active` BACK-POINTER. Ground cc :490-:491 derefs
+    ///    `p->active` (packet.h:151, null-NSDMI). The Rust port takes the
+    ///    `active: &mut Active` argument EXPLICITLY — the caller (the
+    ///    stale branch of `process`) supplies the packet's active
+    ///    instance; a null `p.active` would crash ground, the port
+    ///    refuses the null packet/active legs (SAFETY-GUARD, the
+    ///    set_key deviation-1 family).
+    /// 2. TRACER LEG. Ground `PacketTracer::is_active()` is a C static
+    ///    (packet_tracer.h:73); the Rust tracer is a caller-owned
+    ///    INSTANCE (packet_tracer.rs SINGLETON LAW :12-:32 — no
+    ///    thread_local, no static mut). With no tracer seat threaded
+    ///    through the flow-control path, the `pt: Option<&PacketTrace>`
+    ///    argument carries it; `None` = the C no-tracer face (the
+    ///    `is_active()` ternary false leg — the log never fires).
+    /// 3. The `flow` argument is carried for parity + the tracer-log
+    ///    leg only; the drop legs (cc :490-:491) never read it.
+    ///
+    /// `p` is a raw pointer (ground pointer semantics); the caller
+    /// guarantees non-null `p`, `p.pkth`, `p.context` and `p.context->conf`.
+    pub fn drop_stale_packet(
+        p: *mut crate::protocols::packet::Packet,
+        active: &mut crate::packet_io::active::Active,
+        pt: Option<&crate::packet_io::packet_tracer::PacketTrace>,
+    ) {
+        // SAFETY: the caller guarantees `p` non-null (ground cc :490-:491
+        // would crash on null); `p.pkth`/`p.context`/`p.context->conf`
+        // non-null is the decode-path contract (set_key deviation-1 family).
+        if p.is_null() {
+            return;
+        }
+        let p = unsafe { &mut *p };
+
+        // ground cc :488 `p->context->conf` — the config read face.
+        let conf: &crate::main::snort_configp::SnortConfig = match unsafe { p.context.as_ref() } {
+            Some(ctx) if !ctx.conf.is_null() => unsafe { &*ctx.conf },
+            _ => return, // SAFETY-GUARD: ground would deref null; refuse.
+        };
+
+        // The production packet face (flow/active_ctx.rs PacketFace).
+        let mut face = crate::flow::active_ctx::PacketFace::new(p);
+
+        // ground cc :490-:491 — set_drop_reason("snort") + drop_packet(p)
+        // (active.cc:1050-1054 / :766-772), through the ctx seat. The
+        // caller-supplied `active` is the C `p->active` back-pointer
+        // (DEVIATION 1: explicit arg, ground derefs p->active).
+        crate::flow::active_ctx::drop_stale_packet_active(conf, active, &mut face);
+
+        // ground cc :493 `p->disable_inspect = true;`
+        p.disable_inspect = true;
+
+        // ground cc :494-:495 `if ( PacketTracer::is_active() )
+        // log_stale_packet(p, flow, true);` — DEVIATION 2: the tracer
+        // leg rides the explicit `pt` argument (None = the C no-tracer
+        // face; the log never fires). The flow arg is the caller's
+        // (DEVIATION 3: parity only; the drop legs never read it).
+        let tracer_active = pt.is_some_and(|t| t.is_active());
+        if tracer_active {
+            // SAFETY: the twin guarantees a non-null, properly-aligned
+            // flow when the tracer arm is driven (the cc :495 call site).
+            let flow = unsafe { &*p.flow };
+            Self::log_stale_packet(p, flow, true);
+        }
+    }
+
+    /// Test-only hook to drive `drop_stale_packet` from the twin
+    /// (ground flow_control.cc:486 `static` — file-private, so the twin
+    /// rides the seam, the __set_key_for_test precedent).
+    #[doc(hidden)]
+    pub fn __drop_stale_packet_for_test(
+        p: *mut crate::protocols::packet::Packet,
+        active: &mut crate::packet_io::active::Active,
+        pt: Option<&crate::packet_io::packet_tracer::PacketTrace>,
+    ) {
+        // SAFETY: the twin guarantees non-null p/pkth/context/conf.
+        Self::drop_stale_packet(p, active, pt)
+    }
+
     /// Find flow either tunnel state (h :68 `snort::Flow* find_flow_either_tunnel_state(const snort::FlowKey&)`)
     /// ground: cc:122-133 — assert not tunnel_encapsulated; try the bare key, then
     /// fall back to the tunneled variant of the same tuple.
