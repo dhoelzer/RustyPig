@@ -1106,6 +1106,26 @@ impl Flow {
         self.inspection_duration.load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    /// ground: `uint64_t Flow::fetch_add_inspection_duration()` (flow.cc:257-275) —
+    /// fetches the current inspection duration, adding the elapsed time since the
+    /// last inspection start if a packet context is available.
+    /// DEVIATION: ground calls DetectionEngine::get_context() which requires a
+    /// DetectionEngineRuntime; Flow cannot reach it. The leg is omitted and the
+    /// function returns the current duration unchanged.
+    pub fn fetch_add_inspection_duration(&mut self) -> u64 {
+        // ground flow.cc:259-260: if (inspected_packet_count != 0) return get_inspection_duration();
+        if self.inspected_packet_count != 0 {
+            return self.get_inspection_duration();
+        }
+        // ground flow.cc:262: auto c = DetectionEngine::get_context();
+        // DEVIATION: DetectionEngine::get_context() requires DetectionEngineRuntime;
+        // the leg is omitted (same blocker as restart's onload leg).
+        // ground flow.cc:264-270: if (c and c->packet and c->packet->inspection_started_timestamp) { ... }
+        // DEVIATION: omitted — no reachable packet context.
+        // ground flow.cc:272: return get_inspection_duration();
+        self.get_inspection_duration()
+    }
+
     // ---- FlowCache-required methods (ground flow.h / flow.cc) ----
 
     /// ground: `void set_idle_timeout(uint32_t timeout)` (flow.h:453-456)
