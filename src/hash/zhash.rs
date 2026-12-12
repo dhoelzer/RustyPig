@@ -133,7 +133,7 @@ impl ZHash {
     }
 
     // pass-through accessors the C ZHash inherits from XHash
-    pub fn get_num_nodes(&mut self) -> u32 {
+    pub fn get_num_nodes(&self) -> u32 {
         self.inner.get_num_nodes()
     }
     /// ground: `bool full() const { return !fhead; }` (xhash.h:71).
