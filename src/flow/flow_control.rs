@@ -402,6 +402,29 @@ impl FlowControl {
         true
     }
 
+    /// Ground `flow_control.cc:579-585`:
+    /// ```text
+    /// static inline void restart_inspection(Flow* flow, Packet* p)
+    /// {
+    ///     p->disable_inspect = false;
+    ///     flow->flags.disable_inspect = false;
+    ///     flow->flow_state = Flow::FlowState::SETUP;
+    ///     flow->last_verdict = MAX_DAQ_VERDICT;
+    /// }
+    /// ```
+    /// Called at ground cc:647 (inside the per-flow process overload) when an ICMP
+    /// packet is disable-inspected on a flow whose reload_id no longer matches the
+    /// current SnortConfig reload_id. Rust: inherent `pub` face (matching the
+    /// `is_bidirectional`/`is_packet_stale`/`want_flow` siblings) so the future
+    /// per-flow process overload (and a twin) can reach it. MAX_DAQ_VERDICT lives in
+    /// `packet_io::sfdaq` (DAQ-FLAG ONE-HOME law).
+    pub fn restart_inspection(flow: &mut crate::flow::flow::Flow, p: &mut crate::protocols::packet::Packet) {
+        p.disable_inspect = false;
+        flow.flags.disable_inspect = false;
+        flow.flow_state = crate::flow::flow::FlowState::Setup;
+        flow.last_verdict = crate::packet_io::sfdaq::MAX_DAQ_VERDICT;
+    }
+
     /// Per-flow process seam (ground flow_control.cc:569 calls the private
     /// `unsigned process(Flow*, Packet*, bool new_ha_flow)` overload; ground decl
     /// flow_control.h:121 `unsigned process(snort::Flow*, snort::Packet*, bool new_ha_flow);`,

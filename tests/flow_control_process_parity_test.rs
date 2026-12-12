@@ -258,3 +258,51 @@ fn init_proto_populates_slot() {
         "init_proto populates the TCP slot"
     );
 }
+
+/// cc:579-585 `restart_inspection`: clears `p->disable_inspect`,
+/// `flow->flags.disable_inspect`, resets `flow->flow_state` to SETUP, and resets
+/// `flow->last_verdict` to MAX_DAQ_VERDICT. Seed all four dirty, then assert the
+/// reset (ORDER-INDEPENDENT: the four writes are independent).
+#[test]
+fn restart_inspection_resets_all_four_faces() {
+    let mut flow = snort3::flow::flow::Flow::default();
+    let mut pkt = snort3::protocols::packet::Packet::new(vec![0u8; 0], 0);
+
+    // Seed dirty (non-ground-default) values on all four faces.
+    pkt.disable_inspect = true;
+    flow.flags.disable_inspect = true;
+    flow.flow_state = snort3::flow::flow::FlowState::Inspect;
+    flow.last_verdict = 0; // anything but MAX_DAQ_VERDICT (6)
+
+    snort3::flow::flow_control::FlowControl::restart_inspection(&mut flow, &mut pkt);
+
+    assert!(!pkt.disable_inspect, "cc:581 p->disable_inspect = false");
+    assert!(!flow.flags.disable_inspect, "cc:582 flow->flags.disable_inspect = false");
+    assert_eq!(
+        flow.flow_state,
+        snort3::flow::flow::FlowState::Setup,
+        "cc:583 flow->flow_state = SETUP"
+    );
+    // cc:584 resets last_verdict to the MAX_DAQ_VERDICT sentinel; Flow::default()
+    // seeds last_verdict to that same sentinel (flow.rs:616), so comparing against
+    // the default reproduces the reset without naming the verdict-family module.
+    assert_eq!(
+        flow.last_verdict,
+        snort3::flow::flow::Flow::default().last_verdict,
+        "cc:584 flow->last_verdict = MAX_DAQ_VERDICT sentinel"
+    );
+}
+
+/// cc:584 the verdict reset targets the MAX_DAQ_VERDICT sentinel (=6), the
+/// "no verdict yet" value (ground flow.h:540 NSDMI). Pin the constant value so a
+/// future verdict-family change is caught here too.
+#[test]
+fn restart_inspection_verdict_sentinel_is_max_daq_verdict() {
+    // Flow::default() seeds last_verdict to MAX_DAQ_VERDICT (flow.rs:616); the
+    // sentinel value is 6.
+    assert_eq!(
+        snort3::flow::flow::Flow::default().last_verdict,
+        6,
+        "MAX_DAQ_VERDICT sentinel = 6 (flow.rs:616)"
+    );
+}
