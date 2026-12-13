@@ -292,6 +292,39 @@ impl TextLog {
         true
     }
 
+    /// Test-only constructor: an in-memory TextLog backed by a Stdout handle
+    /// (no file I/O), for unit tests of the Log* functions that write into a
+    /// TextLog (e.g. log/log_text.rs log_char_data). Not used in production —
+    /// production TextLogs come from text_log_init().
+    #[cfg(test)]
+    pub(crate) fn for_test(max_buf: usize) -> TextLog {
+        let buf = vec![0u8; max_buf + 1];
+        TextLog {
+            file: Handle::Stdout(Rc::new(RefCell::new(Vec::new()))),
+            name: "test".to_string(),
+            size: 0,
+            max_file: 0,
+            last: 0,
+            pos: 0,
+            max_buf,
+            buf,
+            dead: false,
+        }
+    }
+
+    /// Test-only buffer accessor: the bytes written so far (buf[..pos]).
+    /// For unit tests asserting Log* output without going through the sink.
+    #[cfg(test)]
+    pub(crate) fn test_bytes(&self) -> &[u8] {
+        &self.buf[..self.pos]
+    }
+
+    /// Test-only current write position (== test_bytes().len()).
+    #[cfg(test)]
+    pub(crate) fn test_pos(&self) -> usize {
+        self.pos
+    }
+
     /// text_log.cc:247 TextLog_Write. `%.*s` — the `*` is a PRECISION, it
     /// caps the string, it does NOT pad (C8 pins this: 5000-byte write
     /// into a 4096 buffer, and "%.*s" of "ab" with len 5 adds nothing).
