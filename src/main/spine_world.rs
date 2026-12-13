@@ -137,6 +137,23 @@ impl SpineWorld {
                     // (packet_manager.cc :226) walks the codec dispatch ladder.
                     let mut pkt = self.packet_manager.alloc(rec.data, linktype as u16);
                     self.packet_manager.decode(&mut pkt, false);
+
+                    // ---- Ground process_daq_pkt_msg tail (analyzer.cc :431-:484) ----
+                    // cc :436-:437 `if (!retry) packet_time_update(&pkthdr->ts);`
+                    // — the pcap record timestamp is the pkthdr->ts twin
+                    // (pcap_read.rs :116-:119 ts_sec/ts_usec).
+                    crate::time::packet_time::packet_time_update(&crate::file_api::file_lib::TimeVal {
+                        tv_sec: rec.ts_sec as i64,
+                        tv_usec: rec.ts_usec as i64,
+                    });
+                    // cc :472 `Stream::handle_timeouts(false);` — the per-packet
+                    // timeout sweep (stream.cc :381-:396; the Rust face is a no-op
+                    // until the flow_con seat lands — stream_impl.rs :518).
+                    crate::stream::stream_impl::stream_handle_timeouts(false);
+                    // cc :205 `Stream::daq_log_start();` — the DAQ log-start face
+                    // (stream.cc :914-:915; no-op seat until the stream log lands).
+                    crate::stream::stream_impl::stream_daq_log_start();
+
                     count += 1;
                 }
                 Ok(None) => break,
