@@ -3,3 +3,4 @@
 
 pub mod tenant_selection;
 pub mod tenant_selector_module;
+pub mod tenant_selector_module_impls;
