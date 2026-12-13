@@ -224,12 +224,24 @@ impl PacketManager {
             // packet_manager.cc:296-:321 — the non-compound arm (the compound arm is
             // skipped; no corpus-path codec sets CODEC_COMPOUND).
             if (codec_data.proto_bits & PROTO_BIT__IP) != 0 {
-                // DEVIATION: the ground fragment path (cc:303-:310) reads the
-                // IP6Frag next() / ip4h->proto(); the Rust twin uses next_prot_id
-                // directly (the fragment path needs the IpApi fragment seat, not
-                // yet ported). The non-fragment leg (cc:313-:316) mirrors ground:
-                // convert_protocolid_to_ipprotocol (asserts is_ip_protocol).
-                if codec_data.next_prot_id != FINISHED_DECODE {
+                // packet_manager.cc:302-:310 — the fragment path. Ground reads the
+                // IP6Frag next() (prev_prot_id == FRAGMENT) or ip4h->proto()
+                // (else). DEVIATION: the IPv6 IP6Frag read uses byte 0 of raw.data
+                // (the cd_frag.rs:179 ip6f_nxt precedent) — no IP6Frag struct seat.
+                if p.is_fragment() {
+                    if prev_prot_id == crate::framework::codec::protocol_id::FRAGMENT {
+                        // cc:306-:307 — fragh->next() = ip6f_nxt = byte 0.
+                        p.ip_proto_next = *raw.data.first().unwrap_or(&0);
+                    } else {
+                        // cc:310 — p->ptrs.ip_api.get_ip4h()->proto().
+                        p.ip_proto_next = match p.ptrs.ip_api.get_ip4h() {
+                            Some(h) => unsafe { (*h).protocol() },
+                            None => 0,
+                        };
+                    }
+                } else if codec_data.next_prot_id != FINISHED_DECODE {
+                    // packet_manager.cc:312-:315 — the non-fragment leg: convert
+                    // (asserts is_ip_protocol).
                     p.ip_proto_next = crate::framework::codec::protocol_id::convert_protocolid_to_ipprotocol(
                         codec_data.next_prot_id,
                     );
