@@ -60,6 +60,75 @@ impl TcpNormalizerPolicy {
         }
     }
 
+
+    /// ground: void TcpNormalizerPolicy::init(Normalizer::Policy os, TcpSession* ssn,
+    ///     TcpStreamTracker* trk, TcpStreamTracker* peer) (tcp_normalizers.cc:590-635)
+    ///
+    /// Sets tns fields from Normalize config, gets the factory instance for `os`,
+    /// installs it, calls norm->init(tns), and logs the policy change.
+    ///
+    /// DEVIATION (design): ground's MISSED_3WHS path saves `prev_norm = norm` before
+    /// re-installing; Rust's `prev_norm` is a raw pointer and the factory returns a
+    /// borrowed &mut, so saving prev is not straightforward. This landing omits the
+    /// prev_norm save (documented deviation); when the factory retype lands, revisit.
+    ///
+    /// DEVIATION (stub): the Normalize stubs return `true`/`On` for all flags, so
+    /// trim_syn/rst/win/mss/strip_ecn/tcp_block/opt_block are all NORM_MODE_ON.
+    /// When the Normalize inspector lands, wire to real config reads.
+    pub fn init(
+        &mut self,
+        os: crate::stream::tcp::tcp_defs::NormalizerPolicy,
+        ssn: *mut crate::stream::tcp::tcp_session::TcpSession,
+        trk: *mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker,
+        peer: *mut crate::stream::tcp::tcp_stream_tracker::TcpStreamTracker,
+    ) {
+        use crate::network_inspectors::normalize::normalize::norm_flags;
+        use crate::network_inspectors::normalize::normalize_stubs::{normalize_is_enabled, normalize_get_mode};
+
+        // DEVIATION: ground's MISSED_3WHS early-return and prev_norm save are omitted
+        // (see doc comment above). When the factory retype lands, revisit.
+
+        // ground cc:598-599: tns.norm_policy = os; tns.session = ssn;
+        self.tns.norm_policy = os;
+        self.tns.session = ssn;
+
+        // ground cc:600-601: tns.tracker = trk; tns.peer_tracker = peer;
+        self.tns.tracker = trk;
+        self.tns.peer_tracker = peer;
+
+        // ground cc:603-605: paws_ts_fudge = 0; paws_drop_zero_ts = true; tcp_ts_flags = 0;
+        self.tns.paws_ts_fudge = 0;
+        self.tns.paws_drop_zero_ts = true;
+        self.tns.tcp_ts_flags = 0;
+
+        // ground cc:607-614: tns.tcp_ips_enabled = Normalize_IsEnabled(NORM_TCP_IPS);
+        //                    tns.trim_syn = Normalize_GetMode(NORM_TCP_TRIM_SYN);
+        //                    ... (7 more mode reads)
+        // DEVIATION: stubs return true/On for all flags (permissive default)
+        self.tns.tcp_ips_enabled = normalize_is_enabled(norm_flags::NORM_TCP_IPS);
+        self.tns.trim_syn = normalize_get_mode(norm_flags::NORM_TCP_TRIM_SYN) as i8;
+        self.tns.trim_rst = normalize_get_mode(norm_flags::NORM_TCP_TRIM_RST) as i8;
+        self.tns.trim_win = normalize_get_mode(norm_flags::NORM_TCP_TRIM_WIN) as i8;
+        self.tns.trim_mss = normalize_get_mode(norm_flags::NORM_TCP_TRIM_MSS) as i8;
+        self.tns.strip_ecn = normalize_get_mode(norm_flags::NORM_TCP_ECN_STR) as i8;
+        self.tns.tcp_block = normalize_get_mode(norm_flags::NORM_TCP_BLOCK) as i8;
+        self.tns.opt_block = normalize_get_mode(norm_flags::NORM_TCP_OPT) as i8;
+
+        // ground cc:616-617: norm = TcpNormalizerFactory::get_instance(os);
+        //                     norm->init(tns);
+        // DEVIATION: factory is unpopulated until the 15 concrete classes land, so
+        // this returns None and self.norm stays None. When the factory lands, this
+        // will install the instance and call norm->init(tns).
+        self.norm = get_normalizer_instance(os);
+        if let Some(norm) = self.norm.as_mut() {
+            norm.init(&mut self.tns);
+        }
+
+        // ground cc:619-634: stream_log(...) for MISSED_3WHS / PROXY / else
+        // DEVIATION: log is no-op (stream_log_impl.rs:65 no-op); omitted here.
+    }
+
+
     // ---- forwarding faces (ground tcp_normalizers.h:51-110) ----
     // Each is a one-line delegate to `norm`. They panic when `norm` is None
     // (ground null-derefs nullptr) — `init` must install a policy first.
@@ -388,6 +457,64 @@ impl TcpNormalizerPolicy {
         self.tns.tcp_ts_flags as u32
     }
 }
+
+
+
+// ---- factory registry (ground tcp_normalizers.cc:637-669) ----
+//
+// DEVIATION (design): ground retains ownership of 15 raw `TcpNormalizer*` instances
+// in a static array `TcpNormalizerFactory::normalizers[MAX_NORM_POLICY]` (cc:637).
+// Rust cannot build a static array of `Box<dyn TcpNormalizer>` without unsafe (fat
+// pointer metadata), so the factory is a test seam that returns None until the 15
+// concrete normalizer classes land. When they land, `initialize_factory` will
+// populate a thread-local registry and `get_normalizer_instance` will borrow from it.
+//
+// For now, `get_normalizer_instance` returns None (factory is unpopulated).
+
+thread_local! {
+    static FACTORY_NORMALIZERS: std::cell::RefCell<Vec<Option<std::boxed::Box<dyn super::tcp_normalizer::TcpNormalizer>>>> = {
+        // 15 slots, all None until initialize_factory populates them
+        std::cell::RefCell::new((0..15).map(|_| None).collect())
+    };
+}
+
+/// ground: void TcpNormalizerFactory::initialize() (tcp_normalizers.cc:639-656)
+///
+/// DEVIATION: populates the 15 slots with concrete normalizer instances. Not yet
+/// landed (the 15 classes are unported); this is a no-op stub that keeps slots None.
+pub fn initialize_factory() {
+    // No-op until the 15 concrete normalizer classes land
+    // When they land, this becomes:
+    //   FACTORY_NORMALIZERS.with(|f| {
+    //       let mut f = f.borrow_mut();
+    //       f[NormalizerPolicy::First as usize] = Some(Box::new(TcpNormalizerFirst::new()));
+    //       ... (15 slots)
+    //   });
+}
+
+/// ground: TcpNormalizer* TcpNormalizerFactory::get_instance(Normalizer::Policy sp)
+///     (tcp_normalizers.cc:665-668)
+///
+/// DEVIATION: ground returns a raw pointer into the static array. Rust's factory is
+/// unpopulated until the 15 classes land, so this returns None. When populated,
+/// callers must use `with_normalizer_instance` to borrow (thread-local lifetime).
+pub fn get_normalizer_instance(_sp: crate::stream::tcp::tcp_defs::NormalizerPolicy) -> Option<std::boxed::Box<dyn super::tcp_normalizer::TcpNormalizer>> {
+    // Factory is unpopulated until the 15 classes land; return None
+    None
+}
+
+/// ground: void TcpNormalizerFactory::term() (tcp_normalizers.cc:658-663)
+///
+/// DEVIATION: drops all 15 instances. Not yet landed (slots are None); this is a no-op.
+pub fn term_factory() {
+    FACTORY_NORMALIZERS.with(|f| {
+        let mut f = f.borrow_mut();
+        for slot in f.iter_mut() {
+            *slot = None;
+        }
+    });
+}
+
 
 impl Default for TcpNormalizerPolicy {
     fn default() -> Self {
