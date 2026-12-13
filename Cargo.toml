@@ -12,3 +12,7 @@ shell = []
 reg_test = []
 
 [dependencies]
+# 2026-12-13: no-new-deps law LIFTED by user directive (option 1) to unblock
+# get_protocol_name -> typed-header Log* cluster (DEV-027). libc provides
+# getprotobynumber (ground log.cc:115 InitProtoNames). Vendored 0.2.191.
+libc = "0.2.191"
