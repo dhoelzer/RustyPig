@@ -1,4 +1,5 @@
 // tcp_normalizers - ported from stream/tcp/tcp_normalizers.h (157 L)
+use super::tcp_normalizer_impls::{TcpNormalizerFirst, TcpNormalizerLast, TcpNormalizerLinux};
 // Original: 157 lines, md5: f4b539bcf90f1066c1fa6307d90ae763 @ fe29cbe7403a
 //
 // Normalizers - TCP stream component.
@@ -483,13 +484,16 @@ thread_local! {
 /// DEVIATION: populates the 15 slots with concrete normalizer instances. Not yet
 /// landed (the 15 classes are unported); this is a no-op stub that keeps slots None.
 pub fn initialize_factory() {
-    // No-op until the 15 concrete normalizer classes land
-    // When they land, this becomes:
-    //   FACTORY_NORMALIZERS.with(|f| {
-    //       let mut f = f.borrow_mut();
-    //       f[NormalizerPolicy::First as usize] = Some(Box::new(TcpNormalizerFirst::new()));
-    //       ... (15 slots)
-    //   });
+    use super::tcp_defs::NormalizerPolicy;
+    
+    FACTORY_NORMALIZERS.with(|f| {
+        let mut f = f.borrow_mut();
+        // 3 classes landed (cc:40-75); 12 remain
+        f[NormalizerPolicy::First as usize] = Some(Box::new(TcpNormalizerFirst::new()));
+        f[NormalizerPolicy::Last as usize] = Some(Box::new(TcpNormalizerLast::new()));
+        f[NormalizerPolicy::OsLinux as usize] = Some(Box::new(TcpNormalizerLinux::new()));
+        // Remaining 12 slots remain None until their classes land
+    });
 }
 
 /// ground: TcpNormalizer* TcpNormalizerFactory::get_instance(Normalizer::Policy sp)
