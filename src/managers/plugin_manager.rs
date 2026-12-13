@@ -215,20 +215,75 @@ impl PluginManager {
     }
 
     /// `add_module` (plugin_manager.h:65).
-    pub fn add_module(_module: *mut c_void) {
-        // Stub: C integration point.
+    /// Ground: plugin_manager.cc:968-985
+    /// Register a module directly (not via plugin API).
+    /// Sets plugin type to "basic" and stores the module pointer.
+    pub fn add_module(name: &str, module: *mut c_void) {
+        let plug_map = Self::get_plug_map();
+        if plug_map.is_null() {
+            return;
+        }
+        
+        unsafe {
+            let map_ref = &mut *plug_map;
+            
+            // Create plugin entry if it doesn't exist
+            let plugin = map_ref.entry(name.to_string()).or_insert_with(|| Plugin {
+                source: String::new(),
+                type_: std::ptr::null(),
+                handle: std::ptr::null_mut(),
+                api: std::ptr::null(),
+                mod_: std::ptr::null_mut(),
+                luapi: std::ptr::null_mut(),
+                pin: std::ptr::null_mut(),
+            });
+            
+            // Set type to "basic" and store module
+            plugin.type_ = "basic".as_ptr() as *const i8;
+            plugin.mod_ = module;
+        }
+        
+        // Ground calls ModuleManager::add_module(m) here
+        // That's a separate integration point
     }
 
     /// `get_module` (plugin_manager.h:66).
-    pub fn get_module(_name: *const i8) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground: plugin_manager.cc:987-1001
+    /// Get module pointer by name. Returns null if not found.
+    pub fn get_module(name: &str) -> *mut c_void {
+        let p = Self::get_plugin(name);
+        if p.is_null() {
+            return std::ptr::null_mut();
+        }
+        
+        unsafe { (*p).mod_ }
     }
 
     /// `get_all_modules` (plugin_manager.h:68).
-    pub fn get_all_modules(_config: *const c_void) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground: plugin_manager.cc:1004-1015
+    /// Get all module pointers from the plug_map.
+    /// DEVIATION: ground returns std::list<Module*>; Rust fills a
+    /// caller-provided buffer and returns count.
+    pub fn get_all_modules_into(out: *mut *mut c_void, max: usize) -> usize {
+        let plug_map = Self::get_plug_map();
+        if plug_map.is_null() || out.is_null() {
+            return 0;
+        }
+        
+        let mut idx = 0usize;
+        unsafe {
+            for (_, plugin) in (*plug_map).iter() {
+                if !plugin.mod_.is_null() {
+                    if idx >= max {
+                        break;
+                    }
+                    *out.add(idx) = plugin.mod_;
+                    idx += 1;
+                }
+            }
+        }
+        
+        idx
     }
 
     /// `list_plugins` (plugin_manager.h:71).
@@ -292,9 +347,15 @@ impl PluginManager {
     }
 
     /// `get_api` (plugin_manager.h:83).
-    pub fn get_api(_name: *const i8) -> *const c_void {
-        // Stub: C integration point.
-        std::ptr::null()
+    /// Ground: plugin_manager.cc:890-894
+    /// Get BaseApi for plugin by name.
+    pub fn get_api(name: &str) -> *const crate::framework::base_api::BaseApi {
+        let p = Self::get_plugin(name);
+        if p.is_null() {
+            return std::ptr::null();
+        }
+        
+        unsafe { (*p).api as *const crate::framework::base_api::BaseApi }
     }
 
     /// `get_context` (plugin_manager.h:84).
@@ -316,9 +377,33 @@ impl PluginManager {
     }
 
     /// `get_interfaces` (plugin_manager.h:87).
-    pub fn get_interfaces(_plug_type: u32) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground: plugin_manager.cc:910-923
+    /// Get vector of PlugInterface pointers for plugins of given type.
+    /// DEVIATION: ground returns std::vector<PlugInterface*>; Rust has no
+    /// vector return face across the C FFI, so this returns a count and
+    /// fills a caller-provided buffer (capacity must be >= return of
+    /// for_each(plug_type, null_func, null)).
+    pub fn get_interfaces_into(plug_type: u32, out: *mut *mut c_void, max: usize) -> usize {
+        let plug_map = Self::get_plug_map();
+        if plug_map.is_null() || out.is_null() {
+            return 0;
+        }
+        
+        let mut idx = 0usize;
+        unsafe {
+            for (_, plugin) in (*plug_map).iter() {
+                let api = plugin.api as *const crate::framework::base_api::BaseApi;
+                if !api.is_null() && (*api).plugin_type as u32 == plug_type {
+                    if idx >= max {
+                        break;
+                    }
+                    *out.add(idx) = plugin.pin;
+                    idx += 1;
+                }
+            }
+        }
+        
+        idx
     }
 
     /// `instantiate` (plugin_manager.h:89).
@@ -327,32 +412,52 @@ impl PluginManager {
     }
 
     /// `set_instantiated` (plugin_manager.h:90).
-    /// Ground: plugin_manager.cc:896-902
+    /// Ground: plugin_manager.cc:583-590
     /// Mark plugin as instantiated by setting pin->instantiated = load_id.
-    /// Phase 1: stub — requires get_interface and PlugInterface::instantiated
-    pub fn set_instantiated(_name: *const i8) {
-        // Ground: PlugInterface* pin = get_interface(name);
-        //         if ( pin and !pin->instantiated )
-        //             pin->instantiated = load_id;
-        // Phase 1: stub — get_interface not yet functional
+    pub fn set_instantiated(name: &str) {
+        let p = Self::get_plugin(name);
+        if p.is_null() {
+            return;
+        }
+        
+        unsafe {
+            let plugin = &mut *p;
+            let pin = plugin.pin as *mut crate::managers::plug_interface::PlugInterface;
+            if !pin.is_null() {
+                let pin_ref = &mut *pin;
+                if pin_ref.instantiated == 0 {
+                    pin_ref.instantiated = LOAD_ID.load(std::sync::atomic::Ordering::Relaxed);
+                }
+            }
+        }
     }
 
     /// `for_each` (plugin_manager.h:93).
-    /// Ground: plugin_manager.cc:904-920 (BaseFunc version)
+    /// Ground: plugin_manager.cc:926-943 (BaseFunc version)
     /// Iterate all plugins of given type, calling callback for each.
-    /// Phase 1: stub — requires functional plug_map iteration
-    pub fn for_each(_plug_type: u32, _func: *const c_void, _user: *mut c_void) -> u32 {
-        // Ground: const PluginMap& plug_map = get_plug_map();
-        //         unsigned c = 0;
-        //         for ( const auto& it : plug_map ) {
-        //             if ( !it.second->api ) continue;
-        //             if ( it.second->api->type == pt ) {
-        //                 pf(it.second->api, pv);
-        //                 c++;
-        //             }
-        //         }
-        // Phase 1: stub — plug_map access not yet ported
-        0
+    pub fn for_each(plug_type: u32, func: unsafe fn(*const crate::framework::base_api::BaseApi, *mut c_void), user_data: *mut c_void) -> u32 {
+        let plug_map = Self::get_plug_map();
+        if plug_map.is_null() {
+            return 0;
+        }
+        
+        let mut count = 0u32;
+        
+        unsafe {
+            for (name, plugin) in (*plug_map).iter() {
+                let api = plugin.api as *const crate::framework::base_api::BaseApi;
+                if api.is_null() {
+                    continue;
+                }
+                
+                if (*api).plugin_type as u32 == plug_type {
+                    func(api, user_data);
+                    count += 1;
+                }
+            }
+        }
+        
+        count
     }
 
     /// `empty_trash` (plugin_manager.h:96).
