@@ -103,6 +103,84 @@ impl Default for SpineWorld {
     }
 }
 
+impl SpineWorld {
+    // ---- Phase 2: spine pcap-read leg ----
+
+    /// Read a pcap file through the spine: PcapReader parses records,
+    /// PacketManager allocates packets.
+    ///
+    /// Ground: `main_loop()` (main.cc :1134) calls `main_read()` which
+    /// dispatches to the Trough's file list; each file is opened by the DAQ
+    /// layer (daq_pcap.c :661-681). This function is the minimal read-mode
+    /// path: no Pig/Swine/analyzer dispatch yet — just "read file, alloc
+    /// packets, count them".
+    ///
+    /// Returns packets read or an error string.
+    pub fn read_pcap_file(&mut self, path: &str) -> Result<usize, String> {
+        use crate::packet_io::pcap_read::PcapReader;
+        use std::fs::File;
+        use std::io::BufReader;
+
+        let file = File::open(path)
+            .map_err(|e| format!("open {}: {e}", path))?;
+        let mut reader = PcapReader::new(BufReader::new(file))
+            .map_err(|e| format!("parse {}: {e}", path))?;
+
+        let linktype = reader.global_header().linktype;
+        let mut count = 0;
+
+        loop {
+            match reader.next_record() {
+                Ok(Some(rec)) => {
+                    // Allocate a packet through the PacketManager.
+                    // Ground: PacketManager::decode (packet_manager.cc :222)
+                    // would decode layers; for now we just alloc + count.
+                    let _pkt = self.packet_manager.alloc(rec.data, linktype as u16);
+                    count += 1;
+                }
+                Ok(None) => break,
+                Err(e) => return Err(format!("read {}: {e}", path)),
+            }
+        }
+
+        Ok(count)
+    }
+
+    /// Read all pcaps in a directory (the Trough queue).
+    /// Returns (total_packets, [file_paths]).
+    pub fn read_pcap_dir(&mut self, dir: &str) -> Result<(usize, Vec<String>), String> {
+        use std::fs;
+
+        let entries = fs::read_dir(dir)
+            .map_err(|e| format!("read_dir {}: {e}", dir))?;
+
+        let mut files: Vec<String> = entries
+            .filter_map(|e| e.ok())
+            .filter_map(|e| e.path().into_os_string().into_string().ok())
+            .filter(|p| p.ends_with(".pcap"))
+            .collect();
+        files.sort();
+
+        let mut total = 0;
+        let mut read_files = Vec::new();
+
+        for path in &files {
+            match self.read_pcap_file(path) {
+                Ok(count) => {
+                    total += count;
+                    read_files.push(path.clone());
+                }
+                Err(e) => {
+                    eprintln!("warn: {e}");
+                }
+            }
+        }
+
+        Ok((total, read_files))
+    }
+}
+
+
 impl SnortWorld for SpineWorld {
     // ---- main/process.h (NEVER landed) — seats ----
     fn set_main_thread(&mut self) {} // cc :426 seat (ProcessState wall)
@@ -431,6 +509,46 @@ mod self_tests {
         let mut w = SpineWorld::default();
         w.packet_manager_global_init(12);
         assert_eq!(w.packet_manager.get_max_layers(), 12);
+    }
+
+    
+    #[test]
+    fn spine_world_read_pcap_file() {
+        let corpus_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tools/capture_host/corpus/pcaps");
+        
+        if !corpus_dir.is_dir() {
+            eprintln!("corpus dir missing, skipping");
+            return;
+        }
+
+        let mut world = SpineWorld::default();
+        
+        // Read the icmp_echo_control file (1 packet)
+        let path = corpus_dir.join("icmp_echo_control.pcap");
+        let count = world.read_pcap_file(path.to_str().unwrap())
+            .expect("should read icmp_echo_control.pcap");
+        
+        assert_eq!(count, 1, "icmp_echo_control should have 1 packet");
+    }
+
+    #[test]
+    fn spine_world_read_pcap_dir() {
+        let corpus_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tools/capture_host/corpus/pcaps");
+        
+        if !corpus_dir.is_dir() {
+            eprintln!("corpus dir missing, skipping");
+            return;
+        }
+
+        let mut world = SpineWorld::default();
+        
+        let (total, files) = world.read_pcap_dir(corpus_dir.to_str().unwrap())
+            .expect("should read corpus dir");
+        
+        assert_eq!(total, 37, "corpus should have 37 packets total");
+        assert_eq!(files.len(), 5, "corpus should have 5 files");
     }
 
     #[test]
