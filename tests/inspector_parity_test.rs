@@ -144,5 +144,9 @@ fn inspector_static_methods_callable() {
     snort3::framework::inspector::Inspector::install_reload_handler();
     snort3::framework::inspector::Inspector::register_handlers();
     snort3::framework::inspector::Inspector::adjust_log_packet();
-    snort3::framework::inspector::InspectApi::get_type();
+    // InspectApi::get_type now takes an InspectorType tag (landed: the enum +
+    // the cc:157-:175 name table). Pass the IT_PASSIVE sentinel arm.
+    snort3::framework::inspector::InspectApi::get_type(
+        snort3::framework::inspector::InspectorType::Passive,
+    );
 }

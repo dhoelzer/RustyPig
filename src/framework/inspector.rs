@@ -301,16 +301,154 @@ impl Inspector {
     }
 }
 
-/// Inspect API struct (h :244-:262 `struct InspectApi`)
-/// cc :162-:167 — the implementation
-/// The C face has base, type, proto_bits, buffers, service, and 8 function pointers; the Rust face
-/// is a placeholder struct with static method placeholders.
-pub struct InspectApi;
+/// `InspectorType` (h :245-:255 `enum InspectorType`).
+///
+/// The eight inspector dispositions plus the `IT_MAX` sentinel. Ported
+/// verbatim from ground framework/inspector.h:245-255; ordinals match the
+/// ground enumerator order exactly (IT_PASSIVE = 0 ... IT_PROBE_FIRST = 7,
+/// IT_MAX = 8).
+///
+/// Deviation (documented): the Rust face is a plain `#[repr(u32)]` enum used
+/// as a value/type-tag; the C face additionally indexes a name table and the
+/// InspectorType drives dispatch in the (not-yet-landed) InspectorVector.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(u32)]
+pub enum InspectorType {
+    /// config only, or data consumer (eg file_log, binder, ftp_client) — h :247
+    Passive = 0,
+    /// processes raw packets only (eg normalize, capture) — h :248
+    Packet = 1,
+    /// flow tracking and reassembly (eg ip, tcp, udp) — h :249
+    Stream = 2,
+    /// process packets w/o service (eg arp, bo) — h :250
+    Network = 3,
+    /// extract and analyze service PDUs (eg dce, http, ssl) — h :251
+    Service = 4,
+    /// process all packets before detection (eg appid) — h :252
+    Control = 5,
+    /// process all packets after detection (eg perf_monitor, port_scan) — h :253
+    Probe = 6,
+    /// process all packets before detection (eg packet_capture) — h :254
+    ProbeFirst = 7,
+    /// sentinel (h :255) — not a real inspector type
+    Max = 8,
+}
+
+/// `InspectorTypeNames[IT_MAX]` (cc :157-:167) — the ground name table.
+/// Indexed by the enum's numeric value; `IT_MAX` entries are the 8 real names.
+static INSPECTOR_TYPE_NAMES: [&str; 8] = [
+    "passive",     // cc :159
+    "packet",      // cc :160
+    "stream",      // cc :161
+    "network",     // cc :162
+    "service",     // cc :163
+    "control",     // cc :164
+    "probe",       // cc :165
+    "probe_first", // cc :166
+];
+
+/// Inspect API struct (h :263-:280 `struct InspectApi`).
+///
+/// The ground face carries `BaseApi base`, the `type`/`proto_bits` tags, the
+/// exported-buffer list + service name, and eight function-pointer slots
+/// (pinit/pterm/tinit/tterm/ctor/dtor/ssn/reset). The Rust face lands the
+/// DATA fields verbatim; the function-pointer slots are modelled as opaque
+/// raw pointers per the KD seam posture (the InspectorVector that would
+/// dispatch through them is not yet landed — see DEV-029).
+///
+/// Deviation: the eight C function pointers (`InspectFunc`/`InspectNew`/
+/// `InspectDelFunc`/`InspectSsnFunc`) are represented as `*const c_void`
+/// opaque handles rather than typed `extern "C"` fn pointers, because the
+/// Inspector/Module/Session/Flow types they reference are not yet landed.
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct InspectApi {
+    /// base (h :265) — BaseApi seat, folded as raw pointer per the KD sections
+    pub base: *const crate::framework::base_api::BaseApi,
+    /// type (h :266) — InspectorType tag
+    pub inspector_type: InspectorType,
+    /// proto_bits (h :267)
+    pub proto_bits: u32,
+    /// buffers (h :269) — null-terminated list of exported buffers
+    pub buffers: *const *const std::os::raw::c_char,
+    /// service (h :270) — nullptr when type != IT_SERVICE
+    pub service: *const std::os::raw::c_char,
+    /// pinit (h :272) — plugin init (opaque fn handle)
+    pub pinit: *const std::os::raw::c_void,
+    /// pterm (h :273) — cleanup pinit()
+    pub pterm: *const std::os::raw::c_void,
+    /// tinit (h :274) — thread local init
+    pub tinit: *const std::os::raw::c_void,
+    /// tterm (h :275) — cleanup tinit()
+    pub tterm: *const std::os::raw::c_void,
+    /// ctor (h :276) — instantiate inspector from Module data
+    pub ctor: *const std::os::raw::c_void,
+    /// dtor (h :277) — release inspector instance
+    pub dtor: *const std::os::raw::c_void,
+    /// ssn (h :278) — get new session tracker
+    pub ssn: *const std::os::raw::c_void,
+    /// reset (h :279) — clear stats
+    pub reset: *const std::os::raw::c_void,
+}
 
 impl InspectApi {
-    /// Get type (h :261 `static const char* get_type(InspectorType type);`)
-    pub fn get_type() -> *const std::os::raw::c_char {
-        // placeholder: the C face returns the InspectorType name
-        std::ptr::null()
+    /// `InspectApi::get_type` (h :281; cc :169-:175).
+    ///
+    /// Returns the name of the inspector type. Ground guards
+    /// `(type < IT_PASSIVE) or (type >= IT_MAX)` and returns "" for an
+    /// out-of-range tag; in Rust the enum is total over the 8 real values,
+    /// so the only guarded arm is `Max` (the sentinel, cc :171-:172).
+    pub fn get_type(inspector_type: InspectorType) -> &'static str {
+        // cc :170-:172 — out-of-range guard; Max is the sentinel, no name.
+        if inspector_type == InspectorType::Max {
+            return "";
+        }
+        // cc :174 — return InspectorTypeNames[type]; the enum discriminant
+        // is the table index (IT_PASSIVE = 0 ... IT_PROBE_FIRST = 7).
+        INSPECTOR_TYPE_NAMES[inspector_type as usize]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// ground cc :159-:166 — every real type maps to its ground name.
+    #[test]
+    fn get_type_all_real_names() {
+        assert_eq!(InspectApi::get_type(InspectorType::Passive), "passive");
+        assert_eq!(InspectApi::get_type(InspectorType::Packet), "packet");
+        assert_eq!(InspectApi::get_type(InspectorType::Stream), "stream");
+        assert_eq!(InspectApi::get_type(InspectorType::Network), "network");
+        assert_eq!(InspectApi::get_type(InspectorType::Service), "service");
+        assert_eq!(InspectApi::get_type(InspectorType::Control), "control");
+        assert_eq!(InspectApi::get_type(InspectorType::Probe), "probe");
+        assert_eq!(InspectApi::get_type(InspectorType::ProbeFirst), "probe_first");
+    }
+
+    /// ground cc :170-:172 — the IT_MAX sentinel returns the empty name.
+    #[test]
+    fn get_type_max_returns_empty() {
+        assert_eq!(InspectApi::get_type(InspectorType::Max), "");
+    }
+
+    /// ground h :245-:255 — ordinals match the ground enumerator order.
+    #[test]
+    fn inspector_type_ordinals_match_ground() {
+        assert_eq!(InspectorType::Passive as u32, 0);
+        assert_eq!(InspectorType::Packet as u32, 1);
+        assert_eq!(InspectorType::Stream as u32, 2);
+        assert_eq!(InspectorType::Network as u32, 3);
+        assert_eq!(InspectorType::Service as u32, 4);
+        assert_eq!(InspectorType::Control as u32, 5);
+        assert_eq!(InspectorType::Probe as u32, 6);
+        assert_eq!(InspectorType::ProbeFirst as u32, 7);
+        assert_eq!(InspectorType::Max as u32, 8);
+    }
+
+    /// ground cc :157 — the name table has exactly IT_MAX (8) entries.
+    #[test]
+    fn type_names_table_length() {
+        assert_eq!(INSPECTOR_TYPE_NAMES.len(), 8);
     }
 }
