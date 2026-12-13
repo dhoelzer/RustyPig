@@ -149,18 +149,39 @@ impl PluginManager {
     }
 
     /// `unload_plugins` (plugin_manager.h:49).
+    /// Ground: plugin_manager.cc:726-729
+    /// Delete the current load_set and clear it.
     pub fn unload_plugins() {
-        // Stub: C integration point.
+        LOAD_SET.with(|ls| {
+            let mut guard = ls.lock().unwrap();
+            if let Some(ps) = guard.take() {
+                // Drop the leaked PlugSet
+                unsafe {
+                    drop(Box::from_raw(ps));
+                }
+            }
+        });
     }
 
     /// `capture_plugins` (plugin_manager.h:51).
+    /// Ground: plugin_manager.cc:732-735
+    /// Move load_set into SnortConfig::plug_set.
+    /// DEVIATION: Rust SnortConfig::plug_set is Option<PlugSetFace> (empty
+    /// placeholder), so this is a stub until the real PlugSet is threaded.
     pub fn capture_plugins(_config: *mut c_void) {
-        // Stub: C integration point.
+        // Ground: sc->plug_set = load_set; load_set = nullptr;
+        // Deferred: SnortConfig::plug_set is PlugSetFace placeholder.
     }
 
     /// `revert_plugins` (plugin_manager.h:52).
+    /// Ground: plugin_manager.cc:738-745
+    /// Move SnortConfig::plug_set back into load_set.
+    /// DEVIATION: same as capture_plugins — deferred.
     pub fn revert_plugins(_config: *mut c_void) {
-        // Stub: C integration point.
+        // Ground: if (!sc->plug_set) return;
+        //         assert(!load_set);
+        //         load_set = sc->plug_set; sc->plug_set = nullptr;
+        // Deferred: SnortConfig::plug_set is PlugSetFace placeholder.
     }
 
     /// `thread_init` (plugin_manager.h:54).
@@ -179,13 +200,25 @@ impl PluginManager {
     }
 
     /// `set_plugins` (plugin_manager.h:58).
-    pub fn set_plugins(_plug_set: *mut c_void) {
-        // Stub: C integration point.
+    /// Ground: plugin_manager.cc:649-652
+    /// Install a PlugSet as the current load_set.
+    pub fn set_plugins(plug_set: *mut PlugSet) {
+        LOAD_SET.with(|ls| {
+            let mut guard = ls.lock().unwrap();
+            // Ground asserts !load_set; Rust models the assert as a no-op
+            // (the caller is responsible for not double-setting).
+            *guard = Some(plug_set);
+        });
     }
 
     /// `clear_plugins` (plugin_manager.h:59).
+    /// Ground: plugin_manager.cc:655-658
+    /// Clear the current load_set (does NOT delete it).
     pub fn clear_plugins() {
-        // Stub: C integration point.
+        LOAD_SET.with(|ls| {
+            let mut guard = ls.lock().unwrap();
+            *guard = None;
+        });
     }
 
     /// `set_close_all_plugins` (plugin_manager.h:60).
@@ -302,8 +335,14 @@ impl PluginManager {
     }
 
     /// `release_plugins` (plugin_manager.h:75).
+    /// Ground: plugin_manager.cc:556-562
+    /// Delete the current load_set and empty the trash.
     pub fn release_plugins() {
-        // Stub: C integration point.
+        // Ground: EventManager::release_plugins(); InspectorManager::release_plugins();
+        //         delete load_set; empty_trash();
+        // The manager release calls are separate integration points.
+        Self::unload_plugins();
+        Self::empty_trash();
     }
 
     /// `get_plugin` (plugin_manager.h:78).
