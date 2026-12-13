@@ -350,6 +350,13 @@ pub fn csw_analyzed_pkts() -> u64 {
     CSW_ANALYZED_PKTS.with(|c| c.get()) // cc :77 (`pc.analyzed_pkts`)
 }
 
+/// The cc analyzer.cc :435 `pc.analyzed_pkts++;` write face — the detection
+/// "analyzed" counter the stats dump's module group reads (stats.cc
+/// add_module_section).  The read leg calls this once per analyzed packet.
+pub fn csw_analyzed_pkts_bump() {
+    CSW_ANALYZED_PKTS.with(|c| c.set(c.get() + 1));
+}
+
 // ---------------------------------------------------------------------------
 // context_switcher.h :55-:89 — the ContextSwitcher carrier
 // ---------------------------------------------------------------------------

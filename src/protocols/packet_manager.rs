@@ -91,6 +91,30 @@ pub fn decode_stats_get() -> Vec<u64> {
     })
 }
 
+/// Read the s_stats slot at codec index `idx` (the ground packet_manager.cc
+/// :952-972 get_display_stats per-codec row).  Returns 0 when the slot is out
+/// of range.  The codec row name rides CodecManager::get_codec(idx).name.
+pub fn decode_stat_for(idx: u8) -> u64 {
+    S_STATS.with(|s| {
+        let v = s.borrow();
+        v.get(idx as usize + STAT_OFFSET as usize).copied().unwrap_or(0)
+    })
+}
+
+/// Ground `sfdaq_module.cc:267` — `daq_stats.pcaps = trough_file_count;` (the
+/// per-file counter the read leg fills once per opened pcap file).
+pub fn daq_stats_pcap_bump() {
+    DAQ_STATS.with(|s| s.borrow_mut().pcaps += 1);
+}
+
+/// Ground `sfdaq_module.cc:243/:278` — the DAQ verdict delta fills
+/// `daq_stats.verdicts[DAQ_VERDICT_ALLOW]` (index 0).  The read leg has no
+/// libdaq verdict carrier, so the read-path packets ride ALLOW (the corpus is
+/// all-allow traffic; the oracle shows allow: 37).
+pub fn daq_stats_verdict_allow_bump() {
+    DAQ_STATS.with(|s| s.borrow_mut().verdicts[0] += 1);
+}
+
 /// Ground `packet.h:122` — `constexpr uint8_t DEFAULT_LAYERMAX = 40;`
 /// (the static init seed for `PacketManager::max_layers`, packet_manager.cc:50).
 pub const DEFAULT_LAYERMAX: u32 = 40;
@@ -176,15 +200,15 @@ thread_local! {
 }
 
 /// Ground `packet_manager.h:163` — `static constexpr uint8_t total_processed = 0;`
-const TOTAL_PROCESSED: u8 = 0;
+pub const TOTAL_PROCESSED: u8 = 0;
 /// Ground `packet_manager.h:166` — `static constexpr uint8_t depth_exceeded = 3;`
-const DEPTH_EXCEEDED: u8 = 3;
+pub const DEPTH_EXCEEDED: u8 = 3;
 /// Ground `packet_manager.h:164` — `static constexpr uint8_t other_codecs = 1;`
-const OTHER_CODECS: u8 = 1;
+pub const OTHER_CODECS: u8 = 1;
 /// Ground `packet_manager.h:165` — `static constexpr uint8_t discards = 2;`
-const DISCARDS: u8 = 2;
+pub const DISCARDS: u8 = 2;
 /// Ground `packet_manager.h:62` — `static constexpr uint8_t stat_offset = 4;`
-const STAT_OFFSET: u8 = 4;
+pub const STAT_OFFSET: u8 = 4;
 
 /// Ground `framework/decode_data.h:155` — `DECODE_ERR_LEN = 0X00010000` (received
 /// incorrect len from DAQ). DEVIATION: not yet landed in decode_data.rs; rides here

@@ -19,7 +19,10 @@ pub mod ac_shell_cmd;
 pub mod alt_signal_stack;
 pub mod oops_handler;
 pub mod reload_tuner;
+pub mod stats_dump;
 pub mod stats_output_format;
+#[path = "stats_time.rs"]
+pub mod stats_time;
 pub mod swapper;
 pub mod spine_world; // Option A packet spine — the crate's first concrete SnortWorld impl
 

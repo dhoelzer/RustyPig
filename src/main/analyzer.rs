@@ -281,7 +281,9 @@ impl RetryQueue {
     /// posture maps the C abort to NONE (the assert NEVER ships)
     pub fn new<W: AnalyzerWorld + ?Sized>(interval_ms: u32, w: &mut W) -> Option<RetryQueue> {
         // cc :111 LogMessage("Retry queue interval is: %u ms\n", interval_ms)
-        w.log_message(&format!("Retry queue interval is: {interval_ms} ms"));
+        // — the \n rides the CALLER (the ground format string carries it; the
+        // log_message face is transparent, see spine_world.rs).
+        w.log_message(&format!("Retry queue interval is: {interval_ms} ms\n"));
         if interval_ms == 0 {
             return None; // cc :112 the assert(interval_ms > 0) abort face
         }
