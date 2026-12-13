@@ -256,3 +256,210 @@ pub static PS_PARAMS: [Parameter; 26] = [
     Parameter { name: Some("icmp_window"), ptype: Type::PtInt, deflt: Some("0") },  // cc :136-:137
     Parameter { name: None, ptype: Type::PtMax, deflt: None },  // cc :140 terminator
 ];
+
+// ============================================================================
+// class PortScanModule (ps_module.h :171-:199; bodies ps_module.cc
+// :189-:390) — port_scan campaign unit 5.
+// ============================================================================
+
+use crate::codecs::codec_module::C_USAGE_GLOBAL;
+use crate::framework::module::{Module, ModuleVirt};
+use crate::framework::value::Value;
+use crate::network_inspectors::port_scan::ps_detect::{
+    PortscanConfig, PS_PROTO_ALL, PS_TYPE_ALL,
+};
+use crate::network_inspectors::port_scan::ps_pegs::{PS_MODULE_PEGS, PsPegStats};
+
+thread_local! {
+    /// h :166 `extern THREAD_LOCAL PsPegStats spstats;` — the thread-local
+    /// peg-stats seat. DEVIATION: the ground declares it extern; the Rust
+    /// seat owns a Default-initialized PsPegStats per thread (the C
+    /// definition site in the ground .cc is zero-initialized).
+    static SPSTATS: std::cell::RefCell<PsPegStats> = std::cell::RefCell::new(PsPegStats { packets: 0, trackers: 0, alloc_prunes: 0, reload_prunes: 0, bytes_in_use: 0 });
+}
+
+/// cc :189-:192 `PortScanModule::PortScanModule() : Module(PS_NAME,
+/// PS_HELP, ps_params) { config = nullptr; }` — the ground ctor installs
+/// the three statics; `config` starts null (h :198).
+pub struct PortScanModule {
+    #[allow(dead_code)]
+    base: Module,
+    config: Option<PortscanConfig>,
+}
+
+impl PortScanModule {
+    pub fn new() -> PortScanModule {
+        PortScanModule {
+            base: Module::new_params(PS_NAME, PS_HELP, Some(&PS_PARAMS), false),
+            config: None, // cc :192 `config = nullptr;`
+        }
+    }
+
+    /// h :189 `PortscanConfig* get_data();` (cc :382-:387) — hands the
+    /// config out and leaves the seat null.
+    pub fn get_data(&mut self) -> Option<PortscanConfig> {
+        self.config.take() // cc :384-:386
+    }
+
+    /// h :197 `PS_ALERT_CONF* get_alert_conf(const char* fqn);` (cc
+    /// :338-:379) — the per-scan-config field selector. DEVIATION: the
+    /// ground strncmp-matches the "port_scan.<table>" prefix with exact
+    /// lengths (19/19/19/18/17/20); Rust strips the ".<field>" suffix
+    /// and exact-matches the table name — equivalent for the well-formed
+    /// fqn grammar (the 13 arms land 1:1 in ground order).
+    fn get_alert_conf(&mut self, fqn: &str) -> Option<&mut super::ps_detect::PsAlertConf> {
+        // The ground receives the FULL "port_scan.<table>.<field>" fqn
+        // and strncmp-matches the "port_scan.<table>" prefix (cc
+        // :340-:377); v.is() matched the bare param name (value.h:128-:129
+        // strcmp against param->name). Rust strips the module prefix and
+        // the ".<field>" suffix to recover the table name.
+        let rest = fqn.strip_prefix("port_scan.").unwrap_or(fqn);
+        let table = rest.split('.').next().unwrap_or(rest);
+        let cfg = self.config.as_mut()?;
+        match table {
+            "tcp_ports" => Some(&mut cfg.tcp_ports),   // cc :340-:341
+            "tcp_decoy" => Some(&mut cfg.tcp_decoy),   // cc :343-:344
+            "tcp_sweep" => Some(&mut cfg.tcp_sweep),   // cc :346-:347
+            "tcp_dist" => Some(&mut cfg.tcp_dist),     // cc :349-:350
+            "udp_ports" => Some(&mut cfg.udp_ports),   // cc :352-:353
+            "udp_decoy" => Some(&mut cfg.udp_decoy),   // cc :355-:356
+            "udp_sweep" => Some(&mut cfg.udp_sweep),   // cc :358-:359
+            "udp_dist" => Some(&mut cfg.udp_dist),     // cc :361-:362
+            "ip_proto" => Some(&mut cfg.ip_proto),     // cc :364-:365
+            "ip_decoy" => Some(&mut cfg.ip_decoy),     // cc :367-:368
+            "ip_sweep" => Some(&mut cfg.ip_sweep),     // cc :370-:371
+            "ip_dist" => Some(&mut cfg.ip_dist),       // cc :373-:374
+            "icmp_sweep" => Some(&mut cfg.icmp_sweep), // cc :376-:377
+            _ => None, // cc :379 `return nullptr;`
+        }
+    }
+
+    /// h :177 `bool set(const char*, snort::Value&, snort::SnortConfig*)
+    /// override;` (cc :242-:329). DEVIATIONS:
+    /// - The three `ipset_parse`-based arms (watch_ip cc :267-:273,
+    ///   ignore_scanners cc :274-:280, ignore_scanned cc :281-:287) are
+    ///   DEFERRED — ipset_parse has no Rust seat (unit-7 deviation); the
+    ///   arms return false (parse failure) until the tokenizer lands.
+    /// - The `end()` reload-handler arm (cc :331-:336) needs
+    ///   PigPen::snort_is_reloading + the reload-handler registry; NOT
+    ///   landed (end() rides the ModuleVirt default true).
+    pub fn set(&mut self, fqn: &str, v: &mut Value) -> bool {
+        if self.config.is_none() {
+            self.config = Some(PortscanConfig::new()); // cc :218-:219 posture in begin; set() derefs
+        }
+        if v.is("memcap") {
+            self.config.as_mut().unwrap().memcap = v.get_size() as usize; // cc :244-:245
+        } else if v.is("protos") {
+            let mut u = v.get_uint32(); // cc :248
+            if u & (PS_PROTO_ALL + 1) != 0 {
+                u = PS_PROTO_ALL; // cc :249-:251
+            }
+            self.config.as_mut().unwrap().detect_scans = u as i32; // cc :252
+        } else if v.is("scan_types") {
+            let mut u = v.get_uint32(); // cc :255
+            if u & (PS_TYPE_ALL + 1) != 0 {
+                u = PS_TYPE_ALL; // cc :256-:258
+            }
+            self.config.as_mut().unwrap().detect_scan_type = u as i32; // cc :259
+        } else if v.is("alert_all") {
+            self.config.as_mut().unwrap().alert_all = v.get_bool(); // cc :262
+        } else if v.is("include_midstream") {
+            self.config.as_mut().unwrap().include_midstream = i32::from(v.get_bool()); // cc :265
+        } else if v.is("watch_ip") {
+            return false; // cc :267-:273 ipset_parse DEFERRED
+        } else if v.is("ignore_scanners") {
+            return false; // cc :274-:280 ipset_parse DEFERRED
+        } else if v.is("ignore_scanned") {
+            return false; // cc :281-:287 ipset_parse DEFERRED
+        } else if v.is("scans") {
+            match self.get_alert_conf(fqn) {
+                Some(p) => p.connection_count = v.get_uint16() as i16, // cc :289-:290
+                None => return false, // cc :292
+            }
+        } else if v.is("rejects") {
+            match self.get_alert_conf(fqn) {
+                Some(p) => p.priority_count = v.get_uint16() as i16, // cc :296-:297
+                None => return false, // cc :299
+            }
+        } else if v.is("nets") {
+            match self.get_alert_conf(fqn) {
+                Some(p) => p.u_ip_count = v.get_uint16() as i16, // cc :303-:304
+                None => return false, // cc :306
+            }
+        } else if v.is("ports") {
+            match self.get_alert_conf(fqn) {
+                Some(p) => p.u_port_count = v.get_uint16() as i16, // cc :310-:311
+                None => return false, // cc :313
+            }
+        } else if v.is("tcp_window") {
+            self.config.as_mut().unwrap().tcp_window = v.get_uint32(); // cc :317
+        } else if v.is("udp_window") {
+            self.config.as_mut().unwrap().udp_window = v.get_uint32(); // cc :320
+        } else if v.is("ip_window") {
+            self.config.as_mut().unwrap().ip_window = v.get_uint32(); // cc :323
+        } else if v.is("icmp_window") {
+            self.config.as_mut().unwrap().icmp_window = v.get_uint32(); // cc :326
+        }
+        true // cc :328
+    }
+
+    /// h :178 `bool begin(const char*, int, snort::SnortConfig*) override;`
+    /// (cc :216-:224) — first bind allocates the config; a second
+    /// non-port_scan fqn fails.
+    pub fn begin(&mut self, fqn: &str) -> bool {
+        if self.config.is_none() {
+            self.config = Some(PortscanConfig::new()); // cc :218-:219
+        } else if fqn != "port_scan" {
+            return false; // cc :221-:222
+        }
+        true // cc :224
+    }
+
+    /// cc :207-:211 `get_counts()` — the C body bumps the memusage peg
+    /// then reinterprets &spstats; the Rust seat returns the thread-local
+    /// stats slice. DEVIATION: ps_update_memusage_peg() is NOT landed
+    /// (no hash/tracker seat), so this returns the raw spstats fields.
+    pub fn counts(&self) -> [u64; 5] {
+        SPSTATS.with(|s| {
+            let st = s.borrow();
+            [st.packets, st.trackers, st.alloc_prunes, st.reload_prunes, st.bytes_in_use]
+        })
+    }
+}
+
+impl Default for PortScanModule {
+    fn default() -> Self {
+        PortScanModule::new()
+    }
+}
+
+impl ModuleVirt for PortScanModule {
+    /// h :186-:188 `unsigned get_gid() const override { return
+    /// GID_PORT_SCAN; }`
+    fn get_gid(&self) -> u32 {
+        GID_PORT_SCAN
+    }
+    /// h :181 `const PegInfo* get_pegs() const override;` (cc :204-:206)
+    fn get_pegs(&self) -> Option<&'static [crate::framework::counts::PegInfo]> {
+        Some(&PS_MODULE_PEGS[..PS_MODULE_PEGS.len() - 1]) // the C table is NUL-terminated; Rust slice drops it
+    }
+    /// h :184 `const snort::RuleMap* get_rules() const override;` (cc
+    /// :213-:215)
+    fn get_rules(&self) -> Option<&'static [RuleMap]> {
+        Some(&PORT_SCAN_RULES[..PORT_SCAN_RULES.len() - 1]) // same terminator posture
+    }
+    /// h :193-:195 `Usage get_usage() const override { return GLOBAL; }`
+    fn get_usage(&self) -> u32 {
+        C_USAGE_GLOBAL
+    }
+    /// h :183 `snort::ProfileStats* get_profile() const override;` (cc
+    /// :201-:202) — DEVIATION: the trait face is `bool` (non-null
+    /// posture, module.rs :218-:222); the ground returns &psPerfStats, a
+    /// non-null pointer, so the Rust face returns true.
+    fn get_profile(&self) -> bool {
+        true
+    }
+}
+
+// cc :194-:199 the dtor deletes config — Rust drops it with the struct;
+// no explicit face needed.
