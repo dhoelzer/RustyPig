@@ -451,3 +451,47 @@ pub fn tcp_setup_stats(is_restart: bool) {
         s.setups += 1;
     });
 }
+
+/// ground: `tcpStats.forced_trims_skipped++` (tcp_normalizer.cc:240).
+pub fn tcp_bump_forced_trims_skipped() {
+    TCP_STATS.with(|c| c.borrow_mut().forced_trims_skipped += 1);
+}
+
+/// ground: `tcpStats.discards++` (tcp_normalizer.cc:191).
+pub fn tcp_bump_discards() {
+    TCP_STATS.with(|c| c.borrow_mut().discards += 1);
+}
+
+/// ground: `tcpStats.discards_skipped++` (tcp_normalizer.cc:196).
+pub fn tcp_bump_discards_skipped() {
+    TCP_STATS.with(|c| c.borrow_mut().discards_skipped += 1);
+}
+
+/// ground: `tcpStats.invalid_seq_left++` (tcp_normalizer.cc:45).
+pub fn tcp_bump_invalid_seq_left() {
+    TCP_STATS.with(|c| c.borrow_mut().invalid_seq_left += 1);
+}
+
+/// ground: `tcpStats.invalid_seq_right++` (tcp_normalizer.cc:50).
+pub fn tcp_bump_invalid_seq_right() {
+    TCP_STATS.with(|c| c.borrow_mut().invalid_seq_right += 1);
+}
+
+// ground: `extern THREAD_LOCAL bool stream_tcp_trace_enabled;`
+// (tcp_module.h:142, defined tcp_module.cc). The trace gate the normalizer
+// bodies read before emitting trace_logf (tcp_normalizer.cc:154-156).
+thread_local! {
+    static STREAM_TCP_TRACE_ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// ground: read face of `stream_tcp_trace_enabled`.
+pub fn stream_tcp_trace_enabled() -> bool {
+    STREAM_TCP_TRACE_ENABLED.with(|c| c.get())
+}
+
+/// Test-seam setter (ground has no setter; the module config writes the C
+/// thread-local directly).
+#[doc(hidden)]
+pub fn __set_stream_tcp_trace_enabled_for_test(v: bool) {
+    STREAM_TCP_TRACE_ENABLED.with(|c| c.set(v));
+}

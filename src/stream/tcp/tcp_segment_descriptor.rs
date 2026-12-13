@@ -441,6 +441,29 @@ impl SegmentDescriptor {
         self.wnd <<= wscale;
     }
 
+    /// ground: void set_len(uint16_t seg_len) { pkt->dsize = seg_len; } (tcp_segment_descriptor.h:114-115)
+    pub fn set_len(&mut self, seg_len: u16) {
+        unsafe {
+            (*self.pkt).dsize = seg_len;
+        }
+    }
+
+    /// ground: void set_packet_flags(uint64_t flags) const { pkt->packet_flags |= flags; }
+    /// (tcp_segment_descriptor.h:133-134)
+    /// DEVIATION: ground's is `const` (mutates through the Packet*); Rust takes
+    /// &mut self because the Packet is behind a raw pointer owned elsewhere.
+    pub fn set_packet_flags(&mut self, flags: u64) {
+        unsafe {
+            (*self.pkt).packet_flags |= flags;
+        }
+    }
+
+    /// ground: bool are_packet_flags_set(uint64_t flags) const
+    /// { return (pkt->packet_flags & flags) == flags; } (tcp_segment_descriptor.h:136-137)
+    pub fn are_packet_flags_set(&self, flags: u64) -> bool {
+        unsafe { ((*self.pkt).packet_flags & flags) == flags }
+    }
+
     /// ground: void set_packet_inorder(bool inorder) { packet_inorder = inorder; } (tcp_segment_descriptor.h:186)
     pub fn set_packet_inorder(&mut self, inorder: bool) {
         self.packet_inorder = inorder;
