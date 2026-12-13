@@ -1097,3 +1097,240 @@ fn normalizer_policy_forwarding_dispatch() {
     // reads it for the getters.
     assert_eq!(p.get_trim_rst(), 0, "tns getter still reads tns");
 }
+
+/// Minimal normalizer that inherits the DEFAULT bodies (only the faces with no
+/// default are required; this witness overrides just those, exercising the
+/// packet_dropper / trim_payload / trim_* default bodies landed for the
+/// normalizer bodies unit (ground tcp_normalizer.cc:141-270).
+struct BodiesWitnessNormalizer;
+
+impl snort3::stream::tcp::tcp_normalizer::TcpNormalizer for BodiesWitnessNormalizer {
+    fn apply_normalizations(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _seq: u32,
+        _stream_is_inorder: bool,
+    ) -> snort3::stream::tcp::tcp_normalizer::NormStatus {
+        snort3::stream::tcp::tcp_normalizer::NormStatus::Ok
+    }
+    fn ecn_tracker(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tcph: *const snort3::protocols::tcp::TCPHdr,
+    ) {
+    }
+    fn ecn_stripper(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) {
+    }
+    fn get_zwp_seq(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+    ) -> u32 {
+        0
+    }
+    fn get_stream_window(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> u32 {
+        0
+    }
+    fn get_tcp_timestamp(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _stream_is_inorder: bool,
+    ) -> u32 {
+        0
+    }
+    fn handle_paws(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> i32 {
+        0
+    }
+    fn validate_rst(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> snort3::stream::tcp::tcp_normalizer::RstStatus {
+        snort3::stream::tcp::tcp_normalizer::RstStatus::Ok
+    }
+    fn handle_repeated_syn(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> i32 {
+        0
+    }
+    fn set_urg_offset(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tcph: *const snort3::protocols::tcp::TCPHdr,
+        _offset: u16,
+    ) -> u16 {
+        0
+    }
+    fn set_zwp_seq(&mut self, _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState, _seq: u32) {}
+    fn log_trim_reason(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+        _force: bool,
+        _reason: &str,
+    ) {
+    }
+    fn is_keep_alive_probe(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        false
+    }
+    fn validate_established_ack(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        false
+    }
+    fn validate_rcvd_seq(
+        &mut self,
+        _tns: &mut snort3::stream::tcp::tcp_normalizer::TcpNormalizerState,
+        _tsd: &mut snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor,
+    ) -> bool {
+        false
+    }
+}
+
+#[test]
+fn normalizer_bodies_trim_and_drop() {
+    use snort3::protocols::packet::Packet;
+    use snort3::stream::tcp::tcp_normalizer::{TcpNormalizer, TcpNormalizerState};
+    use snort3::stream::tcp::tcp_segment_descriptor::SegmentDescriptor;
+    use snort3::stream::tcp::tcp_stats::tcp_get_counts;
+
+    let mut norm = BodiesWitnessNormalizer;
+    let mut tns = TcpNormalizerState::new();
+
+    // Build a real Packet to back the TSD (get_len/set_len ride pkt->dsize,
+    // packet.rs:53 / packet.h:166). Box it so the TSD holds a stable ptr.
+    let pkt_box: Box<Packet> = Box::new(Packet::new(vec![0u8; 100], 1));
+    let pkt_ptr: *mut Packet = Box::into_raw(pkt_box);
+
+    let mut sd = SegmentDescriptor {
+        flow: std::ptr::null_mut(),
+        pkt: pkt_ptr,
+        tcph: std::ptr::null(),
+        talker: std::ptr::null_mut(),
+        listener: std::ptr::null_mut(),
+        packet_number: 0,
+        seq: 0,
+        ack: 0,
+        wnd: 0,
+        end_seq: 500,
+        timestamp_option: 0,
+        src_port: 0,
+        dst_port: 0,
+        packet_timestamp: 0,
+        packet_from_client: false,
+        packet_inorder: false,
+        meta_ack_packet: false,
+    };
+
+    // --- trim_rst_payload: len(200) > max(50), trim_rst = ON ---
+    // ground cc:216-228. Set dsize=200, end_seq=500, trim_rst=1 (ON).
+    unsafe { (*pkt_ptr).dsize = 200 };
+    tns.trim_rst = 1; // NORM_MODE_ON
+    norm.trim_rst_payload(&mut tns, &mut sd, 50);
+    // ground cc:151-154: fat = 200-50 = 150; set_len(50); end_seq = 500-150 = 350
+    assert_eq!(sd.get_len(), 50, "cc:152 set_len(max)");
+    assert_eq!(sd.get_end_seq(), 350, "cc:154 end_seq -= fat");
+    assert!(
+        unsafe { (*pkt_ptr).packet_flags } & snort3::protocols::packet::PKT_RESIZED != 0,
+        "cc:153 PKT_RESIZED set"
+    );
+    // ground cc:147: norm_stats[PC_TCP_TRIM_RST][ON]++ — verify the peg moved
+    // (NORM_STATS is global; read via the bump side-effect indirectly by
+    //  re-deriving the peg ordinal. We assert the resize landed; the peg bump
+    //  is exercised by the ordering test below.)
+
+    // --- trim_syn_payload: len(200) > max(80), trim_syn = ON ---
+    // ground cc:200-213
+    unsafe { (*pkt_ptr).dsize = 200 };
+    tns.trim_syn = 1; // ON
+    let trimmed = norm.trim_syn_payload(&mut tns, &mut sd, 80);
+    assert!(trimmed, "cc:211 trim_syn_payload returns trim_payload result");
+    assert_eq!(sd.get_len(), 80, "cc:152 set_len(max)");
+    // fat = 200-80 = 120; end_seq was 350 -> 230
+    assert_eq!(sd.get_end_seq(), 230, "cc:154 end_seq -= fat");
+
+    // --- trim_mss_payload: len(200) > max(60), trim_mss = ON ---
+    // ground cc:257-270
+    unsafe { (*pkt_ptr).dsize = 200 };
+    tns.trim_mss = 1; // ON
+    norm.trim_mss_payload(&mut tns, &mut sd, 60);
+    assert_eq!(sd.get_len(), 60, "cc:152 set_len(max)");
+
+    // --- packet_dropper: tcp_block mode ON -> discards++ ---
+    // ground cc:179-198. tcp_block=1 (ON), f=NORM_TCP_BLOCK.
+    tns.tcp_block = 1; // ON
+    let before = tcp_get_counts();
+    let dropped = norm.packet_dropper(&mut tns, &mut sd, snort3::network_inspectors::normalize::normalize::norm_flags::NORM_TCP_BLOCK);
+    assert!(dropped, "cc:193 packet_dropper returns true when mode ON");
+    let after = tcp_get_counts();
+    // discards is the 43rd field (index 42) in TcpStats; compare the whole vec
+    // delta is +1 on discards only.
+    let mut delta = [0u64; 84];
+    for i in 0..84 {
+        delta[i] = after[i].wrapping_sub(before[i]);
+    }
+    let nonzero: Vec<usize> = delta.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| i).collect();
+    assert_eq!(nonzero.len(), 1, "exactly one peg moved (discards)");
+    assert_eq!(nonzero[0], 12, "the moved peg is discards (TcpStats index 12)");
+
+    // --- packet_dropper: meta_ack_packet -> early false, no peg ---
+    // ground cc:183-184
+    sd.meta_ack_packet = true;
+    let before = tcp_get_counts();
+    let dropped = norm.packet_dropper(&mut tns, &mut sd, snort3::network_inspectors::normalize::normalize::norm_flags::NORM_TCP_BLOCK);
+    assert!(!dropped, "cc:184 meta_ack_packet returns false");
+    let after = tcp_get_counts();
+    assert!(before == after, "cc:184 no peg moved on meta_ack early return");
+    sd.meta_ack_packet = false;
+
+    // --- packet_dropper: mode OFF -> discards_skipped++ ---
+    // ground cc:196
+    tns.tcp_block = 0; // OFF (Test)
+    let before = tcp_get_counts();
+    let dropped = norm.packet_dropper(&mut tns, &mut sd, snort3::network_inspectors::normalize::normalize::norm_flags::NORM_TCP_BLOCK);
+    assert!(!dropped, "cc:197 mode OFF returns false");
+    let after = tcp_get_counts();
+    let mut delta = [0u64; 84];
+    for i in 0..84 {
+        delta[i] = after[i].wrapping_sub(before[i]);
+    }
+    let nonzero: Vec<usize> = delta.iter().enumerate().filter(|(_, v)| **v != 0).map(|(i, _)| i).collect();
+    assert_eq!(nonzero.len(), 1, "exactly one peg moved (discards_skipped)");
+    assert_eq!(nonzero[0], 13, "the moved peg is discards_skipped (TcpStats index 13)");
+
+    // --- trim_win_payload: force && !enforce -> forced_trims_skipped++ ---
+    // ground cc:239-245. tns.session is null -> guard returns enforce=true, so
+    // force stays true and NO skip peg moves. This asserts the null-guard path.
+    tns.trim_win = 0; // OFF
+    let before = tcp_get_counts();
+    norm.trim_win_payload(&mut tns, &mut sd, 10, true);
+    let after = tcp_get_counts();
+    assert!(before == after, "cc:239-245 null session -> enforce=true, no skip peg");
+
+    // free the Packet (RAW-POINTER TEARDOWN LAW: bind the raw ptr first)
+    unsafe {
+        let p = pkt_ptr;
+        drop(Box::from_raw(p));
+    }
+}

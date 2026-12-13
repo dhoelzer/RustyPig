@@ -105,3 +105,24 @@ thread_local! {
     pub static NORM_STATS: std::cell::RefCell<[[PegCount; NORM_MODE_MAX as usize]; PC_MAX as usize]> =
         const { std::cell::RefCell::new([[0; NORM_MODE_MAX as usize]; PC_MAX as usize]) };
 }
+
+/// ground: `norm_stats[peg][mode]++` — the peg-count bump seat for the
+/// normalizer bodies (tcp_normalizer.cc:141-162 trim_payload, :179 packet_dropper,
+/// :200/:216/:231/:257 trim_*). Indexes NORM_STATS by peg ordinal and mode.
+/// DEVIATION: ground indexes by the raw `PegCounts` enum value; Rust needs a
+/// `repr as usize` cast (the enum is #[repr(u32)]).
+pub fn bump_norm_stat(peg: PegCounts, mode: u32) {
+    let peg_idx = peg as u32 as usize;
+    let mode_idx = (mode % NORM_MODE_MAX) as usize;
+    NORM_STATS.with(|s| {
+        if peg_idx < NORM_STATS_LEN && mode_idx < NORM_MODE_LEN {
+            s.borrow_mut()[peg_idx][mode_idx] += 1;
+        }
+    });
+}
+
+/// Number of peg rows in NORM_STATS (PC_MAX).
+pub const NORM_STATS_LEN: usize = PC_MAX as usize;
+
+/// Number of mode columns in NORM_STATS (NORM_MODE_MAX).
+pub const NORM_MODE_LEN: usize = NORM_MODE_MAX as usize;
