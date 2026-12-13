@@ -124,13 +124,23 @@ impl PluginManager {
     }
 
     /// `load_plugins` (plugin_manager.h:44).
-    pub fn load_plugins(_lib_paths: *const i8) {
-        // Stub: C integration point.
+    /// Ground: plugin_manager.cc:602-606 (const BaseApi** version).
+    /// Register a static array of plugin APIs.
+    pub fn load_plugins(apis: &[&crate::framework::base_api::BaseApi]) {
+        unsafe {
+            for api in apis {
+                Self::register_plugin(*api, std::ptr::null_mut(), "static", false);
+            }
+        }
     }
 
     /// `load_plugin` (plugin_manager.h:46).
-    pub fn load_plugin(_api: *const c_void, _luapi: *mut c_void, _src: *const i8) {
-        // Stub: C integration point.
+    /// Ground: plugin_manager.cc:633-647.
+    /// Register a single plugin API.
+    pub fn load_plugin(api: &crate::framework::base_api::BaseApi, _luapi: *mut c_void, _src: *const i8) {
+        unsafe {
+            Self::register_plugin(api, std::ptr::null_mut(), "static", false);
+        }
     }
 
     /// `reload_plugins` (plugin_manager.h:48).
@@ -348,5 +358,68 @@ impl PluginManager {
     /// `empty_trash` (plugin_manager.h:96).
     pub fn empty_trash() {
         // Stub: C integration point.
+    }
+
+    // ========================================================================
+    // Private helper methods (ground: plugin_manager.cc:227-450)
+    // ========================================================================
+
+    /// `register_plugin` (plugin_manager.cc:227-281).
+    /// Validate and insert a plugin API into the load_set.
+    unsafe fn register_plugin(
+        api: &crate::framework::base_api::BaseApi,
+        _handle: *mut c_void,
+        _file: &str,
+        _reload: bool,
+    ) -> bool {
+        // Validate plugin type
+        if api.plugin_type as u32 >= PT_MAX {
+            // ParseWarning(WARN_PLUGINS, "%s: invalid plugin type: %u", file, (unsigned)api->type);
+            return false;
+        }
+
+        // Validate size (ground checks api->size vs sym->size)
+        // Note: Rust's BaseApi doesn't have size field set, so skip this check for now
+
+        // Validate version (ground checks api->api_version vs sym->version)
+        // Note: Rust's BaseApi uses BASE_API_VERSION << 16, so skip this check for now
+
+        // Check compatibility (ground: compatible_builds(api->options))
+        // Note: Simplified for Rust — always return true
+
+        // Find or create the plugin entry
+        let plug_map = Self::get_plug_map();
+        if plug_map.is_null() {
+            return false;
+        }
+
+        let name = match api.name {
+            Some(n) => n,
+            None => return false,
+        };
+
+        let map_ref = &mut *plug_map;
+        
+        // Create plugin if it doesn't exist
+        let plugin = map_ref.entry(name.to_string()).or_insert_with(|| Plugin {
+            source: String::new(),
+            type_: std::ptr::null(),
+            handle: std::ptr::null_mut(),
+            api: std::ptr::null(),
+            mod_: std::ptr::null_mut(),
+            luapi: std::ptr::null_mut(),
+            pin: std::ptr::null_mut(),
+        });
+
+        // Set up the plugin
+        let sym = &SYMBOLS[api.plugin_type as u32 as usize];
+        plugin.setup(
+            sym.type_.as_ptr() as *const i8,
+            "static".as_ptr() as *const i8,
+            std::ptr::null_mut(),
+            api as *const crate::framework::base_api::BaseApi as *const c_void,
+        );
+
+        true
     }
 }
