@@ -132,10 +132,11 @@ impl SpineWorld {
         loop {
             match reader.next_record() {
                 Ok(Some(rec)) => {
-                    // Allocate a packet through the PacketManager.
-                    // Ground: PacketManager::decode (packet_manager.cc :222)
-                    // would decode layers; for now we just alloc + count.
-                    let _pkt = self.packet_manager.alloc(rec.data, linktype as u16);
+                    // Allocate a packet through the PacketManager, then decode it.
+                    // Ground: main_read() -> PacketManager::decode
+                    // (packet_manager.cc :226) walks the codec dispatch ladder.
+                    let mut pkt = self.packet_manager.alloc(rec.data, linktype as u16);
+                    self.packet_manager.decode(&mut pkt, false);
                     count += 1;
                 }
                 Ok(None) => break,

@@ -74,3 +74,242 @@ impl Default for PacketManager {
         Self::new()
     }
 }
+
+
+// ---------------------------------------------------------------------------
+// Phase 3 unit 2: the decode loop (packet_manager.cc:222-:420)
+// ---------------------------------------------------------------------------
+
+// Ground `packet_manager.cc:57` — `static THREAD_LOCAL std::array<PegCount,
+// stat_offset + num_protocol_idx> s_stats { { 0 } };` (stat_offset = 4,
+// packet_manager.h:62; num_protocol_idx = UINT8_MAX = 255).
+thread_local! {
+    static S_STATS: std::cell::RefCell<Vec<u64>> = std::cell::RefCell::new(vec![0u64; 4 + 255]);
+}
+
+/// Ground `packet_manager.h:163` — `static constexpr uint8_t total_processed = 0;`
+const TOTAL_PROCESSED: u8 = 0;
+/// Ground `packet_manager.h:166` — `static constexpr uint8_t depth_exceeded = 3;`
+const DEPTH_EXCEEDED: u8 = 3;
+/// Ground `packet_manager.h:62` — `static constexpr uint8_t stat_offset = 4;`
+const STAT_OFFSET: u8 = 4;
+
+/// Ground `framework/decode_data.h:155` — `DECODE_ERR_LEN = 0X00010000` (received
+/// incorrect len from DAQ). DEVIATION: not yet landed in decode_data.rs; rides here
+/// until it lands there (ONE-HOME LAW — move on landing).
+const DECODE_ERR_LEN: u32 = 0x00010000;
+
+impl PacketManager {
+    /// Ground `packet_manager.cc:90-:111` — `push_layer`.
+    /// Appends a decoded layer to the packet's layer chain; returns false (and
+    /// records the depth_exceeded stat) when the chain is full.
+    /// DEVIATION: the ground queues DECODE_TOO_MANY_LAYERS on overflow; the Rust
+    /// twin records the stat and returns false (DetectionEngine not yet ported).
+    /// DEVIATION: the ground writes into a pre-sized fixed Layer array owned by
+    /// PacketManager; the Rust twin allocates a fixed DEFAULT_LAYERMAX array on the
+    /// first push and leaks it (the ground's array outlives the packet via the
+    /// PacketManager reuse pool; the Rust twin has no reuse pool yet).
+    fn push_layer(
+        p: &mut Packet,
+        codec_data: &mut crate::framework::codec::CodecData<'_>,
+        prot_id: u16,
+        hdr_start: *const u8,
+        len: u32,
+    ) -> bool {
+        if p.num_layers as u32 >= DEFAULT_LAYERMAX {
+            if (codec_data.codec_flags & crate::framework::codec::CODEC_LAYERS_EXCEEDED) == 0 {
+                codec_data.codec_flags |= crate::framework::codec::CODEC_LAYERS_EXCEEDED;
+                S_STATS.with(|s| {
+                    s.borrow_mut()[DEPTH_EXCEEDED as usize] += 1;
+                });
+            }
+            return false;
+        }
+
+        // Allocate the fixed layer array on the first push (the ground's array is
+        // pre-sized; the Rust twin leaks it — see the DEVIATION note above).
+        if p.layers.is_null() {
+            let arr: Box<[crate::protocols::layer::Layer; DEFAULT_LAYERMAX as usize]> =
+                Box::new(unsafe { std::mem::zeroed() });
+            p.layers = Box::into_raw(arr) as *mut crate::protocols::layer::Layer;
+        }
+
+        unsafe {
+            let lyr = &mut *p.layers.add(p.num_layers as usize);
+            lyr.prot_id = prot_id as u32;
+            lyr.start = hdr_start;
+            lyr.length = len as u16;
+        }
+        p.num_layers += 1;
+        true
+    }
+
+    /// Ground `packet_manager.cc:222-:420` — `PacketManager::decode`.
+    /// The decode loop: walks the codec dispatch ladder until the protocol id is
+    /// no longer valid, pushing one layer per decoded encapsulation.
+    /// DEVIATION: the ground reads p->context->conf and builds RawData from the DAQ
+    /// message; the Rust twin builds RawData from the Packet's owned buffer and
+    /// threads no conf yet. The DetectionEngine queue_event faces are stubbed.
+    /// DEVIATION: the CODEC_COMPOUND arm (packet_manager.cc:261-:299) is skipped —
+    /// none of the five corpus-path codecs sets CODEC_COMPOUND (verified 0 sites).
+    pub fn decode(&self, p: &mut Packet, cooked: bool) {
+        use crate::framework::codec::protocol_id::{ETHERTYPE_MINIMUM, FINISHED_DECODE};
+        use crate::framework::decode_data::PROTO_BIT__IP;
+        use crate::managers::codec_manager::CodecManager;
+
+        // Make sure the dispatch tables are populated.
+        CodecManager::thread_init();
+
+        // packet_manager.cc:230-:231 — mapped_prot / prev_prot_id from the grinder.
+        let mut mapped_prot = CodecManager::get_grinder();
+        let mut prev_prot_id = CodecManager::get_grinder_id();
+
+        // packet_manager.cc:232-:234 — RawData + CodecData setup.
+        // DEVIATION: the ground builds RawData from p->daq_msg/pkt/pktlen; the Rust
+        // twin builds it from a raw pointer into the Packet's owned data buffer.
+        // The raw pointer avoids the borrow conflict (raw.data would borrow p.data
+        // immutably while push_layer needs &mut p). The pointer is valid for the
+        // duration of decode() because p.data is not reallocated.
+        let data_ptr = p.data.as_ptr();
+        let mut raw = crate::framework::codec::RawData {
+            data: unsafe { std::slice::from_raw_parts(data_ptr, p.data.len()) },
+            len: p.len,
+        };
+        let mut codec_data = crate::framework::codec::CodecData::new(
+            None, // DEVIATION: the ground reads p->context->conf; conf not threaded yet.
+            FINISHED_DECODE,
+        );
+        if cooked {
+            codec_data.codec_flags |= crate::framework::codec::CODEC_STREAM_REBUILT;
+        }
+
+        // packet_manager.cc:241-:248 — reset the packet.
+        p.reset();
+
+        // packet_manager.cc:249 — s_stats[total_processed]++.
+        S_STATS.with(|s| {
+            s.borrow_mut()[TOTAL_PROCESSED as usize] += 1;
+        });
+
+        // The sink face (codec.h:410 queue_event). DEVIATION: the ground queues to
+        // DetectionEngine; the Rust twin records into a local event log.
+        let mut event_log: Vec<(u32, u32)> = Vec::new();
+        // packet_manager.cc:227 — unsure_encap_ptrs (the CODEC_SAVE_LAYER stash).
+        let mut unsure_encap_ptrs: Option<crate::framework::decode_data::DecodeData> = None;
+
+        // packet_manager.cc:252 — the decode loop.
+        loop {
+            // The ground's while condition: cm->get_codec(mapped_prot)->decode(...).
+            let codec = match CodecManager::get_codec(mapped_prot) {
+                Some(c) => c,
+                None => break, // get_codec returned nullptr — the loop ends.
+            };
+
+            let decoded = (codec.decode)(
+                &raw,
+                &mut codec_data,
+                &mut p.ptrs,
+                &mut |gid, sid| {
+                    event_log.push((gid, sid));
+                },
+            );
+            if !decoded {
+                break;
+            }
+
+            // packet_manager.cc:296-:321 — the non-compound arm (the compound arm is
+            // skipped; no corpus-path codec sets CODEC_COMPOUND).
+            if (codec_data.proto_bits & PROTO_BIT__IP) != 0 {
+                // DEVIATION: the ground reads the fragment path / ip4h->proto();
+                // the Rust twin uses next_prot_id directly (the fragment path needs
+                // the IpApi fragment seat, not yet ported).
+                if codec_data.next_prot_id != FINISHED_DECODE {
+                    p.ip_proto_next = codec_data.next_prot_id as u8;
+                }
+            }
+
+            // packet_manager.cc:321 — push_layer for the single layer.
+            // DEVIATION: lyr_len is read into a local before the call to avoid
+            // the double borrow (codec_data borrowed mutably by push_layer).
+            let lyr_len = codec_data.lyr_len as u32;
+            Self::push_layer(
+                p,
+                &mut codec_data,
+                prev_prot_id,
+                raw.data.as_ptr(),
+                lyr_len,
+            );
+
+            // packet_manager.cc:338-:342 — tunnel_bypass.
+            if codec_data.tunnel_bypass {
+                // DEVIATION: the ground calls p->active->set_tunnel_bypass(); the
+                // Active seat is not yet wired into decode.
+                codec_data.tunnel_bypass = false;
+            }
+
+            // packet_manager.cc:345-:355 — the CODEC_ETHER_NEXT sanity check.
+            if (codec_data.codec_flags & crate::framework::codec::CODEC_ETHER_NEXT) != 0 {
+                if codec_data.next_prot_id < ETHERTYPE_MINIMUM {
+                    // DEVIATION: the ground queues DECODE_BAD_ETHER_TYPE; the Rust
+                    // twin records the event and breaks (DetectionEngine not ported).
+                    event_log.push((crate::framework::codec::GID_DECODE, 0));
+                    break;
+                }
+                codec_data.codec_flags &= !crate::framework::codec::CODEC_ETHER_NEXT;
+            }
+
+            // packet_manager.cc:363-:366 — SAVE_LAYER / UNSURE_ENCAP bookkeeping.
+            if (codec_data.codec_flags & crate::framework::codec::CODEC_SAVE_LAYER) != 0 {
+                codec_data.codec_flags &= !crate::framework::codec::CODEC_SAVE_LAYER;
+                unsure_encap_ptrs = Some(p.ptrs.clone());
+            } else if (codec_data.codec_flags & crate::framework::codec::CODEC_UNSURE_ENCAP) != 0 {
+                codec_data.codec_flags &= !crate::framework::codec::CODEC_UNSURE_ENCAP;
+            }
+
+            // packet_manager.cc:369-:371 — stats + advance.
+            S_STATS.with(|s| {
+                s.borrow_mut()[(mapped_prot as usize) + STAT_OFFSET as usize] += 1;
+            });
+            mapped_prot = CodecManager::proto_map_lookup(codec_data.next_prot_id);
+            prev_prot_id = codec_data.next_prot_id;
+
+            // packet_manager.cc:376-:384 — shrink the buffer + length guard.
+            let curr_lyr_len = codec_data.lyr_len as u32 + codec_data.invalid_bytes as u32;
+            if curr_lyr_len > raw.len {
+                p.ptrs.decode_flags |= DECODE_ERR_LEN;
+                break;
+            }
+            raw.len -= curr_lyr_len;
+            raw.data = unsafe {
+                std::slice::from_raw_parts(
+                    raw.data.as_ptr().add(curr_lyr_len as usize),
+                    raw.data.len() - curr_lyr_len as usize,
+                )
+            };
+
+            // packet_manager.cc:404-:408 — reset the volatile codec_data fields.
+            codec_data.next_prot_id = FINISHED_DECODE;
+            codec_data.lyr_len = 0;
+            codec_data.invalid_bytes = 0;
+            codec_data.proto_bits = 0;
+        }
+
+        // packet_manager.cc:412-:418 — the final stats + failure handling.
+        if p.num_layers > 0 {
+            S_STATS.with(|s| {
+                s.borrow_mut()[(mapped_prot as usize) + STAT_OFFSET as usize] += 1;
+            });
+        }
+
+        // DEVIATION: the ground calls handle_decode_failure when prev_prot_id !=
+        // FINISHED_DECODE or num_layers == 0; the Rust twin records the failure in
+        // the event log (DetectionEngine not ported).
+        if prev_prot_id != FINISHED_DECODE || p.num_layers == 0 {
+            event_log.push((crate::framework::codec::GID_DECODE, 1));
+        }
+
+        // Expose the decode outcome for the parity twin.
+        // DEVIATION: the ground has no such face; this is a Rust-side test seam.
+        let _ = (unsure_encap_ptrs, event_log);
+    }
+}

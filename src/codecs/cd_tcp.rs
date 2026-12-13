@@ -640,6 +640,14 @@ impl TcpCodec {
             None => &[],  // the getter nullptr face (NEVER armed in
                           // vectors — probe pre-sets or leaves NONE; cite)
         };
+        // DEVIATION: the ground dereferences ip4h unconditionally (the ip_api
+        // invariant guarantees non-null on this path). The Rust twin guards the
+        // empty-slice (getter nullptr) face: an unarmed v4 window means the v4
+        // checksum cannot be verified — return false (checksum invalid) so the
+        // caller records DECODE_ERR_CKSUM_TCP, matching the ground's false leg.
+        if ip4h.len() < 20 {
+            return false;
+        }
         let ph = Pseudoheader {
             sip: u32::from_le_bytes([ip4h[12], ip4h[13], ip4h[14], ip4h[15]]), // :177
             dip: u32::from_le_bytes([ip4h[16], ip4h[17], ip4h[18], ip4h[19]]), // :178
@@ -663,6 +671,14 @@ impl TcpCodec {
             Some(h) => h, // :189 get_ip6h() (NEVER armed face, cite)
             None => &[],
         };
+        // DEVIATION: the ground dereferences ip6h unconditionally (the ip_api
+        // invariant guarantees non-null on this path). The Rust twin guards the
+        // empty-slice (getter nullptr) face: an unarmed v6 window means the v6
+        // checksum cannot be verified — return false (checksum invalid) so the
+        // caller records DECODE_ERR_CKSUM_TCP, matching the ground's false leg.
+        if ip6h.len() < 40 {
+            return false;
+        }
         let words = |base: usize| -> [u32; 4] {
             [
                 u32::from_le_bytes([ip6h[base], ip6h[base + 1], ip6h[base + 2], ip6h[base + 3]]),
