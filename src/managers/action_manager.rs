@@ -10,7 +10,13 @@
 //! - `PlugInterface` — folded as raw pointer per the KD sections.
 
 use std::os::raw::c_void;
-use crate::framework::ips_action::{ActionApi, IpsAction};
+use std::cell::RefCell;
+use crate::framework::ips_action::{ActionApi, IpsAction, ActionRegistry, ActionType};
+
+thread_local! {
+    /// Global ActionRegistry instance (ground: file-statics in action_manager.cc).
+    static ACTION_REGISTRY: RefCell<ActionRegistry> = RefCell::new(ActionRegistry::default());
+}
 
 /// `ActionClass` (action_manager.cc:35-72).
 /// Wraps ActionApi and implements PlugInterface methods.
@@ -103,11 +109,28 @@ impl ActionManager {
     /// `get_interface` (action_manager.h:43).
     /// Ground: action_manager.cc:89-93
     /// Registers action type/priority and returns ActionClass.
-    /// Phase 1: stub pending PluginManager integration.
-    pub fn get_interface(_api: *const ActionApi) -> *mut c_void {
-        // TODO Phase 1: integrate with PluginManager::get_interface
-        // Ground creates ActionClass and returns it as PlugInterface*
-        std::ptr::null_mut()
+    pub fn get_interface(api: *const ActionApi) -> *mut c_void {
+        // Ground: s_act_types.emplace(api->base.name, s_act_index++);
+        //         s_act_priorities.emplace(api->priority, api->base.name);
+        //         return new ActionClass(api);
+        if api.is_null() {
+            return std::ptr::null_mut();
+        }
+        
+        unsafe {
+            let api_ref = &*api;
+            let name = api_ref.base.name.unwrap_or("");
+            let priority = api_ref.priority;
+            
+            ACTION_REGISTRY.with(|reg| {
+                let mut registry = reg.borrow_mut();
+                registry.get_interface(name, priority);
+            });
+            
+            // Create ActionClass and return as PlugInterface*
+            let action_class = Box::new(ActionClass::new(api));
+            Box::into_raw(action_class) as *mut c_void
+        }
     }
 
     /// `new_config` (action_manager.h:45).
@@ -153,37 +176,41 @@ impl ActionManager {
     /// `get_action_string` (action_manager.h:53).
     /// Ground: action_manager.cc:95-107
     /// Lookup action type -> name.
-    /// NOTE: This is already ported in framework/ips_action.rs as ActionRegistry::get_action_string
-    pub fn get_action_string(_type: u32) -> *const i8 {
-        // TODO Phase 1: delegate to ActionRegistry
-        std::ptr::null()
+    pub fn get_action_string(action: ActionType) -> String {
+        ACTION_REGISTRY.with(|reg| {
+            let registry = reg.borrow();
+            registry.get_action_string(action)
+        })
     }
 
     /// `get_action_type` (action_manager.h:54).
     /// Ground: action_manager.cc:109-117
     /// Lookup action name -> type.
-    /// NOTE: This is already ported in framework/ips_action.rs as ActionRegistry::get_action_type
-    pub fn get_action_type(_name: *const i8) -> u32 {
-        // TODO Phase 1: delegate to ActionRegistry
-        0
+    pub fn get_action_type(name: &str) -> ActionType {
+        ACTION_REGISTRY.with(|reg| {
+            let registry = reg.borrow();
+            registry.get_action_type(name)
+        })
     }
 
     /// `get_max_action_types` (action_manager.h:55).
     /// Ground: action_manager.cc:119-122
     /// Return s_act_index (max registered action types).
-    /// NOTE: This is already ported in framework/ips_action.rs as ActionRegistry::get_max_action_types
-    pub fn get_max_action_types() -> u32 {
-        // TODO Phase 1: delegate to ActionRegistry
-        0
+    pub fn get_max_action_types() -> ActionType {
+        ACTION_REGISTRY.with(|reg| {
+            let registry = reg.borrow();
+            registry.get_max_action_types()
+        })
     }
 
     /// `get_action_priorities` (action_manager.h:56).
     /// Ground: action_manager.cc:124-151
     /// Format priority list with optional alert_before_pass expansion.
-    /// NOTE: This is already ported in framework/ips_action.rs as ActionRegistry::get_action_priorities
-    pub fn get_action_priorities(_verbose: bool) -> *const i8 {
-        // TODO Phase 1: delegate to ActionRegistry
-        std::ptr::null()
+    pub fn get_action_priorities(alert_before_pass: bool) -> String {
+        ACTION_REGISTRY.with(|reg| {
+            let registry = reg.borrow();
+            registry.get_action_priorities(alert_before_pass)
+        })
     }
 
     /// `instantiate` (action_manager.h:61, private).
