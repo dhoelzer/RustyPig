@@ -334,6 +334,17 @@ impl PacketManager {
             );
         }
 
+        // packet_manager.cc:422-:428 — set any final Packet fields.
+        // DEVIATION: ground does `p->data = raw.data` (a pointer into the DAQ
+        // buffer); the Rust Packet.data is an owned Vec<u8> already pointing at
+        // the full frame, so that line has no direct mapping (raw.data is the
+        // payload cursor, not a new buffer). dsize + proto_bits map faithfully.
+        p.dsize = raw.len as u16;
+        p.proto_bits |= codec_data.proto_bits;
+        if p.proto_bits == 0 {
+            p.proto_bits = crate::framework::decode_data::PROTO_BIT__OTHER;
+        }
+
         // Expose the decode outcome for the parity twin.
         // DEVIATION: the ground has no such face; this is a Rust-side test seam.
         let _ = (unsure_encap_ptrs, event_log);
