@@ -165,8 +165,11 @@ impl PigPen {
 
     /// h :76 `static const char* get_protocol_name(uint8_t ip_proto);`
     /// cc :136-:137 — `return ::get_protocol_name(ip_proto);`
-    pub fn get_protocol_name(_ip_proto: u8) -> *const std::os::raw::c_char {
-        std::ptr::null() // placeholder: ::get_protocol_name not yet ported
+    /// 2026-12-13: WIRED — delegates to the live log::log face (was a
+    /// null placeholder). Ground pig_pen.cc:136-137 is a pure delegation
+    /// to ::get_protocol_name, so the Rust face mirrors it 1:1.
+    pub fn get_protocol_name(ip_proto: u8) -> *const std::os::raw::c_char {
+        crate::log::log::get_protocol_name(ip_proto)
     }
 
     /// h :79 `static void add_shutdown_hook(void (*func)());`
