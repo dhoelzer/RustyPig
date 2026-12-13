@@ -124,6 +124,63 @@ fn main() -> ExitCode {
             // spine over the landed faces, not a live capture.
             let mut spine = SpineWorld::default();
             Snort::setup(&mut spine, argv_refs.len() as i32, &argv_refs);
+
+            // ---- Phase 2: read-mode pcap leg ----
+            // If -r was passed, read the pcap files and count packets.
+            // This is the minimal read-mode path: no decode/flow/inspector
+            // dispatch yet, just "read file, alloc packets, count them".
+            let read_mode = (r.mirror.run_flags & RUN_FLAG__READ) != 0;
+            if read_mode {
+                let mut total_packets = 0;
+                let mut files_read = 0;
+
+                // Iterate the trough queue and read each pcap.
+                // The trough owns the file list; we borrow it immutably
+                // to get paths, then read through the spine.
+                let trough = &r.mirror.trough;
+                let n_sources = trough.object_list_len();
+
+                for i in 0..n_sources {
+                    if let Some(pro) = trough.object_at(i) {
+                        println!("Reading trough[{}]: {} ({:?})", i, pro.arg, pro.p_type);
+
+                        // Use SpineWorld::read_pcap_file to read the pcap.
+                        // The arg is either a file path or a directory path
+                        // depending on SourceType.
+                        let path = std::path::Path::new(&pro.arg);
+                        if path.is_dir() {
+                            // Directory: read all .pcap files in it.
+                            match spine.read_pcap_dir(&pro.arg) {
+                                Ok((count, files)) => {
+                                    total_packets += count;
+                                    files_read += files.len();
+                                    println!("  -> {} packets from {} files", count, files.len());
+                                }
+                                Err(e) => {
+                                    eprintln!("  -> error: {}", e);
+                                }
+                            }
+                        } else if path.is_file() {
+                            // Single file: read it.
+                            match spine.read_pcap_file(&pro.arg) {
+                                Ok(count) => {
+                                    total_packets += count;
+                                    files_read += 1;
+                                    println!("  -> {} packets", count);
+                                }
+                                Err(e) => {
+                                    eprintln!("  -> error: {}", e);
+                                }
+                            }
+                        } else {
+                            eprintln!("  -> path does not exist: {}", pro.arg);
+                        }
+                    }
+                }
+
+                println!("Read complete: {} packets from {} files.", total_packets, files_read);
+            }
+
             // set_mode() -> snort_main(): the packet loop is WALLED (row 30),
             // so the spine stops at setup and tears the world back down.
             Snort::cleanup(&mut spine);
