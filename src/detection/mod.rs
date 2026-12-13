@@ -1,5 +1,6 @@
 pub mod fp_config;
 pub mod fp_create;
+pub mod fp_packet_view;
 pub mod fp_utils;
 pub mod detection_options;
 pub mod parse_rule;
