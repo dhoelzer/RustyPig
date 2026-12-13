@@ -20,10 +20,15 @@ pub struct PlugContext {
 /// Plugin manager control point.
 pub struct PlugInterface {
     /// `instantiated` (plug_interface.h:47).
-    instantiated: u32,
+    pub instantiated: u32,
 }
 
 impl PlugInterface {
+    /// Constructor (plug_interface.h:33).
+    pub fn new() -> Self {
+        PlugInterface { instantiated: 0 }
+    }
+
     /// `global_init` (plug_interface.h:35).
     pub fn global_init(&mut self) {
         // Stub: C integration point.
