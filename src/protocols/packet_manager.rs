@@ -91,6 +91,10 @@ thread_local! {
 const TOTAL_PROCESSED: u8 = 0;
 /// Ground `packet_manager.h:166` — `static constexpr uint8_t depth_exceeded = 3;`
 const DEPTH_EXCEEDED: u8 = 3;
+/// Ground `packet_manager.h:164` — `static constexpr uint8_t other_codecs = 1;`
+const OTHER_CODECS: u8 = 1;
+/// Ground `packet_manager.h:165` — `static constexpr uint8_t discards = 2;`
+const DISCARDS: u8 = 2;
 /// Ground `packet_manager.h:62` — `static constexpr uint8_t stat_offset = 4;`
 const STAT_OFFSET: u8 = 4;
 
@@ -305,15 +309,109 @@ impl PacketManager {
             });
         }
 
-        // DEVIATION: the ground calls handle_decode_failure when prev_prot_id !=
-        // FINISHED_DECODE or num_layers == 0; the Rust twin records the failure in
-        // the event log (DetectionEngine not ported).
+        // packet_manager.cc:416-:418 — if the final protocol ID is not the default
+        // codec, a Codec failed.
         if prev_prot_id != FINISHED_DECODE || p.num_layers == 0 {
-            event_log.push((crate::framework::codec::GID_DECODE, 1));
+            Self::handle_decode_failure(
+                p,
+                &mut raw,
+                &codec_data,
+                unsure_encap_ptrs.take(),
+                prev_prot_id,
+                &mut event_log,
+            );
         }
 
         // Expose the decode outcome for the parity twin.
         // DEVIATION: the ground has no such face; this is a Rust-side test seam.
         let _ = (unsure_encap_ptrs, event_log);
+    }
+
+    /// Ground `packet_manager.cc:126-:140` — pop the TEREDO encap layer.
+    /// DEVIATION: the ground tunnel-bypass leg (`p->context->conf->tunnel_bypass_enabled`)
+    /// is gated off because the corpus `IpsContext.conf` is a null pointer
+    /// (ground would deref it); the stat + layer pop legs are faithful.
+    pub fn pop_teredo(p: &mut Packet, raw: &mut crate::framework::codec::RawData<'_>) {
+        p.proto_bits &= !crate::framework::decode_data::PROTO_BIT__TEREDO;
+        if let Some(conf) = unsafe { p.context.as_ref() }.map(|c| c.conf) {
+            if unsafe { (*conf).tunnel_mask } & crate::codecs::cd_teredo::TUNNEL_TEREDO != 0 {
+                unsafe { (*p.active).clear_tunnel_bypass() };
+            }
+        }
+
+        let mapped_prot =
+            crate::managers::codec_manager::CodecManager::proto_map_lookup(
+                crate::framework::codec::protocol_id::TEREDO,
+            );
+        S_STATS.with(|s| {
+            s.borrow_mut()[(mapped_prot as usize) + STAT_OFFSET as usize] -= 1;
+        });
+        p.num_layers -= 1;
+
+        let lyr = unsafe { &*p.layers.add(p.num_layers as usize) };
+        let lyr_len = (raw.data.as_ptr() as usize) - (lyr.start as usize);
+        raw.data = unsafe {
+            std::slice::from_raw_parts(lyr.start, raw.data.len() - lyr_len as usize)
+        };
+        raw.len += lyr_len as u32;
+    }
+
+    /// Ground `packet_manager.cc:142-:195` — decode-failure accounting.
+    /// DEVIATION: the ground tracer/queue_event legs (PacketTracer::log_msg_only,
+    /// DetectionEngine::queue_event) have no global Rust seat; the stat legs
+    /// (s_stats[discards]++ / s_stats[other_codecs]++) are faithful. The
+    /// CODEC_UNSURE_ENCAP ptrs-restore leg is faithful. The pop_teredo legs are
+    /// faithful except the tunnel-bypass conf deref (null-gated above).
+    pub fn handle_decode_failure(
+        p: &mut Packet,
+        raw: &mut crate::framework::codec::RawData<'_>,
+        codec_data: &crate::framework::codec::CodecData<'_>,
+        unsure_encap_ptrs: Option<crate::framework::decode_data::DecodeData>,
+        prev_prot_id: crate::framework::codec::protocol_id::ProtocolId,
+        event_log: &mut Vec<(u32, u32)>,
+    ) {
+        if (codec_data.codec_flags & crate::framework::codec::CODEC_UNSURE_ENCAP) != 0 {
+            if let Some(ptrs) = unsure_encap_ptrs {
+                p.ptrs = ptrs;
+            }
+            let last = if p.num_layers > 0 {
+                unsafe { (*p.layers.add((p.num_layers - 1) as usize)).prot_id }
+            } else {
+                0
+            };
+            if last == crate::framework::codec::protocol_id::ESP as u32 {
+                p.ptrs.decode_flags |= crate::codecs::cd_esp::DECODE_PKT_TRUST as u32;
+            } else if last == crate::framework::codec::protocol_id::TEREDO as u32 {
+                Self::pop_teredo(p, raw);
+            }
+            return;
+        }
+
+        if p.num_layers > 0
+            && unsafe { (*p.layers.add((p.num_layers - 1) as usize)).prot_id }
+                == crate::framework::codec::protocol_id::TEREDO as u32
+            && prev_prot_id == crate::framework::codec::protocol_id::IPV6
+        {
+            Self::pop_teredo(p, raw);
+        }
+
+        // packet_manager.cc:175-:177 — if the codec exists, it failed
+        if crate::managers::codec_manager::CodecManager::proto_map_lookup(prev_prot_id) != 0 {
+            S_STATS.with(|s| {
+                s.borrow_mut()[DISCARDS as usize] += 1;
+            });
+        } else {
+            S_STATS.with(|s| {
+                s.borrow_mut()[OTHER_CODECS as usize] += 1;
+            });
+
+            if crate::framework::codec::protocol_id::MIN_UNASSIGNED_IP_PROTO <= prev_prot_id
+                && prev_prot_id <= 255
+            {
+                // DEVIATION: the ground queues DECODE_IP_UNASSIGNED_PROTO; the Rust
+                // twin records the event (DetectionEngine not ported).
+                event_log.push((crate::framework::codec::GID_DECODE, 449));
+            }
+        }
     }
 }

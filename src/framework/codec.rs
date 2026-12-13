@@ -147,6 +147,10 @@ pub mod protocol_id {
     pub const SUN_ND: ProtocolId = 77;
     pub const PIM: ProtocolId = 103;
     pub const PGM: ProtocolId = 113;
+    /// Ground `protocol_ids.h:81` — `MIN_UNASSIGNED_IP_PROTO = 143`.
+    pub const MIN_UNASSIGNED_IP_PROTO: ProtocolId = 143;
+    /// Ground `protocol_ids.h:128` — `TEREDO = 0x0101`.
+    pub const TEREDO: ProtocolId = 0x0101;
     pub const MOBILITY_IPV6: ProtocolId = 135;
     pub const MPLS_IP: ProtocolId = 137;
     pub const PROTO_NOT_SET: ProtocolId = 255;
