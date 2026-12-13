@@ -3,6 +3,94 @@
 
 use crate::protocols::packet::Packet;
 
+/// Ground `packet_io/sfdaq_module.h:61-86` — `struct DAQStats` (the per-thread
+/// capture accounting carrier; md5 14c6c3676e184501d99c8dc39061d496, 89 L).
+/// The ground seat is `extern THREAD_LOCAL DAQStats daq_stats;` (h :88); the
+/// Rust twin rides a thread-local carrier (the counts.rs SimpleStats precedent).
+/// Field order + names VERBATIM from the ground struct; `verdicts` is
+/// `MAX_DAQ_VERDICT` wide (ground sfdaq.h) and lands as a fixed-24 carrier
+/// (the DAQ_VERDICT enum face is out of the packet ledger — CITED seam).
+#[derive(Clone, Copy, Default)]
+#[repr(C)]
+pub struct DaqStats {
+    /// h :63 `PegCount pcaps;`
+    pub pcaps: u64,
+    /// h :64 `PegCount received;`
+    pub received: u64,
+    /// h :65 `PegCount analyzed;`
+    pub analyzed: u64,
+    /// h :66 `PegCount dropped;`
+    pub dropped: u64,
+    /// h :67 `PegCount filtered;`
+    pub filtered: u64,
+    /// h :68 `PegCount outstanding;`
+    pub outstanding: u64,
+    /// h :69 `PegCount outstanding_max;`
+    pub outstanding_max: u64,
+    /// h :70 `PegCount injected;`
+    pub injected: u64,
+    /// h :71 `PegCount verdicts[MAX_DAQ_VERDICT];` — CITED seam, 24-wide carrier.
+    pub verdicts: [u64; 24],
+    /// h :72 `PegCount internal_blacklist;`
+    pub internal_blacklist: u64,
+    /// h :73 `PegCount internal_whitelist;`
+    pub internal_whitelist: u64,
+    /// h :74 `PegCount skipped;`
+    pub skipped: u64,
+    /// h :75 `PegCount idle;`
+    pub idle: u64,
+    /// h :76 `PegCount rx_bytes;` — bumped by process_packet (analyzer.cc :207).
+    pub rx_bytes: u64,
+    /// h :77 `PegCount expected_flows;`
+    pub expected_flows: u64,
+    /// h :78 `PegCount retries_queued;`
+    pub retries_queued: u64,
+    /// h :79 `PegCount retries_dropped;`
+    pub retries_dropped: u64,
+    /// h :80 `PegCount retries_processed;`
+    pub retries_processed: u64,
+    /// h :81 `PegCount retries_discarded;`
+    pub retries_discarded: u64,
+    /// h :82 `PegCount sof_messages;`
+    pub sof_messages: u64,
+    /// h :83 `PegCount eof_messages;`
+    pub eof_messages: u64,
+    /// h :84 `PegCount other_messages;`
+    pub other_messages: u64,
+}
+
+thread_local! {
+    /// Ground `packet_io/sfdaq_module.h:88` — `extern THREAD_LOCAL DAQStats daq_stats;`
+    static DAQ_STATS: std::cell::RefCell<DaqStats> = std::cell::RefCell::new(DaqStats::default());
+}
+
+/// Read the DAQStats carrier (the sfdaq_module.h :88 `daq_stats` seat face).
+pub fn daq_stats_get() -> DaqStats {
+    DAQ_STATS.with(|s| *s.borrow())
+}
+
+/// Read the decode S_STATS carrier (the packet_manager.h :62 s_stats seat).
+/// Returns a copy of the full counter vector: indices 0-3 are the named
+/// counters (total_processed=0, other_codecs=1, discards=2, depth_exceeded=3),
+/// indices 4+ are per-protocol (stat_offset=4, packet_manager.h :62).
+/// GROUND packet_manager.cc:959-:960 get_stats zeroes the sentinel slot
+/// (`tmp[s_proto_map[FINISHED_DECODE] + stat_offset] = 0`) before emitting,
+/// so the slot-0 "unknown" sentinel never shows a count. Apply the SAME
+/// zeroing here: the sentinel slot is 0 (S_PROTOCOLS[0] = UNKNOWN_DISPATCH),
+/// so index STAT_OFFSET (=4) is zeroed in the returned copy. The live S_STATS
+/// keeps the raw count; only the READ face mirrors ground's display-time zero.
+pub fn decode_stats_get() -> Vec<u64> {
+    S_STATS.with(|s| {
+        let mut v = s.borrow().clone();
+        // Ground :960 — zero the FINISHED_DECODE (sentinel) slot. The sentinel
+        // slot is 0, so the stat index is STAT_OFFSET (4). Ground maps via
+        // s_proto_map[FINISHED_DECODE]; the Rust slot-0 sentinel landed with
+        // sm[256]=0, so the map lookup is 0 and the stat index is 0 + 4.
+        v[STAT_OFFSET as usize] = 0;
+        v
+    })
+}
+
 /// Ground `packet.h:122` — `constexpr uint8_t DEFAULT_LAYERMAX = 40;`
 /// (the static init seed for `PacketManager::max_layers`, packet_manager.cc:50).
 pub const DEFAULT_LAYERMAX: u32 = 40;
@@ -193,6 +281,22 @@ impl PacketManager {
         // packet_manager.cc:249 — s_stats[total_processed]++.
         S_STATS.with(|s| {
             s.borrow_mut()[TOTAL_PROCESSED as usize] += 1;
+        });
+
+        // Ground `analyzer.cc:207` — `daq_stats.rx_bytes += p->pktlen;`
+        // (process_packet, the per-packet byte accounting; the wirelen is the
+        // ground `p->pktlen` twin per pcap_read.rs :123).
+        // Ground `analyzer.cc:435` — `pc.analyzed_pkts++;` (the analyzed counter
+        // rides the DAQStats carrier here; the PacketCount `pc` home never
+        // landed — the dtt.rs :116-:124 row-owned-seat law).
+        // Ground `sfdaq_module.cc:269/274` — `daq_stats.received = ...` (the
+        // DAQ receive counter; the Rust read leg counts one alloc per record,
+        // so received bumps in lockstep with the decode entry).
+        DAQ_STATS.with(|s| {
+            let mut st = s.borrow_mut();
+            st.received += 1;
+            st.analyzed += 1;
+            st.rx_bytes += p.len as u64;
         });
 
         // The sink face (codec.h:410 queue_event). DEVIATION: the ground queues to

@@ -132,34 +132,39 @@ fn codec_manager_faces_callable() {
 fn codec_dispatch_table_populated() {
     use snort3::managers::codec_manager::CodecManager;
 
-    // thread_init populates the five corpus-path codecs
+    // thread_init populates the unknown sentinel + the five corpus-path codecs
     CodecManager::thread_init();
 
-    // Slot 0: eth (the ground's DEFAULT_CODEC arm)
-    let eth = CodecManager::get_codec(0);
-    assert!(eth.is_some(), "slot 0 (eth) must be populated");
+    // Slot 0: unknown (the ground's DEFAULT_CODEC sentinel, codec_manager.cc:36
+    // + :218-:219; cd_default.cc — decode() always returns false)
+    let unknown = CodecManager::get_codec(0);
+    assert!(unknown.is_some(), "slot 0 (unknown) must be populated");
+    assert_eq!(unknown.unwrap().name, "unknown");
+
+    // Slots 1-5: eth, ipv4, tcp, udp, icmp4
+    let eth = CodecManager::get_codec(1);
+    assert!(eth.is_some(), "slot 1 (eth) must be populated");
     assert_eq!(eth.unwrap().name, "eth");
 
-    // Slots 1-4: ipv4, tcp, udp, icmp4
-    let ipv4 = CodecManager::get_codec(1);
-    assert!(ipv4.is_some(), "slot 1 (ipv4) must be populated");
+    let ipv4 = CodecManager::get_codec(2);
+    assert!(ipv4.is_some(), "slot 2 (ipv4) must be populated");
     assert_eq!(ipv4.unwrap().name, "ipv4");
 
-    let tcp = CodecManager::get_codec(2);
-    assert!(tcp.is_some(), "slot 2 (tcp) must be populated");
+    let tcp = CodecManager::get_codec(3);
+    assert!(tcp.is_some(), "slot 3 (tcp) must be populated");
     assert_eq!(tcp.unwrap().name, "tcp");
 
-    let udp = CodecManager::get_codec(3);
-    assert!(udp.is_some(), "slot 3 (udp) must be populated");
+    let udp = CodecManager::get_codec(4);
+    assert!(udp.is_some(), "slot 4 (udp) must be populated");
     assert_eq!(udp.unwrap().name, "udp");
 
-    let icmp4 = CodecManager::get_codec(4);
-    assert!(icmp4.is_some(), "slot 4 (icmp4) must be populated");
+    let icmp4 = CodecManager::get_codec(5);
+    assert!(icmp4.is_some(), "slot 5 (icmp4) must be populated");
     assert_eq!(icmp4.unwrap().name, "icmp4");
 
-    // Slots 5+ are empty (None == nullptr)
-    let empty = CodecManager::get_codec(5);
-    assert!(empty.is_none(), "slot 5 must be empty");
+    // Slots 6+ are empty (None == nullptr)
+    let empty = CodecManager::get_codec(6);
+    assert!(empty.is_none(), "slot 6 must be empty");
 }
 
 #[test]
@@ -170,7 +175,7 @@ fn codec_dispatch_grinder_set() {
     CodecManager::thread_init();
 
     let grinder = CodecManager::get_grinder();
-    assert_eq!(grinder, 0, "grinder must be 0 (eth is at slot 0)");
+    assert_eq!(grinder, 1, "grinder must be 1 (eth is at slot 1; slot 0 is unknown)");
 
     let grinder_id = CodecManager::get_grinder_id();
     assert_eq!(grinder_id, 261, "grinder_id must be 261 (ETHERNET_802_3)");
@@ -182,23 +187,31 @@ fn codec_dispatch_proto_map_lookup() {
 
     CodecManager::thread_init();
 
-    // Eth: ETHERNET_802_3 = 261 -> slot 0
-    assert_eq!(CodecManager::proto_map_lookup(261), 0, "261 (ETHERNET_802_3) -> eth");
+    // Unknown: FINISHED_DECODE = 256 -> slot 0 (the sentinel mapping)
+    assert_eq!(
+        CodecManager::proto_map_lookup(256),
+        0,
+        "256 (FINISHED_DECODE) -> unknown sentinel"
+    );
 
-    // Tcp: TCP = 6 -> slot 2
-    assert_eq!(CodecManager::proto_map_lookup(6), 2, "6 (TCP) -> tcp");
+    // Eth: ETHERNET_802_3 = 261 -> slot 1
+    assert_eq!(CodecManager::proto_map_lookup(261), 1, "261 (ETHERNET_802_3) -> eth");
 
-    // Udp: UDP = 17 -> slot 3
-    assert_eq!(CodecManager::proto_map_lookup(17), 3, "17 (UDP) -> udp");
+    // Tcp: TCP = 6 -> slot 3
+    assert_eq!(CodecManager::proto_map_lookup(6), 3, "6 (TCP) -> tcp");
 
-    // Icmp4: ICMPV4 = 1 -> slot 4
-    assert_eq!(CodecManager::proto_map_lookup(1), 4, "1 (ICMPV4) -> icmp4");
+    // Udp: UDP = 17 -> slot 4
+    assert_eq!(CodecManager::proto_map_lookup(17), 4, "17 (UDP) -> udp");
 
-    // Ipv4: ETHERTYPE_IPV4 = 2048 -> slot 1
-    assert_eq!(CodecManager::proto_map_lookup(2048), 1, "2048 (ETHERTYPE_IPV4) -> ipv4");
+    // Icmp4: ICMPV4 = 1 -> slot 5
+    assert_eq!(CodecManager::proto_map_lookup(1), 5, "1 (ICMPV4) -> icmp4");
 
-    // Unknown protocol_id -> 0 (the ground's reset-to-0 face)
-    assert_eq!(CodecManager::proto_map_lookup(9999), 0, "unknown prot_id -> 0");
+    // Ipv4: ETHERTYPE_IPV4 = 2048 -> slot 2
+    assert_eq!(CodecManager::proto_map_lookup(2048), 2, "2048 (ETHERTYPE_IPV4) -> ipv4");
+
+    // Unknown protocol_id -> 0 (the ground's reset-to-0 face, which points at the
+    // unknown sentinel — the ground cc:156 reset + cc:218-:219 slot-0 occupancy)
+    assert_eq!(CodecManager::proto_map_lookup(9999), 0, "unknown prot_id -> 0 (sentinel)");
 }
 
 #[test]
@@ -207,35 +220,41 @@ fn codec_dispatch_protocol_ids() {
 
     CodecManager::thread_init();
 
-    // Eth: ETHERNET_802_3 = 261
-    let eth = CodecManager::get_codec(0).unwrap();
+    // Eth: ETHERNET_802_3 = 261 (slot 1)
+    let eth = CodecManager::get_codec(1).unwrap();
     let mut eth_ids = Vec::new();
     (eth.get_protocol_ids)(&mut eth_ids);
     assert_eq!(eth_ids, vec![261], "eth protocol_ids");
 
-    // Ipv4: ETHERTYPE_IPV4 = 2048, IPIP = 4
-    let ipv4 = CodecManager::get_codec(1).unwrap();
+    // Ipv4: ETHERTYPE_IPV4 = 2048, IPIP = 4 (slot 2)
+    let ipv4 = CodecManager::get_codec(2).unwrap();
     let mut ipv4_ids = Vec::new();
     (ipv4.get_protocol_ids)(&mut ipv4_ids);
     assert_eq!(ipv4_ids, vec![2048, 4], "ipv4 protocol_ids");
 
-    // Tcp: TCP = 6
-    let tcp = CodecManager::get_codec(2).unwrap();
+    // Tcp: TCP = 6 (slot 3)
+    let tcp = CodecManager::get_codec(3).unwrap();
     let mut tcp_ids = Vec::new();
     (tcp.get_protocol_ids)(&mut tcp_ids);
     assert_eq!(tcp_ids, vec![6], "tcp protocol_ids");
 
-    // Udp: UDP = 17
-    let udp = CodecManager::get_codec(3).unwrap();
+    // Udp: UDP = 17 (slot 4)
+    let udp = CodecManager::get_codec(4).unwrap();
     let mut udp_ids = Vec::new();
     (udp.get_protocol_ids)(&mut udp_ids);
     assert_eq!(udp_ids, vec![17], "udp protocol_ids");
 
-    // Icmp4: ICMPV4 = 1
-    let icmp4 = CodecManager::get_codec(4).unwrap();
+    // Icmp4: ICMPV4 = 1 (slot 5)
+    let icmp4 = CodecManager::get_codec(5).unwrap();
     let mut icmp4_ids = Vec::new();
     (icmp4.get_protocol_ids)(&mut icmp4_ids);
     assert_eq!(icmp4_ids, vec![1], "icmp4 protocol_ids");
+
+    // Unknown: FINISHED_DECODE = 256 (slot 0, the sentinel)
+    let unknown = CodecManager::get_codec(0).unwrap();
+    let mut unknown_ids = Vec::new();
+    (unknown.get_protocol_ids)(&mut unknown_ids);
+    assert_eq!(unknown_ids, vec![256], "unknown protocol_ids (FINISHED_DECODE)");
 }
 
 #[test]
@@ -244,20 +263,20 @@ fn codec_dispatch_data_link_types() {
 
     CodecManager::thread_init();
 
-    // Eth: DLT_PPP_ETHER = 51, DLT_EN10MB = 1 (the ground's order, PINNED)
-    let eth = CodecManager::get_codec(0).unwrap();
+    // Eth: DLT_PPP_ETHER = 51, DLT_EN10MB = 1 (the ground's order, PINNED; slot 1)
+    let eth = CodecManager::get_codec(1).unwrap();
     let mut eth_dlts = Vec::new();
     (eth.get_data_link_type)(&mut eth_dlts);
     assert_eq!(eth_dlts, vec![51, 1], "eth data_link_types (order PINNED)");
 
-    // Ipv4: DLT_IPV4 = 228
-    let ipv4 = CodecManager::get_codec(1).unwrap();
+    // Ipv4: DLT_IPV4 = 228 (slot 2)
+    let ipv4 = CodecManager::get_codec(2).unwrap();
     let mut ipv4_dlts = Vec::new();
     (ipv4.get_data_link_type)(&mut ipv4_dlts);
     assert_eq!(ipv4_dlts, vec![228], "ipv4 data_link_types");
 
     // Tcp/Udp/Icmp4 have no get_data_link_type (registered by protocol_id, not DLT)
-    let tcp = CodecManager::get_codec(2).unwrap();
+    let tcp = CodecManager::get_codec(3).unwrap();
     let mut tcp_dlts = Vec::new();
     (tcp.get_data_link_type)(&mut tcp_dlts);
     assert!(tcp_dlts.is_empty(), "tcp has no data_link_types");
@@ -273,12 +292,12 @@ fn codec_dispatch_thread_reinit_resets() {
 
     // After reinit, grinder/grinder_id are reset and re-populated
     let grinder = CodecManager::get_grinder();
-    assert_eq!(grinder, 0, "grinder after reinit");
+    assert_eq!(grinder, 1, "grinder after reinit (eth at slot 1)");
 
     let grinder_id = CodecManager::get_grinder_id();
     assert_eq!(grinder_id, 261, "grinder_id after reinit");
 
     // Dispatch tables still populated
-    let eth = CodecManager::get_codec(0);
+    let eth = CodecManager::get_codec(1);
     assert!(eth.is_some(), "eth still populated after reinit");
 }

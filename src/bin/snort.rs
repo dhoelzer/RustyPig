@@ -179,6 +179,47 @@ fn main() -> ExitCode {
                 }
 
                 println!("Read complete: {} packets from {} files.", total_packets, files_read);
+
+                // ---- Ground end-of-read DAQStats surfacing ----
+                // The ground prints the daq_stats carrier at end-of-read
+                // (sfdaq_module.cc :259-:274 fills pcaps/analyzed/received;
+                // analyzer.cc :207 rx_bytes). The Rust twin reads the landed
+                // DAQStats carrier (packet_manager.rs daq_stats_get, the
+                // sfdaq_module.h :88 seat) and surfaces the decode accounting.
+                let ds = snort3::protocols::packet_manager::daq_stats_get();
+                println!(
+                    "  DAQ stats: received={} analyzed={} rx_bytes={}",
+                    ds.received, ds.analyzed, ds.rx_bytes
+                );
+                let s_stats = snort3::protocols::packet_manager::decode_stats_get();
+                // Ground get_stats (packet_manager.cc :963-:969) emits the four
+                // named counters (stat_names = {total, other, discards,
+                // depth_exceeded}, cc :64-:70) then one per-protocol-slot count
+                // keyed by the codec name (cc :967-:968). The Rust twin prints
+                // the named counters; the per-slot counts ride the codec slots
+                // (0=unknown sentinel, 1=eth, 2=ipv4, 3=tcp, 4=udp, 5=icmp4 per
+                // codec_manager.rs thread_init — slot 0 is the ground's DEFAULT_CODEC)
+                // and are surfaced below.
+                println!(
+                    "  Decode stats: total_processed={} other_codecs={} discards={} depth_exceeded={}",
+                    s_stats[0], s_stats[1], s_stats[2], s_stats[3]
+                );
+                let codec_names: [(u8, &str); 6] = [
+                    (0, "unknown"),
+                    (1, "eth"),
+                    (2, "ipv4"),
+                    (3, "tcp"),
+                    (4, "udp"),
+                    (5, "icmp4"),
+                ];
+                let mut slots: Vec<String> = Vec::new();
+                for (slot, name) in codec_names {
+                    let cnt = s_stats.get(slot as usize + 4).copied().unwrap_or(0);
+                    if cnt > 0 {
+                        slots.push(format!("{}={}", name, cnt));
+                    }
+                }
+                println!("  Codec slots: {}", slots.join(", "));
             }
 
             // set_mode() -> snort_main(): the packet loop is WALLED (row 30),

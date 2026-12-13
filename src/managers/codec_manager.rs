@@ -120,13 +120,17 @@ impl CodecManager {
         // corpus-path codecs (eth, ipv4, tcp, udp, icmp4) in registration order.
         S_PROTOCOLS.with(|sp| {
             let mut sp = sp.borrow_mut();
-            // Slot 0: eth (the ground's DEFAULT_CODEC arm, cc:217).
-            sp[0] = Some(&ETH_DISPATCH);
-            // Slots 1-4: ipv4, tcp, udp, icmp4 (the ground's plugin order).
-            sp[1] = Some(&IPV4_DISPATCH);
-            sp[2] = Some(&TCP_DISPATCH);
-            sp[3] = Some(&UDP_DISPATCH);
-            sp[4] = Some(&ICMP4_DISPATCH);
+            // Slot 0: unknown (the ground's DEFAULT_CODEC sentinel, cc:36 + :218-:219).
+            // Ground: s_protocols[0] = the "unknown" codec (cd_default.cc), whose decode()
+            // ALWAYS returns false — it terminates the decode ladder on FINISHED_DECODE.
+            sp[0] = Some(&UNKNOWN_DISPATCH);
+            // Slots 1-5: eth, ipv4, tcp, udp, icmp4 (the ground's plugin order, shifted
+            // by one because slot 0 is now the unknown sentinel).
+            sp[1] = Some(&ETH_DISPATCH);
+            sp[2] = Some(&IPV4_DISPATCH);
+            sp[3] = Some(&TCP_DISPATCH);
+            sp[4] = Some(&UDP_DISPATCH);
+            sp[5] = Some(&ICMP4_DISPATCH);
         });
 
         // Populate s_proto_map: for each codec, for each protocol_id, map to the codec index.
@@ -138,16 +142,21 @@ impl CodecManager {
             for slot in sm.iter_mut() {
                 *slot = 0;
             }
+            // Unknown: protocol_id::FINISHED_DECODE = 256 (protocol_ids.h:127) -> slot 0.
+            // This is the sentinel mapping the ground relies on: when a terminal codec
+            // leaves next_prot_id = FINISHED_DECODE, proto_map_lookup(256) = 0 = the
+            // unknown codec, whose decode() returns false, terminating the loop cleanly.
+            sm[256] = 0;
             // Eth: protocol_id::ETHERNET_802_3 = 261 (protocol_ids.h:132).
-            sm[261] = 0; // eth is at slot 0
+            sm[261] = 1; // eth is at slot 1
             // Ipv4: protocol_id::ETHERTYPE_IPV4 = 2048 (protocol_ids.h:144).
-            sm[2048] = 1;
+            sm[2048] = 2;
             // Tcp: protocol_id::TCP = 6 (protocol_ids.h:61).
-            sm[6] = 2;
+            sm[6] = 3;
             // Udp: protocol_id::UDP = 17 (protocol_ids.h:62).
-            sm[17] = 3;
+            sm[17] = 4;
             // Icmp4: protocol_id::ICMPV4 = 1 (protocol_ids.h:58).
-            sm[1] = 4;
+            sm[1] = 5;
         });
 
         // Set grinder / grinder_id from the DAQ DLT (the ground cc:222-:253).
@@ -156,7 +165,7 @@ impl CodecManager {
         let _daq_dlt: i32 = 1; // DLT_EN10MB (the corpus is Ethernet)
         GRINDER.with(|g| {
             let mut g = g.borrow_mut();
-            *g = 0; // eth is at slot 0
+            *g = 1; // eth is at slot 1 (slot 0 is the unknown sentinel)
         });
         GRINDER_ID.with(|gid| {
             let mut gid = gid.borrow_mut();
@@ -222,6 +231,31 @@ impl CodecManager {
 // the five corpus-path codec dispatch adapters
 // ---------------------------------------------------------------------------
 
+/// DefaultCodec dispatch adapter (cd_default.cc).
+/// The ground DefaultCodec ("unknown") registers ProtocolId::FINISHED_DECODE as its
+/// protocol_id and its decode() ALWAYS returns false — it is the sentinel codec that
+/// terminates the decode ladder (cd_default.cc:33-:42, get_protocol_ids pushes
+/// FINISHED_DECODE; decode returns false).
+/// Ground codec_manager.cc:36 `#define DEFAULT_CODEC "unknown"`; :218-:219
+/// `if ( auto id = get_codec(DEFAULT_CODEC) ) s_protocols[0] = s_protocols[id];` —
+/// so slot 0 is ALWAYS the unknown codec, and s_proto_map[FINISHED_DECODE] = 0.
+/// The Rust twin lands the codec at slot 0 with an always-false decode.
+static UNKNOWN_DISPATCH: CodecDispatch = CodecDispatch {
+    name: "unknown",
+    get_protocol_ids: |v| {
+        v.push(crate::framework::codec::protocol_id::FINISHED_DECODE); // 256
+    },
+    get_data_link_type: |_v| {
+        // DefaultCodec has no get_data_link_type (the ground cd_default.cc:39-:40 has no
+        // such face; the codec is registered by protocol_id, never by DLT).
+    },
+    decode: |_raw, _codec, _ptrs, _sink| {
+        // Ground cd_default.cc:42: `bool decode(...) override { return false; }` —
+        // the sentinel always refuses, terminating the decode loop.
+        false
+    },
+};
+
 /// EthCodec dispatch adapter (cd_eth.rs).
 /// The ground EthCodec::decode is 3-arg (raw, codec, sink); the Rust twin folds
 /// the ptrs argument (unused by eth) and bridges the sink.
@@ -254,7 +288,7 @@ static IPV4_DISPATCH: CodecDispatch = CodecDispatch {
     get_data_link_type: |v| {
         v.push(crate::codecs::cd_ipv4::DLT_IPV4); // 228
     },
-    decode: |raw, codec, _ptrs, sink| {
+    decode: |raw, codec, ptrs, sink| {
         // The ground Ipv4Codec::decode (cd_ipv4.cc:163-:356) reads raw, codec, snort,
         // conf, daq, sink. The Rust twin folds snort from ptrs, conf from the default,
         // daq from the default.
@@ -262,7 +296,32 @@ static IPV4_DISPATCH: CodecDispatch = CodecDispatch {
         let mut snort = crate::codecs::cd_ipv4::Ipv4DecodeData::default();
         let conf = crate::codecs::cd_ipv4::Ipv4Conf::default();
         let daq = crate::codecs::cd_ipv4::Ipv4DaqFace::default();
-        ipv4.decode(raw, codec, &mut snort, &conf, daq, sink)
+        let ok = ipv4.decode(raw, codec, &mut snort, &conf, daq, sink);
+        // GROUND :243 `snort.ip_api.set(iph)` — the IPv4 codec stamps the
+        // packet's framework ip_api with the header pointer. The Rust row-scoped
+        // Ipv4DecodeData seam carries src/dst only, so the framework ip_api is
+        // stamped HERE (the adapter owns the framework DecodeData `ptrs`): a
+        // successful decode means raw.data begins at the IPv4 header, so the
+        // wire window is re-presented as the typed Ipv4 pointer. Downstream
+        // codecs (TCP valid_checksum4, cd_tcp.cc:174) read ptrs.ip_api.
+        // get_ip4h(). DEVIATION: ground stamps inside CdIpv4::decode; the Rust
+        // twin stamps in the dispatch adapter because the row-scoped seam has no
+        // framework-ip_api slot (the real DecodeData owner stays OPEN).
+        if ok {
+            if let Some(hdr) = raw.data.first() {
+                if (hdr >> 4) & 0xF == 4 {
+                    // SAFETY: raw.data is the live packet buffer, alive for the
+                    // whole decode ladder; the IPv4 header is >= 20 bytes (the
+                    // codec's hlen minimum gate passed), so a 20-byte Ipv4 read
+                    // is in bounds. The pointer is consumed within this packet's
+                    // decode (ptrs is reset per packet, packet.rs:755).
+                    unsafe {
+                        ptrs.ip_api.set_ip4(raw.data.as_ptr() as *const crate::protocols::ipv4::Ipv4);
+                    }
+                }
+            }
+        }
+        ok
     },
 };
 
@@ -278,12 +337,35 @@ static TCP_DISPATCH: CodecDispatch = CodecDispatch {
         // TcpCodec has no get_data_link_type (the ground cd_tcp.cc:150-:153 has no
         // get_data_link_type face; the codec is registered by protocol_id, not DLT).
     },
-    decode: |raw, codec, _ptrs, sink| {
+    decode: |raw, codec, ptrs, sink| {
         // The ground TcpCodec::decode (cd_tcp.cc:688-:750) reads raw, codec, snort,
         // conf, daq, sink. The Rust twin folds snort from ptrs, conf from the default,
         // daq from the default.
         let tcp = crate::codecs::cd_tcp::TcpCodec::default();
         let mut snort = crate::codecs::cd_tcp::TcpDecodeData::default();
+        // GROUND cd_tcp.cc:174 `const ip::IP4Hdr* ip4h = snort.ip_api.get_ip4h();`
+        // (and :189 the ip6h twin) — the checksum leg reads the packet's
+        // framework ip_api, which the IPv4 codec stamped (:243). The Rust row-
+        // scoped TcpDecodeData carries ip4h/ip6h as borrowed wire windows; arm
+        // them from ptrs.ip_api so valid_checksum4/6 get the real header. The
+        // IPv4 adapter (above) stamped ptrs.ip_api on the previous ladder rung.
+        // SAFETY: the pointer came from ptrs.ip_api, set by the IPv4 adapter over
+        // the live packet buffer for THIS packet (ptrs is reset per packet,
+        // packet.rs:755); the v4 window is the 20-byte Ipv4 header, the v6 window
+        // the 40-byte Ipv6 header. Both are consumed within this packet's decode.
+        unsafe {
+            if let Some(p4) = ptrs.ip_api.get_ip4h() {
+                snort.ip4h = Some(std::slice::from_raw_parts(
+                    p4 as *const u8,
+                    std::mem::size_of::<crate::protocols::ipv4::Ipv4>(),
+                ));
+            } else if let Some(p6) = ptrs.ip_api.get_ip6h() {
+                snort.ip6h = Some(std::slice::from_raw_parts(
+                    p6 as *const u8,
+                    std::mem::size_of::<crate::protocols::ipv6::Ipv6>(),
+                ));
+            }
+        }
         let conf = crate::codecs::cd_tcp::TcpConf::default();
         let daq = crate::codecs::cd_tcp::TcpDaqFace::default();
         tcp.decode(raw, codec, &mut snort, &conf, daq, sink)
@@ -302,7 +384,7 @@ static UDP_DISPATCH: CodecDispatch = CodecDispatch {
         // UdpCodec has no get_data_link_type (the ground cd_udp.cc:308-:311 has no
         // get_data_link_type face; the codec is registered by protocol_id, not DLT).
     },
-    decode: |raw, codec, _ptrs, sink| {
+    decode: |raw, codec, ptrs, sink| {
         // The ground UdpCodec::decode (cd_udp.cc:650-:720) reads raw, codec, snort,
         // netpol, daq, sink. The Rust twin folds snort from ptrs, netpol from the default,
         // daq from the default.
@@ -310,6 +392,30 @@ static UDP_DISPATCH: CodecDispatch = CodecDispatch {
             crate::codecs::cd_udp::UdpCodecConfig::new(),
         ));
         let mut snort = crate::codecs::cd_udp::UdpDecodeData::default();
+        // GROUND cd_udp.cc:280 `snort.ip4h = snort.ip_api.get_ip4h();` (and :295 the
+        // ip6h twin) — the UDP checksum leg reads the packet's framework ip_api,
+        // which the IPv4 codec stamped (:243). Arm the row-scoped ip4h/ip6h wire
+        // windows from ptrs.ip_api so valid_checksum4/6 get the real header. The
+        // IPv4 adapter stamped ptrs.ip_api on the previous ladder rung.
+        // SAFETY: the pointer came from ptrs.ip_api, set by the IPv4 adapter over
+        // the live packet buffer for THIS packet (ptrs is reset per packet,
+        // packet.rs:755); the v4 window is the 20-byte Ipv4 header, the v6 window
+        // the 40-byte Ipv6 header. Both are consumed within this packet's decode.
+        unsafe {
+            if let Some(p4) = ptrs.ip_api.get_ip4h() {
+                snort.ip4h = Some(std::slice::from_raw_parts(
+                    p4 as *const u8,
+                    std::mem::size_of::<crate::protocols::ipv4::Ipv4>(),
+                ));
+                snort.is_ip4 = true; // ground cc:373 snort.ip_api.is_ip4()
+            } else if let Some(p6) = ptrs.ip_api.get_ip6h() {
+                snort.ip6h = Some(std::slice::from_raw_parts(
+                    p6 as *const u8,
+                    std::mem::size_of::<crate::protocols::ipv6::Ipv6>(),
+                ));
+                snort.is_ip6 = true; // ground cc:333 snort.ip_api.is_ip6()
+            }
+        }
         let netpol = crate::main::policy::NetworkPolicy::default();
         let daq = crate::codecs::cd_udp::DaqFace::default();
         udp.decode(raw, codec, &mut snort, &netpol, daq, sink)
