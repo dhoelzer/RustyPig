@@ -24,6 +24,7 @@ pub mod packet;
 pub mod packet_impl;
 pub mod packet_manager;
 pub mod packet_manager_impl;
+pub mod protocol_id;
 pub mod protocol_ids;
 pub mod ssl;
 pub mod ssl_impl;
