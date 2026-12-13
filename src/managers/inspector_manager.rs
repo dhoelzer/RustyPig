@@ -23,9 +23,19 @@ impl InspectorManager {
     }
 
     /// `get_interface` (inspector_manager.h:48).
-    pub fn get_interface(_api: *const c_void) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground: inspector_manager.cc:1114-1117.
+    /// Create a new PlugInterface for an InspectApi.
+    pub fn get_interface(api: *const c_void) -> *mut c_void {
+        // Ground: return new InspectorClass(api);
+        // Rust: allocate and return raw pointer to PlugInterface
+        if api.is_null() {
+            return std::ptr::null_mut();
+        }
+        
+        unsafe {
+            let intf = Box::new(crate::managers::plug_interface::PlugInterface::new());
+            Box::into_raw(intf) as *mut c_void
+        }
     }
 
     /// `new_map` (inspector_manager.h:50).
@@ -94,9 +104,12 @@ impl InspectorManager {
         // Stub: C integration point.
     }
 
-    /// `release_plugins` (inspector_manager.h:66).
+    /// `release_plugins` (inspector_manager.h:68).
+    /// Ground: inspector_manager.cc:1149-1153.
+    /// Release all inspector plugins.
     pub fn release_plugins() {
-        // Stub: C integration point.
+        // Ground: PluginManager::release_plugins();
+        crate::managers::plugin_manager::PluginManager::release_plugins();
     }
 
     /// `get_apis` (inspector_manager.h:72).
