@@ -1,11 +1,19 @@
-//! protocol_id.rs — the ground `ProtocolId` enum class, ported.
+//! protocol_id.rs — the ground `ProtocolId` enum class, COMPLETE table +
+//! tunnel helpers.
 //!
 //! Ground: protocols/protocol_ids.h (snort3) — `enum class ProtocolId :
-//! std::uint16_t` at protocol_ids.h:89-162, plus the inline helpers
-//! `is_ip_protocol` (:169-172), `convert_protocolid_to_ipprotocol`
-//! (:174-179), `is_ip6_extension` (:181-200). The tunnel helpers
-//! `get_tunnel_type_name` / `is_tunnel_protocol` / `tunnel_has_ports`
-//! live in protocols/layer.cc:473-519.
+//! std::uint16_t` at protocol_ids.h:89-162. This module lands the COMPLETE
+//! enumerator table (~60 values; the codec module at framework/codec.rs:126
+//! carries only the subset codec.{h,cc} touches) plus the three tunnel
+//! helpers `get_tunnel_type_name` / `is_tunnel_protocol` / `tunnel_has_ports`
+//! (protocols/layer.cc:473-519), which exist nowhere else in the tree.
+//!
+//! The three pure inline helpers `is_ip_protocol` (:169-172),
+//! `convert_protocolid_to_ipprotocol` (:174-179), `is_ip6_extension`
+//! (:181-200) are NOT re-implemented here — they already live in
+//! framework/codec.rs:126 (the active ProtocolId home used by layer.rs,
+//! codec_manager.rs, cd_tcp.rs, cd_routing.rs, cd_trans_bridge.rs) and are
+//! re-exported below so both faces resolve to ONE source of truth.
 //!
 //! NOTE: this is DISTINCT from src/protocols/protocol_ids.rs (the DAQ
 //! link-type PROTO_* constants — a different namespace; that file's md5
@@ -21,8 +29,6 @@
 
 #![allow(dead_code)]
 #![allow(non_snake_case)]
-
-use std::os::raw::c_uchar;
 
 /// `ProtocolId` (ground protocol_ids.h:89-162 `enum class ProtocolId :
 /// std::uint16_t`). Modelled as a transparent newtype around u16 (the C++
@@ -159,44 +165,39 @@ impl ProtocolId {
     pub const ETHERTYPE_CISCO_META: ProtocolId = ProtocolId(0x8909);
 }
 
-/// `is_ip_protocol` (h :169-172) — `to_utype(prot_id) <= UINT8_MAX`.
-/// The ground `to_utype` is the underlying-type cast; UINT8_MAX = 255.
-pub fn is_ip_protocol(prot_id: ProtocolId) -> bool {
-    prot_id.0 <= u8::MAX as u16
-}
+/// `is_ip_protocol` (h :169-172) — DELEGATED to framework/codec.rs:194 (the
+/// active ProtocolId home) so both faces resolve to ONE source of truth.
+/// Ground: `to_utype(prot_id) <= UINT8_MAX`.
+///
+/// The codec module's signature takes the u16 alias; this module's ProtocolId
+/// is a transparent newtype over the same u16, so the delegate converts via
+/// `.0` and re-wraps the bool unchanged.
 
 /// `IpProtocol` alias — the ground `IpProtocol` is a u8 typedef
 /// (framework/codec.rs:95 `pub type IpProtocol = u8`).
 pub type IpProtocol = u8;
 
-/// `convert_protocolid_to_ipprotocol` (h :174-179). The ground asserts
-/// `is_ip_protocol(prot_id)` first; in Rust the assert rides as a
-/// documented precondition (debug_assert) and the cast is the body.
+/// `is_ip_protocol(ProtocolId)` — the ProtocolId-typed wrapper over the
+/// codec module's u16 face (framework/codec.rs:194). Body: the underlying
+/// u16 is compared against UINT8_MAX.
+pub fn is_ip_protocol(prot_id: ProtocolId) -> bool {
+    crate::framework::codec::protocol_id::is_ip_protocol(prot_id.0)
+}
+
+/// `convert_protocolid_to_ipprotocol` (h :174-179) — DELEGATED to
+/// framework/codec.rs:204. The ground asserts `is_ip_protocol(prot_id)`
+/// first; in Rust the assert rides as a debug_assert and the cast is the body.
 pub fn convert_protocolid_to_ipprotocol(prot_id: ProtocolId) -> IpProtocol {
     debug_assert!(is_ip_protocol(prot_id));
     prot_id.0 as u8
 }
 
-/// `is_ip6_extension` (h :181-200). The ground guards `is_ip_protocol`
-/// first (h :182-183), then switches over the eight IPv6 extension
-/// protocol numbers (h :186-199).
+/// `is_ip6_extension` (h :181-200) — DELEGATED to framework/codec.rs:213
+/// (the active ProtocolId home). The ground guards `is_ip_protocol` first
+/// (h :182-183), then switches over the eight IPv6 extension protocol
+/// numbers (h :186-199).
 pub fn is_ip6_extension(prot_id: ProtocolId) -> bool {
-    // h :182-183 `if (!is_ip_protocol(prot_id)) return false;`
-    if !is_ip_protocol(prot_id) {
-        return false;
-    }
-    // h :186-199 the switch
-    match prot_id {
-        x if x == ProtocolId::HOPOPTS => true,
-        x if x == ProtocolId::DSTOPTS => true,
-        x if x == ProtocolId::ROUTING => true,
-        x if x == ProtocolId::FRAGMENT => true,
-        x if x == ProtocolId::AUTH => true,
-        x if x == ProtocolId::ESP => true,
-        x if x == ProtocolId::MOBILITY_IPV6 => true,
-        x if x == ProtocolId::NONEXT => true,
-        _ => false,
-    }
+    crate::framework::codec::protocol_id::is_ip6_extension(prot_id.0)
 }
 
 /// `get_tunnel_type_name` (layer.cc:473-489). Pure ProtocolId -> name
