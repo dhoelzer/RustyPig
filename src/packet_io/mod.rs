@@ -70,3 +70,4 @@ pub mod active_counts;
 // EPERM face the parity twin pins). See the module header for the D-afp1
 // limit + the measured ABI.
 pub mod afpacket;
+pub mod pcap_read;
