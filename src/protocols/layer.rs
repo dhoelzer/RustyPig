@@ -24,6 +24,43 @@ pub struct Layer {
 /// Body: `find_layer(p->layers, p->num_layers, ETHERTYPE_MPLS_UNICAST, ETHERTYPE_MPLS_MULTICAST)`
 /// DEVIATION: ground is a free function; Rust is an associated function on Packet.
 /// The decoder (not yet ported) populates `p->layers`; this returns null until then.
+/// ground: layer.h:107-116 `struct TunnelInfo` — encapsulation tunnel
+/// information for multi-layer visibility. DEVIATION: ground `SfIp src_ip{}`
+/// default-constructs to AF_UNSPEC zero; Rust `SfIp::default()` matches.
+/// `ip_proto` defaults to IpProtocol::PROTO_NOT_SET (255); Rust u8 255.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TunnelInfo {
+    /// ground: `ProtocolId tunnel_type = ProtocolId::PROTO_NOT_SET;`
+    pub tunnel_type: u32,
+    /// ground: `SfIp src_ip{};` — outer IP source
+    pub src_ip: crate::sfip::sf_ip::SfIp,
+    /// ground: `SfIp dst_ip{};` — outer IP destination
+    pub dst_ip: crate::sfip::sf_ip::SfIp,
+    /// ground: `uint16_t src_port = 0;` — outer source port (0 if N/A)
+    pub src_port: u16,
+    /// ground: `uint16_t dst_port = 0;` — outer dest port (0 if N/A)
+    pub dst_port: u16,
+    /// ground: `IpProtocol ip_proto = IpProtocol::PROTO_NOT_SET;` — protocol
+    /// number (e.g., 17 for UDP, 47 for GRE). DEVIATION: u8; 255 == PROTO_NOT_SET.
+    pub ip_proto: u8,
+    /// ground: `bool has_ports = false;` — true if tunnel uses ports (UDP-based)
+    pub has_ports: bool,
+}
+
+impl Default for TunnelInfo {
+    fn default() -> Self {
+        TunnelInfo {
+            tunnel_type: crate::protocols::protocol_id::ProtocolId::PROTO_NOT_SET.0 as u32,
+            src_ip: crate::sfip::sf_ip::SfIp::default(),
+            dst_ip: crate::sfip::sf_ip::SfIp::default(),
+            src_port: 0,
+            dst_port: 0,
+            ip_proto: 255,
+            has_ports: false,
+        }
+    }
+}
+
 impl crate::protocols::packet::Packet {
     /// ground: `const Layer* get_mpls_layer(const Packet* const)` (layer.cc:140-148)
     pub fn get_mpls_layer(&self) -> Option<*const Layer> {
@@ -303,5 +340,259 @@ impl crate::protocols::packet::Packet {
                 return false;
             }
         }
+    }
+
+    /// ground: `int get_inner_ip_lyr_index(const Packet* const)` (layer.cc:266-284)
+    /// — walks layers OUTWARD-to-INWARD (from num_layers-1 down) and returns
+    /// the index of the first IP layer (ETHERTYPE_IPV4 / ETHERTYPE_IPV6 / IPIP /
+    /// IPV6), or -1 if none. DEVIATION: ground is a free function; Rust is an
+    /// associated function on Packet. The decoder (not yet ported) populates
+    /// p->layers; this walks them faithfully once populated.
+    pub fn get_inner_ip_lyr_index(&self) -> i32 {
+        if self.layers.is_null() {
+            return -1;
+        }
+        // ground cc:270-283: for (int i = p->num_layers-1; i >= 0; i--) { switch ... }
+        let mut i: i32 = self.num_layers as i32 - 1;
+        while i >= 0 {
+            // SAFETY: i in [0, num_layers); layers non-null (checked above).
+            let lyr = unsafe { &*self.layers.offset(i as isize) };
+            // ground cc:273-277: case ETHERTYPE_IPV4/ETHERTYPE_IPV6/IPIP/IPV6: return i;
+            if lyr.prot_id == crate::framework::codec::protocol_id::ETHERTYPE_IPV4 as u32
+                || lyr.prot_id == crate::framework::codec::protocol_id::ETHERTYPE_IPV6 as u32
+                || lyr.prot_id == crate::framework::codec::protocol_id::IPIP as u32
+                || lyr.prot_id == crate::framework::codec::protocol_id::IPV6 as u32
+            {
+                return i;
+            }
+            i -= 1;
+        }
+        -1
+    }
+
+    /// ground: `static bool find_tunnel_outer_info(const Packet* p, int start_idx,
+    /// TunnelInfo& info, const udp::UDPHdr*& pending_udp)` (layer.cc:522-562)
+    /// — walks layers outward from start_idx (decrementing j) looking for the
+    /// outer IP layer that carries a tunnel's source/dest. Captures a pending
+    /// UDP layer's port holder along the way. DEVIATION: ground is a static free
+    /// function; Rust is an associated function on Packet.
+    pub unsafe fn find_tunnel_outer_info(
+        &self,
+        start_idx: i32,
+        info: &mut TunnelInfo,
+        pending_udp: &mut Option<*const crate::protocols::udp::UDPHdr>,
+    ) -> bool {
+        if self.layers.is_null() {
+            return false;
+        }
+        let mut outer_ip_api = crate::protocols::ip_api::IpApi::default();
+        // ground cc:527-561: for (int j = start_idx; j >= 0; j--) { switch ... }
+        let mut j: i32 = start_idx;
+        while j >= 0 {
+            // SAFETY: j in [0, num_layers); layers non-null (checked above).
+            let lyr = unsafe { &*self.layers.offset(j as isize) };
+            // ground cc:532-540: case ETHERTYPE_IPV4 / IPIP -> api.set(ip4h); fill info; return true;
+            if lyr.prot_id == crate::framework::codec::protocol_id::ETHERTYPE_IPV4 as u32
+                || lyr.prot_id == crate::framework::codec::protocol_id::IPIP as u32
+            {
+                let ip4h = lyr.start as *const crate::protocols::ipv4::Ipv4;
+                // SAFETY: prot_id confirms an Ipv4 header at lyr.start.
+                unsafe { outer_ip_api.set_ip4(ip4h) };
+                // SAFETY: set_ip4 stored a valid Ipv4; get_src/get_dst return Some.
+                info.src_ip = outer_ip_api.get_src().cloned().unwrap_or_default();
+                info.dst_ip = outer_ip_api.get_dst().cloned().unwrap_or_default();
+                info.ip_proto = unsafe { outer_ip_api.proto() };
+                return true;
+            }
+            // ground cc:542-550: case ETHERTYPE_IPV6 / IPV6 -> api.set(ip6h); fill info; return true;
+            if lyr.prot_id == crate::framework::codec::protocol_id::ETHERTYPE_IPV6 as u32
+                || lyr.prot_id == crate::framework::codec::protocol_id::IPV6 as u32
+            {
+                let ip6h = lyr.start as *const crate::protocols::ipv6::Ipv6;
+                // SAFETY: prot_id confirms an Ipv6 header at lyr.start.
+                unsafe { outer_ip_api.set_ip6(ip6h) };
+                info.src_ip = outer_ip_api.get_src().cloned().unwrap_or_default();
+                info.dst_ip = outer_ip_api.get_dst().cloned().unwrap_or_default();
+                info.ip_proto = unsafe { outer_ip_api.proto() };
+                return true;
+            }
+            // ground cc:552-554: case UDP -> pending_udp = (UDPHdr*)lyr.start; break;
+            if lyr.prot_id == crate::framework::codec::protocol_id::UDP as u32 {
+                *pending_udp = Some(lyr.start as *const crate::protocols::udp::UDPHdr);
+            }
+            // ground default: break;
+            j -= 1;
+        }
+        false
+    }
+
+    /// ground: `std::vector<TunnelInfo> get_encapsulation_layers(const Packet* const)`
+    /// (layer.cc:564-607) — collects every tunnel layer (VXLAN/GRE/GTP/TEREDO/
+    /// GENEVE) between the inner IP layer and the outer edge, filling each
+    /// TunnelInfo with its outer source/dest/ports. DEVIATION: ground returns a
+    /// std::vector; Rust returns a Vec. The decoder (not yet ported) populates
+    /// p->layers; this walks them faithfully once populated.
+    pub fn get_encapsulation_layers(&self) -> Vec<TunnelInfo> {
+        let mut tunnels: Vec<TunnelInfo> = Vec::new();
+        // ground cc:567-568: if (!p || p->num_layers < 2) return tunnels;
+        if self.layers.is_null() || self.num_layers < 2 {
+            return tunnels;
+        }
+        // ground cc:570: const int inner_ip_idx = get_inner_ip_lyr_index(p);
+        let inner_ip_idx = self.get_inner_ip_lyr_index();
+        // ground cc:571-572: if (inner_ip_idx < 0) return tunnels;
+        if inner_ip_idx < 0 {
+            return tunnels;
+        }
+        // SAFETY: layers non-null (checked above).
+        unsafe {
+            let mut pending_udp: Option<*const crate::protocols::udp::UDPHdr> = None;
+            // ground cc:576-605: for (int i = inner_ip_idx - 1; i >= 0; i--) { ... }
+            let mut i: i32 = inner_ip_idx - 1;
+            while i >= 0 {
+                let lyr = &*self.layers.offset(i as isize);
+                // ground cc:579: if (is_tunnel_protocol(lyr.prot_id))
+                if crate::protocols::protocol_id::is_tunnel_protocol(
+                    crate::protocols::protocol_id::ProtocolId(lyr.prot_id as u16),
+                ) {
+                    let mut info = TunnelInfo::default();
+                    info.tunnel_type = lyr.prot_id;
+                    // ground cc:584-590: if (!find_tunnel_outer_info(p, i-1, info, pending_udp)) { pending_udp=null; continue; }
+                    if !self.find_tunnel_outer_info(i - 1, &mut info, &mut pending_udp) {
+                        // ground cc:586-588: no outer IP found (truncated/partial decode) — skip.
+                        pending_udp = None;
+                        i -= 1;
+                        continue;
+                    }
+                    // ground cc:592: info.has_ports = tunnel_has_ports(lyr.prot_id) && pending_udp;
+                    info.has_ports = crate::protocols::protocol_id::tunnel_has_ports(
+                        crate::protocols::protocol_id::ProtocolId(lyr.prot_id as u16),
+                    ) && pending_udp.is_some();
+                    // ground cc:594-598: if (info.has_ports) { src_port/dst_port from pending_udp; }
+                    if info.has_ports {
+                        if let Some(u) = pending_udp {
+                            info.src_port = (*u).src_port();
+                            info.dst_port = (*u).dst_port();
+                        }
+                    }
+                    tunnels.push(info);
+                    pending_udp = None;
+                }
+                i -= 1;
+            }
+        }
+        tunnels
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protocols::packet::Packet;
+
+    /// Build a Packet whose layers point at a caller-owned Layer slice.
+    /// The Layer data outlives the Packet within each test's scope.
+    fn pkt_with_layers(layers: &mut [Layer]) -> Packet {
+        let mut p = Packet::new(vec![0u8; 64], 1);
+        p.layers = layers.as_mut_ptr();
+        p.num_layers = layers.len() as u8;
+        p
+    }
+
+    /// ground layer.cc:266-284 — get_inner_ip_lyr_index returns the innermost
+    /// IP layer index, walking from num_layers-1 down.
+    #[test]
+    fn inner_ip_lyr_index_finds_innermost_ip() {
+        // layers: [ETH, IP(outer), UDP, VXLAN, IP(inner)]
+        // prot_ids: ETHERNET_802_3, ETHERTYPE_IPV4, UDP, VXLAN, ETHERTYPE_IPV4
+        let mut layers = [
+            Layer { start: std::ptr::null(), prot_id: 1, length: 14 },   // ETH placeholder
+            Layer { start: std::ptr::null(), prot_id: 0x0800, length: 20 }, // outer IP
+            Layer { start: std::ptr::null(), prot_id: 17, length: 8 },      // UDP
+            Layer { start: std::ptr::null(), prot_id: 0x0102, length: 8 },  // VXLAN
+            Layer { start: std::ptr::null(), prot_id: 0x0800, length: 20 }, // inner IP
+        ];
+        let p = pkt_with_layers(&mut layers);
+        assert_eq!(p.get_inner_ip_lyr_index(), 4);
+    }
+
+    /// ground layer.cc:266-284 — no IP layer -> -1.
+    #[test]
+    fn inner_ip_lyr_index_none_returns_minus_one() {
+        let mut layers = [
+            Layer { start: std::ptr::null(), prot_id: 1, length: 14 },  // ETH
+            Layer { start: std::ptr::null(), prot_id: 17, length: 8 },  // UDP
+        ];
+        let p = pkt_with_layers(&mut layers);
+        assert_eq!(p.get_inner_ip_lyr_index(), -1);
+    }
+
+    /// ground layer.cc:266-284 — null layers -> -1.
+    #[test]
+    fn inner_ip_lyr_index_null_layers() {
+        let p = Packet::new(vec![0u8; 16], 1);
+        assert_eq!(p.get_inner_ip_lyr_index(), -1);
+    }
+
+    /// ground layer.cc:564-607 — get_encapsulation_layers returns empty when
+    /// num_layers < 2 or no inner IP.
+    #[test]
+    fn encapsulation_layers_empty_when_no_inner_ip() {
+        let mut layers = [
+            Layer { start: std::ptr::null(), prot_id: 1, length: 14 },  // ETH
+            Layer { start: std::ptr::null(), prot_id: 17, length: 8 },  // UDP
+        ];
+        let p = pkt_with_layers(&mut layers);
+        assert!(p.get_encapsulation_layers().is_empty());
+    }
+
+    /// ground layer.cc:564-607 — a VXLAN tunnel between outer IP and inner IP
+    /// is collected with its outer src/dst and UDP ports.
+    #[test]
+    fn encapsulation_layers_collects_vxlan() {
+        // Build real header storage so the walk can read them.
+        let outer_ip = crate::protocols::ipv4::Ipv4 {
+            version: 4, ihl: 5, tos: 0, tot_len: 40, id: 0, frag_off: 0,
+            ttl: 64, protocol: 17, check: 0,
+            saddr: u32::from_be_bytes([10, 0, 0, 1]),
+            daddr: u32::from_be_bytes([10, 0, 0, 2]),
+        };
+        let inner_ip = crate::protocols::ipv4::Ipv4 {
+            version: 4, ihl: 5, tos: 0, tot_len: 40, id: 0, frag_off: 0,
+            ttl: 64, protocol: 6, check: 0,
+            saddr: u32::from_be_bytes([192, 168, 1, 1]),
+            daddr: u32::from_be_bytes([192, 168, 1, 2]),
+        };
+        let udp = crate::protocols::udp::UDPHdr {
+            uh_sport: u16::to_be(4789), uh_dport: u16::to_be(1234),
+            uh_len: u16::to_be(8), uh_chk: 0,
+        };
+        // Layer order (outward -> inward): outer IP, UDP, VXLAN, inner IP
+        let mut layers = [
+            Layer { start: (&outer_ip as *const _) as *const u8, prot_id: 0x0800, length: 20 },
+            Layer { start: (&udp as *const _) as *const u8, prot_id: 17, length: 8 },
+            Layer { start: std::ptr::null(), prot_id: 0x0102, length: 8 }, // VXLAN
+            Layer { start: (&inner_ip as *const _) as *const u8, prot_id: 0x0800, length: 20 },
+        ];
+        let p = pkt_with_layers(&mut layers);
+        let tunnels = p.get_encapsulation_layers();
+        assert_eq!(tunnels.len(), 1);
+        assert_eq!(tunnels[0].tunnel_type, 0x0102); // VXLAN
+        assert!(tunnels[0].has_ports);
+        assert_eq!(tunnels[0].src_port, 4789);
+        assert_eq!(tunnels[0].dst_port, 1234);
+        // outer src/dst come from the outer IP layer
+        assert_eq!(tunnels[0].src_ip.family, crate::sfip::sf_returns::AF_INET as i16);
+    }
+
+    /// ground layer.cc:107-116 — TunnelInfo defaults mirror ground member init.
+    #[test]
+    fn tunnel_info_defaults() {
+        let ti = TunnelInfo::default();
+        assert_eq!(ti.tunnel_type, 255); // PROTO_NOT_SET
+        assert_eq!(ti.ip_proto, 255);
+        assert_eq!(ti.src_port, 0);
+        assert_eq!(ti.dst_port, 0);
+        assert!(!ti.has_ports);
     }
 }
