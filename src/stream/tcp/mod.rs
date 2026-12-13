@@ -17,6 +17,7 @@ pub mod tcp_module;
 pub mod tcp_module_impl;
 pub mod tcp_normalizer;
 pub mod tcp_normalizer_impl;
+pub mod tcp_normalizer_impls;
 pub mod tcp_normalizers;
 pub mod tcp_normalizers_impl;
 pub mod tcp_overlap_resolver;
