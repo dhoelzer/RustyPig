@@ -5,6 +5,25 @@
 #![allow(non_camel_case_types)]
 
 use std::ffi::c_void;
+use std::collections::HashMap;
+use crate::managers::plugin_manager::PluginManager;
+use crate::framework::parameter::Parameter;
+
+/// Parameter map: table name -> (param name -> Parameter).
+/// Ground: s_pmap (module_manager.cc:85).
+/// Note: Using thread_local for interior mutability (Rust 2024 safe statics).
+thread_local! {
+    static P_MAP: std::cell::RefCell<HashMap<String, HashMap<String, Parameter>>> = 
+        std::cell::RefCell::new(HashMap::new());
+}
+
+/// Module GIDs in use (module_manager.cc:87).
+thread_local! {
+    static G_IDS: std::cell::RefCell<Vec<u32>> = std::cell::RefCell::new(Vec::new());
+}
+
+/// Error count (module_manager.cc:86).
+static mut ERRORS: u32 = 0;
 
 /// Module manager (ground: ModuleManager).
 pub struct ModuleManager {
@@ -19,14 +38,21 @@ impl ModuleManager {
         }
     }
 
-    /// Add module (ground: add_module).
-    pub fn add_module(_module: *const c_void) {
-        // Stub for now
+    /// Add module (ground: add_module, module_manager.cc:863-872).
+    /// Track GIDs and initialize stats.
+    pub fn add_module(_module: *mut c_void) {
+        // Ground: if ( m->gids.empty() ) return;
+        //         for ( auto id : m->gids ) { if ( !s_gids.empty() ) { ... } s_gids.push_back(id); }
+        //         if ( m->has_dynamic_stats() ) m->init_stats();
+        // Deferred: Requires Module::gids and Module::has_dynamic_stats via ModuleVirt trait.
     }
 
-    /// Set defaults (ground: set_defaults).
+    /// Set defaults (ground: set_defaults, module_manager.cc:1008-1023).
+    /// Call begin/end to set default values for a module.
     pub fn set_defaults(_module: *mut c_void, _config: *mut c_void) {
-        // Stub for now
+        // Ground: if ( !m->verified_begin(m, nullptr, 0) ) { ... }
+        //         if ( !m->verified_end(m, nullptr, 0) ) { ... }
+        // Deferred: Requires Module::verified_begin/end via ModuleVirt trait.
     }
 
     /// Get lua coreinit (ground: get_lua_coreinit).
@@ -34,9 +60,29 @@ impl ModuleManager {
         std::ptr::null()
     }
 
-    /// Get includer (ground: get_includer).
-    pub fn get_includer(_module: *const i8) -> *const i8 {
-        std::ptr::null()
+    /// Get includer (ground: get_includer, module_manager.cc:883-885).
+    /// Return module name if it can be included, else nullptr.
+    pub fn get_includer(name: *const i8) -> *const i8 {
+        // Ground: if ( !name || !name[0] || !std::strcmp(name, "default") ) return name;
+        //         return PluginManager::get_module(name) ? name : nullptr;
+        if name.is_null() {
+            return std::ptr::null();
+        }
+        
+        unsafe {
+            let name_str = std::ffi::CStr::from_ptr(name).to_str().unwrap_or("");
+            if name_str.is_empty() || name_str == "default" {
+                return name;
+            }
+            
+            // Check if module exists
+            let module = PluginManager::get_module(name_str);
+            if !module.is_null() {
+                name
+            } else {
+                std::ptr::null()
+            }
+        }
     }
 
     /// List modules (ground: list_modules).
@@ -64,9 +110,11 @@ impl ModuleManager {
         // Stub for now
     }
 
-    /// GID in use (ground: gid_in_use).
-    pub fn gid_in_use(_gid: u32) -> bool {
-        false
+    /// GID in use (ground: gid_in_use, module_manager.cc:874-877).
+    /// Check if a GID is already in use.
+    pub fn gid_in_use(gid: u32) -> bool {
+        // Ground: return std::find(s_gids.begin(), s_gids.end(), gid) != s_gids.end();
+        G_IDS.with(|gids| gids.borrow().contains(&gid))
     }
 
     /// Show configs (ground: show_configs).
@@ -104,14 +152,39 @@ impl ModuleManager {
         // Stub for now
     }
 
-    /// Load params (ground: load_params).
+    /// Load params (ground: load_params, module_manager.cc:1637-1692).
+    /// Load all module parameters into s_pmap.
     pub fn load_params() {
-        // Stub for now
+        // Ground: s_pmap.clear();
+        //         auto mods = PluginManager::get_all_modules();
+        //         mods.sort(comp_mods);
+        //         for ( auto* m : mods ) { ... load_field or load_table ... }
+        // Deferred: Requires Module::params and Module::is_list/is_table via ModuleVirt trait.
     }
 
-    /// Get parameter (ground: get_parameter).
-    pub fn get_parameter(_table: *const i8, _option: *const i8) -> *const c_void {
-        std::ptr::null()
+    /// Get parameter (ground: get_parameter, module_manager.cc:1694-1748).
+    /// Look up a parameter by table and option name.
+    pub fn get_parameter(table: *const i8, option: *const i8) -> *const c_void {
+        // Ground: if ( !s_pmap.count(table) ) return nullptr;
+        //         auto it = s_pmap[table].find(option);
+        //         if ( it == s_pmap[table].end() ) return nullptr;
+        //         return &it->second;
+        if table.is_null() || option.is_null() {
+            return std::ptr::null();
+        }
+        
+        let table_str = unsafe { std::ffi::CStr::from_ptr(table).to_str().unwrap_or("") };
+        let option_str = unsafe { std::ffi::CStr::from_ptr(option).to_str().unwrap_or("") };
+        
+        P_MAP.with(|p_map| {
+            let p_map = p_map.borrow();
+            if let Some(table_map) = p_map.get(table_str) {
+                if let Some(param) = table_map.get(option_str) {
+                    return param as *const Parameter as *const c_void;
+                }
+            }
+            std::ptr::null()
+        })
     }
 
     /// Load commands (ground: load_commands).
@@ -124,19 +197,25 @@ impl ModuleManager {
         // Stub for now
     }
 
-    /// Set config (ground: set_config).
+    /// Set config (ground: set_config, module_manager.cc:893-899).
+    /// Clear static state for a new config.
     pub fn set_config(_config: *mut c_void) {
-        // Stub for now
+        // Ground: s_pmap.clear();
+        //         s_gids.clear();
+        P_MAP.with(|p_map| p_map.borrow_mut().clear());
+        G_IDS.with(|gids| gids.borrow_mut().clear());
     }
 
-    /// Reset errors (ground: reset_errors).
+    /// Reset errors (ground: reset_errors, module_manager.cc:901-904).
     pub fn reset_errors() {
-        // Stub for now
+        // Ground: s_errors = 0;
+        unsafe { ERRORS = 0; }
     }
 
-    /// Get errors (ground: get_errors).
+    /// Get errors (ground: get_errors, module_manager.cc:906-909).
     pub fn get_errors() -> u32 {
-        0
+        // Ground: return s_errors;
+        unsafe { ERRORS }
     }
 
     /// Get stats (ground: get_stats).
