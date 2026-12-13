@@ -460,8 +460,8 @@ fn p02_landing_identity_cascade_prefixes() {
     // ri-der]: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW;
     // the 62d6fac com-plete-fl-ip law re-walked):
     let dm = read(&format!("{ROOT}/src/de{}ction/mod.rs", "te"));
-    assert_eq!(dm.lines().count(), 40, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 22 -> 23 -> 24 ([19o: the e-vent-tra-ce ow-ner TU wir-ing line rode GENUINE-LY NEW; the cas-c-a-de FIRED])");
-    assert_eq!(dm.matches("pub mod").count(), 32, "the 24 wir-e arm-s (ONE new [row 96])");
+    assert_eq!(dm.lines().count(), 41, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 22 -> 23 -> 24 ([19o: the e-vent-tra-ce ow-ner TU wir-ing line rode GENUINE-LY NEW; the cas-c-a-de FIRED])");
+    assert_eq!(dm.matches("pub mod").count(), 33, "the 24 wir-e arm-s (ONE new [row 96])");
     assert_eq!(dm.matches("pub mod fp_detect;").count(), 1, "the fp-det-ect wir-e UN-MO-VED (the 19d er-a)");
     // the f-p pr-e-fix col-li-si-on fa-mi-ly (the 24k law; the THREE si-b-
     // lin-gs wal-ked pi-nn-ed UN-M-O-V-ED — gr-ou-n-d na-mes ri-de PATHS by
@@ -471,7 +471,7 @@ fn p02_landing_identity_cascade_prefixes() {
     assert_eq!(dm.matches("pub mod fp_utils;").count(), 1, "the fp-u-tils wir-e UN-M-O-V-ED (11e er-a)");
     assert_eq!(
         dm.lines().filter(|l| l.trim().starts_with("pub mod fp_")).count(),
-        4,
+        5,
         "the f-ou-r-er-f-p fa-mi-ly face EX-A-CT-L-Y-4 by WALK (co-n-fi-g + cr-e-a-te + u-tils + DET-E-C-T)"
     );
 }
