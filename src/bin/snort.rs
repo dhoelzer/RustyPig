@@ -123,6 +123,19 @@ fn main() -> ExitCode {
             // never-landed DAQ body (row 30) — this runs the setup/teardown
             // spine over the landed faces, not a live capture.
             let mut spine = SpineWorld::default();
+            // Tier 1 item 1: the CLI parse leg stamped RUN_FLAG__READ on the
+            // PARSE BAG's config (snort_module.rs :1291/:1577/:1581), but the
+            // spine world carries its OWN default SnortConfigp.  The DAQ
+            // init leg (spine_world.rs daq_bus_init) reads read_mode() off the
+            // world's config, so stamp the flag here — before Snort::setup —
+            // so the "pcap DAQ configured to read-file." line (sfdaq.rs :621)
+            // fires on the read leg.  (cc snort.cc :124 parse_cmd_line writes
+            // the process-global snort_config; the Rust world owns its copy.)
+            if (r.mirror.run_flags & RUN_FLAG__READ) != 0 {
+                if let Some(sc) = spine.sc.as_mut() {
+                    sc.run_flags |= RUN_FLAG__READ;
+                }
+            }
             Snort::setup(&mut spine, argv_refs.len() as i32, &argv_refs);
 
             // ---- Phase 2: read-mode pcap leg ----
@@ -226,6 +239,19 @@ fn main() -> ExitCode {
             // so the spine stops at setup and tears the world back down.
             Snort::cleanup(&mut spine);
             println!("Packet spine complete (Snort::setup / Snort::cleanup ran the landed faces).");
+
+            // ---- Tier 1 item 1: the LogEngine stdout drain ----
+            // The ground writes the banner / DAQ-config / lifecycle / stats
+            // legs straight to stdout (snort.cc :129-:135/:346, stats.cc
+            // collect_stats_snapshot).  The Rust LogEngine buffers every leg
+            // into LogEngine.out (messages.rs :149-:151); this drain is the
+            // stdout face — the transcript() concatenation IS the ground's
+            // stdout stream.  (The parity test snort_bin_parity_test.rs pins
+            // only exit codes / md5 / line counts — no output-content pins.)
+            let transcript = spine.log.transcript();
+            if !transcript.is_empty() {
+                print!("{transcript}");
+            }
             ExitCode::SUCCESS
         }
         None => {

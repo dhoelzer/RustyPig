@@ -78,6 +78,10 @@ pub struct SpineWorld {
     /// REUSEs the landed policy.rs :745 ladder over (cc :522). The world
     /// CARRIES it so the REUSE is over REAL owned state, never a fork.
     pub policy_map: Option<crate::main::policy::PolicyMap>,
+    /// Tier 1 item 1 — the source label the per-file lifecycle trace prints
+    /// (`++ [0] <source>` / `-- [0] <source>`, ground main.cc Pig::start :968
+    /// / Pig::stop :990).  The bin leg stamps it per directory.
+    pub source_label: String,
 }
 
 impl Default for SpineWorld {
@@ -91,7 +95,22 @@ impl Default for SpineWorld {
                 daq_module_names: String::new(),
                 loaded: false,
                 local_instance: None,
-                modules: Vec::new(),
+                // Tier 1 item 1: the pcap DAQ module table.  The ground binary
+                // STATICALLY links the pcap DAQ (ENABLE_STATIC_DAQ); libdaq's
+                // daq_pcap registers it at startup with type
+                // DAQ_TYPE_FILE_CAPABLE | DAQ_TYPE_INTF_CAPABLE |
+                // DAQ_TYPE_MULTI_INSTANCE (daq_pcap.c :806).  The Rust spine
+                // registers the same descriptor so the DAQ_DEFAULT "pcap"
+                // fallback (sfdaq.rs :594-:603) resolves instead of emitting
+                // "Could not find requested DAQ module: pcap".
+                modules: vec![crate::packet_io::sfdaq::DaqModuleDesc {
+                    name: "pcap".to_string(),
+                    version: 0,
+                    type_flags: crate::packet_io::sfdaq::DAQ_TYPE_FILE_CAPABLE
+                        | crate::packet_io::sfdaq::DAQ_TYPE_INTF_CAPABLE
+                        | crate::packet_io::sfdaq::DAQ_TYPE_MULTI_INSTANCE,
+                    var_descs: Vec::new(),
+                }],
             },
             daq_config: SFDAQConfig::default(),
             trough: Trough::default(),
@@ -99,6 +118,7 @@ impl Default for SpineWorld {
             logger_open: false,
             sc: Some(SnortConfig::default()),
             policy_map: None,
+            source_label: String::new(),
         }
     }
 }
@@ -121,6 +141,29 @@ impl SpineWorld {
         use std::fs::File;
         use std::io::BufReader;
 
+        // ---- Tier 1 item 1: the per-file DAQ lifecycle (ground read_mode) ----
+        // The oracle trace per file is:
+        //   Retry queue interval is: 200 ms   (cc analyzer.cc :111 RetryQueue ctor)
+        //   ++ [0] <source>                   (cc main.cc Pig::start :968)
+        //   <the packets>
+        //   -- [0] <source>                   (cc main.cc Pig::stop :990)
+        // The RetryQueue ctor emits its line through the landed log face; the
+        // pig trace rides the world's log face (the SpineWorld IS the world
+        // the bin leg drives single-threaded in read mode).
+        let retry_ms = self
+            .sc
+            .as_ref()
+            .map(|sc| sc.retry_timeout)
+            .unwrap_or(200); // h :433 `uint32_t retry_timeout = 200;`
+        let _retry_q = crate::main::analyzer::RetryQueue::new(retry_ms, self);
+        let source = self.source_label.clone();
+        // Tier 1 item 1: cc main.cc Pig::start :968 LogMessage("++ [%u] %s\n").
+        // The ground format string carries the \n; the Rust log_message face is
+        // TRANSPARENT (emits the caller's text verbatim), so THIS caller carries
+        // the newline (the banner legs at snort_.rs :385 also carry their own;
+        // the RetryQueue caller at analyzer.rs :284 carries its own too).
+        self.log_message(&format!("++ [0] {source}\n"));
+
         let file = File::open(path)
             .map_err(|e| format!("open {}: {e}", path))?;
         let mut reader = PcapReader::new(BufReader::new(file))
@@ -139,6 +182,12 @@ impl SpineWorld {
                     self.packet_manager.decode(&mut pkt, false);
 
                     // ---- Ground process_daq_pkt_msg tail (analyzer.cc :431-:484) ----
+                    // cc :435 `pc.analyzed_pkts++;` — the detection analyzed counter
+                    // the stats dump's module group reads (DEV-017).
+                    crate::detection::context_switcher::csw_analyzed_pkts_bump();
+                    // cc analyzer.cc :445-:447 — the DAQ allow verdict delta
+                    // (sfdaq_module.cc :243/:278 verdicts[DAQ_VERDICT_ALLOW]).
+                    crate::protocols::packet_manager::daq_stats_verdict_allow_bump();
                     // cc :436-:437 `if (!retry) packet_time_update(&pkthdr->ts);`
                     // — the pcap record timestamp is the pkthdr->ts twin
                     // (pcap_read.rs :116-:119 ts_sec/ts_usec).
@@ -161,6 +210,11 @@ impl SpineWorld {
             }
         }
 
+        // cc main.cc Pig::stop :990 — the `-- [idx] <source>` trace tail.
+        // cc main.cc Pig::stop :990 LogMessage("-- [%u] %s\n") — the \n rides
+        // the caller (the log_message face is transparent, see Pig::start).
+        self.log_message(&format!("-- [0] {source}\n"));
+
         Ok(count)
     }
 
@@ -179,10 +233,21 @@ impl SpineWorld {
             .collect();
         files.sort();
 
+        // ---- Tier 1 item 1: the mode legs (ground set_mode tail, main.cc
+        // :1058) + the run-start stamp (snort.cc :458 time_start). ----
+        self.log_message("Commencing packet processing\n");
+        self.time_start();
+
         let mut total = 0;
         let mut read_files = Vec::new();
 
         for path in &files {
+            // cc sfdaq_module.cc :267 — `daq_stats.pcaps = trough_file_count;`
+            // (the per-file counter; one bump per opened pcap file).
+            crate::protocols::packet_manager::daq_stats_pcap_bump();
+            // The pig source label: the ground trace prints the full pcap path
+            // (`++ [0] /abs/path/file.pcap`); stamp it per file.
+            self.source_label = path.clone();
             match self.read_pcap_file(path) {
                 Ok(count) => {
                     total += count;
@@ -226,8 +291,17 @@ impl SnortWorld for SpineWorld {
     }
     fn log_message(&mut self, msg: &str) {
         // the banner legs cc :129-:135/:346 ride the landed LogEngine.
-        self.log.log_message_stdout("{}\n", &[]);
-        let _ = msg;
+        // Tier 1 item 1: the msg face was a stub (discarded msg, printed an
+        // empty line).  Route the REAL text through the landed stdout emitter
+        // (messages.rs log_message_stdout — buffers into LogEngine.out; the
+        // bin leg drains with transcript()).  TRANSPARENT: the ground
+        // LogMessage format strings carry the \n (cc snort.cc :129-:135,
+        // main.cc Pig::start/stop :968/:990), so the caller's text is emitted
+        // verbatim — a "%s\n" here would double the banner separators.
+        self.log.log_message_stdout(
+            "%s",
+            &[crate::utils::cfmt::Arg::S(Some(std::borrow::Cow::Borrowed(msg)))],
+        );
     }
 
     // ---- managers/* (NEVER landed) — seats ----
@@ -343,8 +417,17 @@ impl SnortWorld for SpineWorld {
     // ---- packet_io/sf-d-a-q (23a LANDED) — REUSE (DEV-007) ----
     fn daq_bus_init(&mut self, instance_max: u32) -> bool {
         // cc :249 SFDAQ::init(sc->daq_config, ThreadConfig::get_instance_max())
-        // — the landed sfdaq.rs :549 REUSE. read_mode rides RUN_FLAG__READ.
-        let read_mode = self.cmd.num_layers != 0 || !self.daq_config.inputs.is_empty();
+        // — the landed sfdaq.rs :549 REUSE. read_mode rides RUN_FLAG__READ
+        // (the CLI parse leg sets it via snort_module.rs :1291/:1577/:1581
+        // sc.run_flag_on(RUN_FLAG__READ) for -r/--pcap-dir).  Tier 1 item 1:
+        // the world's OWN sc is the read-mode seat (the CLI overlay in
+        // bin/snort.rs stamps the trough, but the run flag rides the world's
+        // config through setup).
+        let read_mode = self
+            .sc
+            .as_ref()
+            .map(|sc| sc.read_mode())
+            .unwrap_or(false);
         self.daq.init(
             &self.daq_config,
             instance_max,
@@ -373,19 +456,28 @@ impl SnortWorld for SpineWorld {
     fn host_attributes_term(&mut self) {} // cc :328 seat
     fn periodic_unregister_all(&mut self) {} // cc :344 seat
     fn time_start(&mut self) {
-        // cc :458 Time::start() — NO landed Time home in src/time/ (the
-        // stopwatch.rs faces are instance-level, not the static Time);
-        // seat per the NEVER-LAND list (time/*).
+        // cc :458 Time::start() — Tier 1 item 1: the landed stats_time seat
+        // (main/stats_time.rs, the snort.cc :458/:463 pair) stamps the run
+        // start; stats_dump add_summary_section rides the elapsed pair.
+        crate::main::stats_time::time_start();
     }
     fn time_stop(&mut self) {
-        // cc :463 Time::stop() — seat (see time_start).
+        // cc :463 Time::stop() — the seat is the stats_time elapsed face
+        // (read lazily by the dump; nothing to stamp at stop).
     }
     fn trace_global_init(&mut self) {} // cc :145/:498 seat
     fn trace_capture_outputs(&mut self) {} // cc :154/:517 seat
     fn trace_thread_init(&mut self) {} // cc :163 seat
     fn trace_thread_term(&mut self) {} // cc :348 seat
     fn trace_thread_reinit(&mut self) {} // cc :549 seat
-    fn print_statistics(&mut self) {} // cc :469 seat
+    fn print_statistics(&mut self) {
+        // cc snort.cc :469 PrintStatistics() -> utils/stats.cc DropStats ->
+        // collect_stats_snapshot (:356-364).  Tier 1 item 1: the landed
+        // stats_dump.rs twin (log_stats.cc / output_text.cc / stats.cc).  The
+        // dump buffers into LogEngine.out; the bin leg drains with
+        // transcript() at the tail (bin/snort.rs).
+        crate::main::stats_dump::print_statistics(&mut self.log);
+    }
     fn init_proto_names(&mut self) {} // cc :117 seat
     fn cleanup_proto_names(&mut self) {} // cc :353 seat
     fn read_infile(&mut self, _key: &str, _file: &str) -> String {
@@ -501,6 +593,28 @@ impl SnortConfigWorld for SpineWorld {
             self.policy_map = Some(crate::main::policy::PolicyMap::new());
         }
         self.policy_map.as_mut().unwrap().setup_network_policies()
+    }
+}
+
+// ======================================================================
+// AnalyzerWorld -- Tier 1 item 1. The per-file RetryQueue ctor
+// (analyzer.rs :282 RetryQueue::new) takes `w: &mut W` where
+// `W: AnalyzerWorld` and emits its cc :111 line through `w.log_message`.
+// The default trait body is a no-op, so the world OVERRIDES log_message to
+// route the line through the landed LogEngine (the same face the SnortWorld
+// impl uses).  daq_present stays false -- the read leg has no DAQ interrupt
+// face.
+// ======================================================================
+impl crate::main::analyzer::AnalyzerWorld for SpineWorld {
+    fn log_message(&mut self, msg: &str) {
+        // Tier 1 item 1: cc analyzer.cc :111 RetryQueue ctor LogMessage seat ->
+        // the world's LogEngine stdout face (the same route as the SnortWorld
+        // leg).  TRANSPARENT: the ground format string carries no \n, so the
+        // caller's text is emitted verbatim (the banner legs carry their own).
+        self.log.log_message_stdout(
+            "%s",
+            &[crate::utils::cfmt::Arg::S(Some(std::borrow::Cow::Borrowed(msg)))],
+        );
     }
 }
 
