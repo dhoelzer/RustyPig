@@ -1,5 +1,10 @@
 // tcp_normalizers - ported from stream/tcp/tcp_normalizers.h (157 L)
-use super::tcp_normalizer_impls::{TcpNormalizerFirst, TcpNormalizerLast, TcpNormalizerLinux};
+use super::tcp_normalizer_impls::{
+    TcpNormalizerFirst, TcpNormalizerLast, TcpNormalizerLinux, TcpNormalizerOldLinux,
+    TcpNormalizerBSD, TcpNormalizerMacOS, TcpNormalizerSolaris, TcpNormalizerIrix,
+    TcpNormalizerHpux11, TcpNormalizerHpux10, TcpNormalizerWindows, TcpNormalizerWindows2K3,
+    TcpNormalizerVista, TcpNormalizerProxy, TcpNormalizerMissed3whs,
+};
 // Original: 157 lines, md5: f4b539bcf90f1066c1fa6307d90ae763 @ fe29cbe7403a
 //
 // Normalizers - TCP stream component.
@@ -470,7 +475,7 @@ impl TcpNormalizerPolicy {
 // concrete normalizer classes land. When they land, `initialize_factory` will
 // populate a thread-local registry and `get_normalizer_instance` will borrow from it.
 //
-// For now, `get_normalizer_instance` returns None (factory is unpopulated).
+// `initialize_factory` populates all 15 slots; `get_normalizer_instance` takes one out.
 
 thread_local! {
     static FACTORY_NORMALIZERS: std::cell::RefCell<Vec<Option<std::boxed::Box<dyn super::tcp_normalizer::TcpNormalizer>>>> = {
@@ -481,35 +486,53 @@ thread_local! {
 
 /// ground: void TcpNormalizerFactory::initialize() (tcp_normalizers.cc:639-656)
 ///
-/// DEVIATION: populates the 15 slots with concrete normalizer instances. Not yet
-/// landed (the 15 classes are unported); this is a no-op stub that keeps slots None.
+/// GROUND (cc:639-657): populate all 15 slots with concrete TcpNormalizer instances.
 pub fn initialize_factory() {
     use super::tcp_defs::NormalizerPolicy;
     
     FACTORY_NORMALIZERS.with(|f| {
         let mut f = f.borrow_mut();
-        // 3 classes landed (cc:40-75); 12 remain
+        // Populate all 15 slots per ground tcp_normalizers.cc:640-656
         f[NormalizerPolicy::First as usize] = Some(Box::new(TcpNormalizerFirst::new()));
         f[NormalizerPolicy::Last as usize] = Some(Box::new(TcpNormalizerLast::new()));
         f[NormalizerPolicy::OsLinux as usize] = Some(Box::new(TcpNormalizerLinux::new()));
-        // Remaining 12 slots remain None until their classes land
+        f[NormalizerPolicy::OsOldLinux as usize] = Some(Box::new(TcpNormalizerOldLinux::new()));
+        f[NormalizerPolicy::OsBsd as usize] = Some(Box::new(TcpNormalizerBSD::new()));
+        f[NormalizerPolicy::OsMacos as usize] = Some(Box::new(TcpNormalizerMacOS::new()));
+        f[NormalizerPolicy::OsSolaris as usize] = Some(Box::new(TcpNormalizerSolaris::new()));
+        f[NormalizerPolicy::OsIrix as usize] = Some(Box::new(TcpNormalizerIrix::new()));
+        f[NormalizerPolicy::OsHpux11 as usize] = Some(Box::new(TcpNormalizerHpux11::new()));
+        f[NormalizerPolicy::OsHpux10 as usize] = Some(Box::new(TcpNormalizerHpux10::new()));
+        f[NormalizerPolicy::OsWindows as usize] = Some(Box::new(TcpNormalizerWindows::new()));
+        f[NormalizerPolicy::OsWindows2k3 as usize] = Some(Box::new(TcpNormalizerWindows2K3::new()));
+        f[NormalizerPolicy::OsVista as usize] = Some(Box::new(TcpNormalizerVista::new()));
+        f[NormalizerPolicy::Proxy as usize] = Some(Box::new(TcpNormalizerProxy::new()));
+        f[NormalizerPolicy::Missed3Whs as usize] = Some(Box::new(TcpNormalizerMissed3whs::new()));
     });
 }
 
 /// ground: TcpNormalizer* TcpNormalizerFactory::get_instance(Normalizer::Policy sp)
 ///     (tcp_normalizers.cc:665-668)
 ///
-/// DEVIATION: ground returns a raw pointer into the static array. Rust's factory is
-/// unpopulated until the 15 classes land, so this returns None. When populated,
-/// callers must use `with_normalizer_instance` to borrow (thread-local lifetime).
-pub fn get_normalizer_instance(_sp: crate::stream::tcp::tcp_defs::NormalizerPolicy) -> Option<std::boxed::Box<dyn super::tcp_normalizer::TcpNormalizer>> {
-    // Factory is unpopulated until the 15 classes land; return None
-    None
+/// DEVIATION: ground returns a borrowed raw pointer into the static array (cc:665-668) and
+/// deletes only in term() (cc:658-663). Rust cannot hand out a borrow from a thread_local
+/// with 'static lifetime, so this MOVES the boxed instance out of the registry (Option::take)
+/// into the caller, which stores it in the owning TcpNormalizerPolicy.norm. The slot stays
+/// None until the next initialize_factory(); a policy re-init drops the previous instance
+/// via its Drop impl (process-lifetime retention is a documented deviation).
+pub fn get_normalizer_instance(sp: crate::stream::tcp::tcp_defs::NormalizerPolicy) -> Option<std::boxed::Box<dyn super::tcp_normalizer::TcpNormalizer>> {
+    FACTORY_NORMALIZERS.with(|f| {
+        let mut f = f.borrow_mut();
+        let idx = sp as usize;
+        assert!(idx < 15, "normalizer policy out of range: {}", idx);
+        f[idx].take()
+    })
 }
 
 /// ground: void TcpNormalizerFactory::term() (tcp_normalizers.cc:658-663)
 ///
-/// DEVIATION: drops all 15 instances. Not yet landed (slots are None); this is a no-op.
+/// DEVIATION: ground deletes the static-array instances (cc:658-663). Rust drops the
+/// boxed instances still resident in the registry (taken slots are already owned elsewhere).
 pub fn term_factory() {
     FACTORY_NORMALIZERS.with(|f| {
         let mut f = f.borrow_mut();
