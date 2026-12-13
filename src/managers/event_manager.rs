@@ -10,6 +10,7 @@
 //! - `PlugInterface` — folded as raw pointer per the KD sections.
 
 use std::os::raw::c_void;
+use std::cell::RefCell;
 
 /// `OUTPUT_TYPE_FLAG__NONE` (event_manager.h:31).
 pub const OUTPUT_TYPE_FLAG__NONE: u32 = 0x0;
@@ -20,6 +21,42 @@ pub const OUTPUT_TYPE_FLAG__ALERT: u32 = 0x1;
 /// `OUTPUT_TYPE_FLAG__LOG` (event_manager.h:33).
 pub const OUTPUT_TYPE_FLAG__LOG: u32 = 0x2;
 
+/// `Output` class (event_manager.cc:39-54).
+/// Wraps LogApi and Logger handler.
+struct Output {
+    api: *const c_void,      // const LogApi*
+    handler: *mut c_void,    // Logger*
+}
+
+impl Output {
+    fn new(api: *const c_void) -> Self {
+        Self { api, handler: std::ptr::null_mut() }
+    }
+}
+
+/// `OutputSet` struct (event_manager.cc:58-61).
+/// List of Logger pointers.
+struct OutputSet {
+    outputs: Vec<*mut c_void>,  // list<Logger*>
+}
+
+impl OutputSet {
+    fn new() -> Self {
+        Self { outputs: Vec::new() }
+    }
+}
+
+thread_local! {
+    /// Static s_loggers (event_manager.cc:63).
+    static S_LOGGERS: RefCell<OutputSet> = RefCell::new(OutputSet::new());
+    
+    /// Static alert_enabled (event_manager.cc:65).
+    static ALERT_ENABLED: RefCell<bool> = RefCell::new(true);
+    
+    /// Static log_enabled (event_manager.cc:66).
+    static LOG_ENABLED: RefCell<bool> = RefCell::new(true);
+}
+
 /// `EventManager` (event_manager.h:43-72).
 /// Factory for Loggers.
 pub struct EventManager {
@@ -28,14 +65,23 @@ pub struct EventManager {
 
 impl EventManager {
     /// `get_interface` (event_manager.h:46).
-    pub fn get_interface(_api: *const c_void) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground: event_manager.cc:73-77
+    /// Creates Output wrapper for LogApi.
+    pub fn get_interface(api: *const c_void) -> *mut c_void {
+        if api.is_null() {
+            return std::ptr::null_mut();
+        }
+        let output = Box::new(Output::new(api));
+        Box::into_raw(output) as *mut c_void
     }
 
     /// `release_plugins` (event_manager.h:47).
+    /// Ground: event_manager.cc:79-82
+    /// Clears the logger list.
     pub fn release_plugins() {
-        // Stub: C integration point.
+        S_LOGGERS.with(|loggers| {
+            loggers.borrow_mut().outputs.clear();
+        });
     }
 
     /// `instantiate` (event_manager.h:49).
@@ -94,12 +140,20 @@ impl EventManager {
     }
 
     /// `enable_alerts` (event_manager.h:62).
-    pub fn enable_alerts(_b: bool) {
-        // Stub: C integration point.
+    /// Ground: event_manager.cc:230-232
+    /// Sets the alert_enabled flag.
+    pub fn enable_alerts(b: bool) {
+        ALERT_ENABLED.with(|flag| {
+            *flag.borrow_mut() = b;
+        });
     }
 
     /// `enable_logs` (event_manager.h:63).
-    pub fn enable_logs(_b: bool) {
-        // Stub: C integration point.
+    /// Ground: event_manager.cc:234-236
+    /// Sets the log_enabled flag.
+    pub fn enable_logs(b: bool) {
+        LOG_ENABLED.with(|flag| {
+            *flag.borrow_mut() = b;
+        });
     }
 }
