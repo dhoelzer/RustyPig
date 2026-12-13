@@ -188,3 +188,163 @@ fn ground_identity() {
     assert_eq!(pegsh.lines().count(), 46, "ps_pegs.h 46 L");
     assert_eq!(pegsh.len(), 1848, "ps_pegs.h 1848 B");
 }
+
+// ============================================================================
+// port_scan campaign unit 3 — the Parameter tables (ps_params/scan_params).
+// Re-parses the GROUND ps_params[]/scan_params[] tables from ps_module.cc
+// and compares name/type/default against the landed tables.
+// ============================================================================
+
+/// Map a ground Parameter::PT_* name to the landed Type discriminant.
+fn ground_ptype(name: &str) -> u32 {
+    match name {
+        "PT_TABLE" => 0,
+        "PT_LIST" => 1,
+        "PT_DYNAMIC" => 2,
+        "PT_BOOL" => 3,
+        "PT_INT" => 4,
+        "PT_INTERVAL" => 5,
+        "PT_REAL" => 6,
+        "PT_PORT" => 7,
+        "PT_STRING" => 8,
+        "PT_SELECT" => 9,
+        "PT_MULTI" => 10,
+        "PT_ENUM" => 11,
+        "PT_MAC" => 12,
+        "PT_IP4" => 13,
+        "PT_ADDR" => 14,
+        "PT_BIT_LIST" => 15,
+        "PT_INT_LIST" => 16,
+        "PT_ADDR_LIST" => 17,
+        "PT_IMPLIED" => 18,
+        "PT_STR_LIST" => 19,
+        "PT_DYNAMICS" => 20,
+        "PT_MAX" => 21,
+        _ => panic!("unknown ground ptype {}", name),
+    }
+}
+
+/// Extract the ground Parameter table named `table_name` from the cc text:
+/// collect the non-blank entry lines between the table header and the
+/// `{ nullptr, Parameter::PT_MAX` terminator, joining each entry's two
+/// source lines into one, then parse each.
+fn join_entries(cc: &str, table_name: &str) -> Vec<(Option<String>, String, Option<String>)> {
+    let mut nonblank: Vec<&str> = cc
+        .lines()
+        .skip_while(|l| !l.contains(table_name))
+        .skip(1)
+        .map(|l| l.trim())
+        .filter(|l| !l.is_empty() && *l != "{" && *l != "};")
+        .take_while(|l| !l.contains("{ nullptr, Parameter::PT_MAX"))
+        .collect();
+    // Drop a leading "{" if present.
+    if nonblank.first().map(|l| *l == "{").unwrap_or(false) {
+        nonblank.remove(0);
+    }
+    // Each entry is two source lines; join pairs.
+    nonblank
+        .chunks(2)
+        .map(|pair| {
+            let joined = if pair.len() == 2 {
+                format!("{} {}", pair[0], pair[1])
+            } else {
+                pair[0].to_string()
+            };
+            joined
+        })
+        .map(|j| parse_param_entry(&j))
+        .collect()
+}
+
+/// Re-parse one ground Parameter table ENTRY. Each C entry spans two
+/// source lines (line A = `{ "name", Parameter::PT_X, <range>,` ; line B =
+/// `<default>, "help" },`) and entries are separated by blank lines. The
+/// caller joins a non-blank entry line with the following non-blank line.
+/// Returns (name, ptype_name, default). `name` is None for the terminator
+/// (`{ nullptr, Parameter::PT_MAX, ...`).
+fn parse_param_entry(joined: &str) -> (Option<String>, String, Option<String>) {
+    // name: first quoted token (None for the terminator's nullptr).
+    let name = if joined.contains("nullptr") && !joined.split("Parameter::").next().unwrap().contains('"') {
+        None
+    } else {
+        joined.split('"').nth(1).map(|s| s.to_string())
+    };
+    // ptype: the PT_* token.
+    let ptype = joined
+        .split("Parameter::")
+        .nth(1)
+        .and_then(|s| s.split(|c| c == ',' || c == ' ' || c == '\n').next())
+        .unwrap_or("")
+        .to_string();
+    // default: the token right after the range. Split the joined entry on
+    // commas; the fields are [ {name, PT_X, range, default, help } ]. The
+    // default is field index 3 (0-based: "{ \"name\"", " PT_X", " range",
+    // " default", " help }"). For rows without a default it is `nullptr`.
+    let fields: Vec<&str> = joined.split(',').collect();
+    let deflt = fields.get(3).and_then(|f| {
+        let f = f.trim();
+        if f == "nullptr" { None } else { Some(f.trim_matches('"').to_string()) }
+    });
+    (name, ptype, deflt)
+}
+
+#[test]
+fn ps_params_table_matches_ground() {
+    let cc = ground(GROUND_MODCC);
+    // Re-parse the ground ps_params[] table (cc :63-:145).
+    let entries: Vec<(Option<String>, String, Option<String>)> = join_entries(
+        &cc, "ps_params[]",
+    );
+    let entries: Vec<(Option<String>, String, Option<String>)> = entries
+        .into_iter()
+        .filter(|(n, ..)| n.is_some())
+        .collect();
+    // 25 named params + the terminator is filtered out above.
+    assert_eq!(entries.len(), 25, "ground ps_params has 25 named entries");
+
+    // Verify the landed table has 26 entries (25 + terminator).
+    assert_eq!(PS_PARAMS.len(), 26, "landed PS_PARAMS has 26 entries");
+
+    // Verify name/type/default against the ground for each named entry.
+    for (i, (gname, gptype, gdeflt)) in entries.iter().enumerate() {
+        let landed = &PS_PARAMS[i];
+        assert_eq!(landed.name.as_deref(), gname.as_deref(), "param {i} name");
+        assert_eq!(landed.ptype as u32, ground_ptype(gptype), "param {i} type ({})", gname.as_deref().unwrap());
+        assert_eq!(landed.deflt.as_deref(), gdeflt.as_deref(), "param {i} default ({})", gname.as_deref().unwrap());
+    }
+    // Terminator.
+    assert!(PS_PARAMS[25].name.is_none(), "param 25 is terminator");
+    assert_eq!(PS_PARAMS[25].ptype as u32, ground_ptype("PT_MAX"), "terminator PT_MAX");
+}
+
+#[test]
+fn scan_params_table_matches_ground() {
+    let cc = ground(GROUND_MODCC);
+    // Re-parse the ground scan_params[] table (cc :46-:61).
+    let entries: Vec<(Option<String>, String, Option<String>)> = join_entries(
+        &cc, "scan_params[]",
+    );
+    let entries: Vec<(Option<String>, String, Option<String>)> = entries
+        .into_iter()
+        .filter(|(n, ..)| n.is_some())
+        .collect();
+    assert_eq!(entries.len(), 4, "ground scan_params has 4 named entries");
+    assert_eq!(SCAN_PARAMS.len(), 5, "landed SCAN_PARAMS has 5 entries");
+    for (i, (gname, gptype, gdeflt)) in entries.iter().enumerate() {
+        let landed = &SCAN_PARAMS[i];
+        assert_eq!(landed.name.as_deref(), gname.as_deref(), "scan param {i} name");
+        assert_eq!(landed.ptype as u32, ground_ptype(gptype), "scan param {i} type");
+        assert_eq!(landed.deflt.as_deref(), gdeflt.as_deref(), "scan param {i} default");
+    }
+    assert!(SCAN_PARAMS[4].name.is_none(), "scan param 4 is terminator");
+}
+
+#[test]
+fn protos_scan_types_ranges() {
+    // cc :40-:44 the PT_MULTI range strings.
+    let cc = ground(GROUND_MODCC);
+    assert!(cc.contains("tcp | udp | icmp | ip | all"), "ground protos range");
+    assert!(cc.contains("portscan | portsweep | decoy_portscan | distributed_portscan | all"), "ground scan_types range");
+    assert_eq!(PS_PROTOS_RANGE, "tcp | udp | icmp | ip | all");
+    assert_eq!(PS_SCAN_TYPES_RANGE, "portscan | portsweep | decoy_portscan | distributed_portscan | all");
+}

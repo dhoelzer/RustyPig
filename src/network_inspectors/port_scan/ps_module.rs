@@ -181,3 +181,78 @@ pub static PORT_SCAN_RULES: [RuleMap; 28] = [
     RuleMap { sid: psng::PSNG_OPEN_PORT, msg: Some(psng_str::PSNG_OPEN_PORT_STR) },  // cc PSNG_OPEN_PORT
     RuleMap { sid: 0, msg: None },  // cc :182 { 0, nullptr } terminator
 ];
+
+// ============================================================================
+// port_scan campaign unit 3 — the Parameter tables (ps_module.cc :46-:145).
+// Wall-free data faces: the `scan_params` sub-table (cc :46-:61) and the
+// `ps_params` module table (cc :63-:145), plus the `protos`/`scan_types`
+// PT_MULTI range strings (cc :39-:44). The landed Parameter seat is
+// src/framework/parameter.rs (Parameter :36, Type :9).
+//
+// DEVIATION: the Rust Parameter struct (parameter.rs :36-:40) carries
+// only name/ptype/deflt — the ground `range` face (the char* / Parameter*
+// / RangeQuery* variant) is OMITTED here ("until the option-validating
+// layer needs it", parameter.rs :38-:39). The PT_MULTI protos/scan_types
+// range strings and the PT_TABLE sub-table pointers are therefore
+// recorded as doc comments, not as table fields.
+// ============================================================================
+
+use crate::framework::parameter::{Parameter, Type};
+
+/// cc :40-:41 `#define protos "tcp | udp | icmp | ip | all"` — the PT_MULTI
+/// range for the `protos` param (cc :68-:69). The range face is omitted
+/// from the landed Parameter (see the DEVIATION note above).
+pub const PS_PROTOS_RANGE: &str = "tcp | udp | icmp | ip | all";
+
+/// cc :43-:44 `#define scan_types "portscan | portsweep | decoy_portscan |
+/// distributed_portscan | all"` — the PT_MULTI range for the `scan_types`
+/// param (cc :71-:72).
+pub const PS_SCAN_TYPES_RANGE: &str =
+    "portscan | portsweep | decoy_portscan | distributed_portscan | all";
+
+/// cc :46-:61 `static const Parameter scan_params[]` — the per-scan-config
+/// sub-table (scans/rejects/nets/ports + the { nullptr, PT_MAX } terminator).
+/// DEVIATION: the ground `range` face ("0:65535") is omitted from the
+/// landed Parameter (parameter.rs :38-:39).
+pub static SCAN_PARAMS: [Parameter; 5] = [
+    Parameter { name: Some("scans"), ptype: Type::PtInt, deflt: Some("100") },  // cc :48-:49
+    Parameter { name: Some("rejects"), ptype: Type::PtInt, deflt: Some("15") },  // cc :51-:52
+    Parameter { name: Some("nets"), ptype: Type::PtInt, deflt: Some("25") },  // cc :54-:55
+    Parameter { name: Some("ports"), ptype: Type::PtInt, deflt: Some("25") },  // cc :57-:58
+    Parameter { name: None, ptype: Type::PtMax, deflt: None },  // cc :60 terminator
+];
+
+/// cc :63-:145 `static const Parameter ps_params[]` — the module table
+/// (memcap, protos, scan_types, watch_ip, ignore_scanners, ignore_scanned,
+/// alert_all, include_midstream, the 13 PT_TABLE scan configs, the 4
+/// PT_INT windows + the { nullptr, PT_MAX } terminator).
+/// DEVIATION: the ground `range` face (the char* / scan_params* variant)
+/// is omitted from the landed Parameter (parameter.rs :38-:39).
+pub static PS_PARAMS: [Parameter; 26] = [
+    Parameter { name: Some("memcap"), ptype: Type::PtInt, deflt: Some("10485760") },  // cc :65-:66
+    Parameter { name: Some("protos"), ptype: Type::PtMulti, deflt: Some("all") },  // cc :68-:69
+    Parameter { name: Some("scan_types"), ptype: Type::PtMulti, deflt: Some("all") },  // cc :71-:72
+    Parameter { name: Some("watch_ip"), ptype: Type::PtString, deflt: None },  // cc :74-:75
+    Parameter { name: Some("ignore_scanners"), ptype: Type::PtString, deflt: None },  // cc :77-:78
+    Parameter { name: Some("ignore_scanned"), ptype: Type::PtString, deflt: None },  // cc :80-:81
+    Parameter { name: Some("alert_all"), ptype: Type::PtBool, deflt: Some("false") },  // cc :83-:84
+    Parameter { name: Some("include_midstream"), ptype: Type::PtBool, deflt: Some("false") },  // cc :86-:87
+    Parameter { name: Some("tcp_ports"), ptype: Type::PtTable, deflt: None },  // cc :89-:90
+    Parameter { name: Some("tcp_decoy"), ptype: Type::PtTable, deflt: None },  // cc :92-:93
+    Parameter { name: Some("tcp_sweep"), ptype: Type::PtTable, deflt: None },  // cc :95-:96
+    Parameter { name: Some("tcp_dist"), ptype: Type::PtTable, deflt: None },  // cc :98-:99
+    Parameter { name: Some("udp_ports"), ptype: Type::PtTable, deflt: None },  // cc :101-:102
+    Parameter { name: Some("udp_decoy"), ptype: Type::PtTable, deflt: None },  // cc :104-:105
+    Parameter { name: Some("udp_sweep"), ptype: Type::PtTable, deflt: None },  // cc :107-:108
+    Parameter { name: Some("udp_dist"), ptype: Type::PtTable, deflt: None },  // cc :110-:111
+    Parameter { name: Some("ip_proto"), ptype: Type::PtTable, deflt: None },  // cc :113-:114
+    Parameter { name: Some("ip_decoy"), ptype: Type::PtTable, deflt: None },  // cc :116-:117
+    Parameter { name: Some("ip_sweep"), ptype: Type::PtTable, deflt: None },  // cc :119-:120
+    Parameter { name: Some("ip_dist"), ptype: Type::PtTable, deflt: None },  // cc :122-:123
+    Parameter { name: Some("icmp_sweep"), ptype: Type::PtTable, deflt: None },  // cc :125-:126
+    Parameter { name: Some("tcp_window"), ptype: Type::PtInt, deflt: Some("0") },  // cc :128-:129
+    Parameter { name: Some("udp_window"), ptype: Type::PtInt, deflt: Some("0") },  // cc :131-:132
+    Parameter { name: Some("ip_window"), ptype: Type::PtInt, deflt: Some("0") },  // cc :134-:135
+    Parameter { name: Some("icmp_window"), ptype: Type::PtInt, deflt: Some("0") },  // cc :136-:137
+    Parameter { name: None, ptype: Type::PtMax, deflt: None },  // cc :140 terminator
+];
