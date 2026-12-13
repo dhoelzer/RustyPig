@@ -351,9 +351,15 @@ impl FpPacketView for FpPacketViewImpl {
     }
 
     /// ground: layer.h:196-:197 `set_inner_ip_api` + the :455-:456 legs.
-    /// DEVIATION: set_inner_ip_api not yet landed; returns false.
-    fn rebase_inner_ip(&mut self, _curr_layer: &mut i8) -> bool {
-        false
+    /// DEVIATION: the ip_data()/pay_len() data/dsize legs are not yet wired
+    /// (IpApi lacks pay_len()/ip_data()); this walks layers only, mirroring
+    /// rebase_outer_ip. The decoder (not yet ported) populates p->layers; this
+    /// walks them faithfully once populated.
+    fn rebase_inner_ip(&mut self, curr_layer: &mut i8) -> bool {
+        let pkt = unsafe { self.pkt_mut() };
+        let mut api = IpApi::default();
+        // SAFETY: layers pointer is raw; set_inner_ip_api null-guards internally.
+        unsafe { pkt.set_inner_ip_api(&mut api, curr_layer) }
     }
 
     /// ground: ip.h:122-125 (src/dst/type fields).

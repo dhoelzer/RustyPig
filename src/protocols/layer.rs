@@ -199,4 +199,109 @@ impl crate::protocols::packet::Packet {
         *next_ip_proto = crate::framework::codec::protocol_id::convert_protocolid_to_ipprotocol(lyr.prot_id as u16);
         true
     }
+
+    /// ground: `bool set_inner_ip_api(const Packet* const p, ip::IpApi& api, int8_t& curr_layer)`
+    /// (layer.h:196, layer.cc:286-292) — the 3-arg overload delegates to the
+    /// 4-arg form with a scratch next_ip_proto. DEVIATION: ground is a free
+    /// function; Rust is an associated function on Packet (mirrors
+    /// set_outer_ip_api). The decoder (not yet ported) populates p->layers;
+    /// this walks them faithfully once populated.
+    pub unsafe fn set_inner_ip_api(
+        &self,
+        api: &mut crate::protocols::ip_api::IpApi,
+        curr_layer: &mut i8,
+    ) -> bool {
+        let mut tmp: u8 = 0;
+        // SAFETY: caller guarantees self.layers is populated and curr_layer valid.
+        unsafe { self.set_inner_ip_api_next(api, &mut tmp, curr_layer) }
+    }
+
+    /// ground: `bool set_inner_ip_api(const Packet* const p, ip::IpApi& api,
+    /// IpProtocol& next_ip_proto, int8_t& curr_layer)` (layer.h:197,
+    /// layer.cc:294-354) — walks layers INWARD-to-OUTWARD (decrementing
+    /// curr_layer), the mirror of set_outer_ip_api. On success curr_layer
+    /// points one layer PAST (outward of) the IP layer; returns true if an IP
+    /// layer was found, false otherwise. If the starting layer is an IP6
+    /// extension, its next-header byte seeds next_ip_proto and the walk
+    /// decrements first. IP6-extension layers are skipped; a non-IP,
+    /// non-extension layer seeds next_ip_proto via convert_protocolid.
+    /// DEVIATION: ground is a free function; Rust is an associated function on
+    /// Packet.
+    pub unsafe fn set_inner_ip_api_next(
+        &self,
+        api: &mut crate::protocols::ip_api::IpApi,
+        next_ip_proto: &mut u8,
+        curr_layer: &mut i8,
+    ) -> bool {
+        if self.layers.is_null() {
+            return false;
+        }
+        let num_layers = self.num_layers;
+        // ground cc:298-299: if (curr_layer < 0 || curr_layer >= p->num_layers) return false;
+        if *curr_layer < 0 || (*curr_layer as u8) >= num_layers {
+            return false;
+        }
+
+        // ground cc:301-306: if the start layer is an IP6 extension, read its
+        // next-header byte and step outward past it.
+        // SAFETY: *curr_layer in [0, num_layers); layers non-null (checked above).
+        let start_lyr = unsafe { &*self.layers.offset(*curr_layer as isize) };
+        if crate::framework::codec::protocol_id::is_ip6_extension(start_lyr.prot_id as u16) {
+            // SAFETY: an IP6 ext layer carries >= 2 bytes at start_lyr.start.
+            if let Some(e) = crate::framework::codec::Ip6Extension::from_raw(unsafe {
+                std::slice::from_raw_parts(start_lyr.start as *const u8, 2)
+            }) {
+                *next_ip_proto = e.ip6e_nxt;
+            }
+            *curr_layer = (*curr_layer).wrapping_sub(1);
+        }
+
+        // ground cc:308-353: do { ... } while (--curr_layer >= 0);
+        loop {
+            if *curr_layer < 0 {
+                // ground: while (--curr_layer >= 0) — loop exits when curr_layer < 0.
+                return false;
+            }
+            // SAFETY: *curr_layer in [0, num_layers) (guarded above + by the while).
+            let lyr = unsafe { &*self.layers.offset(*curr_layer as isize) };
+
+            // ground cc:313-322: case ETHERTYPE_IPV4 / IPIP -> api.set(ip4h); curr_layer--; return true;
+            if lyr.prot_id == crate::framework::codec::protocol_id::ETHERTYPE_IPV4 as u32
+                || lyr.prot_id == crate::framework::codec::protocol_id::IPIP as u32
+            {
+                let ip4h = lyr.start as *const crate::protocols::ipv4::Ipv4;
+                // SAFETY: prot_id confirms an Ipv4 header at lyr.start.
+                unsafe { api.set_ip4(ip4h) };
+                *curr_layer = (*curr_layer).wrapping_sub(1);
+                return true;
+            }
+            // ground cc:324-333: case ETHERTYPE_IPV6 / IPV6 -> api.set(ip6h); curr_layer--; return true;
+            if lyr.prot_id == crate::framework::codec::protocol_id::ETHERTYPE_IPV6 as u32
+                || lyr.prot_id == crate::framework::codec::protocol_id::IPV6 as u32
+            {
+                let ip6h = lyr.start as *const crate::protocols::ipv6::Ipv6;
+                // SAFETY: prot_id confirms an Ipv6 header at lyr.start.
+                unsafe { api.set_ip6(ip6h) };
+                *curr_layer = (*curr_layer).wrapping_sub(1);
+                return true;
+            }
+            // ground cc:335-344: the eight IP6 extension protocols -> break (skip).
+            if crate::framework::codec::protocol_id::is_ip6_extension(lyr.prot_id as u16) {
+                // fall through to the decrement below (ground `break`).
+            } else {
+                // ground cc:346-348: default: if (is_ip_protocol) next_ip_proto = convert(...);
+                if crate::framework::codec::protocol_id::is_ip_protocol(lyr.prot_id as u16) {
+                    *next_ip_proto =
+                        crate::framework::codec::protocol_id::convert_protocolid_to_ipprotocol(
+                            lyr.prot_id as u16,
+                        );
+                }
+            }
+            // ground: while (--curr_layer >= 0);
+            *curr_layer = (*curr_layer).wrapping_sub(1);
+            if *curr_layer < 0 {
+                return false;
+            }
+        }
+    }
 }
