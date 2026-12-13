@@ -220,11 +220,15 @@ impl PacketManager {
             // packet_manager.cc:296-:321 — the non-compound arm (the compound arm is
             // skipped; no corpus-path codec sets CODEC_COMPOUND).
             if (codec_data.proto_bits & PROTO_BIT__IP) != 0 {
-                // DEVIATION: the ground reads the fragment path / ip4h->proto();
-                // the Rust twin uses next_prot_id directly (the fragment path needs
-                // the IpApi fragment seat, not yet ported).
+                // DEVIATION: the ground fragment path (cc:303-:310) reads the
+                // IP6Frag next() / ip4h->proto(); the Rust twin uses next_prot_id
+                // directly (the fragment path needs the IpApi fragment seat, not
+                // yet ported). The non-fragment leg (cc:313-:316) mirrors ground:
+                // convert_protocolid_to_ipprotocol (asserts is_ip_protocol).
                 if codec_data.next_prot_id != FINISHED_DECODE {
-                    p.ip_proto_next = codec_data.next_prot_id as u8;
+                    p.ip_proto_next = crate::framework::codec::protocol_id::convert_protocolid_to_ipprotocol(
+                        codec_data.next_prot_id,
+                    );
                 }
             }
 
