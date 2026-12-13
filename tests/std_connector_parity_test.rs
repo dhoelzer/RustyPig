@@ -10,8 +10,8 @@
 #![allow(dead_code)]
 
 use snort3::connectors::std_connector::std_connector_impls::*;
-use snort3::framework::counts::{CountType, PegInfo};
-use snort3::framework::parameter::{Parameter, Type as PtType};
+use snort3::framework::counts::CountType;
+use snort3::framework::parameter::Type as PtType;
 
 const GROUND_CC: &str = "/opt/data/snort3-src/src/connectors/std_connector/std_connector.cc";
 const GROUND_H: &str = "/opt/data/snort3-src/src/connectors/std_connector/std_connector.h";
