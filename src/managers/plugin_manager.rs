@@ -16,7 +16,44 @@
 
 use std::os::raw::c_void;
 use std::collections::HashMap;
+use std::sync::Mutex;
 use crate::managers::plugin::Plugin;
+
+/// `PlugType` constants (framework/plugins.h, plugin_manager.cc:91-104).
+pub const PT_CODEC: u32 = 0;
+pub const PT_INSPECTOR: u32 = 1;
+pub const PT_IPS_ACTION: u32 = 2;
+pub const PT_IPS_OPTION: u32 = 3;
+pub const PT_SEARCH_ENGINE: u32 = 4;
+pub const PT_SO_RULE: u32 = 5;
+pub const PT_LOGGER: u32 = 6;
+pub const PT_CONNECTOR: u32 = 7;
+pub const PT_POLICY_SELECTOR: u32 = 8;
+pub const PT_MP_TRANSPORT: u32 = 9;
+pub const PT_TRACE: u32 = 10;
+pub const PT_MAX: u32 = 11;
+
+/// `Symbol` struct (plugin_manager.cc:85-89).
+struct Symbol {
+    type_: &'static str,
+    version: u32,
+    size: usize,
+}
+
+/// `symbols` table (plugin_manager.cc:91-104).
+static SYMBOLS: [Symbol; PT_MAX as usize] = [
+    Symbol { type_: "codec", version: 1, size: 0 },
+    Symbol { type_: "inspector", version: 1, size: 0 },
+    Symbol { type_: "ips_action", version: 1, size: 0 },
+    Symbol { type_: "ips_option", version: 1, size: 0 },
+    Symbol { type_: "search_engine", version: 1, size: 0 },
+    Symbol { type_: "so_rule", version: 1, size: 0 },
+    Symbol { type_: "logger", version: 1, size: 0 },
+    Symbol { type_: "connector", version: 1, size: 0 },
+    Symbol { type_: "policy_selector", version: 1, size: 0 },
+    Symbol { type_: "mp_transport", version: 1, size: 0 },
+    Symbol { type_: "trace", version: 1, size: 0 },
+];
 
 /// `PlugSet` (plugin_manager.cc:119-122).
 /// Holds the plugin map and context map for a configuration.
@@ -35,6 +72,20 @@ impl PlugSet {
     }
 }
 
+thread_local! {
+    /// `load_set` (plugin_manager.cc:127).
+    /// Only set in the main thread to enable reverting.
+    static LOAD_SET: Mutex<Option<*mut PlugSet>> = Mutex::new(None);
+}
+
+static LOAD_ID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+
+/// `close_all_libs` (plugin_manager.cc:134).
+static mut CLOSE_ALL_LIBS: bool = false;
+
+/// `current_plugin` (plugin_manager.cc:133).
+static mut CURRENT_PLUGIN: *const i8 = std::ptr::null();
+
 
 /// `PluginManager` (plugin_manager.h:39-113).
 /// Manages all plugins.
@@ -43,9 +94,33 @@ pub struct PluginManager {
 }
 
 impl PluginManager {
+    /// `get_plug_set` helper (plugin_manager.cc:661-665).
+    /// Returns the current load_set.
+    fn get_plug_set() -> *mut PlugSet {
+        LOAD_SET.with(|ls| {
+            let guard = ls.lock().unwrap();
+            guard.unwrap_or(std::ptr::null_mut())
+        })
+    }
+
+    /// `get_plug_map` helper (plugin_manager.cc:668-681).
+    /// Returns the plugin map from load_set.
+    fn get_plug_map() -> *mut HashMap<String, Plugin> {
+        let ps = Self::get_plug_set();
+        if !ps.is_null() {
+            unsafe { &mut (*ps).plug_map as *mut HashMap<String, Plugin> }
+        } else {
+            std::ptr::null_mut()
+        }
+    }
+
     /// `init` (plugin_manager.h:42).
     pub fn init() {
-        // Stub: C integration point.
+        // Ground: load_set = new PlugSet;
+        LOAD_SET.with(|ls| {
+            let mut guard = ls.lock().unwrap();
+            *guard = Some(Box::leak(Box::new(PlugSet::new())));
+        });
     }
 
     /// `load_plugins` (plugin_manager.h:44).
@@ -104,14 +179,23 @@ impl PluginManager {
     }
 
     /// `set_close_all_plugins` (plugin_manager.h:60).
-    pub fn set_close_all_plugins(_b: bool) {
-        // Stub: C integration point.
+    /// Ground: plugin_manager.cc:136-138
+    pub fn set_close_all_plugins(b: bool) {
+        unsafe {
+            CLOSE_ALL_LIBS = b;
+        }
     }
 
     /// `get_current_plugin` (plugin_manager.h:62).
-    pub fn get_current_plugin() -> *const i8 {
-        // Stub: C integration point.
-        std::ptr::null()
+    /// Ground: plugin_manager.cc:597-598
+    pub fn get_current_plugin() -> &'static str {
+        unsafe {
+            if CURRENT_PLUGIN.is_null() {
+                ""
+            } else {
+                std::ffi::CStr::from_ptr(CURRENT_PLUGIN).to_str().unwrap_or("")
+            }
+        }
     }
 
     /// `get_available_plugins` (plugin_manager.h:63).
@@ -160,25 +244,41 @@ impl PluginManager {
     /// `get_plugin` (plugin_manager.h:78).
     /// Ground: plugin_manager.cc:882-888
     /// Lookup plugin by name in the current plug_map.
-    /// Phase 1: stub — requires thread-local PlugSet access
-    pub fn get_plugin(_name: *const i8) -> *mut c_void {
-        // Ground: const PluginMap& plug_map = get_plug_map();
-        //         auto it = plug_map.find(name);
-        //         return (it == plug_map.end()) ? nullptr : it->second;
-        // Phase 1: stub — PlugSet access not yet ported
-        std::ptr::null_mut()
+    pub fn get_plugin(name: &str) -> *mut Plugin {
+        let plug_map = Self::get_plug_map();
+        if plug_map.is_null() {
+            return std::ptr::null_mut();
+        }
+        
+        unsafe {
+            match (*plug_map).get_mut(name) {
+                Some(plugin) => plugin,
+                None => std::ptr::null_mut(),
+            }
+        }
     }
 
     /// `get_type` (plugin_manager.h:80).
-    pub fn get_type(_name: *const i8) -> u32 {
-        // Stub: C integration point.
-        0
+    /// Ground: plugin_manager.cc:604-609
+    /// Convert type name to PlugType enum.
+    pub fn get_type(s: &str) -> u32 {
+        for (i, sym) in SYMBOLS.iter().enumerate() {
+            if s == sym.type_ {
+                return i as u32;
+            }
+        }
+        PT_MAX
     }
 
     /// `get_type_name` (plugin_manager.h:81).
-    pub fn get_type_name(_plug_type: u32) -> *const i8 {
-        // Stub: C integration point.
-        std::ptr::null()
+    /// Ground: plugin_manager.cc:611-614
+    /// Convert PlugType enum to type name.
+    pub fn get_type_name(plug_type: u32) -> &'static str {
+        if plug_type < PT_MAX {
+            SYMBOLS[plug_type as usize].type_
+        } else {
+            "invalid"
+        }
     }
 
     /// `get_api` (plugin_manager.h:83).
@@ -194,14 +294,15 @@ impl PluginManager {
     }
 
     /// `get_interface` (plugin_manager.h:86).
-    /// Ground: plugin_manager.cc:890-894
+    /// Ground: plugin_manager.cc:903-907
     /// Get PlugInterface for plugin by name.
-    /// Phase 1: stub — requires get_plugin implementation
-    pub fn get_interface(_name: *const i8) -> *mut c_void {
-        // Ground: PluginPtr p = get_plugin(name);
-        //         return p ? p->pin : nullptr;
-        // Phase 1: stub — get_plugin not yet functional
-        std::ptr::null_mut()
+    pub fn get_interface(name: &str) -> *mut c_void {
+        let p = Self::get_plugin(name);
+        if p.is_null() {
+            return std::ptr::null_mut();
+        }
+        
+        unsafe { (*p).pin }
     }
 
     /// `get_interfaces` (plugin_manager.h:87).

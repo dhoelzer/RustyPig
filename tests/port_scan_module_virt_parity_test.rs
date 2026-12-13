@@ -3,6 +3,8 @@
 // bodies ps_module.cc :189-:390). Ground-reparse identity + behavioural
 // set()/begin()/get_alert_conf()/get_data() faces.
 
+#![allow(dead_code)]
+
 use snort3::framework::parameter::{Parameter, Type};
 use snort3::framework::value::Value;
 use snort3::network_inspectors::port_scan::ps_detect::PortscanConfig;
