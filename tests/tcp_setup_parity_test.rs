@@ -1334,3 +1334,64 @@ fn normalizer_bodies_trim_and_drop() {
         drop(Box::from_raw(p));
     }
 }
+
+
+#[test]
+fn normalizer_factory_populates_15_slots() {
+    // Ground: TcpNormalizerFactory::initialize() (tcp_normalizers.cc:639-657) populates
+    // all 15 slots with concrete TcpNormalizer instances. Rust: initialize_factory()
+    // populates a thread-local RefCell<Vec<Option<Box<dyn TcpNormalizer>>>> of 15 slots.
+    use snort3::stream::tcp::tcp_defs::NormalizerPolicy;
+    use snort3::stream::tcp::tcp_normalizers::{initialize_factory, get_normalizer_instance, term_factory};
+
+    // Initialize the factory (populates all 15 slots)
+    initialize_factory();
+
+    // Verify each policy returns Some(instance) — ground cc:665-668 get_instance(sp)
+    // returns normalizers[sp] for sp < MAX_NORM_POLICY (15).
+    for sp in [
+        NormalizerPolicy::First,
+        NormalizerPolicy::Last,
+        NormalizerPolicy::OsLinux,
+        NormalizerPolicy::OsOldLinux,
+        NormalizerPolicy::OsBsd,
+        NormalizerPolicy::OsMacos,
+        NormalizerPolicy::OsSolaris,
+        NormalizerPolicy::OsIrix,
+        NormalizerPolicy::OsHpux11,
+        NormalizerPolicy::OsHpux10,
+        NormalizerPolicy::OsWindows,
+        NormalizerPolicy::OsWindows2k3,
+        NormalizerPolicy::OsVista,
+        NormalizerPolicy::Proxy,
+        NormalizerPolicy::Missed3Whs,
+    ] {
+        let instance = get_normalizer_instance(sp);
+        assert!(instance.is_some(), "factory slot {:?} is None after initialize_factory", sp);
+    }
+
+    // After taking all 15, slots are None (Option::take leaves None behind)
+    for sp in [
+        NormalizerPolicy::First,
+        NormalizerPolicy::Last,
+        NormalizerPolicy::OsLinux,
+        NormalizerPolicy::OsOldLinux,
+        NormalizerPolicy::OsBsd,
+        NormalizerPolicy::OsMacos,
+        NormalizerPolicy::OsSolaris,
+        NormalizerPolicy::OsIrix,
+        NormalizerPolicy::OsHpux11,
+        NormalizerPolicy::OsHpux10,
+        NormalizerPolicy::OsWindows,
+        NormalizerPolicy::OsWindows2k3,
+        NormalizerPolicy::OsVista,
+        NormalizerPolicy::Proxy,
+        NormalizerPolicy::Missed3Whs,
+    ] {
+        let instance = get_normalizer_instance(sp);
+        assert!(instance.is_none(), "factory slot {:?} still Some after take", sp);
+    }
+
+    // term_factory() drops all resident instances (ground cc:658-663 delete loop)
+    term_factory();
+}
