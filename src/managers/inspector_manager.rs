@@ -292,3 +292,283 @@ impl InspectorManager {
         // Stub: C integration point.
     }
 }
+
+// ============================================================================
+// InspectorVector indirection types — inspector_manager.cc :130-207 + :365-491.
+//
+// THE PORTABLE CORE (this block): the key/index/comparator types and the
+// vector's add / fill_map / get_pin / get_inspector faces.
+//
+// CITE-ONLY (unlanded machinery):
+// - InspectorKey(const char*, Module::Usage) (cc:159, ctor :170-187) — the
+//   CONTEXT/INSPECT arms read the get_network_policy()/get_inspection_policy()
+//   globals, which are NOT ported (file_flows.rs:1495 records the same
+//   pinned-absent posture). Only the explicit-id ctor lands.
+// - thread_init / pending_tterm flush (cc:386+) — reload-survivor +
+//   SnortConfig policy_map machinery unported (DEV-028 seam).
+//
+// POINTER FOLDING (per this file's KD doc-block): NetworkPolicy*,
+// InspectionPolicy*, Inspector* ride as raw pointers — the Rust faces carry
+// NO policy bodies, matching the ground struct shapes without re-authoring.
+// ============================================================================
+
+/// cc:134 `using InspectorIndex = unsigned;`
+pub type InspectorIndex = u32;
+
+/// cc:136-150 `struct InspectorData` — one registered inspector slot.
+/// Ctor cc:138-139: `np(n), ip(i), name(s), pin(h = nullptr)`.
+pub struct InspectorData {
+    /// cc:143 `NetworkPolicy* np;`
+    pub np: *const c_void,
+    /// cc:144 `InspectionPolicy* ip;`
+    pub ip: *const c_void,
+    /// cc:146 `std::string name;`
+    pub name: String,
+    /// cc:147 `Inspector* pin;` (ctor default nullptr, cc:138)
+    pub pin: *mut c_void,
+    /// cc:149 NSDMI `= true`
+    pub needs_tinit: bool,
+    /// cc:150 NSDMI `= false`
+    pub needs_tterm: bool,
+    /// cc:151 NSDMI `= false`
+    pub was_configured: bool,
+}
+
+impl InspectorData {
+    /// cc:138-139 — the ground ctor face (pin defaults null).
+    pub fn new(np: *const c_void, ip: *const c_void, name: &str) -> Self {
+        Self {
+            np,
+            ip,
+            name: name.to_string(),
+            pin: std::ptr::null_mut(),
+            needs_tinit: true, // cc:149 NSDMI
+            needs_tterm: false, // cc:150 NSDMI
+            was_configured: false, // cc:151 NSDMI
+        }
+    }
+
+    /// cc:138-139 — the ground ctor face with an explicit pin.
+    pub fn with_pin(np: *const c_void, ip: *const c_void, name: &str, pin: *mut c_void) -> Self {
+        let mut d = Self::new(np, ip, name);
+        d.pin = pin;
+        d
+    }
+}
+
+/// cc:152-160 `struct InspectorKey` — the map key.
+///
+/// DEVIATION: only the explicit-id ctor (cc:189-194) lands; the usage ctor
+/// (cc:159, body :170-187) is CITE-ONLY because its CONTEXT/INSPECT arms
+/// read unported policy globals.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub struct InspectorKey {
+    /// cc:153 `string name;`
+    pub name: String,
+    /// cc:154 NSDMI `= 0`
+    pub np_id: u64,
+    /// cc:155 NSDMI `= 0`
+    pub ip_id: u64,
+}
+
+impl InspectorKey {
+    /// cc:163-167 `InspectorKey(const InspectorData& insd)` — np_id/ip_id
+    /// from the policy user_policy_id faces, 0 when the policy ptr is null.
+    pub fn from_data(insd: &InspectorData) -> Self {
+        let np_id = if insd.np.is_null() {
+            0
+        } else {
+            // cc:166 `insd.np ? insd.np->user_policy_id : 0`
+            unsafe { (*(insd.np as *const crate::main::policy::NetworkPolicy)).user_policy_id }
+        };
+        let ip_id = if insd.ip.is_null() {
+            0
+        } else {
+            // cc:166 `insd.ip ? insd.ip->user_policy_id : 0`
+            unsafe { (*(insd.ip as *const crate::main::policy::InspectionPolicy)).user_policy_id }
+        };
+        Self {
+            name: insd.name.clone(),
+            np_id,
+            ip_id,
+        }
+    }
+
+    /// cc:189-194 `InspectorKey(const char* s, uint64_t npid, uint64_t ipid)`.
+    pub fn new(name: &str, np_id: u64, ip_id: u64) -> Self {
+        Self {
+            name: name.to_string(),
+            np_id,
+            ip_id,
+        }
+    }
+}
+
+/// cc:196-207 `struct IdComp` — the map ordering: np_id, then ip_id, then
+/// name. Landed as `Ord` on InspectorKey (the BTreeMap comparator face).
+impl Ord for InspectorKey {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        // cc:199-205: np_id first, ip_id second, name last.
+        self.np_id
+            .cmp(&other.np_id)
+            .then(self.ip_id.cmp(&other.ip_id))
+            .then(self.name.cmp(&other.name))
+    }
+}
+
+impl PartialOrd for InspectorKey {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// cc:365-492 `struct InspectorVector` — the inspector registry.
+///
+/// DEVIATION: the ground carries `std::vector<InspectorData> iv` +
+/// `std::map<InspectorKey, InspectorIndex, IdComp> im`; the Rust face uses
+/// `Vec` + `BTreeMap` with the IdComp ordering folded into InspectorKey's
+/// Ord. The thread-lifecycle methods (thread_init etc.) are CITE-ONLY.
+pub struct InspectorVector {
+    /// cc:367 `std::vector<InspectorData> iv;`
+    pub iv: Vec<InspectorData>,
+    /// cc:368 `std::map<InspectorKey, InspectorIndex, IdComp> im;`
+    pub im: std::collections::BTreeMap<InspectorKey, InspectorIndex>,
+}
+
+impl InspectorVector {
+    pub fn new() -> Self {
+        Self {
+            iv: Vec::new(),
+            im: std::collections::BTreeMap::new(),
+        }
+    }
+
+    /// cc:370-374 `InspectorIndex add(NetworkPolicy*, InspectionPolicy*,
+    /// const char*, Inspector* h)` — append + return the new index.
+    pub fn add(
+        &mut self,
+        np: *const c_void,
+        ip: *const c_void,
+        name: &str,
+        pin: *mut c_void,
+    ) -> InspectorIndex {
+        self.iv.push(InspectorData::with_pin(np, ip, name, pin));
+        (self.iv.len() - 1) as InspectorIndex // cc:373 `iv.size() - 1`
+    }
+
+    /// cc:376-384 `fill_map()` — rebuild im from iv. Ground computes the
+    /// index by pointer arithmetic (`&insd - &iv[0]`); the Rust face uses
+    /// enumerate (same index identity).
+    pub fn fill_map(&mut self) {
+        self.im.clear();
+        for (iid, insd) in self.iv.iter().enumerate() {
+            let ink = InspectorKey::from_data(insd);
+            self.im.insert(ink, iid as InspectorIndex);
+        }
+    }
+
+    /// cc:480-485 `Inspector* get_pin(InspectorIndex iid)` — the ground
+    /// asserts iid < iv.size() AND iv[iid].pin non-null; the Rust face
+    /// keeps both assert faces.
+    pub fn get_pin(&self, iid: InspectorIndex) -> *mut c_void {
+        assert!((iid as usize) < self.iv.len(), "get_pin: iid out of range (cc:482)");
+        let pin = self.iv[iid as usize].pin; // raw-pointer field COPY — no deref, no unsafe
+        assert!(!pin.is_null(), "get_pin: null pin (cc:483)");
+        pin
+    }
+
+    /// cc:487-491 `Inspector* get_inspector(const InspectorKey&)` — map
+    /// lookup; miss returns null (no assert on the miss path).
+    pub fn get_inspector(&self, ink: &InspectorKey) -> *mut c_void {
+        match self.im.get(ink) {
+            Some(&iid) => self.get_pin(iid),
+            None => std::ptr::null_mut(),
+        }
+    }
+}
+
+impl Default for InspectorVector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// cc:370-374 add() appends and returns size()-1.
+    #[test]
+    fn add_returns_appended_index() {
+        let mut v = InspectorVector::new();
+        let i0 = v.add(std::ptr::null(), std::ptr::null(), "http_inspect", std::ptr::null_mut());
+        let i1 = v.add(std::ptr::null(), std::ptr::null(), "ssh_inspect", std::ptr::null_mut());
+        assert_eq!(i0, 0);
+        assert_eq!(i1, 1);
+        assert_eq!(v.iv.len(), 2);
+    }
+
+    /// cc:376-384 fill_map() + cc:487-491 get_inspector() round-trip:
+    /// a filled key finds its pin; an unknown key misses null.
+    #[test]
+    fn fill_map_then_get_inspector() {
+        let mut v = InspectorVector::new();
+        let pin = 0xDEADu32 as *mut c_void; // opaque sentinel, never deref'd
+        v.add(std::ptr::null(), std::ptr::null(), "dnp3_inspect", pin);
+        v.fill_map();
+
+        let ink = InspectorKey::new("dnp3_inspect", 0, 0);
+        assert_eq!(v.get_inspector(&ink), pin);
+
+        let miss = InspectorKey::new("nope", 0, 0);
+        assert!(v.get_inspector(&miss).is_null());
+    }
+
+    /// cc:163-167 from_data(): null policy ptrs -> ids 0; non-null -> the
+    /// policy's user_policy_id.
+    #[test]
+    fn key_from_data_reads_policy_ids() {
+        use crate::main::policy::{InspectionPolicy, NetworkPolicy};
+
+        let mut np = NetworkPolicy::new(0, 0); // PolicyId = u32 (policy.rs:65)
+        np.user_policy_id = 7;
+        let mut ip = InspectionPolicy::new(0);
+        ip.user_policy_id = 9;
+
+        let d = InspectorData::new(&np as *const _ as *const c_void, std::ptr::null(), "x");
+        let k = InspectorKey::from_data(&d);
+        assert_eq!(k.np_id, 7); // cc:166 np arm
+        assert_eq!(k.ip_id, 0); // cc:166 null-ip arm
+
+        let d2 = InspectorData::new(std::ptr::null(), &ip as *const _ as *const c_void, "y");
+        let k2 = InspectorKey::from_data(&d2);
+        assert_eq!(k2.np_id, 0);
+        assert_eq!(k2.ip_id, 9);
+    }
+
+    /// cc:196-207 IdComp ordering: np_id dominates, then ip_id, then name.
+    #[test]
+    fn id_ordering_np_then_ip_then_name() {
+        let a = InspectorKey::new("a", 1, 0);
+        let b = InspectorKey::new("b", 0, 0);
+        assert!(b < a, "np_id dominates (cc:199-200)");
+
+        let c = InspectorKey::new("c", 1, 2);
+        let d = InspectorKey::new("d", 1, 1);
+        assert!(d < c, "ip_id second (cc:202-203)");
+
+        let e = InspectorKey::new("alpha", 1, 1);
+        let f = InspectorKey::new("beta", 1, 1);
+        assert!(e < f, "name last (cc:205)");
+    }
+
+    /// cc:149-151 NSDMI defaults: needs_tinit true, the rest false.
+    #[test]
+    fn data_nsdmi_defaults() {
+        let d = InspectorData::new(std::ptr::null(), std::ptr::null(), "z");
+        assert!(d.needs_tinit);
+        assert!(!d.needs_tterm);
+        assert!(!d.was_configured);
+        assert!(d.pin.is_null()); // cc:138 default nullptr
+    }
+}
