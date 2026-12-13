@@ -961,7 +961,7 @@ fn t15_holder_ledger_faces() {
             n_sho_me_src += 1;
         }
     }
-    assert_eq!(n_sho_me_src, 20, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 -> 16 -> 17 -> 18 -> 19 -> 20 (row 1052 main_header + Phase 7 main.cc.rs + lua_bindings.rs + Option A spine_world.rs + unit 21 tenant_selector_module_impls.rs)");
+    assert_eq!(n_sho_me_src, 21, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face 12 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21 (row 1052 main_header + Phase 7 main.cc.rs + lua_bindings.rs + Option A spine_world.rs + unit 21 tenant_selector_module_impls.rs + unit 22 address_space_selector_module_impls.rs)");
 }
 
 
