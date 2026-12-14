@@ -303,6 +303,13 @@ thread_local! {
     /// folds — the ground `pc` is thread-local; the carrier carries its OWN zero-face
     /// counter seat; the cc :77/:101/:117/:160/:183/:205/:223 trace legs read it).
     static CSW_ANALYZED_PKTS: Cell<u64> = const { Cell::new(0) };
+
+    /// DEV-033 Phase 0: the `pc.log_pkts` seat (ground detect.cc snort_log
+    /// `pc.log_pkts++;` — the per-logged-packet SUM peg the stats dump's
+    /// module group reads as `logged`). The pc_names[] PegInfo TABLE stays
+    /// NEVER-LAND (snort_module.rs :185-215); this is the separate Rust-side
+    /// counter face (the snort_.rs SnortWorld `log_message` leg rides it).
+    static CSW_LOG_PKTS: Cell<u64> = const { Cell::new(0) };
 }
 
 /// cc :43 the `global_context_num` read face (the :73/:157 `++` legs walk the counter).
@@ -355,6 +362,20 @@ pub fn csw_analyzed_pkts() -> u64 {
 /// add_module_section).  The read leg calls this once per analyzed packet.
 pub fn csw_analyzed_pkts_bump() {
     CSW_ANALYZED_PKTS.with(|c| c.set(c.get() + 1));
+}
+
+/// DEV-033 Phase 0: the `pc.log_pkts` read face (ground stats.cc :150
+/// `{ CountType::SUM, "logged", "logged packets" }` — the stats dump's
+/// module group emits it as `logged`).
+pub fn csw_log_pkts() -> u64 {
+    CSW_LOG_PKTS.with(|c| c.get()) // cc stats.cc :150 (`pc.log_pkts`)
+}
+
+/// DEV-033 Phase 0: the `pc.log_pkts++;` write face — ground detect.cc
+/// snort_log bumps it once per logged packet (the snort_log main-hook leg
+/// the -L dump / codec-log path walks).
+pub fn csw_log_pkts_bump() {
+    CSW_LOG_PKTS.with(|c| c.set(c.get() + 1));
 }
 
 // ---------------------------------------------------------------------------

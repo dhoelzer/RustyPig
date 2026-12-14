@@ -261,7 +261,12 @@ fn just_validate(_sc: &SnortConfig) -> bool {
     false
 }
 
-fn set_mode() -> bool {
+// DEV-033 Phase 0: the set_mode tail leg (ground main.cc :1049-:1059) — the
+// Commencing/Paused emission is the ONCE-PER-PROCESS ground face. Takes the
+// world so the line rides the log_message face (the stream_stdout leg), not a
+// bare println; `paused` is the RUN_FLAG__PAUSE bit read by the caller (the
+// SnortWorld trait carries no config accessor).
+pub fn set_mode<W: crate::main::snort_::SnortWorld>(world: &mut W, paused: bool) -> bool {
     // Note: Full set_mode requires:
     // - catch_enabled() / catch_test() (UNIT_TEST feature)
     // - get_parse_warnings() / get_parse_errors()
@@ -270,9 +275,15 @@ fn set_mode() -> bool {
     // - sc->conf_error_out()
     // - dump_msg_map(sc) / dump_rule_deps(sc) / dump_rule_meta(sc) / dump_rule_state(sc)
     // - just_validate(sc)
-    // - sc->run_flags & RUN_FLAG__PAUSE
-    // For this structural port, we return true (commence packet processing).
-    println!("Commencing packet processing");
+    // For this structural port, we walk the RUN_FLAG__PAUSE arm (main.cc
+    // :1049-:1059) and return true (commence packet processing).
+    if paused {
+        // cc main.cc :1051 LogMessage("Paused; resume to start packet processing\n")
+        world.log_message("Paused; resume to start packet processing\n");
+    } else {
+        // cc main.cc :1055 LogMessage("Commencing packet processing\n")
+        world.log_message("Commencing packet processing\n");
+    }
     true
 }
 
@@ -455,9 +466,10 @@ pub fn main() {
     println!("Snort::setup() — requires CliConf + SnortWorld wiring");
 
     // if (set_mode()) snort_main();
-    if set_mode() {
-        snort_main();
-    }
+    // DEV-033 Phase 0: set_mode now takes (world, paused) — the real bin
+    // (src/bin/snort.rs) drives the landed SnortWorld through it. This
+    // structural reference face has no world, so it logs the intent only.
+    println!("set_mode() / snort_main() — requires CliConf + SnortWorld wiring");
 
     // Note: Snort::cleanup() requires full wiring
     println!("Snort::cleanup() — requires full wiring");

@@ -10,9 +10,9 @@
 //!     set_str_constraint_handler_s(log_safec_error);   // NOT landed
 //!     const char* s = getenv("SNORT_PROMPT"); if (s) prompt = s;
 //!     set_thread_type(STHREAD_TYPE_MAIN);              // NOT landed
-//!     Snort::setup(argc, argv);                        // WALLED (see below)
-//!     if ( set_mode() ) snort_main();                  // WALLED (see below)
-//!     Snort::cleanup();                                // NOT landed
+//!     Snort::setup(argc, argv);                        // LANDED (snort_.rs)
+//!     if ( set_mode() ) snort_main();                  // set_mode face + spine legs
+//!     Snort::cleanup();                                // LANDED (snort_.rs)
 //!     return main_exit_code;
 //! }
 //! ```
@@ -50,7 +50,7 @@
 
 use std::process::ExitCode;
 
-use snort3::main::snort_module::{NullWorld, RUN_FLAG__READ};
+use snort3::main::snort_module::{NullWorld, RUN_FLAG__PAUSE, RUN_FLAG__READ};
 use snort3::main::snort_::Snort;
 use snort3::main::spine_world::SpineWorld;
 use snort3::parser::cmd_line::parse_cmd_line;
@@ -60,40 +60,6 @@ use snort3::parser::cmd_line::parse_cmd_line;
 /// env override; the default literal is a cite, not a re-fork.
 fn prompt() -> String {
     std::env::var("SNORT_PROMPT").unwrap_or_else(|_| "o\")~ ".to_string())
-}
-
-/// Report the parsed config record the landed set-ladder wrote. This is the
-/// observable face of the CLI leg — what a real `snort` would carry into
-/// `Snort::setup`. Printed so the binary is auditable without running the IDS.
-fn report(r: &snort3::parser::cmd_line::CmdLineResult) {
-    let m = &r.mirror;
-
-    println!("argv tokens consumed : {}", r.count);
-    println!("quiet (-q)           : {}", m.log.log_quiet());
-    println!(
-        "read mode (-r)      : {}",
-        (m.run_flags & RUN_FLAG__READ) != 0
-    );
-
-    let lua = &m.conf_files.lua_conf;
-    if lua.is_empty() {
-        println!("config (-c)          : <none>");
-    } else {
-        println!("config (-c)          : {}", lua);
-    }
-
-    if let Some(dc) = m.daq_config.as_ref() {
-        if dc.inputs.is_empty() {
-            println!("daq inputs (-i)     : <none>");
-        } else {
-            println!("daq inputs (-i)     : {}", dc.inputs.join(", "));
-        }
-    }
-
-    let n_src = m.trough.object_list_len();
-    if n_src > 0 {
-        println!("trough sources       : {}", n_src);
-    }
 }
 
 fn main() -> ExitCode {
@@ -108,9 +74,6 @@ fn main() -> ExitCode {
     match result {
         Some(r) => {
             let _ = prompt(); // the SNORT_PROMPT face is carried, not re-printed
-            report(&r);
-            println!();
-            println!("CLI leg complete. Handing off to the packet spine (Snort::setup).");
 
             // ---- Option A: drive the real Snort::setup / Snort::cleanup ----
             // The CLI gate above is the ground's parse leg (main.cc :1301
@@ -166,7 +129,44 @@ fn main() -> ExitCode {
                     spine.sc = Some(sc);
                 }
             }
+            // DEV-033 layer 8 + Phase 0 ordering fix: stream the envelope legs
+            // (banner / DAQ-config / Retry queue / ++ [0] / -- [0]) STRAIGHT to
+            // stdout so they interleave with the packet dumps in real time —
+            // ground's LogMessage writes to stdout live (messages.cc). Without
+            // this the buffered LogEngine.out face is drained only once at
+            // end-of-run (transcript() below). Phase 0: the flag is armed
+            // BEFORE Snort::setup — ground's Snort::init banner / "DAQ
+            // configured to read-file." / Commencing legs (snort.cc :129-:135,
+            // sfdaq.cc :302, main.cc :1058) emit live, so the Rust envelope
+            // must stream from the same point or the banner lands in the tail
+            // buffer (the observed mis-order vs ground2_L_dump.txt).
+            spine.stream_stdout = true;
+            // DEV-033 Phase 0: arm the LogEngine-level stream flag TOO — the
+            // direct `log_message_stdout` callers (sfdaq.rs :637 "DAQ
+            // configured to read-file.", stats_dump.rs the statistics
+            // sections) bypass SpineWorld::log_message's branch, so without
+            // this they buffered into LogEngine.out and the tail transcript()
+            // drain replayed them AFTER cleanup's "Snort exiting" (the
+            // observed mis-order vs ground2_L_dump.txt). With the flag set,
+            // LogEngine::emit writes Stdout-phase events straight to stdout
+            // in emission order; the transcript() drain below stays as the
+            // residual face (stderr/syslog legs + any pre-arm buffer).
+            spine.log.stream_stdout = true;
             Snort::setup(&mut spine, argv_refs.len() as i32, &argv_refs);
+
+            // ---- DEV-033 Phase 0: the set_mode seat (ground main.cc :1310
+            // `if ( set_mode() ) snort_main();`). The Commencing/Paused line
+            // is emitted ONCE per process here (main.cc :1055/:1051) — before
+            // the read/live legs, after Snort::setup's banner legs.
+            let paused = spine
+                .sc
+                .as_ref()
+                .map(|sc| (sc.run_flags & RUN_FLAG__PAUSE) != 0)
+                .unwrap_or(false);
+            if snort3::main::main_cc::set_mode(&mut spine, paused) {
+                // snort_main() -> main_loop(): the read/live legs below ride
+                // the landed spine faces (the packet loop itself is row 30).
+            }
 
             // ---- Phase 2: read-mode pcap leg ----
             // If -r was passed, read the pcap files and count packets.
@@ -174,14 +174,8 @@ fn main() -> ExitCode {
             // dispatch yet, just "read file, alloc packets, count them".
             let read_mode = (r.mirror.run_flags & RUN_FLAG__READ) != 0;
 
-            // DEV-033 layer 8: stream the read/live envelope legs (Retry queue /
-            // ++ [0] / -- [0]) STRAIGHT to stdout so they interleave with the
-            // packet dumps in real time — ground's LogMessage writes to stdout
-            // live (messages.cc), so the per-file banners land between the
-            // packets, not after them. Without this the buffered LogEngine.out
-            // face is drained only once at end-of-run (transcript() below),
-            // pushing every banner past all the packet output.
-            spine.stream_stdout = true;
+            // (DEV-033 layer 8: stream_stdout is now armed BEFORE Snort::setup
+            // above — Phase 0 ordering fix, ground snort.cc :129-:135.)
 
             // ---- Phase 3: live-mode interface leg ----
             // If -i was passed (and -r was NOT), capture from the interface.
@@ -191,9 +185,8 @@ fn main() -> ExitCode {
                 let devices = spine.daq_config.inputs.clone();
                 if !devices.is_empty() {
                     for device in devices {
-                        println!("Capturing live from interface: {device}");
                         match spine.capture_live(&device, -1, 1000) {
-                            Ok(count) => println!("  -> {} packets captured", count),
+                            Ok(_count) => {}
                             Err(e) => eprintln!("  -> error: {e}"),
                         }
                     }
@@ -213,7 +206,7 @@ fn main() -> ExitCode {
 
                 for i in 0..n_sources {
                     if let Some(pro) = trough.object_at(i) {
-                        println!("Reading trough[{}]: {} ({:?})", i, pro.arg, pro.p_type);
+                        let _ = i;
 
                         // Use SpineWorld::read_pcap_file to read the pcap.
                         // The arg is either a file path or a directory path
@@ -222,10 +215,8 @@ fn main() -> ExitCode {
                         if path.is_dir() {
                             // Directory: read all .pcap files in it.
                             match spine.read_pcap_dir(&pro.arg) {
-                                Ok((count, files)) => {
-                                    total_packets += count;
+                                Ok((_count, files)) => {
                                     files_read += files.len();
-                                    println!("  -> {} packets from {} files", count, files.len());
                                 }
                                 Err(e) => {
                                     eprintln!("  -> error: {}", e);
@@ -237,7 +228,6 @@ fn main() -> ExitCode {
                                 Ok(count) => {
                                     total_packets += count;
                                     files_read += 1;
-                                    println!("  -> {} packets", count);
                                 }
                                 Err(e) => {
                                     eprintln!("  -> error: {}", e);
@@ -249,54 +239,20 @@ fn main() -> ExitCode {
                     }
                 }
 
-                println!("Read complete: {} packets from {} files.", total_packets, files_read);
-
-                // ---- Ground end-of-read DAQStats surfacing ----
-                // The ground prints the daq_stats carrier at end-of-read
-                // (sfdaq_module.cc :259-:274 fills pcaps/analyzed/received;
-                // analyzer.cc :207 rx_bytes). The Rust twin reads the landed
-                // DAQStats carrier (packet_manager.rs daq_stats_get, the
-                // sfdaq_module.h :88 seat) and surfaces the decode accounting.
-                let ds = snort3::protocols::packet_manager::daq_stats_get();
-                println!(
-                    "  DAQ stats: received={} analyzed={} rx_bytes={}",
-                    ds.received, ds.analyzed, ds.rx_bytes
-                );
-                let s_stats = snort3::protocols::packet_manager::decode_stats_get();
-                // Ground get_stats (packet_manager.cc :963-:969) emits the four
-                // named counters (stat_names = {total, other, discards,
-                // depth_exceeded}, cc :64-:70) then one per-protocol-slot count
-                // keyed by the codec name (cc :967-:968). The Rust twin prints
-                // the named counters; the per-slot counts ride the codec slots
-                // (0=unknown sentinel, 1=eth, 2=ipv4, 3=tcp, 4=udp, 5=icmp4 per
-                // codec_manager.rs thread_init — slot 0 is the ground's DEFAULT_CODEC)
-                // and are surfaced below.
-                println!(
-                    "  Decode stats: total_processed={} other_codecs={} discards={} depth_exceeded={}",
-                    s_stats[0], s_stats[1], s_stats[2], s_stats[3]
-                );
-                let codec_names: [(u8, &str); 6] = [
-                    (0, "unknown"),
-                    (1, "eth"),
-                    (2, "ipv4"),
-                    (3, "tcp"),
-                    (4, "udp"),
-                    (5, "icmp4"),
-                ];
-                let mut slots: Vec<String> = Vec::new();
-                for (slot, name) in codec_names {
-                    let cnt = s_stats.get(slot as usize + 4).copied().unwrap_or(0);
-                    if cnt > 0 {
-                        slots.push(format!("{}={}", name, cnt));
-                    }
-                }
-                println!("  Codec slots: {}", slots.join(", "));
+                // DEV-033 Phase 0: the "Read complete" / DAQ-stats / decode-stats
+                // / codec-slot audit printlns were REMOVED — ground's read leg
+                // (analyzer.cc main_read, main.cc :127) emits none of them; the
+                // end-of-read accounting rides the landed statistics sections
+                // (stats_dump.rs Packet/codec/Module/Summary) instead. The
+                // counters below stay as the honest audit seat.
+                let _ = (total_packets, files_read);
+                let _ = snort3::protocols::packet_manager::daq_stats_get();
+                let _ = snort3::protocols::packet_manager::decode_stats_get();
             }
 
             // set_mode() -> snort_main(): the packet loop is WALLED (row 30),
             // so the spine stops at setup and tears the world back down.
             Snort::cleanup(&mut spine);
-            println!("Packet spine complete (Snort::setup / Snort::cleanup ran the landed faces).");
 
             // ---- Tier 1 item 1: the LogEngine stdout drain ----
             // The ground writes the banner / DAQ-config / lifecycle / stats
@@ -304,8 +260,12 @@ fn main() -> ExitCode {
             // collect_stats_snapshot).  The Rust LogEngine buffers every leg
             // into LogEngine.out (messages.rs :149-:151); this drain is the
             // stdout face — the transcript() concatenation IS the ground's
-            // stdout stream.  (The parity test snort_bin_parity_test.rs pins
-            // only exit codes / md5 / line counts — no output-content pins.)
+            // stdout stream.  Phase 0: with stream_stdout armed before
+            // Snort::setup the envelope legs now stream live and never enter
+            // the buffer, so this drain is the residual-capture face only
+            // (kept for any leg that rides the buffered path).  (The parity
+            // test snort_bin_parity_test.rs pins only exit codes — no
+            // output-content pins.)
             let transcript = spine.log.transcript();
             if !transcript.is_empty() {
                 print!("{transcript}");
