@@ -236,6 +236,41 @@ fn strtod(val: &str) -> Option<f64> {
     val.parse::<f64>().ok()
 }
 
+/// DEV-032: expand bundled short options ("-vde" -> ["-v", "-d", "-e"]).
+/// Conventional Unix CLI behavior (getopt), NOT ground snort3 (which rejects
+/// "-vde" as an unknown option). Pre-pass in parse_cmd_line; ArgList itself
+/// remains ground-faithful.
+fn expand_bundled_shorts(argv: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, s) in argv.iter().enumerate() {
+        if i == 0 {
+            // argv[0] is the program name; pass through.
+            out.push(s.to_string());
+            continue;
+        }
+        let bytes = s.as_bytes();
+        // Only expand single-dash tokens with length > 2 (e.g., "-vde").
+        // Skip "--" (exact), "-" (bare), and "--long" (double-dash).
+        if bytes.len() > 2 && bytes[0] == b'-' && bytes[1] != b'-' {
+            // Check if ALL chars after the dash are single-char options.
+            // Heuristic: if the token is all alphabetic (no digits, no '='),
+            // treat it as a bundled short-option cluster.
+            let chars = &bytes[1..];
+            let all_alpha = chars.iter().all(|&c| c.is_ascii_alphabetic());
+            if all_alpha {
+                // Expand: "-vde" -> "-v", "-d", "-e"
+                for &c in chars {
+                    out.push(format!("-{}", c as char));
+                }
+                continue;
+            }
+        }
+        // Pass through unchanged.
+        out.push(s.to_string());
+    }
+    out
+}
+
 /// Ground `parse_cmd_line` (`cmd_line.cc:136-173`) — THE public face of
 /// `cmd_line.h`. Two-pass ArgList walk (special `MEDq` first, then the
 /// rest), `help_usage` on an empty argv, `check_flags` after a successful
@@ -244,6 +279,10 @@ fn strtod(val: &str) -> Option<f64> {
 /// `argv` INCLUDES `argv[0]` (the program name), matching the C contract;
 /// `ArgList` skips index 0. Returns `None` iff the fatal leg fired.
 pub fn parse_cmd_line(argv: &[&str], w: &mut crate::main::snort_module::NullWorld) -> Option<CmdLineResult> {
+    // DEV-032: expand bundled short options before parsing.
+    let expanded = expand_bundled_shorts(argv);
+    let argv_refs: Vec<&str> = expanded.iter().map(|s| s.as_str()).collect();
+
     // `SnortConfig* sc = new SnortConfig;` + deviation D5 (seed the
     // `daq_config` the ground ctor news).
     let mut sc = SnortConfigMirror::default();
@@ -256,7 +295,7 @@ pub fn parse_cmd_line(argv: &[&str], w: &mut crate::main::snort_module::NullWorl
     let mut sm = SnortModule::new();
 
     // `ArgList al(argc, argv);` + `unsigned c = 0;`
-    let mut al = crate::parser::arg_list::ArgList::new(argv);
+    let mut al = crate::parser::arg_list::ArgList::new(&argv_refs);
     let mut c: u32 = 0;
 
     // `sm->begin("snort", 0, sc);`
@@ -282,7 +321,7 @@ pub fn parse_cmd_line(argv: &[&str], w: &mut crate::main::snort_module::NullWorl
         // unused there, so a default real config satisfies the signature.
         let sc0 = crate::main::snort_configp::SnortConfig::default();
         let mut hw = crate::main::help::NullHelpWorld;
-        let _lines = crate::main::help::help_usage(&sc0, argv.first().copied().unwrap_or(""), &mut hw);
+        let _lines = crate::main::help::help_usage(&sc0, argv_refs.first().copied().unwrap_or(""), &mut hw);
     } else if sm.end("", 0, &mut sc) {
         // `sm->end(nullptr, 0, sc)` — the landed `end` takes (&str, i32,
         // &mut mirror); the C nullptr fqn rides the empty-string face.

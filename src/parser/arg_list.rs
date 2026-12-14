@@ -9,6 +9,14 @@
 //     remainder (buf.assign(s,1) quirk: only one char ever lands in buf);
 //   * "--long=val=ue" splits at the FIRST '='.
 //   * argv[0] occupies idx 0; scanning starts at ++idx => idx 1.
+//
+// DEVIATION (DEV-032): bundled short-option expansion.
+// Ground ArgList does NOT split "-vde" into "-v -d -e"; it emits key="vde",
+// which the parser rejects as an unknown option. This port expands a bundled
+// short-option token ("-abc") into individual single-char flags ("-a","-b",
+// "-c") BEFORE parsing, matching conventional Unix CLI (getopt behavior) and
+// user expectation. The expansion is a pre-pass in parse_cmd_line; ArgList
+// itself remains ground-faithful.
 
 #[derive(Debug, Clone)]
 pub struct ArgList {
