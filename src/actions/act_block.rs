@@ -72,10 +72,22 @@ impl BlockAction {
         }
     }
 
-    /// ground: void exec(Packet*, const ActInfo&) override
+    /// ground: void exec(Packet*, const ActInfo&) override (act_block.cc:54)
+    /// Ground: act_block.cc:59-64
+    ///   void BlockAction::exec(Packet* p, const ActInfo& ai)
+    ///   {
+    ///       p->active->block_session(p);
+    ///       p->active->set_drop_reason("ips");
+    ///       alert(p, ai);
+    ///       ++block_stats.block;
+    ///   }
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
-        // ground: p->active->block(p, ai.otn); ++block_stats.block;
-        // Rust: p->active not ported; no-op with ground cite
+        // ground :60: p->active->block_session(p);
+        // ground :61: p->active->set_drop_reason("ips");
+        // ground :62: alert(p, ai);
+        // ground :63: ++block_stats.block;
+        //
+        // Rust: p->active not yet wired; stats increment only with ground cite
         increment_block_stats();
     }
 

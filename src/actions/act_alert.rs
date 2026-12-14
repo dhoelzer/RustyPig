@@ -75,8 +75,15 @@ impl AlertAction {
     }
 
     /// ground: void exec(Packet*, const ActInfo&) override (act_alert.cc:54)
+    /// Ground: act_alert.cc:59-62
+    ///   void AlertAction::exec(Packet* p, const ActInfo& ai)
+    ///   {
+    ///       alert(p, ai);
+    ///       ++alert_stats.alert;
+    ///   }
     pub fn exec(&mut self, pkt_data: Option<&[u8]>, ai: &ActInfo) {
-        // ground :59-62: alert(p, ai); ++alert_stats.alert;
+        // ground :60: alert(p, ai);
+        // The base.alert() method handles the actual alert logging
         self.base.alert(pkt_data, ai);
         // ground :61: ++alert_stats.alert;
         increment_alert_stats();

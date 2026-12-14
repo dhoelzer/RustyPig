@@ -74,10 +74,21 @@ impl DropAction {
     }
 
     /// ground: void exec(Packet*, const ActInfo&) override (act_drop.cc:54)
+    /// Ground: act_drop.cc:59-63
+    ///   void DropAction::exec(Packet* p, const ActInfo& ai)
+    ///   {
+    ///       p->active->drop_packet(p);
+    ///       p->active->set_drop_reason("ips");
+    ///       alert(p, ai);
+    ///       ++drop_stats.drop;
+    ///   }
     pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
-        // ground :59-63: p->active->block(p, ai.otn); ++drop_stats.drop;
-        // Rust: p->active not ported; no-op with ground cite
-        // ground :62: ++drop_stats.drop;
+        // ground :60: p->active->drop_packet(p);
+        // ground :61: p->active->set_drop_reason("ips");
+        // ground :62: alert(p, ai);
+        // ground :63: ++drop_stats.drop;
+        //
+        // Rust: p->active not yet wired; stats increment only with ground cite
         increment_drop_stats();
     }
 
