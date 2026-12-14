@@ -141,6 +141,21 @@ fn main() -> ExitCode {
             if let Some(ref cli_daq) = r.mirror.daq_config {
                 spine.daq_config.inputs = cli_daq.inputs.clone();
             }
+            // DEV-033 layer 5: replay the -L value onto the spine's real
+            // SnortConfig (SnortConfig::set_log_mode, snort_configp.rs :2340).
+            // The parse leg stored the raw string on the mirror (the mirror
+            // cannot call set_log_mode because that needs SnortConfigWorld);
+            // here, with the spine world in hand, we set sc.output and the
+            // SnortLog main hook so the read/live loops emit packet dumps.
+            if !r.mirror.log_mode.is_empty() {
+                let mode = r.mirror.log_mode.clone();
+                // Take the config out so `sc` and `spine` don't alias
+                // (set_log_mode needs &mut SnortConfig AND &mut SpineWorld).
+                if let Some(mut sc) = spine.sc.take() {
+                    sc.set_log_mode(&mode, &mut spine);
+                    spine.sc = Some(sc);
+                }
+            }
             Snort::setup(&mut spine, argv_refs.len() as i32, &argv_refs);
 
             // ---- Phase 2: read-mode pcap leg ----
