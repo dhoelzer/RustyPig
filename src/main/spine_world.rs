@@ -776,4 +776,76 @@ mod self_tests {
         // the sfdaq.rs :670 face over a fresh (unloaded) DAQ
         let _ = w.daq_can_run_unprivileged();
     }
+
+    /// DECODE-LADDER PARITY (ground `packet_manager.cc` decode loop +
+    /// `cd_ipv4` gates): a well-formed Ethernet+IPv4 packet must walk the
+    /// full ladder — eth (slot 1) -> ipv4 (slot 2) -> stop at TCP (slot 3,
+    /// not yet wired) — stamping `ptrs.ip_api` and pushing exactly two
+    /// layers. The IPv4 header carries a VALID one's-complement checksum
+    /// (0xce66 for this header); the checksum gate (`cd_ipv4.rs` :260,
+    /// `Ipv4Conf::default().ip_checksums == true`) folds a valid header to
+    /// 0 and accepts it, exactly as the ground does on a real capture.
+    /// A zero/bad checksum is correctly REJECTED (the gate is load-bearing,
+    /// not a no-op) — pinned by the companion arm below.
+    #[test]
+    fn decode_ladder_stamps_ip_api_and_pushes_two_layers() {
+        use crate::protocols::packet_manager::PacketManager;
+
+        // Minimal Ethernet + IPv4 + TCP packet (DLT_EN10MB = 1)
+        let mut pkt = vec![0u8; 14 + 20 + 20];
+        pkt[12] = 0x08; // Ethernet type = 0x0800 (IPv4)
+        pkt[13] = 0x00;
+        // IPv4 header at offset 14
+        pkt[14] = 0x45; // version=4, ihl=5
+        pkt[16] = 0x00; pkt[17] = 0x28; // tot_len = 40
+        pkt[22] = 64; // ttl
+        pkt[23] = 6; // proto = TCP
+        pkt[24] = 0x66; pkt[25] = 0xce; // check = 0xce66 (valid for this header)
+        pkt[26] = 10; pkt[27] = 0; pkt[28] = 0; pkt[29] = 1; // src 10.0.0.1
+        pkt[30] = 10; pkt[31] = 0; pkt[32] = 0; pkt[33] = 2; // dst 10.0.0.2
+
+        let mut pm = PacketManager::new();
+        let mut p = pm.alloc(pkt, 1);
+        pm.decode(&mut p, false);
+
+        // ip_api stamped for the IPv4 layer
+        assert!(p.ptrs.ip_api.is_ip(), "decode should stamp ip_api for IPv4");
+        // exactly two layers: eth (261) + ipv4 (2048)
+        assert_eq!(p.num_layers, 2, "eth + ipv4 = 2 layers");
+        let lyr0 = unsafe { &*p.layers.add(0) };
+        let lyr1 = unsafe { &*p.layers.add(1) };
+        assert_eq!(lyr0.prot_id, 261, "layer 0 = ethernet");
+        assert_eq!(lyr0.length, 14, "eth layer length");
+        assert_eq!(lyr1.prot_id, 2048, "layer 1 = ipv4");
+        assert_eq!(lyr1.length, 20, "ipv4 layer length");
+    }
+
+    /// The IPv4 checksum gate is LOAD-BEARING: a packet whose header carries
+    /// a BAD checksum (0x0000 here; `ip_cksum` folds it nonzero) is correctly
+    /// rejected — `ip_api` stays unstamped and only the eth layer lands.
+    /// This is ground behavior (`cd_ipv4.rs` :260-:271, `DECODE_ERR_CKSUM_IP`),
+    /// NOT a decode bug; it pins that the gate fires rather than passing
+    /// everything through.
+    #[test]
+    fn decode_ladder_rejects_bad_ipv4_checksum() {
+        use crate::protocols::packet_manager::PacketManager;
+
+        let mut pkt = vec![0u8; 14 + 20 + 20];
+        pkt[12] = 0x08;
+        pkt[13] = 0x00;
+        pkt[14] = 0x45;
+        pkt[16] = 0x00; pkt[17] = 0x28;
+        pkt[22] = 64;
+        pkt[23] = 6;
+        pkt[24] = 0x00; pkt[25] = 0x00; // BAD checksum (0x0000)
+        pkt[26] = 10; pkt[27] = 0; pkt[28] = 0; pkt[29] = 1;
+        pkt[30] = 10; pkt[31] = 0; pkt[32] = 0; pkt[33] = 2;
+
+        let mut pm = PacketManager::new();
+        let mut p = pm.alloc(pkt, 1);
+        pm.decode(&mut p, false);
+
+        assert!(!p.ptrs.ip_api.is_ip(), "bad checksum must NOT stamp ip_api");
+        assert_eq!(p.num_layers, 1, "only eth layer lands on bad csum");
+    }
 }
