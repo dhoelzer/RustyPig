@@ -83,4 +83,45 @@ impl Ipv4 {
     pub fn more_fragments(&self) -> bool {
         (self.frag_off & 0x2000) != 0
     }
+
+    // ---- ground IP4Hdr flag/offset accessors (ipv4.h:77-93) ----
+    // The Rust `Ipv4.frag_off` seat stores the RAW wire (big-endian) 16-bit
+    // fragment/flags word, exactly like ground `IP4Hdr.ip_off`. Ground reads it
+    // through ntohs() in every accessor; the port mirrors that with `.to_be()`
+    // (BE -> host), the same idiom the landed `IpApi::off()` uses
+    // (ip_api.rs:328 `((*p).frag_off.to_be() & 0x1FFF) << 3`).
+
+    /// ground: ipv4.h:80-81 `inline uint16_t rb() const { return ntohs(ip_off) & 0x8000; }`
+    pub fn rb(&self) -> u16 {
+        self.frag_off.to_be() & 0x8000
+    }
+
+    /// ground: ipv4.h:83-84 `inline uint16_t df() const { return ntohs(ip_off) & 0x4000; }`
+    pub fn df(&self) -> u16 {
+        self.frag_off.to_be() & 0x4000
+    }
+
+    /// ground: ipv4.h:86-87 `inline uint16_t mf() const { return ntohs(ip_off) & 0x2000; }`
+    pub fn mf(&self) -> u16 {
+        self.frag_off.to_be() & 0x2000
+    }
+
+    /// ground: ipv4.h:89-90 `inline uint16_t off() const { return (uint16_t)((ntohs(ip_off) & 0x1FFF) << 3); }`
+    /// NOTE: distinct from the pre-divergent `fragment_offset()` (ipv4.rs:48,
+    /// which returns the RAW off_w_flags word unmasked/unshifted). Ground's
+    /// `off()` masks the 3 flag bits and shifts the 13-bit offset left by 3
+    /// (the byte offset), exactly as ported here.
+    pub fn off(&self) -> u16 {
+        ((self.frag_off.to_be() & 0x1FFF) << 3) as u16
+    }
+
+    /// ground: ipv4.h:77-78 `inline uint16_t off_w_flags() const { return ntohs(ip_off); }`
+    pub fn off_w_flags(&self) -> u16 {
+        self.frag_off.to_be()
+    }
+
+    /// ground: ipv4.h:109-110 `inline bool has_options() const { return hlen() > 20; }`
+    pub fn has_options(&self) -> bool {
+        self.header_length() > 20
+    }
 }
