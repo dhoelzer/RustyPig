@@ -184,10 +184,17 @@ impl EthCodec {
     /// fragments reach an ordered sink; format strings literal:
     /// cc:133 `"  len:0x%04X"` / cc:135 `"  type:0x%04X"` (%04X ->
     /// upper-case 4-hex; the two leading spaces kept byte-exact).
-    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8]) {
+    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8], _lyr_len: u16) {
         // cc:126 the EtherHdr overlay, cc:128 `LogEthAddrs(text_log,
-        // eh);` — witness stand-in: NO fragment under this face.
-        let _ = raw_pkt;
+        // eh);` — the DEV-033 `-L dump` parity lands the MAC addrs
+        // (log/log_text.cc:112 LogEthAddrs: ether_dst[0..6] ->
+        // ether_src[0..6], %02X: separator). eth.h:39-:43: ether_dst
+        // at 0..6, ether_src at 6..12.
+        let dst = &raw_pkt[0..6];
+        let src = &raw_pkt[6..12];
+        sink(format!("{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X} -> {:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}",
+            dst[0], dst[1], dst[2], dst[3], dst[4], dst[5],
+            src[0], src[1], src[2], src[3], src[4], src[5]));
 
         // cc:130 `const ProtocolId prot_id = eh->ethertype();`
         let prot_id = Self::ethertype(raw_pkt);

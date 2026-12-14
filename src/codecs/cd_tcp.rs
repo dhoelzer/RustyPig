@@ -698,6 +698,53 @@ impl TcpCodec {
         tcp_cksum6(raw.data, raw.len as usize, ph6) == 0
     }
 
+    /// cc:571-:598 TcpCodec::log — the `-L dump` per-packet TCP line.
+    /// Prints the 8-char flag string (122*UAPRS*F order per tcp.h:194
+    /// stringify_flags), then `SrcPort:N DstPort:N\n\tSeq: 0xX Ack: 0xX
+    /// Win: 0xX TcpLen: N` + optional UrgPtr + options. Ported per the
+    /// DEV-033 oracle-driven scope decision (the codec log world lands
+    /// for the `-L dump` logger face).
+    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8], lyr_len: u16) {
+        let _ = lyr_len; // cc:593 has_options -> LogTcpOptions (skip for now)
+        // cc:574-:580 stringify_flags: 122*UAPRS*F order (tcp.h:194-:204)
+        let th_flags: u8 = *raw_pkt.get(13).unwrap_or(&0);
+        let mut flags = [b'*'; 8];
+        // tcp.h:38-:41 — TH_RES1 = TH_CWR = 0x80, TH_RES2 = TH_ECE = 0x40
+        // (the Rust twin previously used 0x01/0x02, colliding with
+        // TH_FIN/TH_SYN; fixed to the ground bit positions).
+        flags[0] = if th_flags & 0x80 != 0 { b'1' } else { b'*' }; // TH_RES1 (TH_CWR)
+        flags[1] = if th_flags & 0x40 != 0 { b'2' } else { b'*' }; // TH_RES2 (TH_ECE)
+        flags[2] = if th_flags & TH_URG != 0 { b'U' } else { b'*' };
+        flags[3] = if th_flags & TH_ACK != 0 { b'A' } else { b'*' };
+        flags[4] = if th_flags & TH_PUSH != 0 { b'P' } else { b'*' };
+        flags[5] = if th_flags & TH_RST != 0 { b'R' } else { b'*' };
+        flags[6] = if th_flags & TH_SYN != 0 { b'S' } else { b'*' };
+        flags[7] = if th_flags & TH_FIN != 0 { b'F' } else { b'*' };
+        sink(String::from_utf8_lossy(&flags).to_string());
+        // cc:583-:587 SrcPort/DstPort/Seq/Ack/Win/TcpLen
+        let sport = tcp_src_port(raw_pkt);
+        let dport = tcp_dst_port(raw_pkt);
+        let seq = tcp_seq(raw_pkt);
+        let ack = u32::from_be_bytes([
+            *raw_pkt.get(8).unwrap_or(&0),
+            *raw_pkt.get(9).unwrap_or(&0),
+            *raw_pkt.get(10).unwrap_or(&0),
+            *raw_pkt.get(11).unwrap_or(&0),
+        ]);
+        let win = u16::from_be_bytes([
+            *raw_pkt.get(14).unwrap_or(&0),
+            *raw_pkt.get(15).unwrap_or(&0),
+        ]);
+        let tcplen = tcp_off(*raw_pkt.get(12).unwrap_or(&0));
+        sink(format!("  SrcPort:{}  DstPort:{}\n\tSeq: 0x{:X}  Ack: 0x{:X}  Win: 0x{:X}  TcpLen: {}",
+            sport, dport, seq, ack, win, tcplen));
+        // cc:589-:590 TH_URG -> UrgPtr
+        if th_flags & TH_URG != 0 {
+            sink(format!("UrgPtr: 0x{:X}", tcp_urp(raw_pkt)));
+        }
+        // cc:593-:597 has_options -> LogTcpOptions (skip for now)
+    }
+
     /// cc:202-:295 decode — the gate order rides the module-doc census
     /// (self + 6 args == the cd_icmp4 7-arg decode family: INSIDE the
     /// clippy arg-count gate, NO allowance, the cd_ipv4.rs twin face).

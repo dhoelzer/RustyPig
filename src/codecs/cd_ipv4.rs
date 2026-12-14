@@ -585,6 +585,59 @@ impl Ipv4Codec {
         true // :147
     }
 
+    /// cc:559-:625 Ipv4Codec::log — the `-L dump` per-packet IPv4 line.
+    /// Prints `src -> dst`, then `Next:0xNN TTL:T TOS:0xX ID:I IpLen:H
+    /// DgmLen:L` + RB/DF/MF frag bits + optional IP options + frag
+    /// offset/size. Ported per the row law (the codec log world is
+    /// CITE-NEVER-LAND for the DECODE path, but the `-L dump` logger
+    /// face lands here per the DEV-033 oracle-driven scope decision).
+    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8], lyr_len: u16) {
+        let _ = lyr_len; // cc:559 lyr_len used only for IP options walk
+        // cc:563-:582 the obfuscate() gate — the Rust port has no
+        // obfuscate() config face yet; the non-obfuscated arm lands.
+        // cc:571-:573 inet_ntop src/dst (the LE-host raw u32 -> dotted).
+        // Ground: ip4h->get_src() returns the raw uint32_t in network byte
+        // order; inet_ntop converts to dotted. The Rust twin reads the 4
+        // bytes directly in network order (big-endian).
+        let src_bytes = &raw_pkt[12..16];
+        let dst_bytes = &raw_pkt[16..20];
+        sink(format!("{}.{}.{}.{} -> {}.{}.{}.{}",
+            src_bytes[0], src_bytes[1], src_bytes[2], src_bytes[3],
+            dst_bytes[0], dst_bytes[1], dst_bytes[2], dst_bytes[3]));
+        // cc:584-:585 newline + tab
+        sink("\n\t".to_string());
+        // cc:591-:594 Next/TTL/TOS/ID/IpLen/DgmLen
+        let hlen = ip4_hlen(raw_pkt);
+        let len = ip4_len(raw_pkt);
+        let frag_off = ip4_off_w_flags(raw_pkt);
+        let mut mf_set = false;
+        sink(format!("Next:0x{:02X} TTL:{} TOS:0x{:X} ID:{} IpLen:{} DgmLen:{}",
+            ip4_proto(raw_pkt), raw_pkt.get(8).copied().unwrap_or(0),
+            raw_pkt.get(1).copied().unwrap_or(0),
+            u16::from_be_bytes([*raw_pkt.get(4).unwrap_or(&0), *raw_pkt.get(5).unwrap_or(&0)]),
+            hlen, len));
+        // cc:597-:598 RB
+        if frag_off & 0x8000 != 0 {
+            sink(" RB".to_string());
+        }
+        // cc:601-:602 DF
+        if frag_off & 0x4000 != 0 {
+            sink(" DF".to_string());
+        }
+        // cc:604-:608 MF
+        if frag_off & 0x2000 != 0 {
+            sink(" MF".to_string());
+            mf_set = true;
+        }
+        // cc:610-:616 IP options (the Rust port has no LogIpOptions
+        // wired to the codec log face yet; skip for now).
+        // cc:618-:623 frag offset/size
+        if mf_set || (frag_off & 0x1FFF) != 0 {
+            sink(format!("\n\tFrag Offset: 0x{:04X}   Frag Size: 0x{:04X}\n",
+                (frag_off & 0x1FFF) * 8, len - (hlen as u16)));
+        }
+    }
+
     /// :161-:357 out-of-line decode — statement order VERBATIM, R6 var-
     /// first eval EVERY compound. The config legs ride the Ipv4Conf seam
     /// (cc:173/:230/:238/:405/:260, struct doc); the DAQ legs ride

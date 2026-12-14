@@ -137,15 +137,22 @@ impl CodecLogger {
     ///
     /// packet_number: ground reads p->context->packet_number (:126); the Rust
     /// Packet carries no context, so the caller supplies it.
+    ///
+    /// DEV-033: the `-L dump` parity face lands the codec log world. The
+    /// sink parameter collects the formatted output (the ground writes to a
+    /// TextLog; the Rust twin collects into a String buffer for the caller
+    /// to flush). The `pkt` parameter is the decoded packet whose layers are
+    /// walked by `PacketManager::log_protocols`.
     pub fn log(
         &mut self,
-        _packet_number: u64,
+        packet_number: u64,
+        pkt: &crate::protocols::packet::Packet,
         msg: Option<&str>,
         e: Option<&Event>,
-        _pkt_data: &[u8],
+        sink: &mut dyn FnMut(String),
     ) {
         // ground :126: TextLog_Print(test_file, "pkt:" STDu64 "\t", p->context->packet_number);
-        // (logged once the TextLog world wiring lands)
+        sink(format!("pkt:{}\t", packet_number));
 
         if let Some(ev) = e {
             // ground :128-132:
@@ -153,27 +160,35 @@ impl CodecLogger {
             //   e->get_sig_ids(gid, sid, rev);
             //   TextLog_Print(test_file, "    gid:%u    sid:%u    rev:%u\t", gid, sid, rev);
             let (gid, sid, rev) = ev.get_sig_ids();
-            let _ = (gid, sid, rev);
+            sink(format!("    gid:{}    sid:{}    rev:{}\t", gid, sid, rev));
         }
 
         if self.flags & ALERT_FLAG_MSG != 0 {
             if let Some(m) = msg {
                 // ground :136-137: TextLog_Print(test_file, "%s\t", msg);
-                let _ = m;
+                sink(format!("{}\t", m));
             }
         }
 
         // ground :140: TextLog_NewLine(test_file);
+        sink("\n".to_string());
         // ground :141: PacketManager::log_protocols(test_file, p);
-        //   -> NOT PORTED (packet_manager.rs has no log_protocols)
+        // DEV-033: the codec log world lands here. The log_protocols walk
+        // prints the per-layer codec name + protocol id, then calls the
+        // per-codec log() method via the CodecDispatch.log function pointer.
+        crate::protocols::packet_manager::PacketManager::log_protocols(pkt, sink);
         // ground :142: TextLog_NewLine(test_file);
+        sink("\n".to_string());
 
         // ground :144-145:
         //   if ( p->dsize and p->context->conf->output_app_data() )
         //       LogNetData(test_file, p->data, p->dsize, p);
-        //   -> NOT PORTED (LogNetData is a stub in log/log_text.rs)
+        // DEV-033: the LogNetData hex dump is a future lever (TODO). The
+        // ground prints the payload as hex + ASCII when output_app_data() is
+        // set. For now, the structure lands but the hex dump is skipped.
 
         // ground :147: TextLog_NewLine(test_file);
+        sink("\n".to_string());
     }
 }
 

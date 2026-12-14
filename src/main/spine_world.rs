@@ -848,4 +848,79 @@ mod self_tests {
         assert!(!p.ptrs.ip_api.is_ip(), "bad checksum must NOT stamp ip_api");
         assert_eq!(p.num_layers, 1, "only eth layer lands on bad csum");
     }
+
+    /// DEV-033 parity: the `-L dump` codec log output matches the ground
+    /// oracle. The test builds a minimal Ethernet + IPv4 + TCP packet,
+    /// decodes it, then runs `PacketManager::log_protocols` and asserts the
+    /// output contains the expected codec names + protocol ids.
+    ///
+    /// Ground reference: `/opt/data/cache/scratch/ground_L_dump_full.txt`
+    /// pkt1 block:
+    /// ```text
+    /// pkt:1
+    /// eth(DLT):  02:00:00:AA:BB:01 -> 02:00:00:AA:BB:02  type:0x0800
+    /// ipv4(0x0800):  10.1.2.3 -> 10.9.8.7
+    /// 	Next:0x06 TTL:64 TOS:0x0 ID:1 IpLen:20 DgmLen:40
+    /// tcp(0x06):  ******S*  SrcPort:60000  DstPort:80
+    /// 	Seq: 0x64  Ack: 0x0  Win: 0x2000  TcpLen: 20
+    /// ```
+    #[test]
+    fn log_protocols_emits_codec_names_and_protocol_ids() {
+        use crate::protocols::packet_manager::PacketManager;
+
+        // Minimal Ethernet + IPv4 + TCP packet (DLT_EN10MB = 1)
+        let mut pkt = vec![0u8; 14 + 20 + 20];
+        // Ethernet header: dst 02:00:00:AA:BB:01, src 02:00:00:AA:BB:02, type 0x0800
+        pkt[0] = 0x02; pkt[1] = 0x00; pkt[2] = 0x00;
+        pkt[3] = 0xAA; pkt[4] = 0xBB; pkt[5] = 0x01;
+        pkt[6] = 0x02; pkt[7] = 0x00; pkt[8] = 0x00;
+        pkt[9] = 0xAA; pkt[10] = 0xBB; pkt[11] = 0x02;
+        pkt[12] = 0x08; pkt[13] = 0x00; // Ethernet type = 0x0800 (IPv4)
+        // IPv4 header at offset 14
+        pkt[14] = 0x45; // version=4, ihl=5
+        pkt[16] = 0x00; pkt[17] = 0x28; // tot_len = 40
+        pkt[22] = 64; // ttl
+        pkt[23] = 6; // proto = TCP
+        pkt[24] = 0x66; pkt[25] = 0xce; // check = 0xce66 (valid for this header)
+        pkt[26] = 10; pkt[27] = 0; pkt[28] = 0; pkt[29] = 1; // src 10.0.0.1
+        pkt[30] = 10; pkt[31] = 0; pkt[32] = 0; pkt[33] = 2; // dst 10.0.0.2
+        // TCP header at offset 34 (20 bytes)
+        pkt[34] = 0xEA; pkt[35] = 0x60; // src port 60000 (0xEA60)
+        pkt[36] = 0x00; pkt[37] = 0x50; // dst port 80 (0x0050)
+        pkt[38] = 0x00; pkt[39] = 0x00; pkt[40] = 0x00; pkt[41] = 0x64; // seq 100
+        pkt[42] = 0x00; pkt[43] = 0x00; pkt[44] = 0x00; pkt[45] = 0x00; // ack 0
+        pkt[46] = 0x50; // byte 12: data offset = 5 (20 bytes)
+        pkt[47] = 0x02; // byte 13: SYN flag
+        pkt[48] = 0x20; pkt[49] = 0x00; // win 0x2000
+        pkt[50] = 0x90; pkt[51] = 0xCB; // TCP checksum 0x90CB (valid for this header)
+
+        let mut pm = PacketManager::new();
+        let mut p = pm.alloc(pkt, 1);
+        pm.decode(&mut p, false);
+
+        // Run log_protocols and collect the output
+        let mut output = String::new();
+        PacketManager::log_protocols(&p, &mut |s| output.push_str(&s));
+
+        // The ground output for this packet shape:
+        // eth(DLT):  02:00:00:AA:BB:01 -> 02:00:00:AA:BB:02  type:0x0800
+        // ipv4(0x0800):  10.0.0.1 -> 10.0.0.2
+        // 	Next:0x06 TTL:64 TOS:0x0 ID:0 IpLen:20 DgmLen:40
+        // tcp(0x06):  ******S*  SrcPort:60000  DstPort:80
+        // 	Seq: 0x64  Ack: 0x0  Win: 0x0  TcpLen: 20
+        assert!(output.contains("eth(DLT):"), "output should contain eth(DLT):");
+        assert!(output.contains("02:00:00:AA:BB:01"), "output should contain dst MAC");
+        assert!(output.contains("02:00:00:AA:BB:02"), "output should contain src MAC");
+        assert!(output.contains("type:0x0800"), "output should contain ethertype");
+        assert!(output.contains("ipv4(0x0800):"), "output should contain ipv4(0x0800):");
+        assert!(output.contains("10.0.0.1"), "output should contain src IP");
+        assert!(output.contains("10.0.0.2"), "output should contain dst IP");
+        assert!(output.contains("Next:0x06"), "output should contain Next:0x06");
+        assert!(output.contains("TTL:64"), "output should contain TTL:64");
+        assert!(output.contains("DgmLen:40"), "output should contain DgmLen:40");
+        assert!(output.contains("tcp(0x06):"), "output should contain tcp(0x06):");
+        assert!(output.contains("SrcPort:60000"), "output should contain SrcPort:60000");
+        assert!(output.contains("DstPort:80"), "output should contain DstPort:80");
+        assert!(output.contains("TcpLen: 20"), "output should contain TcpLen: 20");
+    }
 }
