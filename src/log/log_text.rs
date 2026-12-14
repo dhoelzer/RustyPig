@@ -180,6 +180,53 @@ fn proto_name_str(name: *const std::os::raw::c_char) -> &'static str {
     unsafe { std::ffi::CStr::from_ptr(name) }.to_str().unwrap_or("PROTO:???")
 }
 
+/// `LogPriorityData` (ground log_text.cc:75-83).
+///
+/// Prints the event's classification type (when set) and priority into the
+/// TextLog. Ground:
+///
+/// ```text
+/// void LogPriorityData(TextLog* log, const Event& e)
+/// {
+///     const char* ct = e.get_class_type();
+///
+///     if ( ct )
+///         TextLog_Print(log, "[Classification: %s] ", ct);
+///
+///     TextLog_Print(log, "[Priority: %d] ", e.get_priority());
+/// }
+/// ```
+///
+/// CONF/CONTEXT DEVIATION: none — this printer reads only the `Event`, which
+/// the Rust twin already carries (`get_class_type`/`get_priority`, event.rs
+/// :178/:194). The `TextLog`/`Clock`/`LogEngine` threading matches the house
+/// idiom used by `log_ip_addrs`/`log_net_data`.
+pub fn log_priority_data(
+    log: &mut TextLog,
+    e: &crate::events::event::Event,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    // cc:77-80: const char* ct = e.get_class_type(); if ( ct )
+    //     TextLog_Print(log, "[Classification: %s] ", ct);
+    if let Some(ct) = e.get_class_type() {
+        let _ = log.print(
+            "[Classification: %s] ",
+            &[Arg::S(Some(ct.into()))],
+            now,
+            engine,
+        );
+    }
+
+    // cc:82: TextLog_Print(log, "[Priority: %d] ", e.get_priority());
+    let _ = log.print(
+        "[Priority: %d] ",
+        &[Arg::U(e.get_priority() as u64)],
+        now,
+        engine,
+    );
+}
+
 /// `LogIpAddrs` (ground log_text.cc:267-313).
 ///
 /// Prints the source/destination addresses (and ports for TCP/UDP/data) of a

@@ -6,9 +6,10 @@
 // Deviations (documented):
 // - ground calls 9 Log* functions from log/log_text.h (LogPriorityData,
 //   LogAppID, LogTimeStamp, Log2ndHeader, LogIPHeader, LogTCPHeader,
-//   LogUDPHeader, LogICMPHeader, LogXrefs). NONE are ported yet
-//   (log/log_text.rs is a 12-L stub). The alert() leg cites the ground
-//   lines and no-ops those calls.
+//   LogUDPHeader, LogICMPHeader, LogXrefs). DEV-034 (Phase 1): LogPriorityData
+//   is now ported (log/log_text.rs) and wired into alert() behind has_ip. The
+//   remaining 8 stay deferred with ground cites (log_text.rs is 1,275 L, not a
+//   stub — the header previously mis-stated this).
 // - ground p->context->conf->alert_interface() and output_datalink() are
 //   not in Rust; the caller supplies these as parameters.
 // - ground THREAD_LOCAL TextLog* full_log -> owned by FullLogger.
@@ -19,6 +20,7 @@ use crate::framework::logger::{LogApi, OUTPUT_TYPE_FLAG_ALERT};
 use crate::framework::value::Value;
 use crate::framework::base_api::{BaseApi, PlugType};
 use crate::log::text_log::TextLog;
+use crate::utils::cfmt::Arg;
 
 /// S_NAME - ground: alert_full.cc:52 `#define S_NAME "alert_full"`
 pub const S_NAME: &str = "alert_full";
@@ -118,30 +120,50 @@ impl FullLogger {
     /// ground: void FullLogger::alert(Packet* p, const char* msg, const Event& event)
     /// (alert_full.cc:144-201)
     ///
-    /// Rust signature: packet data + msg + event + caller-supplied flags.
-    /// packet_number, has_ip, is_fragment, type, etc. are not in the Rust
-    /// Packet struct; the caller supplies them as parameters.
+    /// Rust signature: packet data + msg + event + caller-supplied flags +
+    /// the TextLog world threading (txt/now/engine) the landed Log* printers
+    /// need. packet_number, has_ip, is_fragment, type, etc. are not in the
+    /// Rust Packet struct; the caller supplies them as parameters.
+    ///
+    /// DEV-034 (Phase 1): the `LogPriorityData` leg (ground :167) now lands —
+    /// `crate::log::log_text::log_priority_data` is ported (log_text.rs). The
+    /// remaining Log* legs (LogAppID/LogTimeStamp/Log2ndHeader/LogIPHeader/
+    /// LogTCPHeader/LogUDPHeader/LogICMPHeader/LogXrefs) stay deferred with
+    /// ground cites; only the has_ip-gated priority line fires here.
+    #[allow(clippy::too_many_arguments)]
     pub fn alert(
         &mut self,
         _pkt_data: &[u8],
-        _msg: Option<&str>,
+        msg: Option<&str>,
         event: &Event,
         _alert_interface: bool,
         _input_spec: Option<&str>,
         _output_datalink: bool,
-        _has_ip: bool,
+        has_ip: bool,
         _is_fragment: bool,
         _pkt_type: &str,  // "IP", "TCP", "UDP", "ICMP", "OTHER"
+        txt: &mut TextLog,
+        now: &mut crate::log::text_log::Clock,
+        engine: &mut crate::log::messages::LogEngine,
     ) {
         // ground :146: TextLog_Puts(full_log, "[**] ");
-        // (logged once the TextLog world wiring lands)
+        let _ = txt.write("[**] ", 5, now, engine);
 
         // ground :148-150:
         //   uint32_t gid, sid, rev;
         //   event.get_sig_ids(gid, sid, rev);
         //   TextLog_Print(full_log, "[%u:%u:%u] ", gid, sid, rev);
         let (gid, sid, rev) = event.get_sig_ids();
-        let _ = (gid, sid, rev);
+        let _ = txt.print(
+            "[%u:%u:%u] ",
+            &[
+                Arg::U(gid as u64),
+                Arg::U(sid as u64),
+                Arg::U(rev as u64),
+            ],
+            now,
+            engine,
+        );
 
         // ground :152-156:
         //   if (p->context->conf->alert_interface())
@@ -150,6 +172,11 @@ impl FullLogger {
         //       TextLog_Print(full_log, " <%s> ", iface);
         //   }
         // Rust: alert_interface + input_spec supplied by caller
+        if _alert_interface {
+            if let Some(iface) = _input_spec {
+                let _ = txt.print(" <%s> ", &[Arg::S(Some(iface.into()))], now, engine);
+            }
+        }
 
         // ground :158-164:
         //   if (msg != nullptr)
@@ -159,19 +186,38 @@ impl FullLogger {
         //   }
         //   else
         //       TextLog_Puts(full_log, "[**]\n");
+        match msg {
+            Some(m) => {
+                let _ = txt.write(m, m.len() as i64, now, engine);
+                let _ = txt.write(" [**]\n", 6, now, engine);
+            }
+            None => {
+                let _ = txt.write("[**]\n", 6, now, engine);
+            }
+        }
 
         // ground :166-170:
         //   if (p->has_ip())
         //   {
-        //       LogPriorityData(full_log, event);  // NOT PORTED
+        //       LogPriorityData(full_log, event);
         //       TextLog_NewLine(full_log);
-        //       if ( LogAppID(full_log, p) )  // NOT PORTED
+        //       if ( LogAppID(full_log, p) )
         //           TextLog_NewLine(full_log);
         //   }
+        // DEV-034 (Phase 1): LogPriorityData lands (log_text.rs). LogAppID
+        // stays deferred (needs the AppID API, unified2.cc:170-185 family).
+        if has_ip {
+            crate::log::log_text::log_priority_data(txt, event, now, engine);
+            let _ = txt.putc(b'\n' as u8, now, engine);
+            // ground :168-169: if ( LogAppID(full_log, p) ) TextLog_NewLine;
+            // LogAppID NOT PORTED — deferred (AppID API not in Rust Packet).
+        }
 
         // ground :172-173:
         //   LogTimeStamp(full_log, p);  // NOT PORTED
         //   TextLog_Putc(full_log, ' ');
+        // LogTimeStamp NOT PORTED — deferred (needs the Packet timestamp seat).
+        let _ = txt.putc(b' ' as u8, now, engine);
 
         // ground :175-200:
         //   if (p->has_ip())
@@ -193,11 +239,12 @@ impl FullLogger {
         //       }
         //       LogXrefs(full_log, event);  // NOT PORTED
         //   }
-        //
-        // ground :201: TextLog_Puts(full_log, "\n");
-        // ground :202: TextLog_Flush(full_log);
+        // All of the above Log* legs stay deferred with ground cites.
 
-        // All Log* functions are NOT PORTED (log/log_text.rs is a stub).
+        // ground :201: TextLog_Puts(full_log, "\n");
+        let _ = txt.write("\n", 1, now, engine);
+        // ground :202: TextLog_Flush(full_log);
+        let _ = txt.flush(now, engine);
     }
 }
 
