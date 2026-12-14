@@ -12,13 +12,27 @@
 //! carries raw `data` + `linktype` + decode layers (Layer { start, prot_id,
 //! length }), NOT typed header pointers, and the decoder that populates
 //! p->layers is not yet ported (layer.rs:22 "the decoder (not yet ported)
-//! populates p->layers; this returns null until then"). So the typed-header
-//! Log* functions (LogEthHeader/LogIPHeader/LogTCPHeader/LogUDPHeader/
-//! LogICMPHeader/Log2ndHeader/LogIPPkt/LogPayload/LogTimeStamp/
-//! LogPriorityData/LogAppID/LogXrefs/LogNetData) are BLOCKED until the
-//! typed-header decode surface lands.
+//! populates p->layers; this returns null until then"). The typed-header
+//! Log* functions that depend on p->layers / pkth / context (LogEthHeader/
+//! LogTCPHeader/LogUDPHeader/LogICMPHeader/Log2ndHeader/LogIPPkt/LogPayload/
+//! LogTimeStamp/LogPriorityData/LogAppID/LogXrefs/LogNetData) remain BLOCKED
+//! until the typed-header decode surface lands.
 //!
-//! What lands NOW (portable, ground-faithful, unit-tested):
+//! UNBLOCKED (Tier 2 lever H, DEV-027 partial): the IPv4/IPv6 header dump
+//! cluster now lands, reading the typed headers from the `IpApi` seat
+//! (`p.ptrs.ip_api`, stamped by the codec adapter at codec_manager.rs:319)
+//! rather than from p->layers:
+//! - `log_ip_addrs()`  — ground log_text.cc:267-313 (addr:port / bare form).
+//! - `log_ip_header()` — ground log_text.cc:319-406 (proto/TTL/TOS/ID/
+//!   IpLen/DgmLen + RB/DF/MF flags + option dump + fragment line).
+//! - `log_ip_options()`— ground log_text.cc:170-250 (IPv4 option printer,
+//!   two-pass count-then-print via IpOptionIterator).
+//! These take an explicit `&SnortConfig` (the conf-threading deviation, see
+//! the lever-H block below) and use the landed `Ipv4`/`Ipv6`/`IpApi`/
+//! `IpOptionIterator` accessors. The IPv6 fragment line is a documented
+//! deviation (no IP6Frag seat); conf comes from the caller, not p->context.
+//!
+//! What landed earlier (portable, ground-faithful, unit-tested):
 //! - `log_char_data()` — the payload character dumper (ground
 //!   log_text.cc:1056-1088), a PURE byte->TextLog function needing only
 //!   TextLog_Putc / TextLog_NewLine, both of which exist in Rust
@@ -86,6 +100,396 @@ pub fn log_char_data(
     let _ = log.putc(b' ' as u8, now, engine); // cc:1085
     let _ = log.putc(b'\n' as u8, now, engine); // cc:1086 TextLog_NewLine
     let _ = log.putc(b' ' as u8, now, engine); // cc:1087
+}
+
+// ============================================================================
+// Tier 2 lever H — LogIpAddrs / LogIPHeader / LogIpOptions
+// (ground log_text.cc:267-313 / :319-406 / :170-250).
+//
+// These are the typed-header IP log printers. They land NOW (lever H) because
+// every face they need has landed:
+//   - Rust `Ipv4`/`Ipv6` carry wire-order seats with the ground flag/offset
+//     accessors (ipv4.rs rb/df/mf/off/off_w_flags/has_options; ipv6.rs
+//     hop_limit/traffic_class/payload_length).
+//   - `IpApi` is stamped via set_ip4/set_ip6 from the live decode adapter
+//     (codec_manager.rs:319), and exposes get_src/get_dst/get_ip4h/get_ip6h/
+//     is_ip/is_ip4/is_ip6/pay_len (ip_api.rs).
+//   - `SfIp::ntop`, `util_net::obfuscate_ip_to_text`, and
+//     `log::log::get_protocol_name` (lever G) all exist.
+//
+// CONF SOURCE DEVIATION (documented): ground reads `p->context->conf->...`,
+// but the Rust `Packet::context` seat is null in the ported spine — ground
+// populates it in the inspector pin path (plugin_manager.cc:484 `p->context =
+// c`), which is DEV-029 territory and not ported. So the conf is taken as an
+// EXPLICIT `&SnortConfig` parameter (the house idiom: `log_char_data` takes
+// `now`/`engine` explicitly rather than reading a global). The CALLER resolves
+// it — typically `SnortConfig::get_conf()` (the thread-local, snort_configp.rs
+// :1151) — matching the ground comment at snort_configp.rs:1148-1150 that
+// prefers `packet->context->conf` but permits the thread-local `get_conf()`.
+//
+// IPv6 FRAGMENT DEVIATION (documented, carried from recon): ground
+// LogIPHeader:350/363-369 reads `layer::get_inner_ip6_frag()` for the IPv6
+// fragment id/RB/MF/offset. The Rust port has NO `IP6Frag` struct seat and no
+// `get_inner_ip6_frag` (only the byte-0 `ip6f_nxt` deviation precedent at
+// packet_manager.rs:356-361 / cd_frag.rs:179). So the IPv6 fragment line emits
+// `ID:0` and skips the RB/MF/offset flags, exactly as the landed
+// `IpApi::off()`/`off_w_flags()` IPv6 path already does (ip_api.rs:322/:335
+// "DEVIATION: the IPv6 path needs layer::get_inner_ip6_frag() (not ported)").
+// ============================================================================
+
+use crate::main::snort_configp::SnortConfig;
+use crate::protocols::packet::Packet;
+use crate::sfip::sf_cidr::SfCidr;
+use crate::sfip::sf_ip::SfIp;
+use crate::utils::cfmt::{cfmt, Arg};
+use crate::utils::util_net::{obfuscate_ip_to_text, InetBuf};
+
+/// Render an `InetBuf` (`[u8; INET6_ADDRSTRLEN]`, NUL-terminated) as a `&str`
+/// for a cfmt `%s` arg — the C `const char*` seat the ground `TextLog_Print`
+/// receives from `sfip_ntop`/`ObfuscateIpToText`.
+fn inetbuf_to_str(ab: &InetBuf) -> std::borrow::Cow<'_, str> {
+    // The buffer is NUL-terminated (obfuscate_ip_to_text sets ab[0]=0 and
+    // write_clipped NUL-terminates); take the bytes up to the first NUL.
+    let end = ab.iter().position(|&b| b == 0).unwrap_or(ab.len());
+    std::str::from_utf8(&ab[..end]).unwrap_or("<invalid>").into()
+}
+
+/// Render an `Option<&SfIp>` as the ground `sfip_ntop(ip, buf, sizeof(buf))`
+/// would: the dotted/colon text, or an empty string for a null seat. Ground
+/// `sfip_ntop` returns the buffer seat (never null for a valid ip); the Rust
+/// `SfIp::ntop` returns `Option<String>`, so a None seat renders empty.
+fn sfip_ntop_str(ip: Option<&SfIp>) -> String {
+    match ip {
+        Some(ip) => ip.ntop(false).unwrap_or_default(),
+        None => String::new(),
+    }
+}
+
+/// NUL-safe wrapper for `get_protocol_name`'s raw `*const c_char`.
+///
+/// `get_protocol_name` returns null before `InitProtoNames()` runs (the port's
+/// documented deviation vs ground's debug-only assert — log.rs :103-109), and
+/// a null slot also yields null. `CStr::from_ptr(null)` is UB, so a null in
+/// falls back to the `"PROTO:???"` marker ground's print path would never hit
+/// (ground's table is always live at call time, snort.cc:117 inits before any
+/// log). Returns a `&'static str` so the cfmt arg borrows cleanly.
+fn proto_name_str(name: *const std::os::raw::c_char) -> &'static str {
+    if name.is_null() {
+        return "PROTO:???";
+    }
+    unsafe { std::ffi::CStr::from_ptr(name) }.to_str().unwrap_or("PROTO:???")
+}
+
+/// `LogIpAddrs` (ground log_text.cc:267-313).
+///
+/// Prints the source/destination addresses (and ports for TCP/UDP/data) of a
+/// packet into the TextLog. Fragment or non-TCP/UDP/data packets print the
+/// bare `"%s -> %s"` address form; TCP/UDP/data print `"%s:%d -> %s:%d"` with
+/// the source/dest ports. With `conf.obfuscate()` the addresses are rendered
+/// through `util_net::obfuscate_ip_to_text` (ground cc:274-283/:296-305);
+/// otherwise via `sfip_ntop` (cc:286-288/:308-310).
+pub fn log_ip_addrs(
+    log: &mut TextLog,
+    p: &Packet,
+    conf: &SnortConfig,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    let ip_api = &p.ptrs.ip_api;
+
+    // cc:269: if ( p->is_fragment() || (!is_tcp && !is_udp && !is_data) )
+    if p.is_fragment() || (!p.is_tcp() && !p.is_udp() && !p.is_data()) {
+        // cc:271: const char* ip_fmt = "%s -> %s";
+        let ip_fmt = "%s -> %s";
+        let mut src: InetBuf = [0u8; 46];
+        let mut dst: InetBuf = [0u8; 46];
+
+        if conf.obfuscate() {
+            // cc:276-280: ObfuscateIpToText(src/dst, homenets, obfuscation_net, buf)
+            obfuscate_ip_to_text(ip_api.get_src(), &conf.homenet, &conf.obfuscation_net, &mut src);
+            obfuscate_ip_to_text(ip_api.get_dst(), &conf.homenet, &conf.obfuscation_net, &mut dst);
+            // cc:282: TextLog_Print(log, ip_fmt, src, dst);
+            let _ = log.print(
+                ip_fmt,
+                &[Arg::S(Some(inetbuf_to_str(&src))), Arg::S(Some(inetbuf_to_str(&dst)))],
+                now,
+                engine,
+            );
+        } else {
+            // cc:286-288: TextLog_Print(log, ip_fmt, sfip_ntop(src), sfip_ntop(dst));
+            let _ = log.print(
+                ip_fmt,
+                &[
+                    Arg::S(Some(sfip_ntop_str(ip_api.get_src()).into())),
+                    Arg::S(Some(sfip_ntop_str(ip_api.get_dst()).into())),
+                ],
+                now,
+                engine,
+            );
+        }
+    } else {
+        // cc:293: const char* ip_fmt = "%s:%d -> %s:%d";
+        let ip_fmt = "%s:%d -> %s:%d";
+        let mut src: InetBuf = [0u8; 46];
+        let mut dst: InetBuf = [0u8; 46];
+        let sp = p.ptrs.sp as i64; // cc:304/:309 p->ptrs.sp
+        let dp = p.ptrs.dp as i64; // cc:304/:310 p->ptrs.dp
+
+        if conf.obfuscate() {
+            // cc:298-302: ObfuscateIpToText(src/dst, homenets, obfuscation_net, buf)
+            obfuscate_ip_to_text(ip_api.get_src(), &conf.homenet, &conf.obfuscation_net, &mut src);
+            obfuscate_ip_to_text(ip_api.get_dst(), &conf.homenet, &conf.obfuscation_net, &mut dst);
+            // cc:304: TextLog_Print(log, ip_fmt, src, sp, dst, dp);
+            let _ = log.print(
+                ip_fmt,
+                &[
+                    Arg::S(Some(inetbuf_to_str(&src))),
+                    Arg::I(sp),
+                    Arg::S(Some(inetbuf_to_str(&dst))),
+                    Arg::I(dp),
+                ],
+                now,
+                engine,
+            );
+        } else {
+            // cc:308-310: TextLog_Print(log, ip_fmt, sfip_ntop(src), sp, sfip_ntop(dst), dp);
+            let _ = log.print(
+                ip_fmt,
+                &[
+                    Arg::S(Some(sfip_ntop_str(ip_api.get_src()).into())),
+                    Arg::I(sp),
+                    Arg::S(Some(sfip_ntop_str(ip_api.get_dst()).into())),
+                    Arg::I(dp),
+                ],
+                now,
+                engine,
+            );
+        }
+    }
+}
+
+/// `LogIPHeader` (ground log_text.cc:319-406).
+///
+/// Prints the full IP header line for a packet: the addresses (via
+/// `log_ip_addrs`), then the protocol name, TTL, TOS, ID, IpLen, DgmLen, the
+/// RB/DF/MF flags, the fragment offset, the IP options (IPv4), and the fragment
+/// offset/size line. The IPv6 fragment flags/id are a documented deviation
+/// (no `IP6Frag` seat — see the section header above).
+pub fn log_ip_header(
+    log: &mut TextLog,
+    p: &Packet,
+    conf: &SnortConfig,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    let ip_api = &p.ptrs.ip_api;
+
+    // cc:321-325: if (!is_ip()) { TextLog_Print(log, "IP header truncated\n"); return; }
+    if !ip_api.is_ip() {
+        let _ = log.print("IP header truncated\n", &[], now, engine);
+        return;
+    }
+
+    // cc:327: LogIpAddrs(log, p);
+    log_ip_addrs(log, p, conf, now, engine);
+
+    // cc:329-336: if (!output_datalink()) NewLine; else Putc(' ');
+    if !conf.output_datalink() {
+        let _ = log.putc(b'\n', now, engine); // cc:331 TextLog_NewLine
+    } else {
+        let _ = log.putc(b' ', now, engine); // cc:335 TextLog_Putc(log, ' ')
+    }
+
+    // cc:339-341: is_ip6 / ip4h / frag_off
+    let is_ip6 = ip_api.is_ip6();
+    let mut frag_off: u16 = 0; // cc:341 uint16_t frag_off;
+
+    if is_ip6 {
+        // cc:349-355: the IPv6 arm. DEVIATION: get_inner_ip6_frag() not ported,
+        // so the fragment id/RB/MF/offset are skipped (ID:0, no flags) — the
+        // same posture as IpApi::off() IPv6 (ip_api.rs:322).
+        if let Some(ip6h) = ip_api.get_ip6h() {
+            // cc:351: proto = PigPen::get_protocol_name(to_utype(get_ip_proto_next()))
+            // NUL-guard: get_protocol_name returns null pre-InitProtoNames (the
+            // port's documented deviation vs ground's debug-only assert, log.rs
+            // :103-109); CStr::from_ptr(null) is UB, so fall back to a marker.
+            let proto = crate::log::log::get_protocol_name(p.get_ip_proto_next());
+            let proto_s = proto_name_str(proto);
+            // cc:353-355: "%s TTL:%u TOS:0x%X ID:%u IpLen:%u DgmLen:%u"
+            //   proto, hop_lim, tos, (ip6_frag? id:0)=0, IP6_HEADER_LEN, len+IP6_HEADER_LEN
+            let hop_lim = unsafe { (*ip6h).hop_limit() } as u64;
+            let tos = unsafe { (*ip6h).traffic_class() } as u64;
+            let dgm_len = (unsafe { (*ip6h).payload_length() } as u64) + 40; // IP6_HEADER_LEN
+            let _ = log.print(
+                "%s TTL:%u TOS:0x%X ID:%u IpLen:%u DgmLen:%u",
+                &[
+                    Arg::S(Some(proto_s.into())),
+                    Arg::U(hop_lim),
+                    Arg::U(tos),
+                    Arg::U(0), // ID:0 (no IP6Frag seat)
+                    Arg::U(40), // ip::IP6_HEADER_LEN
+                    Arg::U(dgm_len),
+                ],
+                now,
+                engine,
+            );
+        }
+        // cc:357-370: if (!ip6_frag) frag_off = 0; else { RB/MF/off } — DEVIATION:
+        // no IP6Frag seat, so frag_off stays 0 and no RB/MF is printed.
+    } else {
+        // cc:372-389: the IPv4 arm.
+        if let Some(ip4h) = ip_api.get_ip4h() {
+            // cc:374: proto = PigPen::get_protocol_name(to_utype(ip4h->proto()))
+            // NUL-guard: see the IPv6 arm above (get_protocol_name null pre-init).
+            let proto_num = unsafe { (*ip4h).protocol() };
+            let proto = crate::log::log::get_protocol_name(proto_num);
+            let proto_s = proto_name_str(proto);
+            // cc:376-377: "%s TTL:%u TOS:0x%X ID:%u IpLen:%u DgmLen:%u"
+            //   proto, ttl, tos, id, hlen, len
+            let ttl = unsafe { (*ip4h).ttl() } as u64;
+            let tos = unsafe { (*ip4h).tos() } as u64;
+            let id = unsafe { (*ip4h).identification() } as u64;
+            let hlen = unsafe { (*ip4h).header_length() } as u64;
+            let len = unsafe { (*ip4h).total_length() } as u64;
+            let _ = log.print(
+                "%s TTL:%u TOS:0x%X ID:%u IpLen:%u DgmLen:%u",
+                &[
+                    Arg::S(Some(proto_s.into())),
+                    Arg::U(ttl),
+                    Arg::U(tos),
+                    Arg::U(id),
+                    Arg::U(hlen),
+                    Arg::U(len),
+                ],
+                now,
+                engine,
+            );
+
+            // cc:379-388: RB / DF / MF flags + fragment offset.
+            if unsafe { (*ip4h).rb() } != 0 {
+                let _ = log.write(" RB", -1, now, engine); // cc:380 TextLog_Puts(log, " RB")
+            }
+            if unsafe { (*ip4h).df() } != 0 {
+                let _ = log.write(" DF", -1, now, engine); // cc:383
+            }
+            if unsafe { (*ip4h).mf() } != 0 {
+                let _ = log.write(" MF", -1, now, engine); // cc:386
+            }
+            frag_off = unsafe { (*ip4h).off() }; // cc:388
+        }
+    }
+
+    // cc:391: TextLog_NewLine(log);
+    let _ = log.putc(b'\n', now, engine);
+
+    // cc:394-398: if (!is_ip6 && ip4h->has_options()) LogIpOptions(log, ip4h, p);
+    // Ground cc:397 builds the IpOptionIterator from (ip4h, p) and hands it to
+    // LogIpOptions; the Rust port mirrors that (new_from_packet walks the layer
+    // table to bound the option window, ipv4_options.rs:150).
+    if !is_ip6 {
+        if let Some(ip4h) = ip_api.get_ip4h() {
+            if unsafe { (*ip4h).has_options() } {
+                let options = crate::protocols::ipv4_options::IpOptionIterator::new_from_packet(
+                    ip4h as *const u8,
+                    p,
+                );
+                log_ip_options(log, &options, now, engine);
+            }
+        }
+    }
+
+    // cc:401-405: if (p->is_fragment()) "Frag Offset: 0x%04X   Frag Size: 0x%04X\n"
+    if p.is_fragment() {
+        let _ = log.print(
+            "Frag Offset: 0x%04X   Frag Size: 0x%04X\n",
+            &[Arg::U(frag_off as u64), Arg::U(unsafe { ip_api.pay_len() } as u64)],
+            now,
+            engine,
+        );
+    }
+}
+
+/// `LogIpOptions` (ground log_text.cc:170-250) — the IPv4 options printer.
+///
+/// Ground signature is `LogIpOptions(TextLog*, const ip::IpOptionIterator&
+/// options)` — it takes the already-built iterator (cc:397 builds it from
+/// (ip4h, p)), NOT the header. Two passes: first count the options (cc:175-181,
+/// early-return if zero — "can happen if hlen() > 20, but first option is
+/// invalid"), then print `"IP Options (%u) => "` (cc:184) followed by each
+/// option. Known codes print a short name + space (cc:188-231); an unknown
+/// code prints `"Type %u, Len %u"` then the data bytes as `" |%02X ...| "`
+/// (cc:233-245, where op.len includes the code+len bytes but the data does
+/// not). A trailing NewLine closes the line (cc:248).
+pub fn log_ip_options(
+    log: &mut TextLog,
+    options: &crate::protocols::ipv4_options::IpOptionIterator,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    use crate::protocols::ipv4_options::IpoOptionCodes;
+
+    // cc:175-181: count the options; early-return if zero.
+    let mut c: u32 = 0;
+    for _opt in options.iter() {
+        c += 1;
+    }
+    if c == 0 {
+        return;
+    }
+
+    // cc:184: TextLog_Print(log, "IP Options (%u) => ", c);
+    let _ = log.print("IP Options (%u) => ", &[Arg::U(c as u64)], now, engine);
+
+    // cc:186-247: per-option switch on op.code.
+    for op in options.iter() {
+        let code = op.code();
+        match code {
+            x if x == IpoOptionCodes::Rr as u8 => { let _ = log.write("RR ", -1, now, engine); }
+            x if x == IpoOptionCodes::Eol as u8 => { let _ = log.write("EOL ", -1, now, engine); }
+            x if x == IpoOptionCodes::Nop as u8 => { let _ = log.write("NOP ", -1, now, engine); }
+            x if x == IpoOptionCodes::Ts as u8 => { let _ = log.write("TS ", -1, now, engine); }
+            x if x == IpoOptionCodes::Esec as u8 => { let _ = log.write("ESEC ", -1, now, engine); }
+            x if x == IpoOptionCodes::Security as u8 => { let _ = log.write("SEC ", -1, now, engine); }
+            x if x == IpoOptionCodes::Lsrr as u8 || x == IpoOptionCodes::LsrrE as u8 => {
+                let _ = log.write("LSRR ", -1, now, engine);
+            }
+            x if x == IpoOptionCodes::Satid as u8 => { let _ = log.write("SID ", -1, now, engine); }
+            x if x == IpoOptionCodes::Ssrr as u8 => { let _ = log.write("SSRR ", -1, now, engine); }
+            x if x == IpoOptionCodes::Rtralt as u8 => { let _ = log.write("RTRALT ", -1, now, engine); }
+            _ => {
+                // cc:233-245: unknown code -> "Type %u, Len %u" + data hex.
+                // op.len includes the code+len bytes; the data does not.
+                let olen = op.len();
+                let _ = log.print(
+                    "Type %u, Len %u",
+                    &[Arg::U(code as u64), Arg::U(olen as u64)],
+                    now,
+                    engine,
+                );
+                if olen <= 2 {
+                    continue;
+                }
+                // cc:240: TextLog_Print(log, " |%02X", op.data[0]);
+                let data = op.get_data();
+                if !data.is_null() {
+                    let d0 = unsafe { *data };
+                    let _ = log.print(" |%02X", &[Arg::U(d0 as u64)], now, engine);
+                    // cc:242-243: for (j=1, n=op.len-2; j<n; ++j) " %02X"
+                    let n = olen as usize - 2;
+                    let mut j = 1usize;
+                    while j < n {
+                        let bj = unsafe { *data.add(j) };
+                        let _ = log.print(" %02X", &[Arg::U(bj as u64)], now, engine);
+                        j += 1;
+                    }
+                    // cc:245: TextLog_Print(log, "| ");
+                    let _ = log.write("| ", -1, now, engine);
+                }
+            }
+        }
+    }
+    // cc:248: TextLog_NewLine(log);
+    let _ = log.putc(b'\n', now, engine);
 }
 
 #[cfg(test)]
@@ -177,5 +581,153 @@ mod tests {
         let mut eng = LogEngine::default();
         log_char_data(&mut log, b"", &mut now, &mut eng);
         assert_eq!(log.test_pos(), 0, "empty input writes nothing");
+    }
+
+    // ---- Tier 2 lever H: LogIpAddrs / LogIPHeader / LogIpOptions ----
+
+    use crate::main::snort_configp::SnortConfig;
+    use crate::protocols::ipv4::Ipv4;
+    use crate::framework::decode_data::PktType;
+
+    /// Build a 20-byte wire-order IPv4 header with the given fields.
+    /// `saddr`/`daddr` are the RAW WIRE bytes (e.g. [192,168,1,1] for
+    /// 192.168.1.1); they are stored into the Ipv4 seat exactly as the live
+    /// decode adapter does (codec_manager.rs:319 casts raw wire bytes to the
+    /// Ipv4 seat, so `saddr` is the wire word reinterpreted as a host u32).
+    /// `set_ip4` then recovers the wire order via `to_ne_bytes()`, so the
+    /// seat must hold the wire bytes via `from_ne_bytes`, NOT `from_be_bytes`.
+    /// `frag_off` is the RAW big-endian flags+offset word (as it sits on the
+    /// wire), matching the Ipv4 seat's storage.
+    /// `id` is the RAW wire id word (e.g. 0x1234 on the wire is stored via
+    /// `from_ne_bytes([0x12,0x34])` so `identification()`'s `from_be` recovers
+    /// 0x1234); `frag_off_be`/`tot_len` are likewise stored via `to_be()` so
+    /// the accessors' `from_be`/`to_be` round-trip. See the live-decode note
+    /// above: the seat holds wire bytes, accessors convert to host order.
+    fn mk_ipv4(ttl: u8, proto: u8, saddr: [u8; 4], daddr: [u8; 4], frag_off_be: u16, id: [u8; 2]) -> Ipv4 {
+        Ipv4 {
+            version: 4,
+            ihl: 5, // 20-byte header, no options
+            tos: 0,
+            tot_len: 40u16.to_be(),
+            id: u16::from_ne_bytes(id),
+            frag_off: frag_off_be,
+            ttl,
+            protocol: proto,
+            check: 0,
+            saddr: u32::from_ne_bytes(saddr),
+            daddr: u32::from_ne_bytes(daddr),
+        }
+    }
+
+    /// log_ip_addrs (ground cc:267-313): a TCP packet prints the
+    /// "%s:%d -> %s:%d" form with the source/dest ports (non-obfuscated).
+    #[test]
+    fn log_ip_addrs_tcp_ports() {
+        let mut p = crate::protocols::packet::Packet::new(vec![0u8; 60], 1); // DLT_EN10MB
+        let ipv4 = mk_ipv4(64, 6, [10, 0, 0, 1], [10, 0, 0, 2], 0x4000u16.to_be(), [0, 0]);
+        unsafe { p.ptrs.ip_api.set_ip4(&ipv4 as *const Ipv4); }
+        p.ptrs.set_pkt_type(PktType::Tcp);
+        p.ptrs.sp = 1234;
+        p.ptrs.dp = 80;
+
+        let conf = SnortConfig::default();
+        let mut log = TextLog::for_test(4096);
+        let mut now = test_clock();
+        let mut eng = LogEngine::default();
+        log_ip_addrs(&mut log, &p, &conf, &mut now, &mut eng);
+        let s = std::str::from_utf8(log.test_bytes()).unwrap();
+        // 10.0.0.1:1234 -> 10.0.0.2:80
+        assert_eq!(s, "10.0.0.1:1234 -> 10.0.0.2:80", "tcp addr:port form, got {s:?}");
+    }
+
+    /// log_ip_addrs (ground cc:269-288): a non-TCP/UDP/data packet (e.g. ICMP)
+    /// prints the bare "%s -> %s" address form.
+    #[test]
+    fn log_ip_addrs_bare_form() {
+        let mut p = crate::protocols::packet::Packet::new(vec![0u8; 60], 1);
+        let ipv4 = mk_ipv4(64, 1, [192, 168, 1, 1], [192, 168, 1, 2], 0, [0, 0]);
+        unsafe { p.ptrs.ip_api.set_ip4(&ipv4 as *const Ipv4); }
+        // PktType::None -> not tcp/udp/data -> bare form (cc:269).
+        p.ptrs.set_pkt_type(PktType::None);
+
+        let conf = SnortConfig::default();
+        let mut log = TextLog::for_test(4096);
+        let mut now = test_clock();
+        let mut eng = LogEngine::default();
+        log_ip_addrs(&mut log, &p, &conf, &mut now, &mut eng);
+        let s = std::str::from_utf8(log.test_bytes()).unwrap();
+        assert_eq!(s, "192.168.1.1 -> 192.168.1.2", "bare addr form, got {s:?}");
+    }
+
+    /// log_ip_header (ground cc:319-406): IPv4 with the DF flag set prints the
+    /// protocol name, TTL, TOS, ID, IpLen, DgmLen, then " DF".
+    #[test]
+    fn log_ip_header_ipv4_df() {
+        let mut p = crate::protocols::packet::Packet::new(vec![0u8; 60], 1);
+        // DF bit = 0x4000 in the wire frag_off word. ID wire bytes 0x12,0x34 -> 0x1234 = 4660.
+        let ipv4 = mk_ipv4(64, 6, [10, 0, 0, 1], [10, 0, 0, 2], 0x4000u16.to_be(), [0x12, 0x34]);
+        unsafe { p.ptrs.ip_api.set_ip4(&ipv4 as *const Ipv4); }
+        p.ptrs.set_pkt_type(PktType::Tcp);
+        p.ptrs.sp = 1234;
+        p.ptrs.dp = 80;
+
+        let conf = SnortConfig::default();
+        let mut log = TextLog::for_test(4096);
+        let mut now = test_clock();
+        let mut eng = LogEngine::default();
+        // Init the proto-name table so the header prints the real "tcp" name
+        // (ground inits it at snort.cc:117 before any log; idempotent here).
+        crate::log::log::InitProtoNames();
+        log_ip_header(&mut log, &p, &conf, &mut now, &mut eng);
+        let s = std::str::from_utf8(log.test_bytes()).unwrap();
+        // Address line + newline (output_datalink false), then the header line.
+        assert!(s.starts_with("10.0.0.1:1234 -> 10.0.0.2:80\n"), "addr line, got {s:?}");
+        // Header line: proto(TCP) TTL:64 TOS:0x0 ID:4660 IpLen:20 DgmLen:40 DF
+        // (ground uppercases proto names via toupper, log.cc:121.)
+        assert!(s.contains("TCP TTL:64 TOS:0x0 ID:4660 IpLen:20 DgmLen:40"), "header fields, got {s:?}");
+        assert!(s.contains(" DF"), "DF flag printed, got {s:?}");
+    }
+
+    /// log_ip_header (ground cc:321-325): a non-IP packet prints
+    /// "IP header truncated\n" and returns.
+    #[test]
+    fn log_ip_header_truncated() {
+        let mut p = crate::protocols::packet::Packet::new(vec![0u8; 60], 1);
+        // No set_ip4 -> ip_api.is_ip() false.
+        let conf = SnortConfig::default();
+        let mut log = TextLog::for_test(4096);
+        let mut now = test_clock();
+        let mut eng = LogEngine::default();
+        log_ip_header(&mut log, &p, &conf, &mut now, &mut eng);
+        let s = std::str::from_utf8(log.test_bytes()).unwrap();
+        assert_eq!(s, "IP header truncated\n", "truncated guard, got {s:?}");
+    }
+
+    /// The new Ipv4 accessors (ipv4.rs rb/df/mf/off/off_w_flags/has_options)
+    /// match the ground wire-order semantics (ipv4.h:77-110).
+    #[test]
+    fn ipv4_flag_accessors_wire_order() {
+        // frag_off wire word 0x2FF0 = RB(0x8000)? no: 0x2FF0 & 0x8000 = 0.
+        // Use 0xB000: RB(0x8000)=yes, DF(0x4000)? 0xB000&0x4000=0... pick 0xE000:
+        // RB=0x8000 yes, DF=0x4000 yes, MF=0x2000 yes, off=0 (0xE000 & 0x1FFF = 0).
+        let hdr = Ipv4 {
+            version: 4, ihl: 5, tos: 0, tot_len: 40u16.to_be(), id: 0,
+            frag_off: 0xE000u16.to_be(), ttl: 64, protocol: 6, check: 0,
+            saddr: 0, daddr: 0,
+        };
+        assert_eq!(hdr.rb(), 0x8000);
+        assert_eq!(hdr.df(), 0x4000);
+        assert_eq!(hdr.mf(), 0x2000);
+        assert_eq!(hdr.off(), 0);
+        assert_eq!(hdr.off_w_flags(), 0xE000);
+        assert!(!hdr.has_options()); // ihl 5 -> hlen 20, not > 20
+
+        // A 24-byte header (ihl 6) has options.
+        let hdr2 = Ipv4 { ihl: 6, ..hdr };
+        assert!(hdr2.has_options());
+
+        // Offset word 0x0064 -> off = (0x64 & 0x1FFF) << 3 = 100 << 3 = 800.
+        let hdr3 = Ipv4 { frag_off: 0x0064u16.to_be(), ..hdr };
+        assert_eq!(hdr3.off(), 800);
     }
 }
