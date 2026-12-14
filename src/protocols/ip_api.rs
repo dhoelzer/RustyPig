@@ -96,7 +96,9 @@ impl IpApi {
         self.type_ = IpApiType::Ipv4;
         // ground: src.set(&h4->ip_src, AF_INET); dst.set(&h4->ip_dst, AF_INET);
         // SAFETY: caller guarantees h4 is a live Ipv4 header.
-        let s = unsafe { &*h4 };
+        // FIX: use read_unaligned — h4 may point into a packet buffer at an
+        // unaligned offset (e.g. Ethernet 14 bytes -> IP header at offset 14).
+        let s = unsafe { std::ptr::read_unaligned(h4) };
         self.src.set_raw(&s.saddr.to_ne_bytes(), AF_INET);
         self.dst.set_raw(&s.daddr.to_ne_bytes(), AF_INET);
     }
@@ -108,7 +110,9 @@ impl IpApi {
         self.type_ = IpApiType::Ipv6;
         // ground: src.set(&h6->ip6_src, AF_INET6); dst.set(&h6->ip6_dst, AF_INET6);
         // SAFETY: caller guarantees h6 is a live Ipv6 header.
-        let s = unsafe { &*h6 };
+        // FIX: use read_unaligned — h6 may point into a packet buffer at an
+        // unaligned offset.
+        let s = unsafe { std::ptr::read_unaligned(h6) };
         let saddr = unsafe { std::slice::from_raw_parts(s.saddr.as_ptr() as *const u8, 16) };
         let daddr = unsafe { std::slice::from_raw_parts(s.daddr.as_ptr() as *const u8, 16) };
         self.src.set_raw(saddr, AF_INET6);
