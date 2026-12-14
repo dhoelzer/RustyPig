@@ -276,12 +276,64 @@ impl SpineWorld {
             });
             flush(&mut line);
         }
+        // DEV-033 layer 5: payload dump (ground log_codecs.cc:144-145
+        // `if (p->dsize && conf->output_app_data()) LogNetData(...)`).
+        // The mirror's -d arm (snort_module.rs :1216) stored OUTPUT_FLAG__APP_DATA;
+        // bin/snort.rs replays it onto the spine's SnortConfig before setup.
+        let dump_payload = {
+            let app_data = self
+                .sc
+                .as_ref()
+                .map(|sc| sc.output_app_data())
+                .unwrap_or(false);
+            app_data && pkt.dsize != 0 && !pkt.data.is_empty()
+        };
+        if dump_payload {
+            // The payload slice: ground's p->data points at the payload
+            // (packet_manager.cc:422-423); the Rust Packet.data still spans the
+            // whole frame, so the payload is the trailing dsize bytes.
+            let payload =
+                &pkt.data[pkt.data.len().saturating_sub(pkt.dsize as usize)..];
+            // Build a production TextLog over the stdout sink. Ground routes
+            // LogNetData through the codec logger's TextLog (log_codecs.cc:141);
+            // the Rust twin builds the same object via text_log_init (the
+            // StdoutSink is a shared buffer drained below).
+            use crate::log::text_log::{text_log_init, StdoutSink, TextLog};
+            use crate::log::messages::LogEngine as MsgEngine;
+            use crate::log::log_text::log_net_data;
+            use crate::main::thread::{ThreadState, NamingConfig};
+            let sink: StdoutSink = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+            let ts = ThreadState::default();
+            let naming = NamingConfig::default();
+            let mut engine = MsgEngine::default();
+            let mut now: Box<dyn FnMut() -> u64> = Box::new(|| 0);
+            let mut txt: Option<TextLog> = text_log_init(
+                "stdout",
+                65536,
+                0,
+                false,
+                &ts,
+                &naming,
+                &mut engine,
+                &mut now,
+                &sink,
+            );
+            if let Some(t) = txt.as_mut() {
+                // buf_name: None => get_pseudo_type(p) (log_text.rs :608);
+                // ins_name: ground uses p->flow->gadget->get_name()
+                // (log_text.cc:1160); no Rust GlobalPig/ServicePig exists, so
+                // the honest twin is the ground default "snort".
+                log_net_data(t, payload, pkt, self.sc.as_ref().unwrap(), None, "snort", &mut now, &mut engine);
+                let _ = t.flush(&mut now, &mut engine);
+                // Drain the shared stdout sink to real stdout (the sink is the
+                // StdoutSink's Rc<RefCell<Vec<u8>>>; text_log_init resolved
+                // "stdout" to Handle::Stdout(sink)).
+                let bytes = sink.borrow();
+                std::io::Write::write_all(&mut std::io::stdout(), &bytes).ok();
+            }
+        }
         // Ground log_codecs.cc:142/:147 — a trailing newline per packet.
         println!();
-
-        // Payload dump (ground log_codecs.cc:144-145) — deferred: needs a
-        // non-test TextLog constructor. The log_protocols path above is the
-        // proven parity path; LogNetData lands when the constructor does.
     }
 
     /// Read all pcaps in a directory (the Trough queue).

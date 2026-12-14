@@ -136,6 +136,16 @@ fn main() -> ExitCode {
                     sc.run_flags |= RUN_FLAG__READ;
                 }
             }
+            // DEV-033 layer 5: replay the output_flags the CLI parse stored on
+            // the mirror (-d => OUTPUT_FLAG__APP_DATA, -X => VERBOSE_DUMP,
+            // -C => CHAR_DATA) onto the spine's real SnortConfig, so the
+            // dispatch_main_hook LogNetData arm can read conf.output_app_data()
+            // (snort_configp.rs :2844). The mirror's -d/-X/-C arms
+            // (snort_module.rs :1216/:1332) can only touch the mirror because
+            // the parse leg runs against NullWorld; here we copy the bits over.
+            if let Some(sc) = spine.sc.as_mut() {
+                sc.output_flags = r.mirror.output_flags;
+            }
             // Copy the CLI-parsed daq_config (with -i interfaces) to the spine
             // so the live-mode leg can access the interface list.
             if let Some(ref cli_daq) = r.mirror.daq_config {
