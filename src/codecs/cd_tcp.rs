@@ -130,7 +130,7 @@
 //! CITE-NEVER-LAND (the log/encode/update/format world, per the row law):
 //! log :571-:598 (stringify_flags tcpFlags[9] face :574-:580, the SrcPort/
 //! DstPort/Seq/Ack/Win/TcpLen TextLog_Print face :583-:587, the TH_URG
-//! UrgPtr leg :589-:590, the has_options -> LogTcpOptions leg :593-:597 —
+//! UrgPtr leg :589-:590, the has_options -> LogTcpOptions leg :593-:596 —
 //! the log_text reader world); the ENCODER banner :600-:615 (the RFC 793
 //! RST-window quote block rides the encode cite below); encode :617-:720
 //! (the TCP RST builder: buf.allocate(TCP_MIN_HEADER_LEN) :622, ctl =
@@ -704,8 +704,13 @@ impl TcpCodec {
     /// Win: 0xX TcpLen: N` + optional UrgPtr + options. Ported per the
     /// DEV-033 oracle-driven scope decision (the codec log world lands
     /// for the `-L dump` logger face).
-    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8], lyr_len: u16) {
-        let _ = lyr_len; // cc:593 has_options -> LogTcpOptions (skip for now)
+    pub fn log(
+        &self,
+        sink: &mut dyn FnMut(String),
+        raw_pkt: &[u8],
+        lyr_len: u16,
+        txt: Option<&mut crate::log::text_log::TextLog>,
+    ) {
         // cc:574-:580 stringify_flags: 122*UAPRS*F order (tcp.h:194-:204)
         let th_flags: u8 = *raw_pkt.get(13).unwrap_or(&0);
         let mut flags = [b'*'; 8];
@@ -742,7 +747,19 @@ impl TcpCodec {
         if th_flags & TH_URG != 0 {
             sink(format!("UrgPtr: 0x{:X}", tcp_urp(raw_pkt)));
         }
-        // cc:593-:597 has_options -> LogTcpOptions (skip for now)
+        // cc:593-:596 TCP options: if has_options(), emit "\n\t" then
+        // LogTcpOptions(text_log, tcph, lyr_len). Ground cd_tcp.cc:593-:596.
+        if tcplen > crate::codecs::cd_tcp::TCP_MIN_HEADER_LEN {
+            if let Some(t) = txt {
+                sink("\n\t".to_string());
+                // Build the raw TCP-option window bounded by lyr_len (ground:
+                // TcpOptIterator(tcph, valid_tcp_len)). The from-header twin
+                // builds the iterator and calls log_tcp_options.
+                let mut now: crate::log::text_log::Clock = Box::new(|| 0);
+                let mut engine = crate::log::messages::LogEngine::default();
+                crate::log::log_text::log_tcp_options_from_hdr(t, raw_pkt, lyr_len, &mut now, &mut engine);
+            }
+        }
     }
 
     /// cc:202-:295 decode — the gate order rides the module-doc census

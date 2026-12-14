@@ -496,7 +496,11 @@ impl PacketManager {
     /// SAFETY: the `lyr.start` pointers come from the live packet buffer (the
     /// decode ladder wrote them into `p.layers`); they are valid for the
     /// duration of the packet's life. The `lyr_len` bounds the read.
-    pub fn log_protocols(p: &Packet, sink: &mut dyn FnMut(String)) {
+    pub fn log_protocols(
+        p: &Packet,
+        sink: &mut dyn FnMut(String),
+        mut txt: Option<&mut crate::log::text_log::TextLog>,
+    ) {
         use crate::managers::codec_manager::CodecManager;
         use crate::framework::codec::protocol_id::FINISHED_DECODE;
 
@@ -504,6 +508,23 @@ impl PacketManager {
         if p.num_layers == 0 {
             return;
         }
+
+        // GROUND-FACING ORDERING (log_codecs.cc:141): ground routes EVERY
+        // codec log() — the per-layer "name(0xNN):  " header AND the codec's
+        // body — through the SAME TextLog, so the IPv4/TCP option printers
+        // (LogIpOptions / LogTcpOptions) interleave inline with the codec
+        // lines. The Rust twin honours that by flushing the TextLog after
+        // each layer's log() call, so the option bytes the printer buffered
+        // land in the shared stdout sink immediately after that layer's body.
+        // The `sink` closure (owned by the caller) writes the header/body
+        // fragments into the same shared buffer.
+        let mut clock: crate::log::text_log::Clock = Box::new(|| 0);
+        let mut engine = crate::log::messages::LogEngine::default();
+        let mut flush_txt = |txt: &mut Option<&mut crate::log::text_log::TextLog>| {
+            if let Some(t) = txt.as_deref_mut() {
+                let _ = t.flush(&mut clock, &mut engine);
+            }
+        };
 
         let grinder_id = CodecManager::get_grinder_id();
         let root_prot_id = unsafe { (*p.layers.add(0)).prot_id as u16 };
@@ -522,7 +543,8 @@ impl PacketManager {
                 let raw = unsafe {
                     std::slice::from_raw_parts(lyr0.start, lyr0.length as usize)
                 };
-                (cd.log)(raw, lyr0.length, sink);
+                (cd.log)(raw, lyr0.length, sink, txt.as_deref_mut());
+                flush_txt(&mut txt);
             }
             i = 1; // cc:1026 — the root layer is consumed
         }
@@ -559,7 +581,8 @@ impl PacketManager {
             let raw = unsafe {
                 std::slice::from_raw_parts(lyr.start, lyr.length as usize)
             };
-            (cd.log)(raw, lyr.length, sink);
+            (cd.log)(raw, lyr.length, sink, txt.as_deref_mut());
+            flush_txt(&mut txt);
         }
     }
 

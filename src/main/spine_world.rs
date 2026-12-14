@@ -255,26 +255,62 @@ impl SpineWorld {
         // Print the pkt header line (ground log_codecs.cc:126-140).
         println!("pkt:{packet_number}\t");
 
-        // The protocol walk (ground packet_manager.cc:1010-1047). The sink
-        // accumulates fragments (ground's TextLog buffers them into one line
-        // per layer); flush on a leading "\n" fragment or at the end.
-        let mut line = String::new();
+        // The protocol walk (ground packet_manager.cc:1010-1047). Ground routes
+        // every codec log() through a single TextLog (log_codecs.cc:141
+        // PacketManager::log_protocols(test_file, p)); the IPv4/TCP option
+        // printers (LogIpOptions / LogTcpOptions) write through it. The Rust
+        // twin builds the same TextLog via text_log_init over a StdoutSink and
+        // threads it through log_protocols, then drains the shared sink.
+        //
+        // ORDERING: ground interleaves the per-layer codec lines with the
+        // option printers because both land in ONE TextLog/stdout stream. The
+        // Rust walk fragments (the "name(0xNN):  " header + codec bodies) are
+        // written into the SAME StdoutSink buffer the TextLog flushes into, so
+        // a single drain at the end preserves ground's interleaving. (The
+        // TextLog is flushed after each layer inside log_protocols so its
+        // option bytes are appended right after that layer's body.)
+        use crate::log::text_log::{text_log_init, StdoutSink, TextLog};
+        use crate::log::messages::LogEngine as MsgEngine;
+        use crate::main::thread::{ThreadState, NamingConfig};
+        let sink: StdoutSink = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let ts = ThreadState::default();
+        let naming = NamingConfig::default();
+        let mut engine = MsgEngine::default();
+        let mut now: Box<dyn FnMut() -> u64> = Box::new(|| 0);
+        let mut txt: Option<TextLog> = text_log_init(
+            "stdout",
+            65536,
+            0,
+            false,
+            &ts,
+            &naming,
+            &mut engine,
+            &mut now,
+            &sink,
+        );
         {
-            let mut flush = |line: &mut String| {
-                if !line.is_empty() {
-                    println!("{line}");
-                    line.clear();
-                }
-            };
-            crate::protocols::packet_manager::PacketManager::log_protocols(pkt, &mut |s: String| {
-                if s.starts_with('\n') {
-                    flush(&mut line);
-                    line.push_str(&s[1..]);
-                } else {
-                    line.push_str(&s);
-                }
-            });
-            flush(&mut line);
+            // Write each walk fragment straight into the shared sink buffer
+            // (NOT println!), so the TextLog option bytes — which log_protocols
+            // flushes into this same buffer after each layer — interleave in
+            // stream order. A single drain at the end reproduces ground's
+            // single-stream interleaving.
+            crate::protocols::packet_manager::PacketManager::log_protocols(
+                pkt,
+                &mut |s: String| {
+                    sink.borrow_mut().extend_from_slice(s.as_bytes());
+                },
+                txt.as_mut(),
+            );
+        }
+        // Flush any trailing TextLog bytes and drain the shared stdout sink.
+        if let Some(t) = txt.as_mut() {
+            let _ = t.flush(&mut now, &mut engine);
+        }
+        {
+            let bytes = std::mem::take(&mut *sink.borrow_mut());
+            if !bytes.is_empty() {
+                std::io::Write::write_all(&mut std::io::stdout(), &bytes).ok();
+            }
         }
         // DEV-033 layer 5: payload dump (ground log_codecs.cc:144-145
         // `if (p->dsize && conf->output_app_data()) LogNetData(...)`).
@@ -294,30 +330,12 @@ impl SpineWorld {
             // whole frame, so the payload is the trailing dsize bytes.
             let payload =
                 &pkt.data[pkt.data.len().saturating_sub(pkt.dsize as usize)..];
-            // Build a production TextLog over the stdout sink. Ground routes
-            // LogNetData through the codec logger's TextLog (log_codecs.cc:141);
-            // the Rust twin builds the same object via text_log_init (the
-            // StdoutSink is a shared buffer drained below).
-            use crate::log::text_log::{text_log_init, StdoutSink, TextLog};
-            use crate::log::messages::LogEngine as MsgEngine;
+            // Reuse the SAME TextLog the protocol walk built (ground routes
+            // LogNetData through the codec logger's single TextLog,
+            // log_codecs.cc:141). The option-printer writes were already
+            // flushed+drained above; the TextLog buffer is empty, so writing
+            // the payload here appends cleanly to the same StdoutSink.
             use crate::log::log_text::log_net_data;
-            use crate::main::thread::{ThreadState, NamingConfig};
-            let sink: StdoutSink = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-            let ts = ThreadState::default();
-            let naming = NamingConfig::default();
-            let mut engine = MsgEngine::default();
-            let mut now: Box<dyn FnMut() -> u64> = Box::new(|| 0);
-            let mut txt: Option<TextLog> = text_log_init(
-                "stdout",
-                65536,
-                0,
-                false,
-                &ts,
-                &naming,
-                &mut engine,
-                &mut now,
-                &sink,
-            );
             if let Some(t) = txt.as_mut() {
                 // buf_name: None => get_pseudo_type(p) (log_text.rs :608);
                 // ins_name: ground uses p->flow->gadget->get_name()
@@ -328,7 +346,7 @@ impl SpineWorld {
                 // Drain the shared stdout sink to real stdout (the sink is the
                 // StdoutSink's Rc<RefCell<Vec<u8>>>; text_log_init resolved
                 // "stdout" to Handle::Stdout(sink)).
-                let bytes = sink.borrow();
+                let bytes = std::mem::take(&mut *sink.borrow_mut());
                 std::io::Write::write_all(&mut std::io::stdout(), &bytes).ok();
             }
         }
@@ -1027,9 +1045,12 @@ mod self_tests {
         let mut p = pm.alloc(pkt, 1);
         pm.decode(&mut p, false);
 
-        // Run log_protocols and collect the output
+        // Run log_protocols and collect the output. This packet has no IP
+        // options (IpLen:20) and no TCP options (TcpLen:20), so the TextLog
+        // (txt) is unused — pass None (ground would pass a TextLog that the
+        // option printers never touch for this shape).
         let mut output = String::new();
-        PacketManager::log_protocols(&p, &mut |s| output.push_str(&s));
+        PacketManager::log_protocols(&p, &mut |s| output.push_str(&s), None);
 
         // The ground output for this packet shape:
         // eth(DLT):  02:00:00:AA:BB:01 -> 02:00:00:AA:BB:02  type:0x0800
