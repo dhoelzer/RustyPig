@@ -597,18 +597,38 @@ impl Ipv4Codec {
         raw_pkt: &[u8],
         lyr_len: u16,
         txt: Option<&mut crate::log::text_log::TextLog>,
+        obfuscate: bool,
     ) {
-        // cc:563-:582 the obfuscate() gate — the Rust port has no
-        // obfuscate() config face yet; the non-obfuscated arm lands.
-        // cc:571-:573 inet_ntop src/dst (the LE-host raw u32 -> dotted).
-        // Ground: ip4h->get_src() returns the raw uint32_t in network byte
-        // order; inet_ntop converts to dotted. The Rust twin reads the 4
-        // bytes directly in network order (big-endian).
-        let src_bytes = &raw_pkt[12..16];
-        let dst_bytes = &raw_pkt[16..20];
-        sink(format!("{}.{}.{}.{} -> {}.{}.{}.{}",
-            src_bytes[0], src_bytes[1], src_bytes[2], src_bytes[3],
-            dst_bytes[0], dst_bytes[1], dst_bytes[2], dst_bytes[3]));
+        // cc:563-:582 the obfuscate() gate (ground cd_ipv4.cc:563
+        // `if (SnortConfig::get_conf()->obfuscate())`). The Rust port has no
+        // global conf, so the flag is threaded as a param (the cd_icmp4_ip
+        // cc:154 param precedent). DEV-034 (Phase 1, -B): when obfuscate() is
+        // set, the src/dst IP address line prints the literal skeleton
+        // "xxx.xxx.xxx.xxx -> xxx.xxx.xxx.xxx" instead of the real addresses.
+        // Ground comment cc:562 "FIXIT-RC this does NOT obfuscate correctly"
+        // rides.
+        if obfuscate {
+            // cc:565: TextLog_Print(text_log, "xxx.xxx.xxx.xxx -> xxx.xxx.xxx.xxx");
+            sink("xxx.xxx.xxx.xxx -> xxx.xxx.xxx.xxx".to_string());
+        } else {
+            // cc:571-:573 inet_ntop src/dst (the LE-host raw u32 -> dotted).
+            // Ground: ip4h->get_src() returns the raw uint32_t in network byte
+            // order; inet_ntop converts to dotted. The Rust twin reads the 4
+            // bytes directly in network order (big-endian).
+            let src_bytes = &raw_pkt[12..16];
+            let dst_bytes = &raw_pkt[16..20];
+            sink(format!(
+                "{}.{}.{}.{} -> {}.{}.{}.{}",
+                src_bytes[0],
+                src_bytes[1],
+                src_bytes[2],
+                src_bytes[3],
+                dst_bytes[0],
+                dst_bytes[1],
+                dst_bytes[2],
+                dst_bytes[3]
+            ));
+        }
         // cc:584-:585 newline + tab
         sink("\n\t".to_string());
         // cc:591-:594 Next/TTL/TOS/ID/IpLen/DgmLen

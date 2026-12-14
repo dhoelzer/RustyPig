@@ -216,6 +216,28 @@ pub const STAT_OFFSET: u8 = 4;
 const DECODE_ERR_LEN: u32 = 0x00010000;
 
 impl PacketManager {
+    /// Ground `packet_manager.cc:52-53` — `PacketManager::proto_idx`.
+    ///
+    /// ```text
+    /// ProtocolIndex PacketManager::proto_idx(ProtocolId prot_id)
+    /// { return CodecManager::get_instance()->s_proto_map[to_utype(prot_id)]; }
+    /// ```
+    ///
+    /// Returns the codec index that owns `prot_id` (the ground `ProtocolIndex` =
+    /// `uint8_t`, protocol_ids.h:47). `to_utype` is a cast to the underlying
+    /// integer type (protocol_ids.h:42), which in Rust is just the `u16` the
+    /// protocol ids are already stored as.
+    ///
+    /// The Rust twin reads the thread-local `S_PROTO_MAP` table that
+    /// `CodecManager::thread_init()` populates from each codec's
+    /// `get_protocol_ids()` face (codec_manager.rs, DEV-034 Phase 1). Because the
+    /// ipv4 codec registers BOTH `ETHERTYPE_IPV4` and `IPIP` (cd_ipv4.cc:155-159),
+    /// `proto_idx(IPIP)` and `proto_idx(ETHERTYPE_IPV4)` resolve to the SAME slot —
+    /// which is exactly what `log_text::obfuscate()` relies on to locate the IP layer.
+    pub fn proto_idx(prot_id: u16) -> u8 {
+        crate::managers::codec_manager::CodecManager::proto_map_lookup(prot_id)
+    }
+
     /// Ground `packet_manager.cc:90-:111` — `push_layer`.
     /// Appends a decoded layer to the packet's layer chain; returns false (and
     /// records the depth_exceeded stat) when the chain is full.
@@ -500,6 +522,7 @@ impl PacketManager {
         p: &Packet,
         sink: &mut dyn FnMut(String),
         mut txt: Option<&mut crate::log::text_log::TextLog>,
+        obfuscate: bool,
     ) {
         use crate::managers::codec_manager::CodecManager;
         use crate::framework::codec::protocol_id::FINISHED_DECODE;
@@ -543,7 +566,7 @@ impl PacketManager {
                 let raw = unsafe {
                     std::slice::from_raw_parts(lyr0.start, lyr0.length as usize)
                 };
-                (cd.log)(raw, lyr0.length, sink, txt.as_deref_mut());
+                (cd.log)(raw, lyr0.length, sink, txt.as_deref_mut(), obfuscate);
                 flush_txt(&mut txt);
             }
             i = 1; // cc:1026 — the root layer is consumed
@@ -581,7 +604,10 @@ impl PacketManager {
             let raw = unsafe {
                 std::slice::from_raw_parts(lyr.start, lyr.length as usize)
             };
-            (cd.log)(raw, lyr.length, sink, txt.as_deref_mut());
+            // DEV-034 (Phase 1, -B): the obfuscate flag is threaded to the
+            // codec log (ground cd_ipv4.cc:563 `SnortConfig::get_conf()->obfuscate()`;
+            // the Rust port has no global conf, so the flag rides the call).
+            (cd.log)(raw, lyr.length, sink, txt.as_deref_mut(), obfuscate);
             flush_txt(&mut txt);
         }
     }
