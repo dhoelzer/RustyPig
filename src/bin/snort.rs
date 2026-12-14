@@ -136,6 +136,11 @@ fn main() -> ExitCode {
                     sc.run_flags |= RUN_FLAG__READ;
                 }
             }
+            // Copy the CLI-parsed daq_config (with -i interfaces) to the spine
+            // so the live-mode leg can access the interface list.
+            if let Some(ref cli_daq) = r.mirror.daq_config {
+                spine.daq_config.inputs = cli_daq.inputs.clone();
+            }
             Snort::setup(&mut spine, argv_refs.len() as i32, &argv_refs);
 
             // ---- Phase 2: read-mode pcap leg ----
