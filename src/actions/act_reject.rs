@@ -113,6 +113,7 @@ impl RejectActiveAction {
 
     /// ground: void delayed_exec(Packet*) override (act_reject.cc:102)
     /// Ground: act_reject.cc:106-156
+    /// ```text
     ///   void RejectActiveAction::delayed_exec(Packet* p)
     ///   {
     ///       if ( !p->ptrs.ip_api.is_ip() )
@@ -169,6 +170,7 @@ impl RejectActiveAction {
     ///       if ( flags & REJ_UNR_PORT )
     ///           act->send_unreach(p, UnreachResponse::PORT);
     ///   }
+    /// ```
     pub fn delayed_exec(&self, _pkt_data: Option<&[u8]>) {
         // ground :107-108: if ( !p->ptrs.ip_api.is_ip() ) return;
         // ground :110: Active* act = p->active;
@@ -203,6 +205,7 @@ impl RejectAction {
 
     /// ground: void exec(Packet*, const ActInfo&) override (act_reject.cc:171)
     /// Ground: act_reject.cc:178-185
+    /// ```text
     ///   void RejectAction::exec(Packet* p, const ActInfo& ai)
     ///   {
     ///       p->active->set_delayed_action(Active::ACT_RESET, get_active_action());
@@ -213,6 +216,7 @@ impl RejectAction {
     ///       alert(p, ai);
     ///       ++reject_stats.reject;
     ///   }
+    /// ```
     pub fn exec(&mut self, pkt_data: Option<&[u8]>, ai: &ActInfo) {
         // ground :180: p->active->set_delayed_action(Active::ACT_RESET, get_active_action());
         // ground :181: p->active->set_drop_reason("ips");
@@ -267,6 +271,7 @@ impl RejectModule {
 
     /// ground: bool set(const char*, Value&, SnortConfig*) override (act_reject.cc:237)
     /// Ground: act_reject.cc:275-292
+    /// ```text
     ///   bool RejectModule::set(const char*, Value& v, SnortConfig*)
     ///   {
     ///       if ( v.is("reset") )
@@ -283,6 +288,7 @@ impl RejectModule {
     ///
     ///       return true;
     ///   }
+    /// ```
     pub fn set(&mut self, _name: &str, _value: &dyn std::any::Any, _conf: *mut std::ffi::c_void) -> bool {
         // ground :277-281: if ( v.is("reset") ) { flags &= ~REJ_RST_BOTH; flags |= rst[v.get_uint8()]; }
         // ground :283-287: else if ( v.is("control") ) { flags &= ~REJ_UNR_ALL; flags |= unr[v.get_uint8()]; }
@@ -294,10 +300,12 @@ impl RejectModule {
 
     /// ground: uint32_t get_data() (act_reject.cc:294-297)
     /// Ground: act_reject.cc:294-297
+    /// ```text
     ///   uint32_t RejectModule::get_data()
     ///   {
     ///       return flags;
     ///   }
+    /// ```
     pub fn get_data(&self) -> u32 {
         // ground :296: return flags;
         self.flags
