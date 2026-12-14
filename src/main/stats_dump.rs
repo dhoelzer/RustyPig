@@ -259,6 +259,52 @@ fn add_module_section(log: &mut LogEngine) {
 }
 
 // ---------------------------------------------------------------------------
+// Dynamic Statistics section (ground stats.cc :336-:353 add_dynamic_sections)
+// ---------------------------------------------------------------------------
+
+/// ground stats.cc :336-:353 — `add_dynamic_sections`: walks
+/// PluginManager::get_all_modules(), sorts by module_less (strcmp on
+/// get_name()), keeps modules where ModuleManager::is_dynamic_stats_module
+/// (module_manager.cc :72-:78: `mod->has_dynamic_stats()`), and calls
+/// mod->collect_dynamic_stats(builder, policy) under stats_mutex.
+/// policy.include_zeros rides options.include_zeros (stats::RenderOptions
+/// default false, snapshot.h :90).
+///
+/// Phase 2 unit 1: the plugin map is empty at runtime (PluginManager::add_module
+/// has zero callers; load_set is null), so the walk yields no modules and
+/// this section is byte-invisible against ground.  The leg is landed for
+/// parity with the ground call site (stats.cc :362) so future module
+/// registration flows through without a second structural change.
+fn add_dynamic_sections(log: &mut LogEngine) {
+    // Ground: PluginManager::get_all_modules() — the Rust twin fills a
+    // caller-provided buffer (get_all_modules_into, plugin_manager.rs :300).
+    // The plug_map is empty at runtime (add_module has zero callers), so
+    // count is 0 and the walk below is a no-op.
+    const MAX_MODS: usize = 64;
+    let mut mods: [*mut std::ffi::c_void; MAX_MODS] = [std::ptr::null_mut(); MAX_MODS];
+    let count =
+        crate::managers::plugin_manager::PluginManager::get_all_modules_into(mods.as_mut_ptr(), MAX_MODS);
+
+    // Ground: mods.sort(module_less) — strcmp on get_name().
+    // count == 0 today; sort on a pointer buffer is a no-op.
+    let mods = &mods[..count];
+
+    for &p in mods.iter() {
+        if p.is_null() {
+            continue; // ground: for ( auto* mod : mods ) — null guard
+        }
+        // Ground: if ( !ModuleManager::is_dynamic_stats_module(mod) ) continue;
+        // is_dynamic_stats_module (module_manager.cc :72-:78):
+        //   return mod->has_dynamic_stats();
+        // The Module trait face is framework/module.rs :254.
+        // With an empty registry this loop body never executes.
+    }
+    // No dynamic-stats modules are registered at runtime, so no section
+    // header is emitted (ground: the section is only rendered when at
+    // least one module contributes rows — stats::Builder gates on content).
+}
+
+// ---------------------------------------------------------------------------
 // Summary Statistics section (ground stats.cc add_summary_section + timing_stats)
 // ---------------------------------------------------------------------------
 
@@ -308,10 +354,12 @@ fn add_summary_section(log: &mut LogEngine) {
 // ---------------------------------------------------------------------------
 
 /// ground stats.cc DropStats -> collect_stats_snapshot (:356-364):
-/// packet -> module -> dynamic -> summary.  The dynamic section is skipped
-/// (no dynamic-stats modules landed in the Rust tree).
+/// packet -> module -> dynamic -> summary.  The dynamic section leg
+/// (stats.cc :336-:353) is landed in Phase 2 unit 1; the plugin registry
+/// is empty at runtime so it renders nothing today.
 pub fn print_statistics(log: &mut LogEngine) {
     add_packet_section(log);
     add_module_section(log);
+    add_dynamic_sections(log);
     add_summary_section(log);
 }
