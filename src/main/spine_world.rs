@@ -262,6 +262,12 @@ impl SpineWorld {
         // (with LogNetData payload dump) is deferred until the TextLog
         // constructor is available outside #[cfg(test)].
 
+        // DEV-033 Phase 0: the `pc.log_pkts++;` write face — ground detect.cc
+        // snort_log bumps pc.log_pkts once per logged packet (the snort_log
+        // main-hook leg; snort_config.cc :978 set_main_hook(snort_log)). The
+        // stats dump's module group reads it back as `logged` (stats.cc :150).
+        crate::detection::context_switcher::csw_log_pkts_bump();
+
         // Print the pkt header line (ground log_codecs.cc:126-140).
         println!("pkt:{packet_number}\t");
 
@@ -385,9 +391,11 @@ impl SpineWorld {
             .collect();
         files.sort();
 
-        // ---- Tier 1 item 1: the mode legs (ground set_mode tail, main.cc
-        // :1058) + the run-start stamp (snort.cc :458 time_start). ----
-        self.log_message("Commencing packet processing\n");
+        // ---- DEV-033 Phase 0: the run-start stamp (snort.cc :458 time_start).
+        // The `Commencing packet processing` line was REMOVED from this seat —
+        // ground emits it ONCE per process from set_mode (main.cc :1058, the
+        // else arm of the RUN_FLAG__PAUSE leg), NOT per directory; the bin's
+        // set_mode seat (below, main.cc.rs set_mode) is the ground face.
         self.time_start();
 
         let mut total = 0;

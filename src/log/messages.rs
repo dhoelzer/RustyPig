@@ -103,6 +103,16 @@ pub struct LogEngine {
     /// ParseWarning's guard and WriteLogMessage's use_log_buffered()
     /// deref the conf object; the flag statics above do not.
     pub conf_present: bool,
+    /// DEV-033 Phase 0: when true, `emit` writes Stdout-phase events STRAIGHT
+    /// to the process stdout instead of buffering into `out`. Ground's
+    /// LogMessage writes to stdout live (messages.cc), so every leg —
+    /// including direct `log_message_stdout` callers (sfdaq.rs :637 "DAQ
+    /// configured to read-file.", stats_dump.rs Packet/codec/Module/Summary
+    /// sections) — emits in true order. The bin's read/live leg arms this
+    /// (bin/snort.rs) together with SpineWorld::stream_stdout. Default false
+    /// keeps the buffered `transcript()` face for every parity test (they
+    /// construct LogEngine::default() and read `out` via `transcript()`).
+    pub stream_stdout: bool,
 }
 
 impl Default for LogEngine {
@@ -121,6 +131,7 @@ impl Default for LogEngine {
             output_flags: 0,
             log_quiet_bypassed: false,
             conf_present: true,
+            stream_stdout: false,
         }
     }
 }
@@ -147,6 +158,15 @@ impl LogEngine {
 
 impl LogEngine {
     fn emit(&mut self, phase: Phase, text: String) {
+        // DEV-033 Phase 0: Stdout-phase events stream live when armed (the
+        // bin read/live leg), so they interleave with the packet dumps and
+        // the lifecycle legs in true ground order instead of piling up in
+        // `out` for the tail transcript() drain.
+        if self.stream_stdout && matches!(phase, Phase::Stdout) {
+            use std::io::Write;
+            let _ = std::io::stdout().write_all(text.as_bytes());
+            return;
+        }
         self.out.push(LogEvent { phase, text });
     }
 

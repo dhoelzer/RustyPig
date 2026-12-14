@@ -249,8 +249,13 @@ fn add_module_section(log: &mut LogEngine) {
     log_text(log, "Module Statistics");
     // DEV-017: detection group from the landed analyzed counter (cc analyzer.cc :435)
     let analyzed = crate::detection::context_switcher::csw_analyzed_pkts();
+    // DEV-033 Phase 0: the `logged` SUM peg (ground stats.cc :150; writer is
+    // detect.cc snort_log `pc.log_pkts++`, bumped in spine_world
+    // dispatch_main_hook — the -L dump codec-log path).
+    let logged = crate::detection::context_switcher::csw_log_pkts();
     log_label(log, "detection");
     log_count(log, "analyzed", analyzed);
+    log_count(log, "logged", logged);
 }
 
 // ---------------------------------------------------------------------------
@@ -283,10 +288,18 @@ fn add_summary_section(log: &mut LogEngine) {
     let num_pkts = daq.analyzed;
     let total_secs = secs as f64 + (usecs as f64 / 1e6);
     if total_secs > 0.0 {
+        // DEV-033 Phase 0: ground stats.cc :128-:132 guards BOTH rate lines on
+        // a non-zero llround (`if (uint64_t pps = ...)`, `if (uint64_t mbps =
+        // ...)`); the Rust twin mirrors the guard so a sub-0.5 Mbps run emits
+        // no Mbits/sec line (corpus2: ground emits none, Rust emitted 3).
         let pps = (num_pkts as f64 / total_secs).round() as u64;
-        log_count(log, "pkts/sec", pps);
+        if pps > 0 {
+            log_count(log, "pkts/sec", pps);
+        }
         let mbits = ((8 * daq.rx_bytes) as f64 / total_secs / 1e6).round() as u64;
-        log_count(log, "Mbits/sec", mbits);
+        if mbits > 0 {
+            log_count(log, "Mbits/sec", mbits);
+        }
     }
 }
 
