@@ -261,6 +261,90 @@ impl SpineWorld {
 
         Ok((total, read_files))
     }
+
+    /// Live capture from an interface (the DAQ live-mode twin of read_pcap_file).
+    ///
+    /// Ground: `main_loop()` (main.cc :1134) calls `main_read()` which dispatches
+    /// to the DAQ layer's `daq_get_next_packet` face; the pcap DAQ module opens
+    /// the interface via `pcap_open_live` (daq_pcap.c :436) and reads packets
+    /// via `pcap_next_ex` (daq_pcap.c :661). This function is the minimal
+    /// live-mode path: no Pig/Swine/analyzer dispatch yet — just "open interface,
+    /// read packets, count them".
+    ///
+    /// Returns packets read or an error string.
+    pub fn capture_live(&mut self, device: &str, max_packets: i32, timeout_ms: i32) -> Result<usize, String> {
+        use crate::packet_io::pcap_live::PcapLiveCapture;
+
+        // ---- Tier 1 item 1: the per-interface DAQ lifecycle (ground live_mode) ----
+        // The oracle trace per interface is:
+        //   Retry queue interval is: 200 ms   (cc analyzer.cc :111 RetryQueue ctor)
+        //   ++ [0] <device>                   (cc main.cc Pig::start :968)
+        //   <the packets>
+        //   -- [0] <device>                   (cc main.cc Pig::stop :990)
+        let retry_ms = self
+            .sc
+            .as_ref()
+            .map(|sc| sc.retry_timeout)
+            .unwrap_or(200); // h :433 `uint32_t retry_timeout = 200;`
+        let _retry_q = crate::main::analyzer::RetryQueue::new(retry_ms, self);
+        let source = self.source_label.clone();
+        // Tier 1 item 1: cc main.cc Pig::start :968 LogMessage("++ [%u] %s\n").
+        self.log_message(&format!("++ [0] {source}\n"));
+
+        // Open the live capture (ground daq_pcap.c :436 pcap_create + :449 pcap_activate).
+        // The Rust port uses pcap_open_live (the simpler single-call face).
+        let mut capture = PcapLiveCapture::open(device, 65535, true, timeout_ms)
+            .map_err(|e| format!("open {device}: {e}"))?;
+
+        let linktype = capture.linktype();
+        let mut count = 0;
+
+        loop {
+            match capture.next_packet() {
+                Ok(Some((hdr, data))) => {
+                    let hdr_ref = unsafe { &*hdr };
+                    let data_slice = unsafe { std::slice::from_raw_parts(data, hdr_ref.caplen as usize) };
+
+                    // Allocate a packet through the PacketManager, then decode it.
+                    // Ground: main_read() -> PacketManager::decode
+                    // (packet_manager.cc :226) walks the codec dispatch ladder.
+                    let mut pkt = self.packet_manager.alloc(data_slice.to_vec(), linktype as u16);
+                    self.packet_manager.decode(&mut pkt, false);
+
+                    // ---- Ground process_daq_pkt_msg tail (analyzer.cc :431-:484) ----
+                    crate::detection::context_switcher::csw_analyzed_pkts_bump();
+                    crate::protocols::packet_manager::daq_stats_verdict_allow_bump();
+                    crate::time::packet_time::packet_time_update(&crate::file_api::file_lib::TimeVal {
+                        tv_sec: hdr_ref.ts_sec,
+                        tv_usec: hdr_ref.ts_usec as i64,
+                    });
+                    crate::stream::stream_impl::stream_handle_timeouts(false);
+                    crate::stream::stream_impl::stream_daq_log_start();
+
+                    count += 1;
+
+                    // Check if we've hit the max_packets limit.
+                    if max_packets > 0 && count >= max_packets as usize {
+                        break;
+                    }
+                }
+                Ok(None) => {
+                    // Timeout — no packet available. In live mode, we'd normally
+                    // continue looping, but for now we break (the ground DAQ layer
+                    // would return DAQ_RSTAT_TIMEOUT and the analyzer would decide).
+                    break;
+                }
+                Err(e) => {
+                    return Err(format!("read {device}: {e}"));
+                }
+            }
+        }
+
+        // cc main.cc Pig::stop :990 — the `-- [idx] <source>` trace tail.
+        self.log_message(&format!("-- [0] {source}\n"));
+
+        Ok(count)
+    }
 }
 
 
