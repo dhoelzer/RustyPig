@@ -86,6 +86,15 @@ pub struct SpineWorld {
     /// `-L dump` sets this to `SnortLog` (snort_config.cc :978); the read/live
     /// loops call it per packet to dispatch to the codec logger.
     pub main_hook: Option<crate::main::snort_configp::MainHook>,
+    /// DEV-033 layer 8 — when set, the read/live envelope legs (Retry queue /
+    /// `++ [0]` / `-- [0]`) write STRAIGHT to stdout instead of buffering into
+    /// LogEngine.out. Ground's LogMessage writes to stdout in real time
+    /// (messages.cc), so the per-file banners interleave with the packet dumps;
+    /// the buffered LogEngine.out face is drained only once at end-of-run
+    /// (snort.rs transcript()), which would push every banner past all the
+    /// packets. The bin leg sets this on the read/live path; the parity tests
+    /// that consume LogEngine.out keep the default (false) and are unaffected.
+    pub stream_stdout: bool,
 }
 
 impl Default for SpineWorld {
@@ -124,6 +133,7 @@ impl Default for SpineWorld {
             policy_map: None,
             source_label: String::new(),
             main_hook: None,
+            stream_stdout: false,
         }
     }
 }
@@ -302,6 +312,12 @@ impl SpineWorld {
                 txt.as_mut(),
             );
         }
+        // ground log_codecs.cc:152: TextLog_NewLine(test_file) — the trailing
+        // blank line after the protocol walk (before any LogNetData payload and
+        // before the next packet / the -- [0] banner).  Written into the shared
+        // sink so it lands AFTER the option bytes (which log_protocols flushed
+        // into this same buffer) — matches ground's single-stream order.
+        sink.borrow_mut().extend_from_slice(b"\n");
         // Flush any trailing TextLog bytes and drain the shared stdout sink.
         if let Some(t) = txt.as_mut() {
             let _ = t.flush(&mut now, &mut engine);
@@ -525,6 +541,17 @@ impl SnortWorld for SpineWorld {
         // LogMessage format strings carry the \n (cc snort.cc :129-:135,
         // main.cc Pig::start/stop :968/:990), so the caller's text is emitted
         // verbatim — a "%s\n" here would double the banner separators.
+        //
+        // DEV-033 layer 8: when stream_stdout is set (the read/live bin path),
+        // write STRAIGHT to stdout so the envelope interleaves with the packet
+        // dumps in real time — ground's LogMessage writes to stdout live
+        // (messages.cc).  The buffered LogEngine.out face is only drained once
+        // at end-of-run, which would push every banner past all the packets.
+        if self.stream_stdout {
+            use std::io::Write;
+            let _ = std::io::stdout().write_all(msg.as_bytes());
+            return;
+        }
         self.log.log_message_stdout(
             "%s",
             &[crate::utils::cfmt::Arg::S(Some(std::borrow::Cow::Borrowed(msg)))],
@@ -845,6 +872,15 @@ impl crate::main::analyzer::AnalyzerWorld for SpineWorld {
         // the world's LogEngine stdout face (the same route as the SnortWorld
         // leg).  TRANSPARENT: the ground format string carries no \n, so the
         // caller's text is emitted verbatim (the banner legs carry their own).
+        //
+        // DEV-033 layer 8: when stream_stdout is set (the read/live bin path),
+        // write STRAIGHT to stdout so the Retry queue / banner legs interleave
+        // with the packet dumps in real time (ground LogMessage writes live).
+        if self.stream_stdout {
+            use std::io::Write;
+            let _ = std::io::stdout().write_all(msg.as_bytes());
+            return;
+        }
         self.log.log_message_stdout(
             "%s",
             &[crate::utils::cfmt::Arg::S(Some(std::borrow::Cow::Borrowed(msg)))],

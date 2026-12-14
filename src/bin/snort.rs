@@ -174,6 +174,15 @@ fn main() -> ExitCode {
             // dispatch yet, just "read file, alloc packets, count them".
             let read_mode = (r.mirror.run_flags & RUN_FLAG__READ) != 0;
 
+            // DEV-033 layer 8: stream the read/live envelope legs (Retry queue /
+            // ++ [0] / -- [0]) STRAIGHT to stdout so they interleave with the
+            // packet dumps in real time — ground's LogMessage writes to stdout
+            // live (messages.cc), so the per-file banners land between the
+            // packets, not after them. Without this the buffered LogEngine.out
+            // face is drained only once at end-of-run (transcript() below),
+            // pushing every banner past all the packet output.
+            spine.stream_stdout = true;
+
             // ---- Phase 3: live-mode interface leg ----
             // If -i was passed (and -r was NOT), capture from the interface.
             let live_mode = !read_mode;
