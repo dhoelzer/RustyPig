@@ -1,0 +1,27 @@
+Phase 2 unit 1: land add_dynamic_sections leg in stats dump (ground stats.cc :336-353)
+
+The Rust stats dump (stats_dump.rs) skipped the dynamic-stats section that
+ground walks in collect_stats_snapshot (stats.cc :362: packet -> module ->
+dynamic -> summary). This lands the structural leg:
+
+- add_dynamic_sections(log): walks PluginManager::get_all_modules_into
+  (plugin_manager.rs :300, caller-buffer twin of ground's
+  PluginManager::get_all_modules()), null-guards each entry per the ground
+  range-for, and documents the is_dynamic_stats_module filter
+  (module_manager.cc :72-78: mod->has_dynamic_stats(), Rust Module trait
+  face framework/module.rs :254).
+- print_statistics now calls the four ground sections in ground order.
+
+Runtime behavior is unchanged: the plug_map is empty (PluginManager::add_module
+has zero callers), so count == 0 and no section header is emitted — matching
+the ground oracle corpus output (no dynamic lines in ground2_L_dump.txt).
+The leg is landed for parity so future module registration flows through
+without a second structural change.
+
+Verification:
+- cargo build: GREEN (0 errors)
+- corpus2 -L dump parity vs rust_c2_nobf.txt baseline: INTACT (diff clean
+  modulo wall-clock summary lines)
+- cargo test --lib: 667 passed; 1 failed (baseline test_dce2_iface_option_hash,
+  pre-existing overflow failure)
+- snort_bin_parity_test: 8 passed; 0 failed
