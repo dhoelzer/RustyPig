@@ -287,6 +287,9 @@ impl SpineWorld {
             .map(|sc| sc.retry_timeout)
             .unwrap_or(200); // h :433 `uint32_t retry_timeout = 200;`
         let _retry_q = crate::main::analyzer::RetryQueue::new(retry_ms, self);
+        // The live-mode source label is the device name (ground: Pig::prep
+        // carries the interface into the `++ [%u] %s` trace at main.cc :968).
+        self.source_label = device.to_string();
         let source = self.source_label.clone();
         // Tier 1 item 1: cc main.cc Pig::start :968 LogMessage("++ [%u] %s\n").
         self.log_message(&format!("++ [0] {source}\n"));
