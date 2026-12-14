@@ -43,7 +43,7 @@ use std::ptr;
 
 /// libpcap FFI bindings (the minimal surface for live capture).
 ///
-/// GROUND: `/usr/include/pcap.h` (libpcap 1.10.5, the host's version).
+/// GROUND: `/usr/include/pcap/pcap.h` (libpcap 1.10.5, the host's version).
 /// The Rust port mirrors the C API surface exactly (the `extern "C"` ABI is
 /// the contract, not the C types themselves).
 #[link(name = "pcap")]
@@ -51,7 +51,7 @@ unsafe extern "C" {
     /// Open a live capture on the given device.
     ///
     /// GROUND: `pcap_open_live(const char* device, int snaplen, int promisc,
-    /// int to_ms, char* errbuf)` (`pcap.h:417`).
+    /// int to_ms, char* errbuf)` (`pcap/pcap.h:564`).
     ///
     /// The `device` is the interface name (e.g. "eth0"). The `snaplen` is the
     /// maximum number of bytes to capture per packet (the ground default is
@@ -68,43 +68,32 @@ unsafe extern "C" {
         errbuf: *mut c_char,
     ) -> *mut c_void;
 
-    /// Read packets in a loop, invoking the callback for each packet.
+    /// Read the next packet (non-blocking or blocking).
     ///
-    /// GROUND: `pcap_loop(pcap_t* p, int cnt, pcap_handler callback,
-    /// u_char* user)` (`pcap.h:428`).
+    /// GROUND: `pcap_next_ex(pcap_t* p, struct pcap_pkthdr** header,
+    /// const u_char** data)` (`pcap/pcap.h:617`).
     ///
-    /// The `cnt` is the maximum number of packets to read (-1 = infinite).
-    /// The `callback` is invoked for each packet with the signature:
-    /// `void (*)(u_char* user, const struct pcap_pkthdr* hdr, const u_char* data)`.
-    /// The `user` is an opaque pointer passed to the callback.
-    ///
-    /// Returns: 0 on success, -1 on error.
-    fn pcap_loop(
+    /// Returns: 1 on success (packet read), 0 on timeout, -1 on error, -2 on EOF.
+    fn pcap_next_ex(
         p: *mut c_void,
-        cnt: c_int,
-        callback: unsafe extern "C" fn(*mut c_void, *const PcapPkthdr, *const u8),
-        user: *mut c_void,
+        header: *mut *const PcapPkthdr,
+        data: *mut *const u8,
     ) -> c_int;
 
     /// Close the capture handle.
     ///
-    /// GROUND: `void pcap_close(pcap_t* p)` (`pcap.h:434`).
+    /// GROUND: `void pcap_close(pcap_t* p)` (`pcap/pcap.h:611`).
     fn pcap_close(p: *mut c_void);
 
     /// Return the libpcap error buffer as a string.
     ///
-    /// GROUND: `char* pcap_errbuf(pcap_t* p)` (`pcap.h:441`).
-    fn pcap_errbuf(p: *mut c_void) -> *const c_char;
+    /// GROUND: `char* pcap_geterr(pcap_t* p)` (`pcap/pcap.h:614`).
+    fn pcap_geterr(p: *mut c_void) -> *const c_char;
 
     /// Return the data link type of the capture interface.
     ///
-    /// GROUND: `int pcap_datalink(const pcap_t* p)` (`pcap.h:448`).
+    /// GROUND: `int pcap_datalink(const pcap_t* p)` (`pcap/pcap.h:679`).
     fn pcap_datalink(p: *const c_void) -> c_int;
-
-    /// Return the last libpcap error code.
-    ///
-    /// GROUND: `int pcap_geterr(pcap_t* p)` (`pcap.h:455`).
-    fn pcap_geterr(p: *mut c_void) -> c_int;
 }
 
 /// The pcap packet header (the `pcap_pkthdr` struct from `pcap.h`).
@@ -206,7 +195,7 @@ impl PcapLiveCapture {
 
         let linktype = unsafe { pcap_datalink(handle) };
         if linktype < 0 {
-            let err_msg = unsafe { CStr::from_ptr(pcap_errbuf(handle)) }
+            let err_msg = unsafe { CStr::from_ptr(pcap_geterr(handle)) }
                 .to_string_lossy()
                 .to_string();
             unsafe { pcap_close(handle) };
@@ -216,32 +205,35 @@ impl PcapLiveCapture {
         Ok(Self { handle, linktype })
     }
 
-    /// Capture packets in a loop, invoking the callback for each packet.
+    /// Read the next packet from the capture.
     ///
-    /// GROUND: `daq_pcap.c:685-712` — the DAQ layer's `daq_pcap_next` loop
-    /// calls `pcap_loop` with a callback that delivers packets to the analyzer.
+    /// GROUND: `daq_pcap.c:661` — the DAQ layer calls `pcap_next_ex` to read
+    /// packets from the live interface.
     ///
-    /// The `max_packets` is the maximum number of packets to capture (-1 =
-    /// infinite). The `callback` is invoked for each packet with the packet
-    /// header and data. The `user` is an opaque pointer passed to the callback.
-    ///
-    /// Returns: Ok(()) on success, or an error.
-    pub fn capture(
-        &self,
-        max_packets: i32,
-        callback: PcapHandler,
-        user: *mut c_void,
-    ) -> Result<(), PcapLiveError> {
-        let result = unsafe { pcap_loop(self.handle, max_packets, callback, user) };
+    /// Returns:
+    ///   * `Ok(Some((hdr, data)))` — a packet was read.
+    ///   * `Ok(None)` — timeout (no packet available).
+    ///   * `Err(...)` — error or EOF.
+    pub fn next_packet(&mut self) -> Result<Option<(*const PcapPkthdr, *const u8)>, PcapLiveError> {
+        let mut hdr: *const PcapPkthdr = ptr::null();
+        let mut data: *const u8 = ptr::null();
 
-        if result != 0 {
-            let err_msg = unsafe { CStr::from_ptr(pcap_errbuf(self.handle)) }
-                .to_string_lossy()
-                .to_string();
-            return Err(PcapLiveError::LoopFailed(err_msg));
+        let rval = unsafe { pcap_next_ex(self.handle, &mut hdr, &mut data) };
+
+        match rval {
+            1 => Ok(Some((hdr, data))),
+            0 => Ok(None), // timeout
+            -1 => {
+                let err_msg = unsafe { CStr::from_ptr(pcap_geterr(self.handle)) }
+                    .to_string_lossy()
+                    .to_string();
+                Err(PcapLiveError::LoopFailed(err_msg))
+            }
+            -2 => Err(PcapLiveError::LoopFailed("EOF or pcap_breakloop()".to_string())),
+            _ => Err(PcapLiveError::LoopFailed(format!(
+                "pcap_next_ex returned unexpected value {rval}"
+            ))),
         }
-
-        Ok(())
     }
 
     /// Return the data link type (DLT_*) of the capture interface.
@@ -254,7 +246,7 @@ impl PcapLiveCapture {
 
     /// Return the libpcap error buffer as a string.
     pub fn errbuf(&self) -> String {
-        unsafe { CStr::from_ptr(pcap_errbuf(self.handle)) }
+        unsafe { CStr::from_ptr(pcap_geterr(self.handle)) }
             .to_string_lossy()
             .to_string()
     }
