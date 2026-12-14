@@ -66,6 +66,7 @@ pub struct CodecDispatch {
         lyr_len: u16,
         sink: &mut dyn FnMut(String),
         txt: Option<&mut crate::log::text_log::TextLog>,
+        obfuscate: bool,
     ),
 }
 
@@ -150,28 +151,40 @@ impl CodecManager {
 
         // Populate s_proto_map: for each codec, for each protocol_id, map to the codec index.
         // The ground cc:150-:201 walks the codec APIs and populates s_proto_map.
-        // The Rust twin does the same over the five landed codecs.
+        // DEV-034 (Phase 1): the Rust twin now derives the mapping from each codec's
+        // get_protocol_ids() face (the ground mechanism, cc:186-201), rather than a
+        // hard-coded per-id table. This is what makes PacketManager::proto_idx(IPIP)
+        // resolve to the ipv4 codec slot (the ipv4 codec registers BOTH ETHERTYPE_IPV4
+        // and IPIP — cd_ipv4.cc:155-159), which log_text::obfuscate() depends on.
+        //
+        // Slot 0 is the "unknown" sentinel (DEFAULT_CODEC, cc:36 + :218-:219): its
+        // get_protocol_ids pushes FINISHED_DECODE (256), and s_proto_map[256] = 0 is the
+        // terminal-decode sentinel the ladder relies on (a codec leaving
+        // next_prot_id = FINISHED_DECODE maps to slot 0, whose decode() returns false).
         S_PROTO_MAP.with(|sm| {
             let mut sm = sm.borrow_mut();
             // Reset all slots to 0 (the ground cc:156 reset face).
             for slot in sm.iter_mut() {
                 *slot = 0;
             }
-            // Unknown: protocol_id::FINISHED_DECODE = 256 (protocol_ids.h:127) -> slot 0.
-            // This is the sentinel mapping the ground relies on: when a terminal codec
-            // leaves next_prot_id = FINISHED_DECODE, proto_map_lookup(256) = 0 = the
-            // unknown codec, whose decode() returns false, terminating the loop cleanly.
-            sm[256] = 0;
-            // Eth: protocol_id::ETHERNET_802_3 = 261 (protocol_ids.h:132).
-            sm[261] = 1; // eth is at slot 1
-            // Ipv4: protocol_id::ETHERTYPE_IPV4 = 2048 (protocol_ids.h:144).
-            sm[2048] = 2;
-            // Tcp: protocol_id::TCP = 6 (protocol_ids.h:61).
-            sm[6] = 3;
-            // Udp: protocol_id::UDP = 17 (protocol_ids.h:62).
-            sm[17] = 4;
-            // Icmp4: protocol_id::ICMPV4 = 1 (protocol_ids.h:58).
-            sm[1] = 5;
+            // Walk every installed codec slot (1..N) and map each of its protocol_ids
+            // to that slot index, exactly as the ground instantiate() loop does.
+            let sp = S_PROTOCOLS.with(|sp| sp.borrow().clone());
+            for (idx, codec) in sp.iter().enumerate() {
+                if let Some(cd) = codec {
+                    let mut ids: Vec<u16> = Vec::new();
+                    (cd.get_protocol_ids)(&mut ids);
+                    for id in ids {
+                        let a = id as usize;
+                        if a < sm.len() {
+                            sm[a] = idx as u8;
+                        }
+                    }
+                }
+            }
+            // The unknown sentinel at slot 0 maps FINISHED_DECODE -> 0 (already 0 from
+            // the reset, but stated explicitly to mirror the ground's cc:201 assignment).
+            sm[crate::framework::codec::protocol_id::FINISHED_DECODE as usize] = 0;
         });
 
         // Set grinder / grinder_id from the DAQ DLT (the ground cc:222-:253).
@@ -269,7 +282,7 @@ static UNKNOWN_DISPATCH: CodecDispatch = CodecDispatch {
         // the sentinel always refuses, terminating the decode loop.
         false
     },
-    log: |_raw_pkt, _lyr_len, _sink, _txt| {
+    log: |_raw_pkt, _lyr_len, _sink, _txt, _obfuscate| {
         // Ground DefaultCodec has no log() face (cd_default.cc); no-op.
     },
 };
@@ -292,12 +305,13 @@ static ETH_DISPATCH: CodecDispatch = CodecDispatch {
         let eth = crate::codecs::cd_eth::EthCodec::default();
         eth.decode(raw, codec, sink)
     },
-    log: |raw_pkt, lyr_len, sink, _txt| {
+    log: |raw_pkt, lyr_len, sink, _txt, _obfuscate| {
         // DEV-033: the `-L dump` parity face lands the eth codec log
         // (cd_eth.cc:123-:136 LogEthAddrs + ethertype). The Rust twin
         // calls EthCodec::log with the three args. Ground EthCodec::log
         // writes only to text_log via the sink; no option printer, so txt
-        // is unused.
+        // is unused. EthCodec::log prints no IP addresses (cd_eth.cc), so
+        // the obfuscate flag (DEV-034 -B) is unused here.
         let eth = crate::codecs::cd_eth::EthCodec::default();
         eth.log(sink, raw_pkt, lyr_len)
     },
@@ -350,14 +364,20 @@ static IPV4_DISPATCH: CodecDispatch = CodecDispatch {
         }
         ok
     },
-    log: |raw_pkt, lyr_len, sink, txt| {
+    log: |raw_pkt, lyr_len, sink, txt, obfuscate| {
         // DEV-033: the `-L dump` parity face lands the IPv4 codec log
         // (cd_ipv4.cc:559-:625 Ipv4Codec::log). The Rust twin calls
         // Ipv4Codec::log with the four args. Ground cd_ipv4.cc:610-:615
         // writes the IP options through text_log (LogIpOptions) when
         // has_options(); txt carries that TextLog.
+        // DEV-034 (Phase 1, -B): the obfuscate flag gates the src/dst IP
+        // address line (cd_ipv4.cc:563-:568 `if obfuscate() print
+        // "xxx.xxx.xxx.xxx -> xxx.xxx.xxx.xxx"`). The flag is the
+        // ground `SnortConfig::get_conf()->obfuscate()` seam, threaded from
+        // log_protocols (the Rust port has no global conf; the cd_icmp4_ip
+        // param precedent applies).
         let ipv4 = crate::codecs::cd_ipv4::Ipv4Codec::default();
-        ipv4.log(sink, raw_pkt, lyr_len, txt)
+        ipv4.log(sink, raw_pkt, lyr_len, txt, obfuscate)
     },
 };
 
@@ -406,12 +426,13 @@ static TCP_DISPATCH: CodecDispatch = CodecDispatch {
         let daq = crate::codecs::cd_tcp::TcpDaqFace::default();
         tcp.decode(raw, codec, &mut snort, &conf, daq, sink)
     },
-    log: |raw_pkt, lyr_len, sink, txt| {
+    log: |raw_pkt, lyr_len, sink, txt, _obfuscate| {
         // DEV-033: the `-L dump` parity face lands the TCP codec log
         // (cd_tcp.cc:571-:598 TcpCodec::log). The Rust twin calls
         // TcpCodec::log with the four args. Ground cd_tcp.cc:593-:597
         // writes the TCP options through text_log (LogTcpOptions) when
-        // has_options(); txt carries that TextLog.
+        // has_options(); txt carries that TextLog. TcpCodec::log prints
+        // no IP addresses (ports only), so the obfuscate flag is unused.
         let tcp = crate::codecs::cd_tcp::TcpCodec::default();
         tcp.log(sink, raw_pkt, lyr_len, txt)
     },
@@ -465,10 +486,12 @@ static UDP_DISPATCH: CodecDispatch = CodecDispatch {
         let daq = crate::codecs::cd_udp::DaqFace::default();
         udp.decode(raw, codec, &mut snort, &netpol, daq, sink)
     },
-    log: |raw_pkt, lyr_len, sink, _txt| {
+    log: |raw_pkt, lyr_len, sink, _txt, _obfuscate| {
         // DEV-033: the `-L dump` parity face lands the UDP codec log.
         // UdpCodec::log with the three args. Ground UdpCodec::log writes
         // only to text_log via the sink; no option printer, so txt is unused.
+        // UdpCodec::log prints no IP addresses (ports only), so the
+        // obfuscate flag is unused.
         let udp = crate::codecs::cd_udp::UdpCodec::new(Box::new(
             crate::codecs::cd_udp::UdpCodecConfig::new(),
         ));
@@ -498,12 +521,13 @@ static ICMP4_DISPATCH: CodecDispatch = CodecDispatch {
         let daq = crate::codecs::cd_icmp4::DaqFace::default();
         icmp4.decode(raw, codec, &mut snort, &netpol, daq, sink)
     },
-    log: |raw_pkt, lyr_len, sink, _txt| {
+    log: |raw_pkt, lyr_len, sink, _txt, _obfuscate| {
         // DEV-033: the `-L dump` parity face lands the ICMP4 codec log
         // (cd_icmp4.cc:335-:360 Icmp4Codec::log). The Rust twin calls
         // Icmp4Codec::log with the three args. Ground Icmp4Codec::log
         // writes only to text_log via the sink; no option printer, so txt
-        // is unused.
+        // is unused. Icmp4Codec::log prints no IP addresses, so the
+        // obfuscate flag is unused.
         let icmp4 = crate::codecs::cd_icmp4::Icmp4Codec::default();
         icmp4.log(sink, raw_pkt, lyr_len)
     },

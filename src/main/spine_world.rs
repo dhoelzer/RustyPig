@@ -316,6 +316,11 @@ impl SpineWorld {
                     sink.borrow_mut().extend_from_slice(s.as_bytes());
                 },
                 txt.as_mut(),
+                // DEV-034 (Phase 1, -B): the obfuscate flag gates the IPv4
+                // codec's src/dst IP address line (cd_ipv4.cc:563). Ground
+                // reads SnortConfig::get_conf()->obfuscate(); the Rust port
+                // threads it from the spine's SnortConfig.
+                self.sc.as_ref().map(|sc| sc.obfuscate()).unwrap_or(false),
             );
         }
         // ground log_codecs.cc:152: TextLog_NewLine(test_file) — the trailing
@@ -1094,7 +1099,9 @@ mod self_tests {
         // (txt) is unused — pass None (ground would pass a TextLog that the
         // option printers never touch for this shape).
         let mut output = String::new();
-        PacketManager::log_protocols(&p, &mut |s| output.push_str(&s), None);
+        // DEV-034: obfuscate=false — this test asserts the NON-obfuscated
+        // address line (10.0.0.1 -> 10.0.0.2).
+        PacketManager::log_protocols(&p, &mut |s| output.push_str(&s), None, false);
 
         // The ground output for this packet shape:
         // eth(DLT):  02:00:00:AA:BB:01 -> 02:00:00:AA:BB:02  type:0x0800

@@ -227,6 +227,212 @@ pub fn log_priority_data(
     );
 }
 
+/// `LogTimeStamp` (ground log_text.cc:60-65).
+///
+/// Prints the packet's DAQ timestamp via `ts_print(&p->pkth->ts, buf)`.
+/// Rust reads `pkth->ts_sec`/`ts_usec` (ips_context.rs DAQ_PktHdr_t) and
+/// formats `%lu.%06lu` — the ground `ts_print` shape (util_time.cc). Null
+/// `pkth` guards print the empty string (the DAQ seat is optional in Rust).
+pub fn log_time_stamp(
+    log: &mut TextLog,
+    p: &Packet,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    // cc:62-64: ts_print(&p->pkth->ts, timestamp); TextLog_Puts(log, timestamp);
+    if p.pkth.is_null() {
+        // DEVIATION: ground trusts pkth non-null; Rust guards (no UB).
+        return;
+    }
+    let hdr = unsafe { &*p.pkth };
+    let _ = log.print(
+        "%lu.%06lu",
+        &[Arg::U(hdr.ts_sec as u64), Arg::U(hdr.ts_usec as u64)],
+        now,
+        engine,
+    );
+}
+
+/// `LogTCPHeader` (ground log_text.cc:581-623).
+///
+/// Prints the TCP flag string, Seq/Ack/Win/TcpLen, optional UrgPtr, then the
+/// TCP options (via `log_tcp_options`) when present. Null `ptrs.tcph` prints
+/// "TCP header truncated\n". The flag string follows the ground
+/// `tcp::TCPHdr::stringify_flags` (tcp.h:194-207): 8 chars `12UAPRSF` with
+/// `*` for unset bits (order: RES1 RES2 URG ACK PUSH RST SYN FIN).
+pub fn log_tcp_header(
+    log: &mut TextLog,
+    p: &Packet,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    // cc:585-590: if (tcph == nullptr) { "TCP header truncated\n"; return; }
+    if p.ptrs.tcph.is_null() {
+        let _ = log.print("TCP header truncated\n", &[], now, engine);
+        return;
+    }
+    let tcph = unsafe { &*p.ptrs.tcph };
+
+    // Ground tcp.h:32-41 the flag bits. TH_RES1=TH_CWR(0x80), TH_RES2=
+    // TH_ECE(0x40) (tcp.h:40-41). cd_tcp.rs carries TH_FIN/SYN/RST/PUSH/
+    // ACK/URG; the RES1/RES2 (CWR/ECE) rows ride here as local consts.
+    const TH_FIN: u8 = 0x01;
+    const TH_SYN: u8 = 0x02;
+    const TH_RST: u8 = 0x04;
+    const TH_PUSH: u8 = 0x08;
+    const TH_ACK: u8 = 0x10;
+    const TH_URG: u8 = 0x20;
+    const TH_RES2: u8 = 0x40; // TH_ECE
+    const TH_RES1: u8 = 0x80; // TH_CWR
+
+    // cc:592-593: tcph->stringify_flags(tcpFlags); TextLog_Puts(log, tcpFlags);
+    // Ground tcp.h:194-207: '1'/'*' RES1, '2'/'*' RES2, 'U'/'*' URG,
+    // 'A'/'*' ACK, 'P'/'*' PUSH, 'R'/'*' RST, 'S'/'*' SYN, 'F'/'*' FIN.
+    let f = tcph.th_flags;
+    let flag_str = format!(
+        "{}{}{}{}{}{}{}{}",
+        if f & TH_RES1 != 0 { '1' } else { '*' },
+        if f & TH_RES2 != 0 { '2' } else { '*' },
+        if f & TH_URG != 0 { 'U' } else { '*' },
+        if f & TH_ACK != 0 { 'A' } else { '*' },
+        if f & TH_PUSH != 0 { 'P' } else { '*' },
+        if f & TH_RST != 0 { 'R' } else { '*' },
+        if f & TH_SYN != 0 { 'S' } else { '*' },
+        if f & TH_FIN != 0 { 'F' } else { '*' },
+    );
+    let _ = log.print("%s", &[Arg::S(Some(flag_str.into()))], now, engine);
+
+    // cc:595-598: " Seq: 0x%lX  Ack: 0x%lX  Win: 0x%X  TcpLen: %d"
+    //   ntohl(th_seq), ntohl(th_ack), ntohs(th_win), tcph->off()
+    let seq = u32::from_be(tcph.th_seq);
+    let ack = u32::from_be(tcph.th_ack);
+    let win = u16::from_be(tcph.th_win);
+    let tcp_len = tcph.off() as u64;
+    let _ = log.print(
+        " Seq: 0x%X  Ack: 0x%X  Win: 0x%X  TcpLen: %d",
+        &[Arg::U(seq as u64), Arg::U(ack as u64), Arg::U(win as u64), Arg::U(tcp_len)],
+        now,
+        engine,
+    );
+
+    // cc:600-607: if URG -> "  UrgPtr: 0x%X\n" else NewLine
+    if f & TH_URG != 0 {
+        let urp = u16::from_be(tcph.th_urp);
+        let _ = log.print("  UrgPtr: 0x%X\n", &[Arg::U(urp as u64)], now, engine);
+    } else {
+        let _ = log.putc(b'\n', now, engine);
+    }
+
+    // cc:610-614: if (tcph->has_options()) { LogTcpOptions(log, p); NewLine; }
+    if tcph.options_len() > 0 {
+        // DEV-033: the TCP option printer lands (log_tcp_options_from_hdr).
+        // The from-header twin takes the raw TCP header bytes + valid length
+        // (cd_tcp.rs:760 the same call shape); the header bytes are the
+        // tcph seat itself, valid_tcp_len is the header length.
+        let hdr_len = (tcph.off() as usize).min(std::mem::size_of::<crate::protocols::tcp::TCPHdr>());
+        let raw = unsafe {
+            std::slice::from_raw_parts(
+                tcph as *const crate::protocols::tcp::TCPHdr as *const u8,
+                hdr_len,
+            )
+        };
+        crate::log::log_text::log_tcp_options_from_hdr(
+            log, raw, tcph.off() as u16, now, engine);
+        let _ = log.putc(b'\n', now, engine);
+    }
+}
+
+/// `LogUDPHeader` (ground log_text.cc:626-637).
+///
+/// Prints "Len: %d\n" = `ntohs(udph->uh_len) - UDP_HEADER_LEN`. Null
+/// `ptrs.udph` prints "UDP header truncated\n".
+pub fn log_udp_header(
+    log: &mut TextLog,
+    p: &Packet,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    // cc:628-632: if (p->ptrs.udph == nullptr) { "UDP header truncated\n"; return; }
+    if p.ptrs.udph.is_null() {
+        let _ = log.print("UDP header truncated\n", &[], now, engine);
+        return;
+    }
+    let udph = unsafe { &*p.ptrs.udph };
+    // cc:635: "Len: %d\n", ntohs(uh_len) - UDP_HEADER_LEN
+    const UDP_HEADER_LEN: u64 = 8;
+    let len = u16::from_be(udph.uh_len) as u64;
+    let payload = len.saturating_sub(UDP_HEADER_LEN);
+    let _ = log.print("Len: %d\n", &[Arg::U(payload)], now, engine);
+}
+
+/// `LogICMPHeader` (ground log_text.cc:786-...).
+///
+/// Prints "Type:%d  Code:%d  " then the type-specific tail. The common
+/// ECHOREPLY/ECHO ID/Seq legs land; the multi-arm unreach/time-exceeded
+/// decode is deferred to a follow-up (it needs the embedded-IP seat). Null
+/// `ptrs.icmph` prints "ICMP header truncated\n".
+pub fn log_icmp_header(
+    log: &mut TextLog,
+    p: &Packet,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    // cc:792-796: if (p->ptrs.icmph == nullptr) { "ICMP header truncated\n"; return; }
+    if p.ptrs.icmph.is_null() {
+        let _ = log.print("ICMP header truncated\n", &[], now, engine);
+        return;
+    }
+    let icmph = unsafe { &*p.ptrs.icmph };
+
+    // cc:798: "Type:%d  Code:%d  "
+    let _ = log.print(
+        "Type:%d  Code:%d  ",
+        &[Arg::U(icmph.type_ as u64), Arg::U(icmph.code as u64)],
+        now,
+        engine,
+    );
+
+    // Ground icmp4.h: ICMP_ECHOREPLY=0, ICMP_ECHO=8.
+    const ICMP_ECHOREPLY: u8 = 0;
+    const ICMP_ECHO: u8 = 8;
+    match icmph.type_ {
+        // cc:801-806: ICMP_ECHOREPLY -> "ID:%d  Seq:%d  " + "ECHO REPLY"
+        ICMP_ECHOREPLY => {
+            // cc:802-803: ntohs(s_icmp_id), ntohs(s_icmp_seq). Ground
+            // icmp4.h:155-156: s_icmp_id/s_icmp_seq = idseq.id/seq — the
+            // first 4 union bytes (id @0-1, seq @2-3), big-endian. Rust's
+            // simplified ICMPHdr keeps them in `data: [u8; 4]`.
+            let id_v = u16::from_be_bytes([icmph.data[0], icmph.data[1]]);
+            let seq_v = u16::from_be_bytes([icmph.data[2], icmph.data[3]]);
+            let _ = log.print(
+                "ID:%d  Seq:%d  ",
+                &[Arg::U(id_v as u64), Arg::U(seq_v as u64)],
+                now,
+                engine,
+            );
+            let _ = log.print("ECHO REPLY", &[], now, engine);
+        }
+        // cc:807-: ICMP_ECHO -> "ID:%d  Seq:%d  " + "ECHO"
+        ICMP_ECHO => {
+            // cc: idseq.id/seq — first 4 union bytes (id @0-1, seq @2-3).
+            let id_v = u16::from_be_bytes([icmph.data[0], icmph.data[1]]);
+            let seq_v = u16::from_be_bytes([icmph.data[2], icmph.data[3]]);
+            let _ = log.print(
+                "ID:%d  Seq:%d  ",
+                &[Arg::U(id_v as u64), Arg::U(seq_v as u64)],
+                now,
+                engine,
+            );
+            let _ = log.print("ECHO", &[], now, engine);
+        }
+        // DEFERRAL: the DEST_UNREACH / TIME_EXCEEDED / SOURCE_QUENCH /
+        // PARAM_PROB / etc. decode arms (cc:808-...) need the embedded-IP
+        // seat (LogEmbeddedICMPHeader) which is not landed; they print the
+        // bare "Type/Code" head only.
+        _ => {}
+    }
+}
+
 /// `LogIpAddrs` (ground log_text.cc:267-313).
 ///
 /// Prints the source/destination addresses (and ports for TCP/UDP/data) of a
@@ -840,6 +1046,136 @@ fn get_pseudo_type(p: &Packet) -> &'static str {
     }
 }
 
+/// ground: `obfuscate` (log_text.cc:1122-1158).
+///
+/// Computes the byte range [ip_ob_start, ip_ob_end) within the payload `data`
+/// that should be masked when `-B` obfuscation is enabled. The range covers the
+/// source + destination address fields of the first IPv4/IPv6 layer found in the
+/// packet's layer chain.
+///
+/// ```text
+/// static void obfuscate(Packet* p, const uint8_t* data, int& ip_ob_start, int& ip_ob_end)
+/// {
+///     assert(p);
+///     ip_ob_start = ip_ob_end = -1;
+///     if ( !p->context->conf->obfuscate() )
+///         return;
+///     const ProtocolIndex ipv4_idx = PacketManager::proto_idx(ProtocolId::IPIP);
+///     const ProtocolIndex ipv6_idx = PacketManager::proto_idx(ProtocolId::IPV6);
+///     unsigned num_layers = p->num_layers;
+///     ProtocolIndex lyr_idx = 0;
+///     unsigned i;
+///     for ( i = 0; i < num_layers; i++ )
+///     {
+///         lyr_idx = PacketManager::proto_idx(p->layers[i].prot_id);
+///         if ( lyr_idx == ipv4_idx || lyr_idx == ipv6_idx)
+///         {
+///             if (p->layers[i].length && p->layers[i].start)
+///                 break;
+///         }
+///     }
+///     int ip_start = p->layers[i].start - data;
+///     if (ip_start > 0 )
+///     {
+///         ip_ob_start = ip_start + 10;
+///         if (lyr_idx == ipv4_idx)
+///             ip_ob_end = ip_ob_start + 2 + 2*(sizeof(struct in_addr));
+///         else
+///             ip_ob_end = ip_ob_start + 2 + 2*(sizeof(struct in6_addr));
+///     }
+/// }
+/// ```
+///
+/// Returns `(ip_ob_start, ip_ob_end)`; `(-1, -1)` means "no masking".
+///
+/// RUST NOTES:
+/// - `data` is the payload slice; the ground's `p->layers[i].start - data` is
+///   pointer arithmetic giving the layer's byte offset WITHIN the payload. The
+///   Rust twin computes it with `pointer::offset_from` on raw pointers.
+/// - The `+10` offset is the ground's hard-coded Ethernet(14) + IPv4-header
+///   prefix to the source-address field; ground does not generalize it (no
+///   comment), so the Rust twin reproduces the constant verbatim.
+/// - `sizeof(struct in_addr)` = 4, `sizeof(struct in6_addr)` = 16.
+/// - GROUND SAFETY NOTE: when no layer matches, the ground loop leaves
+///   `i == num_layers` and then reads `p->layers[i]` (one-past-the-end). The Rust
+///   twin guards `i < num_layers` and returns `(-1, -1)` in that case — a
+///   documented DEVIATION that avoids UB while preserving the observable
+///   behavior (no match => no masking, which is what the ground's garbage read
+///   would effectively produce for a well-formed packet).
+pub fn obfuscate(p: &Packet, data: &[u8], conf: &SnortConfig) -> (i32, i32) {
+    // cc:1125: ip_ob_start = ip_ob_end = -1;
+    let mut ip_ob_start: i32 = -1;
+    let mut ip_ob_end: i32 = -1;
+
+    // cc:1127-1128: if ( !p->context->conf->obfuscate() ) return;
+    if !conf.obfuscate() {
+        return (ip_ob_start, ip_ob_end);
+    }
+
+    // cc:1130-1131: the ipv4/ipv6 codec indices.
+    let ipv4_idx = crate::protocols::packet_manager::PacketManager::proto_idx(
+        crate::framework::codec::protocol_id::IPIP,
+    );
+    let ipv6_idx = crate::protocols::packet_manager::PacketManager::proto_idx(
+        crate::framework::codec::protocol_id::IPV6,
+    );
+
+    let num_layers = p.num_layers as usize;
+    let mut lyr_idx: u8 = 0;
+    let mut i: usize = 0;
+
+    // cc:1136-1147: walk the layer chain for the first IP layer with a body.
+    while i < num_layers {
+        let lyr = unsafe { &*p.layers.add(i) };
+        lyr_idx = crate::protocols::packet_manager::PacketManager::proto_idx(lyr.prot_id as u16);
+        if lyr_idx == ipv4_idx || lyr_idx == ipv6_idx {
+            if lyr.length != 0 && !lyr.start.is_null() {
+                break;
+            }
+        }
+        i += 1;
+    }
+
+    // DEVIATION: the ground reads p->layers[i] even when i == num_layers (no match).
+    // The Rust twin guards and returns (-1,-1) — see the doc note above.
+    if i >= num_layers {
+        return (ip_ob_start, ip_ob_end);
+    }
+
+    // cc:1149: int ip_start = p->layers[i].start - data;
+    let lyr = unsafe { &*p.layers.add(i) };
+    if lyr.start.is_null() || data.is_empty() {
+        return (ip_ob_start, ip_ob_end);
+    }
+    // SAFETY: lyr.start points into the same packet buffer that `data` is a slice
+    // of (the layer chain is built from the packet's owned buffer in
+    // packet_manager.rs push_layer). offset_from is only valid when both pointers
+    // address the same allocation; for a non-Ethernet or malformed capture the
+    // layer could live outside `data`, in which case we bail to (-1,-1).
+    let ip_start = unsafe {
+        let diff = (lyr.start as *const u8).offset_from(data.as_ptr());
+        if diff < 0 || diff as usize > data.len() {
+            -1
+        } else {
+            diff as i32
+        }
+    };
+
+    // cc:1151-1157: if (ip_start > 0) { ... }
+    if ip_start > 0 {
+        ip_ob_start = ip_start + 10;
+        if lyr_idx == ipv4_idx {
+            // cc:1154: ip_ob_end = ip_ob_start + 2 + 2*sizeof(struct in_addr);
+            ip_ob_end = ip_ob_start + 2 + 2 * 4; // sizeof(in_addr) = 4
+        } else {
+            // cc:1156: ip_ob_end = ip_ob_start + 2 + 2*sizeof(struct in6_addr);
+            ip_ob_end = ip_ob_start + 2 + 2 * 16; // sizeof(in6_addr) = 16
+        }
+    }
+
+    (ip_ob_start, ip_ob_end)
+}
+
 /// ground: `LogNetData` (log_text.cc:1160-1238).
 ///
 /// Dumps the payload as hex + ASCII frames. The `data` slice is the PAYLOAD
@@ -870,9 +1206,24 @@ pub fn log_net_data(
     }
 
     // cc:1168-1175: obfuscation range + buf_name.
-    // DEFERRAL: obfuscate() is not ported; the range is always (-1, -1).
-    let ip_ob_start: i32 = -1;
-    let ip_ob_end: i32 = -1;
+    // ground LogNetData:
+    //   int ip_ob_start, ip_ob_end;
+    //   if ( buf_name )
+    //       ip_ob_start = ip_ob_end = -1;
+    //   else
+    //   {
+    //       obfuscate(p, data, ip_ob_start, ip_ob_end);
+    //       buf_name = p->get_pseudo_type();
+    //   }
+    // DEV-034 (Phase 1): obfuscate() is now ported (log_text.rs, above). When the
+    // caller supplies a buf_name the range stays (-1,-1) (ground's explicit arm);
+    // otherwise obfuscate() computes the [start, end) masking window from the
+    // packet's layer chain (gated on conf.obfuscate()).
+    let (ip_ob_start, ip_ob_end): (i32, i32) = if buf_name.is_some() {
+        (-1, -1)
+    } else {
+        obfuscate(p, data, conf)
+    };
     let buf_name: &str = match buf_name {
         Some(name) => name,
         None => get_pseudo_type(p),

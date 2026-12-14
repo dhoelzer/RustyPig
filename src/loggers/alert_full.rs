@@ -214,32 +214,45 @@ impl FullLogger {
         }
 
         // ground :172-173:
-        //   LogTimeStamp(full_log, p);  // NOT PORTED
+        //   LogTimeStamp(full_log, p);  // NOT WIRED
         //   TextLog_Putc(full_log, ' ');
-        // LogTimeStamp NOT PORTED — deferred (needs the Packet timestamp seat).
+        // DEV-034: log_time_stamp LANDED (log_text.rs) as a reusable primitive.
+        // Wiring here is BLOCKED: the alert() path carries raw pkt_data + Event,
+        // NOT the decoded Packet (act_alert::exec receives Option<&[u8]>, not
+        // Packet*). Ground FullLogger::alert reads p->pkth->ts; Rust has no
+        // Packet seat on this path. See the PACKET-THREADING note below.
         let _ = txt.putc(b' ' as u8, now, engine);
 
         // ground :175-200:
         //   if (p->has_ip())
         //   {
         //       if (p->context->conf->output_datalink())
-        //           Log2ndHeader(full_log, p);  // NOT PORTED
+        //           Log2ndHeader(full_log, p);  // NOT WIRED
         //
-        //       LogIPHeader(full_log, p);  // NOT PORTED
+        //       LogIPHeader(full_log, p);  // log_ip_header LANDED (log_text.rs)
         //
         //       if (!(p->is_fragment()))
         //       {
         //           switch (p->type())
         //           {
-        //           case PktType::TCP: LogTCPHeader(full_log, p); break;  // NOT PORTED
-        //           case PktType::UDP: LogUDPHeader(full_log, p); break;  // NOT PORTED
-        //           case PktType::ICMP: LogICMPHeader(full_log, p); break;  // NOT PORTED
+        //           case PktType::TCP: LogTCPHeader(full_log, p); break;  // NOT WIRED
+        //           case PktType::UDP: LogUDPHeader(full_log, p); break;  // NOT WIRED
+        //           case PktType::ICMP: LogICMPHeader(full_log, p); break;  // NOT WIRED
         //           default: break;
         //           }
         //       }
-        //       LogXrefs(full_log, event);  // NOT PORTED
+        //       LogXrefs(full_log, event);  // NOT WIRED (needs event xrefs seat)
         //   }
-        // All of the above Log* legs stay deferred with ground cites.
+        // DEV-034 (Phase 1, alert portion): the header printers
+        //   log_tcp_header / log_udp_header / log_icmp_header / log_time_stamp
+        // LANDED in log_text.rs as ground-cited reusable primitives, and
+        // log_ip_header was already landed. They are NOT wired into this alert()
+        // body because the Rust alert path (act_alert::exec -> IpsAction::alert
+        // -> alert_full::alert) threads only raw pkt_data + Event, NOT the
+        // decoded Packet (ground reads p->ptrs.tcph/udph/icmph + p->pkth). The
+        // PACKET-THREADING refactor (action->logger Packet seat) is the blocker;
+        // until it lands these stay primitives. Log2ndHeader + LogXrefs remain
+        // deferred (2nd-header link-layer seat / event xrefs seat not landed).
 
         // ground :201: TextLog_Puts(full_log, "\n");
         let _ = txt.write("\n", 1, now, engine);

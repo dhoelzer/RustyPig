@@ -190,7 +190,7 @@ impl CodecLogger {
         // (LogIpOptions / LogTcpOptions) write through it exactly as ground
         // does (ground passes TextLog* to every codec's log()).
         crate::protocols::packet_manager::PacketManager::log_protocols(
-            pkt, sink, Some(txt));
+            pkt, sink, Some(txt), conf.obfuscate());
         // ground :142: TextLog_NewLine(test_file);
         sink("\n".to_string());
 
