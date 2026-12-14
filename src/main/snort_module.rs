@@ -700,6 +700,11 @@ pub struct SnortConfigMirror {
     // cc :829-:832 plain store)
     pub dirty_pig: bool,      // h :266 (set_dirty_pig cc :704-:706)
     pub log_dir: String,      // h :221 (set_log_dir cc :686-:690)
+    /// DEV-033 layer 5 — the `-L` value (cc :805-:806 `set_log_mode`).
+    /// The mirror stores the raw string; the bin leg replays it onto the
+    /// spine's real SnortConfig after the parse (the mirror cannot call
+    /// SnortConfig::set_log_mode because that needs SnortConfigWorld).
+    pub log_mode: String,
     pub user_id: i32,         // h :262 `int user_id = -1;` — the
     // NAME-RESOLUTION ladder (set_uid cc snort_config.cc :765-:799, the
     // getpwnam legs) rides the NEVER-landed owner: the mirror stores the
@@ -1254,7 +1259,12 @@ impl SnortModule {
         } else if self.is(v, "-L") {
             // :805-:806 sc->set_log_mode — the BODY (snort_config.cc
             // :966-:979, the Analyzer::set_main_hook + EventManager::
-            // enable_logs + output = val/(dump->codecs) arms) NEVER-land:
+            // enable_logs + output = val/(dump->codecs) arms).
+            // DEV-033 layer 5: store the raw -L value on the mirror; the
+            // bin leg replays it onto the spine's real SnortConfig
+            // (SnortConfig::set_log_mode, snort_configp.rs :2340) after the
+            // parse, which sets sc.output and the SnortLog main hook.
+            sc.log_mode = sv.to_string();
             w.set_log_mode(sv);
         } else if self.is(v, "-l") {
             sc.set_log_dir(sv); // :808-:809 (snort_config.cc :686-:690)

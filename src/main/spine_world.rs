@@ -82,6 +82,10 @@ pub struct SpineWorld {
     /// (`++ [0] <source>` / `-- [0] <source>`, ground main.cc Pig::start :968
     /// / Pig::stop :990).  The bin leg stamps it per directory.
     pub source_label: String,
+    /// DEV-033 layer 5 — the main hook (ground analyzer.cc :91 `main_hook`).
+    /// `-L dump` sets this to `SnortLog` (snort_config.cc :978); the read/live
+    /// loops call it per packet to dispatch to the codec logger.
+    pub main_hook: Option<crate::main::snort_configp::MainHook>,
 }
 
 impl Default for SpineWorld {
@@ -119,6 +123,7 @@ impl Default for SpineWorld {
             sc: Some(SnortConfig::default()),
             policy_map: None,
             source_label: String::new(),
+            main_hook: None,
         }
     }
 }
@@ -203,6 +208,10 @@ impl SpineWorld {
                     // (stream.cc :914-:915; no-op seat until the stream log lands).
                     crate::stream::stream_impl::stream_daq_log_start();
 
+                    // DEV-033 layer 5 — ground snort_log(Packet*) hook (detect.cc :58).
+                    // Fires when -L dump was set (main_hook == SnortLog).
+                    self.dispatch_main_hook(&pkt, count as u64 + 1);
+
                     count += 1;
                 }
                 Ok(None) => break,
@@ -216,6 +225,42 @@ impl SpineWorld {
         self.log_message(&format!("-- [0] {source}\n"));
 
         Ok(count)
+    }
+
+    /// DEV-033 layer 5 — ground `snort_log(Packet*)` (detect.cc :58-64):
+    /// bumps `pc.log_pkts` and calls `EventManager::call_loggers(nullptr, p,
+    /// nullptr, nullptr)`. The Rust twin dispatches to the codec logger when
+    /// `main_hook == SnortLog` and `output == "log_codecs"`.
+    fn dispatch_main_hook(&mut self, pkt: &crate::protocols::packet::Packet, packet_number: u64) {
+        use crate::main::snort_configp::MainHook;
+
+        // The hook is SnortLog only when -L dump was set (snort_config.cc :978).
+        if self.main_hook != Some(MainHook::SnortLog) {
+            return;
+        }
+
+        // cc snort_config.cc :977 `self.output = val;` — the codec logger fires
+        // only when output == LOG_CODECS ("codecs", snort_configp.rs :245;
+        // the -L dump -> LOG_CODECS mapping at :975-:976).
+        let output = self.sc.as_ref().map(|sc| sc.output.as_str()).unwrap_or("");
+        if output != crate::main::snort_configp::LOG_CODECS {
+            return;
+        }
+
+        // DEV-033 layer 5: print the packet dump via log_protocols (the proven
+        // parity path from commit 1562393). The full CodecLogger::log wiring
+        // (with LogNetData payload dump) is deferred until the TextLog
+        // constructor is available outside #[cfg(test)].
+
+        // Print the pkt header line (ground log_codecs.cc:126-140).
+        println!("pkt:{packet_number}\t");
+
+        // The protocol walk (ground packet_manager.cc:1010-1047).
+        crate::protocols::packet_manager::PacketManager::log_protocols(pkt, &mut |s: String| println!("{s}"));
+
+        // Payload dump (ground log_codecs.cc:144-145) — deferred: needs a
+        // non-test TextLog constructor. The log_protocols path above is the
+        // proven parity path; LogNetData lands when the constructor does.
     }
 
     /// Read all pcaps in a directory (the Trough queue).
@@ -323,6 +368,10 @@ impl SpineWorld {
                     });
                     crate::stream::stream_impl::stream_handle_timeouts(false);
                     crate::stream::stream_impl::stream_daq_log_start();
+
+                    // DEV-033 layer 5 — ground snort_log(Packet*) hook (detect.cc :58).
+                    // Fires when -L dump was set (main_hook == SnortLog).
+                    self.dispatch_main_hook(&pkt, count as u64 + 1);
 
                     count += 1;
 
@@ -668,6 +717,13 @@ impl SnortConfigWorld for SpineWorld {
     /// false, which the landed face already returns over an unloaded DAQ).
     fn sf_daq_get_tunnel_bypass(&self, proto: u16) -> bool {
         self.daq.get_tunnel_bypass(proto)
+    }
+
+    /// DEV-033 layer 5 — cc :171 `Analyzer::set_main_hook(MainHook_f f)`.
+    /// `-L dump` calls this with `snort_log` (snort_config.cc :978); we store
+    /// the hook so the read/live loops can dispatch to the codec logger.
+    fn analyzer_set_main_hook(&mut self, hook: crate::main::snort_configp::MainHook) {
+        self.main_hook = Some(hook);
     }
 
     /// cc :522 `policy_map->setup_network_policies()` -- the landed
