@@ -255,8 +255,29 @@ impl SpineWorld {
         // Print the pkt header line (ground log_codecs.cc:126-140).
         println!("pkt:{packet_number}\t");
 
-        // The protocol walk (ground packet_manager.cc:1010-1047).
-        crate::protocols::packet_manager::PacketManager::log_protocols(pkt, &mut |s: String| println!("{s}"));
+        // The protocol walk (ground packet_manager.cc:1010-1047). The sink
+        // accumulates fragments (ground's TextLog buffers them into one line
+        // per layer); flush on a leading "\n" fragment or at the end.
+        let mut line = String::new();
+        {
+            let mut flush = |line: &mut String| {
+                if !line.is_empty() {
+                    println!("{line}");
+                    line.clear();
+                }
+            };
+            crate::protocols::packet_manager::PacketManager::log_protocols(pkt, &mut |s: String| {
+                if s.starts_with('\n') {
+                    flush(&mut line);
+                    line.push_str(&s[1..]);
+                } else {
+                    line.push_str(&s);
+                }
+            });
+            flush(&mut line);
+        }
+        // Ground log_codecs.cc:142/:147 — a trailing newline per packet.
+        println!();
 
         // Payload dump (ground log_codecs.cc:144-145) — deferred: needs a
         // non-test TextLog constructor. The log_protocols path above is the

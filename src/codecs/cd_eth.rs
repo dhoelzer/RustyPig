@@ -189,12 +189,13 @@ impl EthCodec {
         // eh);` — the DEV-033 `-L dump` parity lands the MAC addrs
         // (log/log_text.cc:112 LogEthAddrs: ether_dst[0..6] ->
         // ether_src[0..6], %02X: separator). eth.h:39-:43: ether_dst
-        // at 0..6, ether_src at 6..12.
+        // at 0..6, ether_src at 6..12. Ground LogEthAddrs prints
+        // ether_src FIRST then ether_dst (log_text.cc:114-:117).
         let dst = &raw_pkt[0..6];
         let src = &raw_pkt[6..12];
         sink(format!("{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X} -> {:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}",
-            dst[0], dst[1], dst[2], dst[3], dst[4], dst[5],
-            src[0], src[1], src[2], src[3], src[4], src[5]));
+            src[0], src[1], src[2], src[3], src[4], src[5],
+            dst[0], dst[1], dst[2], dst[3], dst[4], dst[5]));
 
         // cc:130 `const ProtocolId prot_id = eh->ethertype();`
         let prot_id = Self::ethertype(raw_pkt);
