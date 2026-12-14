@@ -143,12 +143,22 @@ impl CodecLogger {
     /// TextLog; the Rust twin collects into a String buffer for the caller
     /// to flush). The `pkt` parameter is the decoded packet whose layers are
     /// walked by `PacketManager::log_protocols`.
+    ///
+    /// DEV-033 layer 5: `conf` is the explicit SnortConfig (the house idiom —
+    /// ground reads p->context->conf->output_app_data() at :144; the Rust
+    /// Packet context seat is null in the ported spine). `txt` is the opened
+    /// TextLog (ground's `test_file`, opened in `open()`); `now`/`engine` are
+    /// the TextLog clock + event engine needed by log_net_data.
     pub fn log(
         &mut self,
         packet_number: u64,
         pkt: &crate::protocols::packet::Packet,
         msg: Option<&str>,
         e: Option<&Event>,
+        txt: &mut TextLog,
+        conf: &crate::main::snort_configp::SnortConfig,
+        now: &mut crate::log::text_log::Clock,
+        engine: &mut crate::log::messages::LogEngine,
         sink: &mut dyn FnMut(String),
     ) {
         // ground :126: TextLog_Print(test_file, "pkt:" STDu64 "\t", p->context->packet_number);
@@ -183,9 +193,33 @@ impl CodecLogger {
         // ground :144-145:
         //   if ( p->dsize and p->context->conf->output_app_data() )
         //       LogNetData(test_file, p->data, p->dsize, p);
-        // DEV-033: the LogNetData hex dump is a future lever (TODO). The
-        // ground prints the payload as hex + ASCII when output_app_data() is
-        // set. For now, the structure lands but the hex dump is skipped.
+        // DEV-033 layer 5: the LogNetData hex dump lands here. The payload
+        // slice is the tail of the frame: ground's p->data is the post-decode
+        // cursor (packet_manager.cc:422 `p->data = raw.data`), which in the
+        // Rust port corresponds to &p.data[payload_offset..] where
+        // payload_offset = frame_len - dsize (raw starts at the frame start
+        // and shrinks by each layer's curr_lyr_len, packet_manager.rs:430).
+        //
+        // CONF SOURCE DEVIATION (documented, same as log_text.rs lever H):
+        // ground reads p->context->conf->output_app_data(); the Rust Packet
+        // context seat is null in the ported spine, so the conf is an
+        // explicit parameter (the caller resolves it, typically
+        // SnortConfig::get_conf()).
+        if pkt.dsize != 0 && conf.output_app_data() {
+            let frame_len = pkt.data.len();
+            let payload_off = frame_len.saturating_sub(pkt.dsize as usize);
+            let payload = &pkt.data[payload_off..];
+            crate::log::log_text::log_net_data(
+                txt,
+                payload,
+                pkt,
+                conf,
+                None,   // buf_name: None => get_pseudo_type(p) (ground cc:1174)
+                "snort", // ins_name: ground default (cc:1180, no flow->gadget)
+                now,
+                engine,
+            );
+        }
 
         // ground :147: TextLog_NewLine(test_file);
         sink("\n".to_string());

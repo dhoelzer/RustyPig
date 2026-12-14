@@ -492,6 +492,223 @@ pub fn log_ip_options(
     let _ = log.putc(b'\n', now, engine);
 }
 
+
+// ============================================================================
+// ============================================================================
+// DEV-033 layer 5 — LogNetData (ground log_text.cc:1160-1238).
+//
+// The payload hex/ASCII dump. Called from CodecLogger::log when
+// `p->dsize && conf->output_app_data()` (log_codecs.cc:144-145).
+//
+// CONF SOURCE DEVIATION (documented, same as lever H): ground reads
+// `SnortConfig::get_conf()->output_wide_hex()` and
+// `p->context->conf->verbose_byte_dump()`. The Rust port takes an explicit
+// `&SnortConfig` (the house idiom). The caller resolves it.
+//
+// OBFUSCATION DEFERRAL (documented): ground's `obfuscate()` arm (cc:1122-1158)
+// is NOT ported. The `ip_ob_start`/`ip_ob_end` range is always (-1, -1), so
+// no bytes are masked. This matches the ground behavior when obfuscation is
+// off (the default), which is the only path exercised by the oracle.
+//
+// INS_NAME DEFERRAL (documented): ground defaults ins_name to
+// `p->flow->gadget->get_name()` or `"snort"`. The Rust port takes ins_name as
+// an explicit `&str` parameter; the caller passes `"snort"` (the default).
+// ============================================================================
+
+use crate::protocols::packet::{PKT_PSEUDO, PseudoPacketType};
+
+/// ground: `struct HexAsciiLayout` (log_text.cc:1093-1104).
+#[derive(Clone, Copy)]
+struct HexAsciiLayout {
+    bytes_per_frame: usize,
+    frame_break: usize,
+    break_text: bool,
+    offset_fmt: &'static str,
+    offset_hdr: &'static str,
+    separator: &'static str,
+    padding: &'static str,
+}
+
+/// ground: `hal_std` (log_text.cc:1106-1112).
+const HAL_STD: HexAsciiLayout = HexAsciiLayout {
+    bytes_per_frame: 16,
+    frame_break: 7,
+    break_text: true,
+    offset_fmt: "%04.4X  ",
+    offset_hdr: "- -   ",
+    separator: "- - - - - - - - - - - -  - - - - - - - - - - - -  - - - - - - - - -",
+    padding: "                                                 ",
+};
+
+/// ground: `hal_wide` (log_text.cc:1114-1120).
+const HAL_WIDE: HexAsciiLayout = HexAsciiLayout {
+    bytes_per_frame: 20,
+    frame_break: 9,
+    break_text: false,
+    offset_fmt: "%5u  ",
+    offset_hdr: "- - -  ",
+    separator: "- - - - - - - - - - - - - - -  - - - - - - - - - - - - - - -  - - - - -  - - - - -",
+    padding: "                                                             ",
+};
+
+/// ground: `Packet::get_pseudo_type()` (packet.cc:200-229).
+/// Returns the pseudo-packet type name string.
+fn get_pseudo_type(p: &Packet) -> &'static str {
+    if p.packet_flags & PKT_PSEUDO == 0 {
+        return "raw";
+    }
+    match p.pseudo_type {
+        PseudoPacketType::Ip => "stream_ip",
+        PseudoPacketType::Tcp => "stream_tcp",
+        PseudoPacketType::UdpQuic => "stream_user",
+        PseudoPacketType::User => "stream_user",
+        PseudoPacketType::DceSeg => "dce2_rpc_deseg",
+        PseudoPacketType::DceFrag => "dce2_rpc_defrag",
+        PseudoPacketType::SmbSeg => "dce2_smb_deseg",
+        PseudoPacketType::SmbTrans => "dce2_smb_transact",
+        _ => "other",
+    }
+}
+
+/// ground: `LogNetData` (log_text.cc:1160-1238).
+///
+/// Dumps the payload as hex + ASCII frames. The `data` slice is the PAYLOAD
+/// (past all headers), not the full frame. The caller computes it as
+/// `&p.data[payload_offset..payload_offset + p.dsize]`.
+///
+/// `buf_name`: if None, uses `get_pseudo_type(p)` and enables obfuscation
+/// (deferred — always (-1,-1) in this port). If Some, the caller provides the
+/// name and obfuscation is disabled.
+///
+/// `ins_name`: the instance/gadget name. Ground defaults to
+/// `p->flow->gadget->get_name()` or `"snort"`; the Rust caller passes it
+/// explicitly (the dev-phase default is `"snort"`).
+pub fn log_net_data(
+    log: &mut TextLog,
+    data: &[u8],
+    p: &Packet,
+    conf: &SnortConfig,
+    buf_name: Option<&str>,
+    ins_name: &str,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    let len = data.len();
+    // cc:1163-1164: if ( !len ) return;
+    if len == 0 {
+        return;
+    }
+
+    // cc:1168-1175: obfuscation range + buf_name.
+    // DEFERRAL: obfuscate() is not ported; the range is always (-1, -1).
+    let ip_ob_start: i32 = -1;
+    let ip_ob_end: i32 = -1;
+    let buf_name: &str = match buf_name {
+        Some(name) => name,
+        None => get_pseudo_type(p),
+    };
+
+    // cc:1177: layout selection.
+    let hal = if conf.output_wide_hex() { HAL_WIDE } else { HAL_STD };
+
+    // cc:1178: offset header (only when verbose_byte_dump is on).
+    let hdr_off = if conf.verbose_byte_dump() { hal.offset_hdr } else { "" };
+
+    // cc:1180-1181: header line "\n%s.%s[%u]:\n".
+    let _ = log.print(
+        "\n%s.%s[%d]:\n",
+        &[
+            Arg::S(Some(ins_name.into())),
+            Arg::S(Some(buf_name.into())),
+            Arg::U(len as u64),
+        ],
+        now,
+        engine,
+    );
+
+    // cc:1182: separator line "%s%s\n".
+    let _ = log.print(
+        "%s%s\n",
+        &[
+            Arg::S(Some(hdr_off.into())),
+            Arg::S(Some(hal.separator.into())),
+        ],
+        now,
+        engine,
+    );
+
+    // cc:1184-1235: frame loop.
+    let mut offset: i32 = 0;
+    let mut pb_idx: usize = 0;
+
+    while pb_idx < len {
+        // cc:1188-1192: optional offset prefix.
+        if conf.verbose_byte_dump() {
+            let _ = log.print(hal.offset_fmt, &[Arg::I(offset as i64)], now, engine);
+            offset += hal.bytes_per_frame as i32;
+        }
+
+        // cc:1197-1205: hex bytes.
+        let mut byte_pos: usize = 0;
+        let mut i: usize = 0;
+        while i < hal.bytes_per_frame && pb_idx + i < len {
+            let b = data[pb_idx + i];
+            if (byte_pos as i32) >= ip_ob_start && (byte_pos as i32) < ip_ob_end {
+                // DEFERRAL: obfuscation arm — never fires (range is (-1,-1)).
+                let _ = log.quote("XX ", now, engine);
+            } else {
+                let _ = log.print("%02X ", &[Arg::U(b as u64)], now, engine);
+            }
+            if i == hal.frame_break {
+                let _ = log.putc(b' ' as u8, now, engine);
+            }
+            i += 1;
+            byte_pos += 1;
+        }
+
+        // cc:1209-1210: padding past end of frame.
+        let fb = if i > 0 && i < hal.frame_break { 1 } else { 0 };
+        let pad_start = (3 * i).saturating_sub(fb);
+        let pad_slice = &hal.padding.as_bytes()[pad_start..];
+        let pad_str = std::str::from_utf8(pad_slice).unwrap_or("");
+        let _ = log.write(pad_str, pad_str.len() as i64, now, engine);
+
+        // cc:1214-1228: ASCII chars.
+        let mut char_pos: usize = 0;
+        let mut j: usize = 0;
+        while j < hal.bytes_per_frame && pb_idx + j < len {
+            let b = data[pb_idx + j];
+            if (char_pos as i32) >= ip_ob_start && (char_pos as i32) < ip_ob_end {
+                // DEFERRAL: obfuscation arm — never fires.
+                let _ = log.putc(b'X' as u8, now, engine);
+            } else if b > 0x1F && b < 0x7F {
+                let _ = log.putc(b, now, engine);
+            } else {
+                let _ = log.putc(b'.' as u8, now, engine);
+            }
+            if j == hal.frame_break && hal.break_text {
+                let _ = log.putc(b' ' as u8, now, engine);
+            }
+            j += 1;
+            char_pos += 1;
+        }
+
+        pb_idx += hal.bytes_per_frame;
+        let _ = log.putc(b'\n' as u8, now, engine);
+    }
+
+    // cc:1237: closing separator.
+    let _ = log.print(
+        "%s%s\n",
+        &[
+            Arg::S(Some(hdr_off.into())),
+            Arg::S(Some(hal.separator.into())),
+        ],
+        now,
+        engine,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -729,5 +946,108 @@ mod tests {
         // Offset word 0x0064 -> off = (0x64 & 0x1FFF) << 3 = 100 << 3 = 800.
         let hdr3 = Ipv4 { frag_off: 0x0064u16.to_be(), ..hdr };
         assert_eq!(hdr3.off(), 800);
+    }
+
+    /// ground oracle (ground_L_dump_d_full.txt, pkt:3):
+    /// payload "GET / HTTP/1.1\r\n" (16 bytes), DLT raw, std layout.
+    /// Expected shape (from ground):
+    ///   \nsnort.raw[16]:\n
+    ///   <separator>\n
+    ///   47 45 54 20 2F 20 48 54  54 50 2F 31 2E 31 0D 0A <pad>GET / HT TP/1.1..\n
+    ///   <separator>\n
+    #[test]
+    fn log_net_data_matches_ground_hex_dump_shape() {
+        use crate::main::snort_configp::SnortConfig;
+
+        let payload = b"GET / HTTP/1.1\r\n";
+        assert_eq!(payload.len(), 16);
+
+        // Build a minimal Packet: DLT raw (not cooked), dsize = 16.
+        let mut pkt = Packet::new(vec![], 0);
+        pkt.dsize = 16;
+        // packet_flags = 0 => get_pseudo_type returns "raw"
+
+        let conf = SnortConfig::default();
+        // std layout (output_wide_hex = false by default)
+        // verbose_byte_dump = false by default
+
+        let mut now = test_clock();
+        let mut engine = LogEngine::default();
+        let mut log = TextLog::for_test(4096);
+
+        super::log_net_data(
+            &mut log,
+            payload,
+            &pkt,
+            &conf,
+            None,    // buf_name: None => get_pseudo_type => "raw"
+            "snort", // ins_name
+            &mut now,
+            &mut engine,
+        );
+
+        let out = log.test_bytes();
+        let s = std::str::from_utf8(out).expect("utf8");
+
+        // Header line: "\nsnort.raw[16]:\n"
+        assert!(s.starts_with("\nsnort.raw[16]:\n"), "header: {:?}", &s[..20.min(s.len())]);
+
+        // Separator line (std): "- - - - - - - - - - - -  - - - - - - - - - - - -  - - - - - - - - -\n"
+        let sep = "- - - - - - - - - - - -  - - - - - - - - - - - -  - - - - - - - - -";
+        assert!(s.contains(sep), "separator missing");
+
+        // Hex frame: "47 45 54 20 2F 20 48 54  54 50 2F 31 2E 31 0D 0A "
+        // (double space at the frame_break position)
+        let hex_line = "47 45 54 20 2F 20 48 54  54 50 2F 31 2E 31 0D 0A ";
+        assert!(s.contains(hex_line), "hex frame missing: {:?}", s);
+
+        // ASCII part with break space at j==7: "GET / HT TP/1.1.."
+        // (char 7 = 'T', then break space, then chars 8-15 = "TP/1.1" + "." + ".")
+        let ascii_part = "GET / HT TP/1.1..";
+        assert!(s.contains(ascii_part), "ascii part missing: {:?}", s);
+
+        // Closing separator
+        assert!(s.ends_with(&format!("{}\n", sep)), "closing separator missing");
+    }
+
+    /// ground oracle: verbose_byte_dump adds the offset column.
+    #[test]
+    fn log_net_data_verbose_byte_dump_offset() {
+        use crate::main::snort_configp::{SnortConfig, OUTPUT_FLAG__VERBOSE_DUMP};
+
+        let payload = b"ABC";
+
+        let mut pkt = Packet::new(vec![], 0);
+        pkt.dsize = 3;
+
+        let mut conf = SnortConfig::default();
+        conf.output_flags |= OUTPUT_FLAG__VERBOSE_DUMP;
+
+        let mut now = test_clock();
+        let mut engine = LogEngine::default();
+        let mut log = TextLog::for_test(4096);
+
+        super::log_net_data(
+            &mut log,
+            payload,
+            &pkt,
+            &conf,
+            Some("test_buf"),
+            "snort",
+            &mut now,
+            &mut engine,
+        );
+
+        let out = log.test_bytes();
+        let s = std::str::from_utf8(out).expect("utf8");
+
+        // Header with explicit buf_name
+        assert!(s.contains("\nsnort.test_buf[3]:\n"), "header: {:?}", s);
+
+        // Offset column: "%04.4X  " with offset 0 => "0000  "
+        assert!(s.contains("0000  "), "offset column missing: {:?}", s);
+
+        // Offset header: "- - -  " (std layout, verbose_byte_dump on)
+        assert!(s.contains("- - -  "), "offset header missing: {:?}", s);
     }
 }
