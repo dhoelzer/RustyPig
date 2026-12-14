@@ -961,7 +961,7 @@ impl UdpCodec {
     /// cc:489 `"SrcPort:%d DstPort:%d Len:%d"` — every `%d` decimal;
     /// the Len arg is the `ntohs(udph->uh_len) - udp::UDP_HEADER_LEN`
     /// pair (cc:491, C int arithmetic kept via the i32 widening).
-    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8]) {
+    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8], _lyr_len: u16) {
         // cc:487 the UDPHdr overlay over raw_pkt.
         sink(format!(
             "SrcPort:{} DstPort:{} Len:{}", // cc:489

@@ -478,6 +478,91 @@ impl PacketManager {
         let _ = (unsure_encap_ptrs, event_log);
     }
 
+    /// Ground `packet_manager.cc:1010-:1047` — `PacketManager::log_protocols`.
+    /// The `-L dump` per-packet codec walk: for each decoded layer, print the
+    /// codec name + protocol id, then call the codec's `log()` method. This is
+    /// the DEV-033 oracle-driven scope decision — the codec log world lands for
+    /// the `-L dump` logger face (the CITE-NEVER-LAND row law applies to the
+    /// DECODE path, not the logger face).
+    ///
+    /// The ground loop:
+    /// - if `num_layers == 0`, return
+    /// - if `lyr[0].prot_id == grinder_id || lyr[0].prot_id == FINISHED_DECODE`,
+    ///   print `"%s(DLT):  "` + grinder codec log, then `i++` (the root layer
+    ///   is consumed by the grinder special case)
+    /// - for each remaining layer: newline, codec name, `(0x%02x)`/`(0x%04x)`,
+    ///   `":  "`, then `cd->log(text_log, lyr[i].start, lyr[i].length)`
+    ///
+    /// SAFETY: the `lyr.start` pointers come from the live packet buffer (the
+    /// decode ladder wrote them into `p.layers`); they are valid for the
+    /// duration of the packet's life. The `lyr_len` bounds the read.
+    pub fn log_protocols(p: &Packet, sink: &mut dyn FnMut(String)) {
+        use crate::managers::codec_manager::CodecManager;
+        use crate::framework::codec::protocol_id::FINISHED_DECODE;
+
+        // cc:1015-:1017 — no layers, no output
+        if p.num_layers == 0 {
+            return;
+        }
+
+        let grinder_id = CodecManager::get_grinder_id();
+        let root_prot_id = unsafe { (*p.layers.add(0)).prot_id as u16 };
+
+        // cc:1019-:1026 — root layer grinder / FINISHED_DECODE special case.
+        // The Rust port sets `lyr[0].prot_id = prev_prot_id = grinder_id` on the
+        // first decode iteration, so the root layer's prot_id IS grinder_id
+        // (261 for ETH). The grinder special case fires, consuming the root layer.
+        let mut i = 0;
+        if root_prot_id == grinder_id || root_prot_id == FINISHED_DECODE {
+            // cc:1021-:1025 — grinder root: print "%s(DLT):  " + grinder codec log
+            let grinder_idx = CodecManager::get_grinder();
+            if let Some(cd) = CodecManager::get_codec(grinder_idx) {
+                sink(format!("{}(DLT):  ", cd.name));
+                let lyr0 = unsafe { &*p.layers.add(0) };
+                let raw = unsafe {
+                    std::slice::from_raw_parts(lyr0.start, lyr0.length as usize)
+                };
+                (cd.log)(raw, lyr0.length, sink);
+            }
+            i = 1; // cc:1026 — the root layer is consumed
+        }
+
+        // cc:1028-:1046 — the layer walk (remaining layers)
+        for idx in i..p.num_layers as usize {
+            let lyr = unsafe { &*p.layers.add(idx) };
+
+            // cc:1030-:1032 — protocol id lookup
+            let protocol = lyr.prot_id as u16;
+            let codec_idx = CodecManager::proto_map_lookup(protocol);
+
+            // cc:1034-:1035 — get the codec
+            let Some(cd) = CodecManager::get_codec(codec_idx) else {
+                continue;
+            };
+
+            // cc:1037-:1038 — newline + codec name
+            sink("\n".to_string());
+            sink(cd.name.to_string());
+
+            // cc:1040-:1041 — protocol id in parens
+            if protocol <= 0xFF {
+                sink(format!("(0x{:02x})", protocol));
+            } else {
+                sink(format!("(0x{:04x})", protocol));
+            }
+            sink(":  ".to_string());
+
+            // cc:1043-:1046 — call the codec's log() method.
+            // SAFETY: lyr.start is a pointer into the live packet buffer;
+            // lyr.length bounds the read. The pointer is valid for the
+            // duration of the packet's life.
+            let raw = unsafe {
+                std::slice::from_raw_parts(lyr.start, lyr.length as usize)
+            };
+            (cd.log)(raw, lyr.length, sink);
+        }
+    }
+
     /// Ground `packet_manager.cc:126-:140` — pop the TEREDO encap layer.
     /// DEVIATION: the ground tunnel-bypass leg (`p->context->conf->tunnel_bypass_enabled`)
     /// is gated off because the corpus `IpsContext.conf` is a null pointer

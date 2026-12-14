@@ -52,6 +52,11 @@ pub struct CodecDispatch {
         ptrs: &mut crate::framework::decode_data::DecodeData,
         sink: &mut dyn FnMut(u32, u32),
     ) -> bool,
+    /// The ground `Codec::log()` face (codec.h:310), folded as a closure.
+    /// Signature: (raw_pkt, lyr_len, sink). DEV-033: the `-L dump` parity
+    /// face lands the codec log world (the CITE-NEVER-LAND row law applies to
+    /// the DECODE path, not the logger face).
+    pub log: fn(raw_pkt: &[u8], lyr_len: u16, sink: &mut dyn FnMut(String)),
 }
 
 // ---------------------------------------------------------------------------
@@ -254,6 +259,9 @@ static UNKNOWN_DISPATCH: CodecDispatch = CodecDispatch {
         // the sentinel always refuses, terminating the decode loop.
         false
     },
+    log: |_raw_pkt, _lyr_len, _sink| {
+        // Ground DefaultCodec has no log() face (cd_default.cc); no-op.
+    },
 };
 
 /// EthCodec dispatch adapter (cd_eth.rs).
@@ -273,6 +281,13 @@ static ETH_DISPATCH: CodecDispatch = CodecDispatch {
         // The Rust twin calls EthCodec::decode with the three args; ptrs is unused.
         let eth = crate::codecs::cd_eth::EthCodec::default();
         eth.decode(raw, codec, sink)
+    },
+    log: |raw_pkt, lyr_len, sink| {
+        // DEV-033: the `-L dump` parity face lands the eth codec log
+        // (cd_eth.cc:123-:136 LogEthAddrs + ethertype). The Rust twin
+        // calls EthCodec::log with the three args.
+        let eth = crate::codecs::cd_eth::EthCodec::default();
+        eth.log(sink, raw_pkt, lyr_len)
     },
 };
 
@@ -323,6 +338,13 @@ static IPV4_DISPATCH: CodecDispatch = CodecDispatch {
         }
         ok
     },
+    log: |raw_pkt, lyr_len, sink| {
+        // DEV-033: the `-L dump` parity face lands the IPv4 codec log
+        // (cd_ipv4.cc:559-:625 Ipv4Codec::log). The Rust twin calls
+        // Ipv4Codec::log with the three args.
+        let ipv4 = crate::codecs::cd_ipv4::Ipv4Codec::default();
+        ipv4.log(sink, raw_pkt, lyr_len)
+    },
 };
 
 /// TcpCodec dispatch adapter (cd_tcp.rs).
@@ -369,6 +391,13 @@ static TCP_DISPATCH: CodecDispatch = CodecDispatch {
         let conf = crate::codecs::cd_tcp::TcpConf::default();
         let daq = crate::codecs::cd_tcp::TcpDaqFace::default();
         tcp.decode(raw, codec, &mut snort, &conf, daq, sink)
+    },
+    log: |raw_pkt, lyr_len, sink| {
+        // DEV-033: the `-L dump` parity face lands the TCP codec log
+        // (cd_tcp.cc:571-:598 TcpCodec::log). The Rust twin calls
+        // TcpCodec::log with the three args.
+        let tcp = crate::codecs::cd_tcp::TcpCodec::default();
+        tcp.log(sink, raw_pkt, lyr_len)
     },
 };
 
@@ -420,6 +449,15 @@ static UDP_DISPATCH: CodecDispatch = CodecDispatch {
         let daq = crate::codecs::cd_udp::DaqFace::default();
         udp.decode(raw, codec, &mut snort, &netpol, daq, sink)
     },
+    log: |raw_pkt, lyr_len, sink| {
+        // DEV-033: the `-L dump` parity face lands the UDP codec log
+        // (cd_udp.cc:484-:492 UdpCodec::log). The Rust twin calls
+        // UdpCodec::log with the three args.
+        let udp = crate::codecs::cd_udp::UdpCodec::new(Box::new(
+            crate::codecs::cd_udp::UdpCodecConfig::new(),
+        ));
+        udp.log(sink, raw_pkt, lyr_len)
+    },
 };
 
 /// Icmp4Codec dispatch adapter (cd_icmp4.rs).
@@ -443,5 +481,12 @@ static ICMP4_DISPATCH: CodecDispatch = CodecDispatch {
         let netpol = crate::main::policy::NetworkPolicy::default();
         let daq = crate::codecs::cd_icmp4::DaqFace::default();
         icmp4.decode(raw, codec, &mut snort, &netpol, daq, sink)
+    },
+    log: |raw_pkt, lyr_len, sink| {
+        // DEV-033: the `-L dump` parity face lands the ICMP4 codec log
+        // (cd_icmp4.cc:335-:360 Icmp4Codec::log). The Rust twin calls
+        // Icmp4Codec::log with the three args.
+        let icmp4 = crate::codecs::cd_icmp4::Icmp4Codec::default();
+        icmp4.log(sink, raw_pkt, lyr_len)
     },
 };

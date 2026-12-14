@@ -876,7 +876,7 @@ impl Icmp4Codec {
     /// is this one ntop arm). The IGNORED third C param (cc:337
     /// `const uint16_t` UNNAMED) is the never-read posture — no Rust
     /// slot.
-    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8]) {
+    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8], _lyr_len: u16) {
         // cc:339 the ICMPHdr overlay:
         let icmph = raw_pkt;
         let typ = *icmph.first().unwrap_or(&0);
