@@ -69,11 +69,28 @@ impl PassAction {
         }
     }
 
-    /// ground: void exec(Packet*, const ActInfo&) override
-    pub fn exec(&mut self, _pkt_data: Option<&[u8]>, _ai: &ActInfo) {
-        // ground: pass(p); ++pass_stats.pass;
-        // Rust: pass() function not ported; no-op with ground cite
-        increment_pass_stats();
+    /// ground: void exec(Packet*, const ActInfo&) override (act_pass.cc:54)
+    /// Ground: act_pass.cc:59-64
+    ///   void PassAction::exec(Packet* p, const ActInfo& ai)
+    ///   {
+    ///       if ( log_it(ai) )
+    ///       {
+    ///           pass();
+    ///           p->packet_flags |= PKT_PASS_RULE;
+    ///           ++pass_stats.pass;
+    ///       }
+    ///   }
+    pub fn exec(&mut self, _pkt_data: Option<&[u8]>, ai: &ActInfo) {
+        // ground :60: if ( log_it(ai) )
+        if ai.log {
+            // ground :62: pass();
+            // ground :63: p->packet_flags |= PKT_PASS_RULE;
+            // ground :64: ++pass_stats.pass;
+            //
+            // Rust: pass() function and PKT_PASS_RULE flag not yet wired;
+            // stats increment only with ground cite
+            increment_pass_stats();
+        }
     }
 }
 
