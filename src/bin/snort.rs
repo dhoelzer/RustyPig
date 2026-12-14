@@ -143,6 +143,25 @@ fn main() -> ExitCode {
             // This is the minimal read-mode path: no decode/flow/inspector
             // dispatch yet, just "read file, alloc packets, count them".
             let read_mode = (r.mirror.run_flags & RUN_FLAG__READ) != 0;
+
+            // ---- Phase 3: live-mode interface leg ----
+            // If -i was passed (and -r was NOT), capture from the interface.
+            let live_mode = !read_mode;
+            if live_mode {
+                // Clone the inputs to avoid borrowing spine while calling capture_live.
+                let devices = spine.daq_config.inputs.clone();
+                if !devices.is_empty() {
+                    for device in devices {
+                        println!("Capturing live from interface: {device}");
+                        match spine.capture_live(&device, -1, 1000) {
+                            Ok(count) => println!("  -> {} packets captured", count),
+                            Err(e) => eprintln!("  -> error: {e}"),
+                        }
+                    }
+                } else {
+                    println!("Live mode requested but no interfaces specified (-i <iface>)");
+                }
+            }
             if read_mode {
                 let mut total_packets = 0;
                 let mut files_read = 0;
