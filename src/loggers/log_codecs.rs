@@ -186,7 +186,11 @@ impl CodecLogger {
         // DEV-033: the codec log world lands here. The log_protocols walk
         // prints the per-layer codec name + protocol id, then calls the
         // per-codec log() method via the CodecDispatch.log function pointer.
-        crate::protocols::packet_manager::PacketManager::log_protocols(pkt, sink);
+        // The `txt` TextLog is threaded so the IPv4/TCP option printers
+        // (LogIpOptions / LogTcpOptions) write through it exactly as ground
+        // does (ground passes TextLog* to every codec's log()).
+        crate::protocols::packet_manager::PacketManager::log_protocols(
+            pkt, sink, Some(txt));
         // ground :142: TextLog_NewLine(test_file);
         sink("\n".to_string());
 

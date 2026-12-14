@@ -591,8 +591,13 @@ impl Ipv4Codec {
     /// offset/size. Ported per the row law (the codec log world is
     /// CITE-NEVER-LAND for the DECODE path, but the `-L dump` logger
     /// face lands here per the DEV-033 oracle-driven scope decision).
-    pub fn log(&self, sink: &mut dyn FnMut(String), raw_pkt: &[u8], lyr_len: u16) {
-        let _ = lyr_len; // cc:559 lyr_len used only for IP options walk
+    pub fn log(
+        &self,
+        sink: &mut dyn FnMut(String),
+        raw_pkt: &[u8],
+        lyr_len: u16,
+        txt: Option<&mut crate::log::text_log::TextLog>,
+    ) {
         // cc:563-:582 the obfuscate() gate — the Rust port has no
         // obfuscate() config face yet; the non-obfuscated arm lands.
         // cc:571-:573 inet_ntop src/dst (the LE-host raw u32 -> dotted).
@@ -629,8 +634,22 @@ impl Ipv4Codec {
             sink(" MF".to_string());
             mf_set = true;
         }
-        // cc:610-:616 IP options (the Rust port has no LogIpOptions
-        // wired to the codec log face yet; skip for now).
+        // cc:610-:614 IP options: if has_options(), emit '\t' + newline, then
+        // LogIpOptions(text_log, ip4h, lyr_len). Ground cd_ipv4.cc:610-:614.
+        if hlen > crate::protocols::ip_api::IP4_HEADER_LEN {
+            // The printer writes into the TextLog (ground's text_log param).
+            // Build the iterator over the raw IP segment bounded by lyr_len
+            // (ground: IpOptionIterator(ip4h, valid_ip4_len)).
+            if let Some(t) = txt {
+                sink("\t".to_string());
+                sink("\n".to_string());
+                let iter = crate::protocols::ipv4_options::IpOptionIterator::new_with_len(
+                    raw_pkt.as_ptr(), lyr_len as u8);
+                let mut now: crate::log::text_log::Clock = Box::new(|| 0);
+                let mut engine = crate::log::messages::LogEngine::default();
+                crate::log::log_text::log_ip_options(t, &iter, &mut now, &mut engine);
+            }
+        }
         // cc:618-:623 frag offset/size
         if mf_set || (frag_off & 0x1FFF) != 0 {
             sink(format!("\n\tFrag Offset: 0x{:04X}   Frag Size: 0x{:04X}\n",

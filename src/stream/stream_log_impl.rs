@@ -11,40 +11,47 @@
 use crate::stream::stream_log::StreamLog;
 use crate::stream::stream::Stream;
 use crate::protocols::packet::Packet;
-use crate::protocols::tcp_options::{TcpOptCode, TcpOptIterator};
+use crate::protocols::tcp_options::TcpOptIterator;
 
 /// stringify_tcp_options - ground: stream_log.cc:96-131
 /// Format TCP options for logging.
+///
+/// DEV-033 layer 6c: the TCP-option walk now goes through the ground-faithful
+/// `TcpOption` window (tcp_options.rs). Ground reads `opt.data` (a `uint8_t*`
+/// that is null for code <= 1 or len < 2); the twin exposes `data_slice()`.
 pub fn stringify_tcp_options(pkt: &Packet) -> String {
     let mut result = String::new();
 
-    // ground :99: create iterator from TCP header
-    // Note: pkt->ptrs.tcph is the TCP header pointer
-    // For now, use a simplified approach - full implementation would use pkt->ptrs.tcph
+    // ground :99: create iterator from TCP header. The layer-table face is not
+    // yet wired (see tcp_options.rs::new), so the walk is empty until the TCP
+    // layer start is carried on the Packet; this preserves the prior
+    // no-op behaviour for this face while the -L dump codec-log path (which
+    // uses new_with_len) lands the real option printing.
     let tcp_header = std::ptr::null();
     let iter = TcpOptIterator::new(tcp_header, pkt);
 
     // ground :101-121: iterate over options
     for opt in iter.iter() {
-        match opt.code {
-            TcpOptCode::Wscale => {
-                // ground :105-106: output window scale
-                // Note: opt.data is *const u8, need to dereference
-                let ws_val = unsafe { *opt.data };
-                result.push_str(&format!("ws {}, ", ws_val));
+        // ground matches on the TcpOptCode enum; the raw byte is the code.
+        match opt.code() {
+            3 => {
+                // TcpOptCode::Wscale — ground :105-106: output window scale
+                // (data[0] = the shift byte)
+                let data = opt.data_slice();
+                if let Some(&ws_val) = data.first() {
+                    result.push_str(&format!("ws {}, ", ws_val));
+                }
             }
-            TcpOptCode::Maxseg => {
-                // ground :108-113: output MSS
-                if opt.len >= 2 {
-                    // Note: opt.data is *const u8, need to dereference
-                    let mss = unsafe {
-                        u16::from_be_bytes([*opt.data, *opt.data.add(1)])
-                    };
+            2 => {
+                // TcpOptCode::Maxseg — ground :108-113: output MSS (two BE bytes)
+                let data = opt.data_slice();
+                if data.len() >= 2 {
+                    let mss = u16::from_be_bytes([data[0], data[1]]);
                     result.push_str(&format!("mss {}, ", mss));
                 }
             }
-            TcpOptCode::Sackok => {
-                // ground :115-116: output SACK OK
+            4 => {
+                // TcpOptCode::Sackok — ground :115-116: output SACK OK
                 result.push_str("sack OK, ");
             }
             _ => {}

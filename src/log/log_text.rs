@@ -492,6 +492,229 @@ pub fn log_ip_options(
     let _ = log.putc(b'\n', now, engine);
 }
 
+/// ground: `extract_16_bits` (log_text.cc:445-450) — memcpy + ntohs.
+/// The wire bytes are big-endian; on the LE dev host the memcpy reads the
+/// bytes reversed, so ntohs swaps them back. Twin: read BE directly.
+#[inline]
+fn extract_16_bits(data: &[u8]) -> u16 {
+    u16::from_be_bytes([data[0], data[1]])
+}
+
+/// ground: `extract_32_bits` (log_text.cc:452-457) — memcpy + ntohl.
+/// Twin: read BE directly.
+#[inline]
+fn extract_32_bits(data: &[u8]) -> u32 {
+    u32::from_be_bytes([data[0], data[1], data[2], data[3]])
+}
+
+/// ground: `LogTcpOptions` (log_text.cc:459-563) — the TCP option printer.
+///
+/// Two passes exactly like `log_ip_options`: first count the options (cc:465-
+/// :471, early-return if zero), then print `"TCP Options (%u) =>"` (cc:473 —
+/// NOTE: NO trailing space, unlike the IP printer's `"IP Options (%u) => "`)
+/// followed by each option. Known codes print a short name (+ a value for the
+/// value-carrying codes); an unknown code prints `" Kind %u, Len %u"` then the
+/// data bytes as `" |%02X ...|"` (cc:537-:561 — NOTE: trailing `"|"`, NO
+/// trailing space, and NO trailing NewLine, unlike the IP printer).
+///
+/// `opt.data` in ground is the inline `data[40]` of the packed `TcpOption`
+/// overlay (tcp_options.h:98-110); the twin walks the raw segment bytes and
+/// slices the data after the code+len header (the same semantics as
+/// `TcpOption::get_data()` — null when `code <= 1` or `len < 2`).
+pub fn log_tcp_options(
+    log: &mut TextLog,
+    options: &crate::protocols::tcp_options::TcpOptIterator,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    use crate::protocols::tcp_options::TcpOptCode;
+
+    // cc:465-:471: first pass — count the options; early-return on zero.
+    // The raw walk is bounded by the iterator's end_ptr; ground's LogTcpOptions
+    // has NO OPT_TRUNC/OPT_BADLEN check here (those are decode-path sentinels,
+    // cd_tcp.cc:458-:464, not produced by this raw overlay walk). The loop
+    // stops at end_ptr and on the EOL sentinel (TcpOption::next returns a null
+    // window for len < 2, which `equals(&e)` never matches but the ptr bound
+    // does — see the `o.ptr.is_null()` guard below).
+    let mut c = 0;
+    {
+        let mut o = options.begin();
+        let e = options.end();
+        while !o.equals(&e) && !o.is_null() {
+            c += 1;
+            o = o.next();
+        }
+    }
+    if c == 0 {
+        return;
+    }
+
+    // cc:473: TextLog_Print(log, "TCP Options (%u) =>", c);  (NO trailing space)
+    let _ = log.print("TCP Options (%u) =>", &[Arg::U(c as u64)], now, engine);
+
+    // cc:475-:562: the walk.
+    {
+        let mut o = options.begin();
+        let e = options.end();
+        while !o.equals(&e) && !o.is_null() {
+            let code = o.code();
+            let len = o.get_len();
+
+            // The data slice after the code+len header. get_data() is null for
+            // code <= 1 or len < 2; the value-carrying arms below guard on len.
+            let data = if code as u8 <= 1 || len < 2 {
+                &[][..]
+            } else {
+                o.data_slice()
+            };
+
+            // ground matches on the TcpOptCode enum; convert the raw byte.
+            // Codes 0..=13 map to the enum; anything else is ground's default
+            // arm (Kind/Len + hex). The conversion is exhaustive over 0..=13 so
+            // there is no sentinel collision.
+            if code <= 13 {
+                let code_enum = match code {
+                    0 => TcpOptCode::Eol,
+                    1 => TcpOptCode::Nop,
+                    2 => TcpOptCode::Maxseg,
+                    3 => TcpOptCode::Wscale,
+                    4 => TcpOptCode::Sackok,
+                    5 => TcpOptCode::Sack,
+                    6 => TcpOptCode::Echo,
+                    7 => TcpOptCode::Echoreply,
+                    8 => TcpOptCode::Timestamp,
+                    9 => TcpOptCode::PartialPerm,
+                    10 => TcpOptCode::PartialSvc,
+                    11 => TcpOptCode::Cc,
+                    12 => TcpOptCode::CcNew,
+                    _ => TcpOptCode::CcEcho, // 13
+                };
+                match code_enum {
+                    // cc:477-:479: MAXSEG -> " MSS: %u"
+                    TcpOptCode::Maxseg => {
+                        let val = if len >= 2 { extract_16_bits(data) } else { 0 };
+                        let _ = log.print(" MSS: %u", &[Arg::U(val as u64)], now, engine);
+                    }
+                    // cc:480-:481: EOL -> " EOL"
+                    TcpOptCode::Eol => {
+                        let _ = log.write(" EOL", -1, now, engine);
+                    }
+                    // cc:482-:483: NOP -> " NOP"
+                    TcpOptCode::Nop => {
+                        let _ = log.write(" NOP", -1, now, engine);
+                    }
+                    // cc:484-:486: WSCALE -> " WS: %u" (data[0] = the shift byte)
+                    TcpOptCode::Wscale => {
+                        let val = if !data.is_empty() { data[0] as u64 } else { 0 };
+                        let _ = log.print(" WS: %u", &[Arg::U(val)], now, engine);
+                    }
+                    // cc:487-:500: SACK -> " Sack: %u@%u" (two 16-bit halves)
+                    TcpOptCode::Sack => {
+                        let (val1, val2) = if len >= 4 {
+                            (extract_16_bits(data) as u64, extract_16_bits(&data[2..]) as u64)
+                        } else if len >= 2 {
+                            (extract_16_bits(data) as u64, 0)
+                        } else {
+                            (0, 0)
+                        };
+                        let _ = log.print(" Sack: %u@%u", &[Arg::U(val1), Arg::U(val2)], now, engine);
+                    }
+                    // cc:501-:503: SACKOK -> " SackOK " (trailing space)
+                    TcpOptCode::Sackok => {
+                        let _ = log.write(" SackOK ", -1, now, engine);
+                    }
+                    // cc:523-:525: ECHO -> " Echo: %u" (extract_32_bits, no guard)
+                    TcpOptCode::Echo => {
+                        let val = extract_32_bits(data) as u64;
+                        let _ = log.print(" Echo: %u", &[Arg::U(val)], now, engine);
+                    }
+                    // cc:527-:529: ECHOREPLY -> " Echo Rep: %u" (extract_32_bits)
+                    TcpOptCode::Echoreply => {
+                        let val = extract_32_bits(data) as u64;
+                        let _ = log.print(" Echo Rep: %u", &[Arg::U(val)], now, engine);
+                    }
+                    // cc:510-:513: TIMESTAMP -> " TS: %u %u" (two 32-bit words)
+                    TcpOptCode::Timestamp => {
+                        let (tsval, tsecr) = if data.len() >= 8 {
+                            (extract_32_bits(data) as u64, extract_32_bits(&data[4..]) as u64)
+                        } else {
+                            (0, 0)
+                        };
+                        let _ = log.print(" TS: %u %u", &[Arg::U(tsval), Arg::U(tsecr)], now, engine);
+                    }
+                    // cc:536-:538: CC -> " CC %u" (extract_32_bits, no guard)
+                    TcpOptCode::Cc => {
+                        let val = extract_32_bits(data) as u64;
+                        let _ = log.print(" CC %u", &[Arg::U(val)], now, engine);
+                    }
+                    // cc:540-:542: CC_NEW -> " CCNEW: %u" (extract_32_bits)
+                    TcpOptCode::CcNew => {
+                        let val = extract_32_bits(data) as u64;
+                        let _ = log.print(" CCNEW: %u", &[Arg::U(val)], now, engine);
+                    }
+                    // cc:544-:546: CC_ECHO -> " CCECHO: %u" (extract_32_bits)
+                    TcpOptCode::CcEcho => {
+                        let val = extract_32_bits(data) as u64;
+                        let _ = log.print(" CCECHO: %u", &[Arg::U(val)], now, engine);
+                    }
+                    // PartialPerm / PartialSvc have no ground LogTcpOptions arm;
+                    // they fall to ground's default (Kind/Len + hex). Twin: same.
+                    _ => {
+                        log_tcp_opt_default(log, code, len, data, now, engine);
+                    }
+                }
+            } else {
+                // cc:523-:561: default -> " Kind %u, Len %u" + " |%02X ...|"
+                log_tcp_opt_default(log, code, len, data, now, engine);
+            }
+
+            o = o.next();
+        }
+    }
+    // NOTE: NO trailing NewLine (cc:563 ends the function — unlike the IP printer).
+}
+
+/// ground: `LogTcpOptions` default arm (log_text.cc:537-561) — an unknown TCP
+/// option prints `" Kind %u, Len %u"`, then (when `len > 2`) the data bytes as
+/// `" |%02X ...|"` (trailing `"|"`, NO trailing space, NO trailing NewLine).
+fn log_tcp_opt_default(
+    log: &mut TextLog,
+    code: u8,
+    len: u8,
+    data: &[u8],
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    let _ = log.print(" Kind %u, Len %u", &[Arg::U(code as u64), Arg::U(len as u64)], now, engine);
+    if len <= 2 || data.is_empty() {
+        return;
+    }
+    // data[0]
+    let _ = log.print(" |%02X", &[Arg::U(data[0] as u64)], now, engine);
+    // data[1 .. len-2]
+    let n = data.len();
+    let mut j = 1;
+    while j < n.saturating_sub(2) {
+        let _ = log.print(" %02X", &[Arg::U(data[j] as u64)], now, engine);
+        j += 1;
+    }
+    let _ = log.write("|", -1, now, engine);
+}
+
+/// ground: `LogTcpOptions(TextLog*, const TCPHdr*, uint16_t)` (log_text.cc:565-
+/// :569) — the from-header wrapper. Builds a `TcpOptIterator` over the raw TCP
+/// segment bounded by `valid_tcp_len` and hands it to `log_tcp_options`.
+pub fn log_tcp_options_from_hdr(
+    log: &mut TextLog,
+    tcph: &[u8],
+    valid_tcp_len: u16,
+    now: &mut Clock,
+    engine: &mut LogEngine,
+) {
+    let iter = crate::protocols::tcp_options::TcpOptIterator::new_with_len(tcph.as_ptr(), valid_tcp_len);
+    log_tcp_options(log, &iter, now, engine);
+}
+
 
 // ============================================================================
 // ============================================================================
