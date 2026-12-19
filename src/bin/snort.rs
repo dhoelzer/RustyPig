@@ -72,7 +72,7 @@ fn main() -> ExitCode {
     let result = parse_cmd_line(&argv_refs, &mut world);
 
     match result {
-        Some(r) => {
+        Some(mut r) => {
             let _ = prompt(); // the SNORT_PROMPT face is carried, not re-printed
 
             // ---- Option A: drive the real Snort::setup / Snort::cleanup ----
@@ -114,6 +114,16 @@ fn main() -> ExitCode {
             if let Some(ref cli_daq) = r.mirror.daq_config {
                 spine.daq_config.inputs = cli_daq.inputs.clone();
             }
+            // Phase 2 unit 4: replay the `-R` aux-rules string the CLI parse
+            // filled on the mirror (SnortConfigMirror.rules, snort_module.rs
+            // :731; the -R leg at :1307 calls parser_append_rules into it) onto
+            // the spine's rules seat, so the SnortConfigWorld::parse_rules seam
+            // leg can drive the real parse_rules_driver over it. Only the aux
+            // string carries CLI state (policies/counts are seeded by the
+            // driver + PolicyMap ctor invariant); RuleCoreState is not Clone,
+            // so the String field rides by value. Ground: the rule state lives
+            // on SnortConfig and ParseRules (parser.cc :443) reads it.
+            spine.rules.s_aux_rules = std::mem::take(&mut r.mirror.rules.s_aux_rules);
             // DEV-033 layer 5: replay the -L value onto the spine's real
             // SnortConfig (SnortConfig::set_log_mode, snort_configp.rs :2340).
             // The parse leg stored the raw string on the mirror (the mirror

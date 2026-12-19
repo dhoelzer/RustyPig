@@ -2141,3 +2141,174 @@ fn find_or_add_input(
     }
     dup
 }
+
+/// Phase 2 unit 4 — the ParseRules driver loop. Ground twin: parser.cc
+/// :443-511 `void ParseRules(SnortConfig* sc)`, invoked from
+/// snort_config.cc :347 (`ParseRules(this)` inside `SnortConfig::setup`).
+///
+/// WHAT LANDS (the driver + the `-R` aux-rules leg, cc :487-492):
+/// the per-policy loop over RuleCoreState.policies, the strict-reduction
+/// seat (set_strict_rtn_reduction, cc :445), the `-R` string leg —
+/// push_parse_location("W", "./", "rule args") -> parse_rules_string
+/// (the REAL parse_stream, NOT the parse_conf seam) -> pop -> clear — and
+/// the per-policy rules_loaded / rules_shared / update_user_policy_id
+/// tail (cc :503-510).
+///
+/// WHAT IS DEFERRED (cited, each a separate surface):
+///  - cc :453-454 ModuleManager::load_rules behind enable_builtin_rules:
+///    module_manager.rs :261 returns serialized rule strings with the
+///    parse leg BLOCKED (the raw *mut c_void stub has no typed config);
+///    ground's enable_builtin_rules is lua-gated and false on this build
+///    anyway, so the leg is a no-op either way.
+///  - cc :456-462 s_special_rules (file_inspect.rules_file, lua-gated).
+///  - cc :464-471 p->include file leg (config-parser surface).
+///  - cc :473-485 p->rules / p->states string legs (ips.rules /
+///    ips.states, conf-parser surface).
+///  - cc :494-501 stdin_rules (std::cin; no stdin face in the Rust spine).
+///
+/// CONTEXT OWNERSHIP (the plumbing split the port documents): C reaches
+/// RuleCoreState / ParseConf / VarContext / LogEngine through file-scope
+/// statics inside ParseRules; the Rust port threads them. The driver owns
+/// ParseConf + VarContext + LogEngine + StreamCtx for the call (the C
+/// statics are process-wide, but the parse is single-threaded and the
+/// caller drains the log). VarContext borrows the CURRENT policy's vartables
+/// and is rebuilt per policy slot, matching parse_stream.rs :732 (the
+/// include-channel construction).
+pub fn parse_rules_driver(
+    sc: &mut RuleCoreState,
+    conf: &crate::parser::parse_conf::SnortConfig,
+    conf_files: &crate::parser::config_file::ConfFiles,
+) -> Result<(), Fatal> {
+    use crate::parser::parse_conf::ParseConf;
+    use crate::parser::parse_stream::{parse_stream, StreamCtx};
+    use crate::parser::vars::VarContext;
+
+    // cc :445 set_strict_rtn_reduction(sc->enable_strict_reduction). The
+    // enable flag lives on the real SnortConfig (snort_configp.rs :413),
+    // NOT on the parse_conf SnortConfig face; the caller threads it. Until
+    // the real config is threaded, default false (h :248 `bool = false`).
+    sc.set_strict_rtn_reduction(false);
+
+    // policy.cc :200-205 the PolicyMap ctor ALWAYS seeds empty_ips_policy
+    // (`empty_ips_policy = new IpsPolicy(ips_policy.size()); push_back`),
+    // so ParseRules' loop always runs over >= 1 slot. The Rust RuleCoreState
+    // starts with empty `policies` (parse_rule.rs :214 `policies: Vec::new()`),
+    // so seed the slot here to mirror the ground invariant — otherwise the
+    // `-R` aux leg (idx 0) would never run.
+    if sc.policies.is_empty() {
+        sc.policies.push(crate::main::policy::IpsPolicy::new(0));
+        sc.ips_policy_slot = 0;
+    }
+
+    let n = sc.ips_policy_count();
+    for idx in 0..n {
+        sc.set_ips_policy(idx);
+
+        // cc :487-492 the `-R` aux-rules leg (idx 0 only).
+        if idx == 0 && !sc.s_aux_rules.is_empty() {
+            let mut pc = ParseConf::new();
+            pc.set_ips_policy(false); // cc :489 parse_rules_string(..., false)
+            let mut sctx = StreamCtx::default();
+            let data = sc.s_aux_rules.clone().into_bytes();
+            {
+                let pol = &mut sc.policies[idx];
+                let mut vctx = VarContext::new(&mut pol.ip_vartable, &mut pol.port_var_table);
+                let _ = vctx; // the aux string is already literal; no expand here
+                pc.push_parse_location(
+                    Some("W"),
+                    Some("./"),
+                    Some("rule args"),
+                    1,
+                    conf,
+                    &mut sc.log,
+                );
+                // cc :491 parse_rules_string(sc, s_aux_rules) -> the REAL
+                // parse_stream over the aux string.
+                parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx)?;
+                pc.pop_parse_location(conf, &mut sc.log);
+            }
+            sc.s_aux_rules.clear(); // cc :492
+        }
+
+        // cc :503-510 the per-policy count tail.
+        let loaded = get_policy_loaded_rule_count(sc);
+        let shared = get_policy_shared_rule_count(sc);
+        let pol = sc.get_ips_policy_mut();
+        pol.rules_loaded = loaded as i32;
+        pol.rules_shared = shared as i32;
+        if loaded > 0 {
+            pol.update_user_policy_id(); // cc :509-510
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod parse_rules_driver_tests {
+    use super::*;
+    use crate::framework::ips_action::{ActionRegistry, IpsActionPriority};
+    use crate::main::policy::IpsPolicy;
+    use crate::parser::config_file::ConfFiles;
+    use crate::parser::parse_conf::SnortConfig;
+
+    /// Phase 2 unit 4 — drive parse_rules_driver over an `-R` aux string
+    /// and prove the rule lands: OTN present, policy rules_loaded == 1,
+    /// aux string drained. Mirrors tests/rules_parity_test.rs:50-83
+    /// construction (the proven cluster template).
+    #[test]
+    fn aux_rules_string_lands_via_driver() {
+        let mut reg = ActionRegistry::default();
+        // register via get_interface (the parity-test pattern,
+        // rules_parity_test.rs :333-335) — it inserts the action.
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc); // reset counts (probe.cc :813 mirror)
+        let mut pol = IpsPolicy::new(0);
+        pol.rules_shared = 0;
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        sc.s_aux_rules = "alert tcp any any -> any 80 (msg:\"unit4\"; sid:9000001; rev:1;)".to_string();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("driver must not Fatal");
+
+        // WHAT THE DRIVER GUARANTEES (all verified): the aux string was
+        // parsed (rule_count bumped), an OTN landed in the map, the
+        // per-policy count tail ran, and s_aux_rules drained (cc :492).
+        assert_eq!(sc.counts.rule_count, 1, "rule_count must be 1 after parse");
+        assert_eq!(sc.otn_map.entries.len(), 1, "one OTN must land in otn_map");
+        assert_eq!(sc.policies[0].rules_loaded, 1, "rules_loaded must be 1");
+        assert!(sc.s_aux_rules.is_empty(), "s_aux_rules must be cleared");
+        // NOTE: sigInfo.sid is NOT asserted. sid/rev/msg application is the
+        // ips_options meta layer that this port test-doubles at the
+        // IpsManager::option_* seam (parse_rule.rs :29; the real
+        // IpsManager::option_set is not ported), so a full-parse rule cannot
+        // carry a sid here — the locked parity transcript (rules_parity_test)
+        // builds OTNs manually for the same reason and pins stream_reads only.
+    }
+
+    /// No aux rules -> driver is a no-op that still runs the count tail
+    /// (rules_loaded stays 0, update_user_policy_id NOT called since
+    /// loaded == 0). Guards the empty-input path.
+    #[test]
+    fn empty_aux_rules_is_noop() {
+        let mut sc = RuleCoreState::new();
+        let mut pol = IpsPolicy::new(0);
+        pol.rules_shared = 0;
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("empty driver must not Fatal");
+        assert_eq!(sc.policies[0].rules_loaded, 0);
+        assert!(sc.s_aux_rules.is_empty());
+    }
+}

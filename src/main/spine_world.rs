@@ -44,6 +44,7 @@ use crate::packet_io::sfdaq::SFDaq;
 use crate::packet_io::sfdaq_config::SFDAQConfig;
 use crate::packet_io::trough::Trough;
 use crate::protocols::packet_manager::PacketManager;
+use crate::detection::parse_rule::RuleCoreState;
 
 /// The ground `SNORT_PROMPT` env face (`main.cc:1300`). The default prompt is
 /// `o")~ ` (the Snort++ prompt) — a cite, not a re-fork.
@@ -86,6 +87,14 @@ pub struct SpineWorld {
     /// `-L dump` sets this to `SnortLog` (snort_config.cc :978); the read/live
     /// loops call it per packet to dispatch to the codec logger.
     pub main_hook: Option<crate::main::snort_configp::MainHook>,
+    /// Phase 2 unit 4 — the rules seat the spine drives. The `-R` aux string
+    /// is filled on the CLI mirror (`SnortConfigMirror.rules`,
+    /// snort_module.rs :731) and replayed here by bin/snort.rs; the
+    /// `SnortConfigWorld::parse_rules` / `parse_rules_finish` seam legs then
+    /// drive the real `parse_rules_driver` + `parse_rule_print` over it.
+    /// Ground: the rule state lives on SnortConfig (parser.cc ParseRules
+    /// :443 / ParseRulesFinish :630 read `sc->port_tables` + the ips policy).
+    pub rules: RuleCoreState,
     /// DEV-033 layer 8 — when set, the read/live envelope legs (Retry queue /
     /// `++ [0]` / `-- [0]`) write STRAIGHT to stdout instead of buffering into
     /// LogEngine.out. Ground's LogMessage writes to stdout in real time
@@ -133,6 +142,7 @@ impl Default for SpineWorld {
             policy_map: None,
             source_label: String::new(),
             main_hook: None,
+            rules: RuleCoreState::default(),
             stream_stdout: false,
         }
     }
@@ -965,6 +975,89 @@ impl SnortConfigWorld for SpineWorld {
             self.policy_map = Some(crate::main::policy::PolicyMap::new());
         }
         self.policy_map.as_mut().unwrap().setup_network_policies()
+    }
+
+    /// Phase 2 unit 4 — cc :347 ParseRules(this) (parser.cc :443). The `-R`
+    /// aux string was replayed from the CLI mirror into `self.rules` by
+    /// bin/snort.rs; drive the real parse_rules_driver over it. The log face
+    /// is swapped in so the Loading/Finished rule-args banners reach stdout
+    /// (the driver's push_parse_location prints through it).
+    fn parse_rules(&mut self, log: &mut crate::log::messages::LogEngine) {
+        use crate::parser::config_file::ConfFiles;
+        use crate::parser::parse_conf::SnortConfig as ParseConfSc;
+
+        // The driver is typed against the parse_conf SnortConfig face (the
+        // show_file_codes knob the Loading/Finished banners read); thread the
+        // world's run-flag so the banner format matches ground.
+        let mut conf = ParseConfSc::default();
+        conf.set_show_file_codes(self.sc.as_ref().map_or(false, |sc| sc.show_file_codes()));
+
+        // Phase 2 unit 4: seed the standard IPS actions into the registry so
+        // action resolution succeeds. Ground registers these via the plugin
+        // system (action_manager.cc :102 ActionManager::get_interface; the
+        // alert/log/pass ActionApi at act_alert.cc :96 / act_log.cc :102 /
+        // act_pass.cc :103). Without them get_action_type returns
+        // max_action_types and s_ignore fires (parse_rule.rs :721-724), so the
+        // rule lands in skip_count instead of rule_count.
+        self.rules.action_registry.get_interface(
+            "log", crate::framework::ips_action::IpsActionPriority::Log);
+        self.rules.action_registry.get_interface(
+            "alert", crate::framework::ips_action::IpsActionPriority::Alert);
+        self.rules.action_registry.get_interface(
+            "pass", crate::framework::ips_action::IpsActionPriority::Pass);
+
+        // Swap the world's log into the rules seat so the driver's
+        // push_parse_location / pop_parse_location banners ride the world's
+        // stdout face (stream_stdout armed by bin/snort.rs).
+        let saved_log = std::mem::replace(&mut self.rules.log, LogEngine::default());
+        self.rules.log = LogEngine::default();
+        self.rules.log.stream_stdout = log.stream_stdout;
+
+        let conf_files = ConfFiles::default();
+        let _ = crate::detection::parse_rule::parse_rules_driver(
+            &mut self.rules, &conf, &conf_files,
+        );
+
+        // Drain the rules-seat log into the world log (stdout already wrote
+        // through; the buffered tail rides along).
+        let rules_log = std::mem::replace(&mut self.rules.log, saved_log);
+        for ev in rules_log.out {
+            self.log.out.push(ev);
+        }
+    }
+
+    /// Phase 2 unit 4 — cc :361 ParseRulesFinish(this) (parser.cc :630). The
+    /// Rust port lands the parse_rule_print leg (rule counts / port rule
+    /// counts tables); show_pcre_counts / ShowPolicyStats / PortTablesFinish
+    /// ride their own seams. flowbits_counts reads the BIT_MAP statics.
+    fn parse_rules_finish(&mut self, log: &mut crate::log::messages::LogEngine) {
+        let (fb_total, fb_unchk, fb_unset) = crate::ips_options::ips_flowbits::flowbits_counts();
+
+        // Phase 2 unit 4: cc parser.cc :635-636 — `if ( !sc->dump_rule_info() )
+        // reduce_rtns(sc);`. reduce_rtns (parse_rule.rs :1852) is what calls
+        // parse_rule_finish_ports (:1881), which bumps the per-protocol port
+        // counts (tcp_cnt/udp_cnt/ip_cnt/icmp_cnt) that the `port rule counts`
+        // table reads. Without it the table is empty and parse_rule_print's
+        // :1289 early-return skips it.
+        let dump_rule_info = self.sc.as_ref().map_or(false, |sc| sc.dump_rule_info());
+        if !dump_rule_info {
+            crate::detection::parse_rule::reduce_rtns(&mut self.rules);
+        }
+
+        // Swap the world's log into the rules seat so parse_rule_print's
+        // log_label / log_count banners ride the stdout face.
+        let saved_log = std::mem::replace(&mut self.rules.log, LogEngine::default());
+        self.rules.log = LogEngine::default();
+        self.rules.log.stream_stdout = log.stream_stdout;
+
+        crate::detection::parse_rule::parse_rule_print(
+            &mut self.rules, fb_total as u64, fb_unchk as u64, fb_unset as u64,
+        );
+
+        let rules_log = std::mem::replace(&mut self.rules.log, saved_log);
+        for ev in rules_log.out {
+            self.log.out.push(ev);
+        }
     }
 }
 

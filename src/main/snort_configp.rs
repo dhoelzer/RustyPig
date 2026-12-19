@@ -890,8 +890,10 @@ pub trait SnortConfigWorld {
     /// cc :344 helpers/challenge_response_auth.h :66 load_shared_secret
     /// (file-reading wall -> seam)
     fn load_shared_secret(&mut self, _file: &str) -> Option<(Vec<u8>, usize)> { None }
-    /// cc :347 ParseRules(this) (parser/parser.h wall)
-    fn parse_rules(&mut self) {}
+    /// cc :347 ParseRules(this) (parser/parser.h wall). Phase 2 unit 4: the
+    /// `-R` aux leg rides the real parse_rules_driver; the log face threads
+    /// through so the Loading/Finished rule-args banners reach stdout.
+    fn parse_rules(&mut self, _log: &mut crate::log::messages::LogEngine) {}
     /// cc :350 IpsAction::get_max_types() (framework/ips_action.h :80
     /// face; evalOrder length)
     fn ips_action_max_types(&self) -> usize { 0 }
@@ -899,8 +901,10 @@ pub trait SnortConfigWorld {
     fn order_rule_lists(&mut self) {}
     /// cc :356 rule_states->apply(this) (framework rule-states wall)
     fn rule_state_apply(&mut self) {}
-    /// cc :361 ParseRulesFinish (parser wall)
-    fn parse_rules_finish(&mut self) {}
+    /// cc :361 ParseRulesFinish (parser wall). Phase 2 unit 4: rides the real
+    /// parse_rule_print (rule counts / port rule counts tables) over the
+    /// spine's rules seat; log threads through for the stdout face.
+    fn parse_rules_finish(&mut self, _log: &mut crate::log::messages::LogEngine) {}
     /// cc :364 IpsManager::verify (managers/ips_manager.h wall)
     fn ips_manager_verify(&mut self) {}
     /// cc :366 fpCreateFastPacketDetection (detection/fp_create.h wall;
@@ -1502,7 +1506,7 @@ impl SnortConfig {
         SnortConfig::init_policies(self, log); // cc :346
 
         // cc :347 ParseRules(this) (parser wall -> seam):
-        w.parse_rules();
+        w.parse_rules(log);
 
         // cc :349-350 the comment "Allocate evalOrder before calling
         // the OrderRuleLists" + `evalOrder = new int[IpsAction::get_
@@ -1520,7 +1524,7 @@ impl SnortConfig {
             self.rule_states = None; // the `delete rule_states;` + nullptr store -> the drop face
         }
 
-        w.parse_rules_finish();
+        w.parse_rules_finish(log);
 
         // cc :363-:364 the comment "Need to do this after dynamic
         // detection stuff is initialized, too" + IpsManager::verify:

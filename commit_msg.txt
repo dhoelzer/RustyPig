@@ -1,30 +1,52 @@
-Phase 2 unit 2: wire plugin_manager_init seat — PluginManager::init + module registration (ground snort.cc:119, modules.cc:2367-2418)
+Phase 2 unit 4: land the ParseRules driver + wire the -R rules path end-to-end (ground parser.cc:443-511, snort_config.cc:347, parse_rule.cc:728)
 
-The spine_world plugin_manager_init seat (cc:119) was an empty stub. This
-lands it:
+The rules-loader surface was a zero-caller island: parse_rules_driver,
+parse_rule_print, reduce_rtns, flowbits_counts and the port-count
+bumps all existed but nothing reached them, so `-R <file>` emitted
+NONE of the ground rule transcript (the 15-line Loading/Finished
+rule-args + rule counts + port rule counts block, ground -R diff 3a4,18).
 
-- PluginManager::init() — creates the PlugSet (plugin_manager.rs :118-124,
-  twin of plugin_manager.cc :596).
-- Registers the four already-ported module twins through the landed
-  add_module API (plugin_manager.rs :254, twin of plugin_manager.cc
-  :968-985): SnortModule (snort), ActionsModule (ips_actions),
-  NetworkModule (network), FilePolicyModule (file_policy). Box::leak keeps
-  them alive for process lifetime (ground never deletes them either).
-  Mirrors ground's add_independent_modules() (modules.cc :2367-2418),
-  restricted to the modules the Rust port has landed.
+Landed (4 files):
 
-FileIdModule stays UNregistered, mirroring ground: it is added by the
-inspector mechanism (file_inspect.cc :126) only when file inspection is
-configured. None of the registered twins override has_dynamic_stats(), so
-the unit-1 dynamic-stats walk still yields nothing — corpus ground output
-shows no dynamic section, parity holds.
+- parse_rule.rs: parse_rules_driver (ground twin parser.cc:443-511) —
+  the per-policy loop, strict-reduction seat, the `-R` aux-rules leg
+  (push_parse_location "W"/"./"/"rule args" -> the REAL parse_stream ->
+  pop -> clear, cc :487-492), and the per-policy rules_loaded/rules_shared
+  /update_user_policy_id tail (cc :503-510). Seeds the PolicyMap ctor
+  invariant (policy.cc:200-205 empty_ips_policy always pushed) so the
+  idx-0 aux leg runs. Plus 2 unit tests (aux lands: rule_count==1, OTN
+  in map, rules_loaded==1, aux drained; empty aux is a no-op).
 
-Registry consumers (pig_pen.rs, ips_action.rs, trace_config.rs) are all
-stubs/placeholders today, so populating the registry changes no output.
+- snort_configp.rs: the SnortConfigWorld seam legs parse_rules /
+  parse_rules_finish widened to take &mut LogEngine (the log face must
+  thread through so the banners reach stdout); setup() passes its log.
 
-Verification:
-- cargo build: GREEN (0 errors)
-- corpus2 -L dump parity vs 068ed22 baseline: INTACT (diff clean modulo
-  wall-clock summary lines)
-- cargo test --lib: 667 passed; 1 failed (baseline test_dce2_iface_option_hash)
-- snort_bin_parity_test: 8 passed; 0 failed
+- spine_world.rs: new `rules: RuleCoreState` seat on SpineWorld + the
+  two seam impls. parse_rules seeds the standard IPS actions (log/alert/
+  pass, ground action_manager.cc:102 + act_alert.cc:96 / act_log.cc:102 /
+  act_pass.cc:103 — without them get_action_type returns max types and
+  s_ignore fires, so the rule landed in skip_count not rule_count),
+  swaps the world log into the seat, drives the driver. parse_rules_finish
+  calls reduce_rtns when !dump_rule_info (parser.cc:635-636 — that's what
+  calls parse_rule_finish_ports and bumps the per-protocol port counts),
+  then parse_rule_print over the flowbits_counts totals.
+
+- bin/snort.rs: replay the `-R` aux string from the CLI mirror
+  (SnortConfigMirror.rules.s_aux_rules, snort_module.rs:731) onto the
+  spine seat before Snort::setup; RuleCoreState is not Clone so the
+  String field rides by value via std::mem::take.
+
+VERIFIED:
+- `-R` PARITY: INTACT — the full 326-line ground `-R` dump matches
+  byte-for-byte after timing normalization (Loading/Finished rule args,
+  rule counts, port rule counts all present).
+- corpus1 `-L dump` PARITY: INTACT — the no-rules path is unchanged
+  (311 lines, no rule noise added).
+- lib 671 passed / 1 failed (only the known pre-existing
+  test_dce2_iface_option_hash); driver tests 2/2; bin parity 8/8.
+
+DEFERRED (cited): ModuleManager::load_rules behind enable_builtin_rules
+(lua-gated, false on this build); s_special_rules; p->include/rules/states
+string legs; stdin_rules; show_pcre_counts / ShowPolicyStats /
+PortTablesFinish (each a separate surface). The sid/rev/msg application
+stays test-doubled at the IpsManager::option_* seam (pre-existing gap).
