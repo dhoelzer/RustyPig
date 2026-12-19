@@ -1044,6 +1044,12 @@ impl SnortConfigWorld for SpineWorld {
     fn parse_rules_finish(&mut self, log: &mut crate::log::messages::LogEngine) {
         let (fb_total, fb_unchk, fb_unset) = crate::ips_options::ips_flowbits::flowbits_counts();
 
+        // Phase 2 unit 11: cc parser.cc :632 — show_pcre_counts(). Ground
+        // calls it FIRST, before ShowPolicyStats (:633). The twin
+        // (ips_pcre.rs:215) early-returns when pcre_rules == 0 (the cc:117-:118
+        // arm), so the leg is dark unless a pcre option landed.
+        crate::ips_options::ips_pcre::show_pcre_counts(log);
+
         // Phase 2 unit 10: cc parser.cc :633 — ShowPolicyStats(sc). Ground
         // calls it BEFORE reduce_rtns (:636); the otn_map walk counts
         // enabled rtns per policy id and emits the `ips policies rule
@@ -1064,6 +1070,18 @@ impl SnortConfigWorld for SpineWorld {
         let dump_rule_info = self.sc.as_ref().map_or(false, |sc| sc.dump_rule_info());
         if !dump_rule_info {
             crate::detection::parse_rule::reduce_rtns(&mut self.rules);
+        }
+
+        // Phase 2 unit 11: cc parser.cc :638 — set_ips_policy(sc, 0). The
+        // navigator resets the thread-local ips slot to ips_policy[0] after
+        // the finish legs ran. set_ips_policy_idx (policy.rs:1239, the
+        // cc:405-:411 twin) carries the `i < ips_policy_count()` gate; the
+        // C face derefs pm unguarded (cc:409 — ParseRulesFinish is only
+        // reached with a policy_map in place), so the Rust gate keeps the
+        // same precondition posture: the leg runs only when the spine has
+        // the policy_map, else it stays dark.
+        if let Some(policy_map) = self.policy_map.as_ref() {
+            crate::main::policy::set_ips_policy_idx(policy_map, 0);
         }
 
         // Swap the world's log into the rules seat so parse_rule_print's
