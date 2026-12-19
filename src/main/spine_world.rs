@@ -657,10 +657,19 @@ impl SnortWorld for SpineWorld {
     /// section, so parity holds with an empty dynamic walk.
     fn plugin_manager_init(&mut self) {
         use crate::actions::actions_module::ActionsModule;
-        use crate::main::modules::FilePolicyModule;
+        use crate::main::modules::{
+            ActiveModule, AlertsModule, AttributeTableModule, ClassificationsModule, EventFilterModule,
+            EventQueueModule, FilePolicyModule, HostsModule, InspectionModule, IpsModule, MPDataBusModule,
+            PacketsModule, ProcessModule, RateFilterModule, ReferencesModule,
+            ReloadSurvivorSubscriptionsModule, SearchEngineModule, SuppressModule,
+        };
         use crate::main::network_module::NetworkModule;
         use crate::main::snort_module::SnortModule;
         use crate::managers::plugin_manager::PluginManager;
+        use crate::memory::memory_module::MemoryModule;
+        use crate::packet_io::sfdaq_module::SFDAQModule;
+        use crate::payload_injector::payload_injector_module::PayloadInjectorModule;
+        use crate::profiler::profiler_module::ProfilerModule;
         use std::ffi::c_void;
 
         // Ground: PluginManager::init() — create the PlugSet (cc :596).
@@ -680,6 +689,73 @@ impl SnortWorld for SpineWorld {
 
         let file_policy = Box::leak(Box::new(FilePolicyModule::new()));
         PluginManager::add_module("file_policy", file_policy as *mut FilePolicyModule as *mut c_void);
+
+        // Phase 2 unit 12: close the registration gap — the independent
+        // modules (ground modules.cc :2367-2414) whose Rust twins have
+        // landed. Registered in the EXACT ledger order of
+        // INDEPENDENT_MODULE_IDS (modules.rs :3530), one leg per C line.
+        // Each Box::leak keeps the twin alive for the process lifetime
+        // (ground never deletes them either). The ids ride the ledger
+        // strings VERBATIM — every one measured from the owning TU's ctor
+        // seat at the ground head (the ledger doc blocks carry the cites).
+        macro_rules! reg {
+            ($ctor:expr, $id:expr) => {{
+                let m = Box::leak(Box::new($ctor));
+                PluginManager::add_module($id, m as *mut _ as *mut c_void);
+            }};
+        }
+
+        // :2370 ClassificationsModule
+        reg!(ClassificationsModule::new(), "classifications");
+        // :2373 MemoryModule
+        reg!(MemoryModule::new(), "memory");
+        // :2374 MPDataBusModule
+        reg!(MPDataBusModule::new(), "mp_data_bus");
+        // :2376 PacketsModule
+        reg!(PacketsModule::new(), "packets");
+        // :2377 ProcessModule
+        reg!(ProcessModule::new(), "process");
+        // :2378 ProfilerModule
+        reg!(ProfilerModule::new(), "profiler");
+        // :2379 ReferencesModule
+        reg!(ReferencesModule::new(), "references");
+        // :2380 ReloadSurvivorSubscriptionsModule
+        reg!(ReloadSurvivorSubscriptionsModule::new(), "reload_survivor");
+        // :2381 SearchEngineModule
+        reg!(SearchEngineModule::new(), "search_engine");
+        // :2382 SFDAQModule (the C name is "daq", sfdaq_module.cc :86)
+        reg!(SFDAQModule::new(), "daq");
+        // :2383 PayloadInjectorModule
+        reg!(PayloadInjectorModule::new(), "payload_injector");
+        // :2388 AlertsModule
+        reg!(AlertsModule::new(), "alerts");
+        // :2389 EventQueueModule
+        reg!(EventQueueModule::new(), "event_queue");
+        // :2390 OutputModule (get_rules() rides the typed rule-table seam
+        // seeded below, NOT the vtable — plugin_manager.rs stores opaque
+        // *mut c_void with no type-erased dispatch)
+        reg!(crate::main::modules::OutputModule::new(), "output");
+        // :2393 ActiveModule
+        reg!(ActiveModule::new(), "active");
+        // :2399 EventFilterModule
+        reg!(EventFilterModule::new(), "event_filter");
+        // :2401 RateFilterModule
+        reg!(RateFilterModule::new(), "rate_filter");
+        // :2402 SuppressModule
+        reg!(SuppressModule::new(), "suppress");
+        // :2406 InspectionModule
+        reg!(InspectionModule::new(), "inspection");
+        // :2407 IpsModule
+        reg!(IpsModule::new(), "ips");
+        // :2411 AttributeTableModule
+        reg!(AttributeTableModule::new(), "attribute_table");
+        // :2412 HostsModule
+        reg!(HostsModule::new(), "hosts");
+        // :2413 HostTrackerModule — NOT registered: the Rust twin
+        // (host_tracker/host_tracker_module.rs:12) is a bare struct with NO
+        // ctor face landed yet (ground host_tracker_module.cc :86 rides the
+        // Module base ctor). Lands with its ctor.
+        // :2414 HostCacheModule — ditto (host_cache_module.rs bare struct).
 
         // Ground modules.cc :2390 registers OutputModule, whose get_rules()
         // rides the ModuleVirt vtable. The Rust PluginManager stores
