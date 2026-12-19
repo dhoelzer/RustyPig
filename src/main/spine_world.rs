@@ -663,6 +663,8 @@ impl SnortWorld for SpineWorld {
             PacketsModule, ProcessModule, RateFilterModule, ReferencesModule,
             ReloadSurvivorSubscriptionsModule, SearchEngineModule, SuppressModule,
         };
+        use crate::detection::detection_module::DetectionModule;
+        use crate::js_norm::js_norm_module::JsNormModule;
         use crate::main::network_module::NetworkModule;
         use crate::main::snort_module::SnortModule;
         use crate::managers::plugin_manager::PluginManager;
@@ -707,6 +709,8 @@ impl SnortWorld for SpineWorld {
 
         // :2370 ClassificationsModule
         reg!(ClassificationsModule::new(), "classifications");
+        // :2372 DetectionModule (detection_module.cc :154 zero-arg ctor)
+        reg!(DetectionModule::new(), "detection");
         // :2373 MemoryModule
         reg!(MemoryModule::new(), "memory");
         // :2374 MPDataBusModule
@@ -739,6 +743,8 @@ impl SnortWorld for SpineWorld {
         reg!(ActiveModule::new(), "active");
         // :2399 EventFilterModule
         reg!(EventFilterModule::new(), "event_filter");
+        // :2400 JSNormModule (js_norm_module.cc :116 zero-arg ctor)
+        reg!(JsNormModule::new(), "js_norm");
         // :2401 RateFilterModule
         reg!(RateFilterModule::new(), "rate_filter");
         // :2402 SuppressModule
