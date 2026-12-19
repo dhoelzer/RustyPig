@@ -680,6 +680,17 @@ impl SnortWorld for SpineWorld {
 
         let file_policy = Box::leak(Box::new(FilePolicyModule::new()));
         PluginManager::add_module("file_policy", file_policy as *mut FilePolicyModule as *mut c_void);
+
+        // Ground modules.cc :2390 registers OutputModule, whose get_rules()
+        // rides the ModuleVirt vtable. The Rust PluginManager stores
+        // opaque *mut c_void (no type-erased vtable to dispatch through),
+        // so the typed rule-table registration seam (module_manager.rs
+        // register_rule_table) carries the (gid, name, RuleMap) triples
+        // ground's load_rules() would read via m->get_rules()
+        // (module_manager.cc:1285). Seeded here — the same point ground
+        // registers its modules — so a future rule-carrying module lands
+        // by REGISTERING its table, not by editing a hardcoded list.
+        crate::managers::module_manager::seed_builtin_rule_tables();
     }
     fn load_plugins(&mut self, _path: &str) {} // cc :139 seat
     fn capture_plugins(&mut self) {} // cc :169 seat

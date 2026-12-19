@@ -106,6 +106,58 @@ thread_local! {
         std::cell::RefCell::new(HashMap::new());
 }
 
+/// The typed rule-table registration — the Rust face of ground's
+/// `m->get_rules()` walk (module_manager.cc:1283-1303).
+///
+/// WHY A REGISTRY (recorded deviation): ground reads the table through
+/// the ModuleVirt vtable on each registered Module. In Rust
+/// PluginManager stores opaque `*mut c_void` module pointers and
+/// ModuleVirt::get_rules defaults to None (framework/module.rs:181), so
+/// a typed read through the raw pointer is an unsound downcast — there
+/// is no type-erased vtable to dispatch through. This registry is the
+/// typed seam: a module that carries a RuleMap table registers
+/// (gid, name, table) here, and load_rules() walks the registration in
+/// comp_gids order exactly like ground's `mods.sort(comp_gids)` +
+/// `m->get_rules()` loop. A future module with rules lands by
+/// REGISTERING its table, NOT by editing a hardcoded list.
+///
+/// The seeded entries mirror builtin_rule_tables() (output/gid 2 +
+/// arp_spoof/gid 112 — the two ported RuleMap sources). file_id/gid 150
+/// and the remaining ~30 ground modules stay unregistered (ground does
+/// not register FileIdModule in add_independent_modules; the others'
+/// tables are unported — deviation, recorded in builtin_rule_tables()).
+thread_local! {
+    static RULE_TABLE_REGISTRY: std::cell::RefCell<Vec<(u32, &'static str, &'static [RuleMap])>> =
+        std::cell::RefCell::new(Vec::new());
+}
+
+/// Register a rule-carrying module's (gid, name, RuleMap table) into the
+/// typed seam that load_rules() walks. Idempotent on (name): re-
+/// registering a name replaces its table (ground's per-module
+/// get_rules() is single-valued, so a duplicate name would be a
+/// double-count — the replace keeps the walk ground-faithful).
+pub fn register_rule_table(gid: u32, name: &'static str, table: &'static [RuleMap]) {
+    RULE_TABLE_REGISTRY.with(|r| {
+        let mut reg = r.borrow_mut();
+        let existing = reg.iter().position(|(_, n, _)| *n == name);
+        match existing {
+            Some(i) => reg[i].2 = table,
+            None => reg.push((gid, name, table)),
+        }
+    });
+}
+
+/// Seed the registry with the ported builtin rule tables. Called from
+/// plugin_manager_init (the spine's module-registration leg,
+/// spine_world.rs) so the registration happens at the same point ground
+/// registers its modules. Idempotent (register_rule_table replaces by
+/// name). The single source of truth stays builtin_rule_tables().
+pub fn seed_builtin_rule_tables() {
+    for (gid, name, table) in builtin_rule_tables() {
+        register_rule_table(gid, name, table);
+    }
+}
+
 /// Module GIDs in use (module_manager.cc:87).
 thread_local! {
     static G_IDS: std::cell::RefCell<Vec<u32>> = std::cell::RefCell::new(Vec::new());
@@ -313,9 +365,24 @@ impl ModuleManager {
     pub fn load_rules() -> Vec<String> {
         // cc:1280: auto mods = PluginManager::get_all_modules();
         // cc:1281: mods.sort(comp_gids);  — gid asc, name strcmp tiebreak.
-        // The registry is (gid, name, rules); comp_gids_key encodes the
-        // ground comparator (cc:846-857).
-        let mut mods = builtin_rule_tables();
+        // The typed rule-table registration (register_rule_table /
+        // seed_builtin_rule_tables) carries the (gid, name, rules)
+        // triples that ground's registered modules would yield under
+        // `m->get_rules()` (cc:1285); comp_gids_key encodes the ground
+        // comparator (cc:846-857).
+        //
+        // Seed unconditionally before the walk: the spine calls
+        // seed_builtin_rule_tables() in plugin_manager_init (the ground
+        // registration point), but a bare RuleCoreState harness that
+        // drives the driver without a spine — and this module's own unit
+        // tests, which register synthetic tables on a fresh thread-local
+        // registry — would otherwise walk a registry missing the builtin
+        // tables. Seeding is idempotent (register_rule_table replaces by
+        // name), so re-seeding on every walk is a no-op once seeded.
+        seed_builtin_rule_tables();
+        let mods: Vec<(u32, &'static str, &'static [RuleMap])> =
+            RULE_TABLE_REGISTRY.with(|r| r.borrow().clone());
+        let mut mods = mods;
         mods.sort_by_key(|(gid, name, _)| comp_gids_key(*gid, name));
 
         let mut rules = Vec::new();
@@ -561,5 +628,52 @@ mod tests {
         assert_eq!(v[0], (1, "alpha".to_string()));
         assert_eq!(v[1], (112, "arp_spoof".to_string()));
         assert_eq!(v[2], (122, "port_scan".to_string()));
+    }
+
+    /// The typed rule-table registration seam: register_rule_table adds a
+    /// (gid, name, table) the load_rules() walk picks up, and re-
+    /// registering the same name REPLACES the table (ground's per-module
+    /// get_rules() is single-valued — a duplicate name would double-count,
+    /// so the replace keeps the walk ground-faithful). Uses a synthetic
+    /// name so it does not disturb the seeded output/arp_spoof tables.
+    #[test]
+    fn register_rule_table_adds_and_replaces_by_name() {
+        // A synthetic 1-row table + terminator (the walk gate is msg).
+        static SYNTH: [RuleMap; 2] = [
+            RuleMap { sid: 777, msg: Some("synthetic row") },
+            RuleMap { sid: 0, msg: None },
+        ];
+        register_rule_table(500, "unit9_synth", &SYNTH);
+        // Re-register the SAME name with a different table — replace, not
+        // append (no double-count).
+        static SYNTH2: [RuleMap; 2] = [
+            RuleMap { sid: 888, msg: Some("synthetic row 2") },
+            RuleMap { sid: 0, msg: None },
+        ];
+        register_rule_table(500, "unit9_synth", &SYNTH2);
+
+        let rules = ModuleManager::load_rules();
+        // Exactly ONE synthetic row survives the replace (sid 888, not 777).
+        let synth_rows: Vec<&String> = rules
+            .iter()
+            .filter(|r| r.contains("(unit9_synth)"))
+            .collect();
+        assert_eq!(synth_rows.len(), 1, "the re-register must replace, not append");
+        assert!(synth_rows[0].contains("sid:888"), "the replaced table must win");
+        assert!(!synth_rows[0].contains("sid:777"), "the stale table must not survive");
+        // The seeded tables are untouched (5 builtin rules still present).
+        assert!(rules.iter().any(|r| r.contains("(output)")), "output table still walked");
+        assert!(rules.iter().any(|r| r.contains("(arp_spoof)")), "arp_spoof table still walked");
+    }
+
+    /// seed_builtin_rule_tables is idempotent: seeding twice must not
+    /// double the walked tables (register_rule_table replaces by name).
+    #[test]
+    fn seed_builtin_rule_tables_is_idempotent() {
+        let before = ModuleManager::load_rules().len();
+        seed_builtin_rule_tables(); // second seed — must be a no-op
+        let after = ModuleManager::load_rules().len();
+        assert_eq!(before, after, "double-seed must not change the rule count");
+        assert_eq!(after, 5, "the two seeded tables yield 5 rules");
     }
 }
