@@ -1044,6 +1044,17 @@ impl SnortConfigWorld for SpineWorld {
     fn parse_rules_finish(&mut self, log: &mut crate::log::messages::LogEngine) {
         let (fb_total, fb_unchk, fb_unset) = crate::ips_options::ips_flowbits::flowbits_counts();
 
+        // Phase 2 unit 10: cc parser.cc :633 — ShowPolicyStats(sc). Ground
+        // calls it BEFORE reduce_rtns (:636); the otn_map walk counts
+        // enabled rtns per policy id and emits the `ips policies rule
+        // stats` table (parser.cc:567-628). Gated on policy_map presence
+        // (the spine creates it lazily at :985-988; a bare harness without
+        // one has no policy map → the leg is dark, same as ground's
+        // !sc->policy_map walk yielding zero rows).
+        if let Some(policy_map) = self.policy_map.as_ref() {
+            crate::detection::parse_rule::show_policy_stats(&self.rules, policy_map, log);
+        }
+
         // Phase 2 unit 4: cc parser.cc :635-636 — `if ( !sc->dump_rule_info() )
         // reduce_rtns(sc);`. reduce_rtns (parse_rule.rs :1852) is what calls
         // parse_rule_finish_ports (:1881), which bumps the per-protocol port

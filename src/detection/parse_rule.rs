@@ -2624,6 +2624,134 @@ pub fn parse_rules_driver(
     Ok(())
 }
 
+/// ShowPolicyStats — parser.cc:567-628.
+///
+/// Walks the otn_map to count enabled rtns per policy id, then walks the
+/// policy_map to emit a per-policy rule-stats table (loaded/shared/enabled
+/// per ips policy, keyed by user_policy_id, filtered to those with a
+/// non-empty shell file). Called from ParseRulesFinish (parser.cc:633)
+/// BEFORE reduce_rtns (:636).
+///
+/// Ground: `static void ShowPolicyStats(const SnortConfig* sc)` — the Rust
+/// twin takes `&RuleCoreState` (otn_map) + `&PolicyMap` (policy_map) +
+/// `&mut LogEngine` (the log face). The otn_map walk mirrors parser.cc:575-588
+/// (find_first/find_next → getRtnFromOtn → rtn->enabled() → stats[id]++).
+/// The policy_map walk mirrors parser.cc:590-617 (ips_policy_count →
+/// get_shell_by_policy → get_file → rules_loaded/rules_shared/rules_enabled
+/// → sorted_stats). The output mirrors parser.cc:622-627 (LogLabel +
+/// LogMessage header + rows).
+pub fn show_policy_stats(
+    sc: &RuleCoreState,
+    policy_map: &crate::main::policy::PolicyMap,
+    log: &mut LogEngine,
+) {
+    use crate::detection::treenodes::get_rtn_from_otn;
+    use crate::log::log_stats::stdout_defaults::log_label;
+    use std::collections::HashMap;
+
+    // parser.cc:572-573: if ( !sc->otn_map ) return;
+    // Rust: otn_map is always present (RuleCoreState field), so the null
+    // check is implicit. But if there are no entries, the stats walk is a
+    // no-op and sorted_stats stays empty → early return at :619.
+
+    // parser.cc:575-588: the otn_map walk — count enabled rtns per policy id.
+    let mut stats: HashMap<u32, i32> = HashMap::new();
+    for otn in sc.otn_map.entries_snapshot() {
+        let otn_borrow = otn.borrow();
+        if otn_borrow.proto_node_num == 0 {
+            continue;
+        }
+        for id in 0..otn_borrow.proto_node_num {
+            let rtn = get_rtn_from_otn(&otn, id);
+            if let Some(rtn) = rtn {
+                if rtn.borrow().enabled() {
+                    *stats.entry(id).or_insert(0) += 1;
+                }
+            }
+        }
+    }
+
+    // parser.cc:590-617: the policy_map walk — collect per-policy stats.
+    // sorted_stats: Vec<(user_policy_id, PolicyRuleStats)> — ground uses
+    // std::multimap<PolicyId, PolicyRuleStats> which sorts by key. The Rust
+    // twin collects into a Vec and sorts by user_policy_id (the multimap key).
+    struct PolicyRuleStats {
+        file: String,
+        loaded: i32,
+        shared: i32,
+        enabled: i32,
+    }
+    let mut sorted_stats: Vec<(u64, PolicyRuleStats)> = Vec::new();
+
+    for i in 0..policy_map.ips_policy_count() {
+        let policy = match policy_map.get_ips_policy(i) {
+            Some(p) => p,
+            None => continue, // parser.cc:593-594
+        };
+
+        // parser.cc:596-603: get_shell_by_policy → get_file → !file or
+        // !file[0] → continue. The Rust twin uses get_shell_file_by_policy
+        // (policy.rs) which returns None when no shell owns the policy or
+        // the file is empty.
+        let file = match policy_map.get_shell_file_by_policy(policy.policy_id) {
+            Some(f) => f,
+            None => continue,
+        };
+
+        let rules_loaded = policy.rules_loaded;
+        let rules_shared = policy.rules_shared;
+        let rules_enabled = stats.get(&policy.policy_id).copied().unwrap_or(0);
+
+        // parser.cc:611: if ( rules_loaded or rules_shared or rules_enabled )
+        if rules_loaded != 0 || rules_shared != 0 || rules_enabled != 0 {
+            let id = policy.user_policy_id;
+            sorted_stats.push((
+                id,
+                PolicyRuleStats {
+                    file: file.to_string(),
+                    loaded: rules_loaded,
+                    shared: rules_shared,
+                    enabled: rules_enabled,
+                },
+            ));
+        }
+    }
+
+    // parser.cc:619-620: if ( !sorted_stats.size() ) return;
+    if sorted_stats.is_empty() {
+        return;
+    }
+
+    // parser.cc:622-623: LogLabel + LogMessage header.
+    log_label(log, "ips policies rule stats");
+    log.log_message_stdout(
+        "%16s%8s%8s%8s%8s\n",
+        &[
+            crate::utils::cfmt::Arg::S(Some("id".into())),
+            crate::utils::cfmt::Arg::S(Some("loaded".into())),
+            crate::utils::cfmt::Arg::S(Some("shared".into())),
+            crate::utils::cfmt::Arg::S(Some("enabled".into())),
+            crate::utils::cfmt::Arg::S(Some("file".into())),
+        ],
+    );
+
+    // parser.cc:625-627: sorted by key (multimap iteration order).
+    sorted_stats.sort_by_key(|(id, _)| *id);
+    for (id, s) in &sorted_stats {
+        log.log_message_stdout(
+            "%16u%8d%8d%8d%4s%s\n",
+            &[
+                crate::utils::cfmt::Arg::U(*id),
+                crate::utils::cfmt::Arg::I(s.loaded.into()),
+                crate::utils::cfmt::Arg::I(s.shared.into()),
+                crate::utils::cfmt::Arg::I(s.enabled.into()),
+                crate::utils::cfmt::Arg::S(Some(" ".into())),
+                crate::utils::cfmt::Arg::S(Some(s.file.as_str().into())),
+            ],
+        );
+    }
+}
+
 #[cfg(test)]
 mod parse_rules_driver_tests {
     use super::*;
@@ -3033,5 +3161,98 @@ mod parse_rules_driver_tests {
         parse_rules_driver(&mut sc, &conf, &cf).expect("dark-special driver must not Fatal");
         assert_eq!(sc.counts.rule_count, 0, "no rule may land when the gate is dark");
         assert!(sc.otn_map.entries.is_empty(), "otn_map must stay empty");
+    }
+
+    /// Build an Otn carrying one enabled rtn at policy slot 0. Mirrors the
+    /// real driver path (parse_rule.rs :1890-1903 fills proto_nodes +
+    /// proto_node_num; :1895 clones the rtn slot).
+    fn make_otn_with_enabled_rtn(policy_id: u32, enabled: bool) -> crate::detection::treenodes::OtnHandle {
+        use crate::detection::treenodes::{RuleTreeNode, OtnHandle};
+        use std::rc::Rc;
+        use std::cell::RefCell;
+        let otn = Rc::new(RefCell::new(OptTreeNode::new()));
+        let rtn = Rc::new(RefCell::new(RuleTreeNode::new()));
+        if enabled {
+            rtn.borrow_mut().set_enabled();
+        }
+        otn.borrow_mut().proto_nodes = vec![Some(Rc::clone(&rtn))];
+        otn.borrow_mut().proto_node_num = policy_id + 1;
+        otn
+    }
+
+    /// Phase 2 unit 10 — ShowPolicyStats emits the `ips policies rule
+    /// stats` table when a policy has a shell file AND a nonzero rule
+    /// count. Mirrors parser.cc:567-628: the otn_map walk counts enabled
+    /// rtns, the policy_map walk collects per-policy stats, the output is
+    /// LogLabel + header + rows.
+    #[test]
+    fn show_policy_stats_emits_table() {
+        use crate::main::policy::PolicyMap;
+
+        let mut sc = RuleCoreState::new();
+        let mut pol = IpsPolicy::new(0);
+        pol.rules_loaded = 3;
+        pol.rules_shared = 1;
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        // Build a policy_map with one shell file wired to ips policy slot 0.
+        let mut pm = PolicyMap::new();
+        // wire_shell_file_to_ips_slot attaches "test.rules" to the tuple
+        // whose ips slot == 0 (the boot empty_ips_policy). get_shell_by_policy(0)
+        // then finds it, and get_shell_file_by_policy(0) returns Some("test.rules").
+        pm.wire_shell_file_to_ips_slot(0, "test.rules");
+
+        // Add an otn with one enabled rtn at policy slot 0.
+        let otn = make_otn_with_enabled_rtn(0, true);
+        sc.otn_map.entries.push(otn);
+
+        let mut log = LogEngine::default();
+        show_policy_stats(&sc, &pm, &mut log);
+
+        let texts: Vec<String> = log.out.iter().map(|ev| ev.text.clone()).collect();
+        assert!(
+            texts.iter().any(|t| t.contains("ips policies rule stats")),
+            "the LogLabel must ride the output: {texts:?}"
+        );
+        assert!(
+            texts.iter().any(|t| t.contains("id") && t.contains("loaded") && t.contains("file")),
+            "the header row must carry the column names: {texts:?}"
+        );
+        // The row: id=user_policy_id (1 by default), loaded=3, shared=1,
+        // enabled=1 (the rtn), file=test.rules.
+        assert!(
+            texts.iter().any(|t| t.contains("test.rules")),
+            "the file name must ride the row: {texts:?}"
+        );
+    }
+
+    /// Phase 2 unit 10 — ShowPolicyStats stays dark when no policy has a
+    /// shell file (the get_shell_file_by_policy returns None). Mirrors
+    /// parser.cc:596-603: !shell or !file or !file[0] -> continue.
+    #[test]
+    fn show_policy_stats_dark_without_shell_file() {
+        use crate::main::policy::PolicyMap;
+
+        let mut sc = RuleCoreState::new();
+        let mut pol = IpsPolicy::new(0);
+        pol.rules_loaded = 5;
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        // Build a policy_map with no shell file wired to any ips policy.
+        // The boot PolicyMap::new() creates an empty_ips_policy at slot 0
+        // with file="" (the add_shl("", None) at policy.rs:721). The empty
+        // file means get_shell_file_by_policy returns None.
+        let pm = PolicyMap::new();
+
+        let mut log = LogEngine::default();
+        show_policy_stats(&sc, &pm, &mut log);
+
+        let texts: Vec<String> = log.out.iter().map(|ev| ev.text.clone()).collect();
+        assert!(
+            texts.is_empty(),
+            "no output when no policy has a non-empty shell file: {texts:?}"
+        );
     }
 }

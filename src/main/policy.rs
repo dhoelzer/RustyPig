@@ -964,6 +964,60 @@ impl PolicyMap {
             .and_then(|i| self.get_shl(i)) // cc:313-:318 (cc:318 null arm == None)
     }
 
+    /// h:383-:389 `const Shell* get_shell_by_policy(unsigned id)` — the
+    /// linear walk over shell_map matching `p.second->ips and
+    /// p.second->ips->policy_id == id`, returning the Shell (the C
+    /// `it->first`). The Rust twin rides the SLOT-token face (the C Shell*
+    /// twin, cited deviation): the tuple's `ips` field is the ips_policy
+    /// vec slot (h:320), so the match is `t.ips == Some(slot)` where
+    /// `ips_policy[slot].policy_id == id`; the answer is the shell SLOT
+    /// (the shl_files index the tuple was keyed by). The caller reads the
+    /// file-name via shl_files[slot] (the tracked face, the same strings
+    /// get_shl_by_file compares).
+    pub fn get_shell_by_policy(&self, id: PolicyId) -> Option<usize> {
+        self.shl_map.iter().find_map(|(slot, t)| {
+            let ips_slot = t.ips?;
+            let p = self.ips_policy.get(ips_slot)?;
+            if p.policy_id == id { Some(*slot) } else { None }
+        })
+    }
+
+    /// The shell file-name for an ips policy id — the ShowPolicyStats
+    /// (parser.cc:596-603) face: `shell->get_file()`. Returns None when no
+    /// shell owns the policy (the C `!shell` arm) or the file is empty (the
+    /// C `!file or !file[0]` arm).
+    pub fn get_shell_file_by_policy(&self, id: PolicyId) -> Option<&str> {
+        let slot = self.get_shell_by_policy(id)?;
+        let f = self.shl_files.get(slot)?;
+        if f.is_empty() { None } else { Some(f.as_str()) }
+    }
+
+    /// TEST SUPPORT ONLY — wire a shell file to an EXISTING ips policy slot.
+    /// The ground get_shell_by_policy (h:383-389) matches on ips->policy_id;
+    /// the real producer (add_ips_shl / config parse) pushes a NEW ips slot.
+    /// This seam lets a unit test attach a file-name to a pre-existing slot
+    /// without mutating the map's private fields from the test module.
+    #[cfg(test)]
+    pub fn wire_shell_file_to_ips_slot(&mut self, ips_slot: usize, file: &str) {
+        // Find an existing shl_map entry whose tuple.ips == ips_slot, or
+        // create one by calling add_shl and rewiring.
+        let sidx = self.shl_map.iter()
+            .find(|(_, t)| t.ips == Some(ips_slot))
+            .map(|(s, _)| *s);
+        match sidx {
+            Some(s) => { self.shl_files[s] = file.to_string(); }
+            None => {
+                // add_shl creates a new ips slot; we'll rewire it to the
+                // target slot after.
+                let tuple = self.add_shl(file, None);
+                let new_sidx = self.shl_files.len() - 1;
+                if let Some(t) = self.shl_map.get_mut(&new_sidx) {
+                    t.ips = Some(ips_slot);
+                }
+            }
+        }
+    }
+
     /// h:374-:375 `PolicySelector* get_policy_selector()` — the seam slot
     /// (the PolicySelector home NEVER landed, cited above).
     pub fn get_policy_selector(&self) -> Option<()> {
