@@ -2387,6 +2387,118 @@ pub fn parse_rules_driver(
             res?;
         }
 
+        // cc :463-471 the p->include leg: parse the local.rules file the
+        // config points at (the sample snort.lua's
+        // `include = '/usr/local/etc/rules/local.rules'`).
+        //     std::string path = p->includer;
+        //     const char* file = p->include.c_str();
+        //     const char* code = get_config_file(file, path);
+        //     push_parse_location(code, path.c_str(), file);
+        //     parse_rules_file(sc, path.c_str());
+        //     pop_parse_location();
+        // get_config_file MUTATES `path` (the includer seed) to the
+        // resolved location (parse_conf.cc:170-198 — absolute -> file =
+        // arg, code "A"; else the I/F/C/W cascade), and parse_rules_file
+        // parses the MUTATED path. Ground does NOT early-return on a
+        // nullptr code: push_parse_location only guards `path`
+        // (parse_conf.cc:97-109, null code renders "?" under
+        // show_file_codes), and parse_rules_file then emits
+        // "can't open <file>" from the failed stream. The driver keeps
+        // that contract: push always, resolve, and on a failed read
+        // emit the ground parse_rules_file error (parse_conf.cc:323
+        // "unable to open rules file '%s': %s") and skip the stream.
+        // rules_file_depth bumps around parse_stream exactly like ground
+        // parse_rules_file (parse_conf.cc:326-328).
+        if !sc.policies[idx].include.is_empty() {
+            let mut pc = ParseConf::new(); // ips_policy defaults true (parse_conf.h:42)
+            let mut sctx = StreamCtx::default();
+            let include = sc.policies[idx].include.clone();
+            let mut path: Vec<u8> = sc.policies[idx].includer.clone().into_bytes();
+            let code = pc.get_config_file(&include, &mut path, conf, conf_files);
+            let path_str = String::from_utf8_lossy(&path).into_owned();
+            pc.push_parse_location(code, Some(&path_str), Some(&include), 1, conf, &mut sc.log);
+            match std::fs::read(path_str.as_str()) {
+                Err(_e) => {
+                    // Ground parse_rules_file (parse_conf.cc:321-324):
+                    // ParseError("unable to open rules file '%s': %s",
+                    // fname, get_error(errno)). errno for a missing
+                    // file is ENOENT(2); get_error(2) is the glibc
+                    // strerror text the text_log/streams milestones
+                    // carry (the race path after get_config_file's
+                    // stat passed is modelled by the same text).
+                    sc.parse_error(
+                        "unable to open rules file '%s': %s",
+                        &[
+                            Arg::S(Some(path_str.clone().into())),
+                            Arg::S(Some(crate::utils::util::get_error(2).into())),
+                        ],
+                    );
+                }
+                Ok(data) => {
+                    pc.bump_rules_file_depth(1); // parse_conf.cc:326
+                    pc.stream_reads += 1;
+                    parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx)?;
+                    pc.bump_rules_file_depth(-1); // parse_conf.cc:328
+                }
+            }
+            pc.pop_parse_location(conf, &mut sc.log); // parse_conf.cc:470
+        }
+
+        // cc :473-478 the p->rules leg: inline rules supplied as a config
+        // string. parse_rules_string does NOT bump rules_file_depth
+        // (parse_conf.cc:332-339; parse_conf.h:42 s_ips_policy defaults
+        // true, so the seed selection inside parse_stream picks the
+        // policy includer at depth 0).
+        if !sc.policies[idx].rules.is_empty() {
+            let mut pc = ParseConf::new();
+            let mut sctx = StreamCtx::default();
+            let rules = sc.policies[idx].rules.clone();
+            let includer = sc.policies[idx].includer.clone();
+            pc.push_parse_location(
+                Some("C"),
+                Some(&includer),
+                Some("ips.rules"),
+                1,
+                conf,
+                &mut sc.log,
+            );
+            parse_stream(
+                sc,
+                &mut pc,
+                conf,
+                conf_files,
+                rules.as_bytes(),
+                &mut sctx,
+            )?;
+            pc.pop_parse_location(conf, &mut sc.log);
+        }
+
+        // cc :480-485 the p->states leg: inline rule states. Same shape
+        // as p->rules; the location file is "ips.states".
+        if !sc.policies[idx].states.is_empty() {
+            let mut pc = ParseConf::new();
+            let mut sctx = StreamCtx::default();
+            let states = sc.policies[idx].states.clone();
+            let includer = sc.policies[idx].includer.clone();
+            pc.push_parse_location(
+                Some("C"),
+                Some(&includer),
+                Some("ips.states"),
+                1,
+                conf,
+                &mut sc.log,
+            );
+            parse_stream(
+                sc,
+                &mut pc,
+                conf,
+                conf_files,
+                states.as_bytes(),
+                &mut sctx,
+            )?;
+            pc.pop_parse_location(conf, &mut sc.log);
+        }
+
         // cc :487-492 the `-R` aux-rules leg (idx 0 only).
         if idx == 0 && !sc.s_aux_rules.is_empty() {
             let mut pc = ParseConf::new();
@@ -2647,5 +2759,166 @@ mod parse_rules_driver_tests {
         assert_eq!(sc.counts.rule_count, 0, "no rule may land when the gate is dark");
         assert!(sc.otn_map.entries.is_empty(), "otn_map must stay empty");
         assert_eq!(sc.policies[0].rules_loaded, 0);
+    }
+
+    /// Phase 2 unit 7 — the p->include leg (parser.cc:463-471): the
+    /// config's `include` points at a real rules file (the sample
+    /// snort.lua's `include = '/usr/local/etc/rules/local.rules'`).
+    /// get_config_file resolves the absolute path (code "A",
+    /// parse_conf.cc:176-180), the Loading/Finished banner pair rides
+    /// the stdout face, and the file's rule parses through the
+    /// rules_file_depth-bumped stream (parse_conf.cc:326-328).
+    #[test]
+    fn include_rules_file_lands_via_driver() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let dir = std::env::temp_dir().join(format!("inc_lands_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let fpath = dir.join("local.rules");
+        std::fs::write(
+            &fpath,
+            "alert tcp any any -> any 80 (msg:\"include-leg\"; sid:9100001; rev:1;)\n",
+        )
+        .expect("write temp rules file");
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        pol.include = fpath.to_string_lossy().into_owned(); // absolute -> code "A"
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("include-leg driver must not Fatal");
+
+        assert_eq!(sc.counts.rule_count, 1, "the included file's rule must parse");
+        assert_eq!(sc.policies[0].rules_loaded, 1, "rules_loaded must be 1");
+        assert_eq!(sc.log.get_parse_errors(), 0, "a readable include must not error");
+        let banner: Vec<String> = sc
+            .log
+            .out
+            .iter()
+            .filter(|ev| matches!(ev.phase, crate::log::messages::Phase::Stdout))
+            .map(|ev| ev.text.clone())
+            .collect();
+        assert!(
+            banner.iter().any(|t| t.contains("Loading")),
+            "Loading banner must emit for the include file"
+        );
+        assert!(
+            banner.iter().any(|t| t.contains("Finished")),
+            "Finished banner must emit for the include file"
+        );
+
+        let _ = std::fs::remove_file(&fpath);
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    /// The p->include leg with a missing file: get_config_file still
+    /// resolves the absolute path (no stat for "A"), std::fs::read
+    /// fails, and the driver emits ground's parse_rules_file error
+    /// ("unable to open rules file '%s': %s", parse_conf.cc:323) and
+    /// parses no stream. Ground's ifstream-fail branch twin.
+    #[test]
+    fn include_missing_file_parses_error() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        pol.include = format!(
+            "/nonexistent_dir_for_unit7_{}/no_such_local.rules",
+            std::process::id()
+        );
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("missing-include driver must not Fatal");
+
+        assert_eq!(sc.counts.rule_count, 0, "no rule may parse from a missing include");
+        assert_eq!(sc.log.get_parse_errors(), 1, "exactly one parse error must be raised");
+        let texts: Vec<String> = sc.log.out.iter().map(|ev| ev.text.clone()).collect();
+        assert!(
+            texts.iter().any(|t| t.contains("unable to open rules file")),
+            "the ground parse_rules_file error text must appear: {texts:?}"
+        );
+    }
+
+    /// Phase 2 unit 7 — the p->rules leg (parser.cc:473-478): an inline
+    /// rules string parsed with parse_rules_string semantics — no
+    /// rules_file_depth bump (parse_conf.cc:332-339), location file
+    /// "ips.rules" under code "C".
+    #[test]
+    fn inline_rules_string_lands_via_driver() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        pol.rules = "alert tcp any any -> any 80 (msg:\"rules-leg\"; sid:9100002; rev:1;)".to_string();
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("rules-leg driver must not Fatal");
+
+        assert_eq!(sc.counts.rule_count, 1, "the inline rules string must parse");
+        assert_eq!(sc.policies[0].rules_loaded, 1, "rules_loaded must be 1");
+        assert_eq!(sc.log.get_parse_errors(), 0, "the inline rules leg must not error");
+        let texts: Vec<String> = sc.log.out.iter().map(|ev| ev.text.clone()).collect();
+        assert!(
+            texts.iter().any(|t| t.contains("ips.rules")),
+            "the ips.rules location must ride the banner: {texts:?}"
+        );
+    }
+
+    /// Phase 2 unit 7 — the p->states leg (parser.cc:480-485): same
+    /// shape as p->rules (parse_rules_string, no depth bump), location
+    /// file "ips.states". Ground's states content is rule-state syntax;
+    /// the port parses whatever string the config carries through the
+    /// same stream, proven here with a plain rule.
+    #[test]
+    fn inline_states_string_lands_via_driver() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        pol.states = "alert tcp any any -> any 80 (msg:\"states-leg\"; sid:9100003; rev:1;)".to_string();
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("states-leg driver must not Fatal");
+
+        assert_eq!(sc.counts.rule_count, 1, "the inline states string must parse");
+        assert_eq!(sc.policies[0].rules_loaded, 1, "rules_loaded must be 1");
+        assert_eq!(sc.log.get_parse_errors(), 0, "the inline states leg must not error");
+        let texts: Vec<String> = sc.log.out.iter().map(|ev| ev.text.clone()).collect();
+        assert!(
+            texts.iter().any(|t| t.contains("ips.states")),
+            "the ips.states location must ride the banner: {texts:?}"
+        );
     }
 }
