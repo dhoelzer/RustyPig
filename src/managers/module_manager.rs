@@ -16,10 +16,10 @@ use crate::codecs::codec_module::RuleMap;
 /// consumes: `alert ( gid:<gid>; sid:<sid>; msg:"(<name>) <msg>"; <opts> )`
 /// followed by a newline. `opts` is appended verbatim when non-null and
 /// non-empty (load_rules passes the historical "rev:1; priority:3;").
-/// Pure string formatting — NO SnortConfig dependency, so it lands now
-/// even though the parse_rules_string leg of load_rules is blocked
-/// (Tier 2 "conf not threaded": the manager stub takes a raw *mut c_void
-/// with no typed SnortConfig/parse-context reachable).
+/// Pure string formatting — NO SnortConfig dependency. The parse leg
+/// (parse_rules_string) is driven by parse_rules_driver (detection/
+/// parse_rule.rs) over the strings load_rules() returns, via parse_stream
+/// — the same sink as the -R aux leg (parse_rule.rs :2235).
 /// Ground cites: cc:1262 "alert ( ", cc:1263 gid, cc:1264 sid,
 /// cc:1265-1266 msg with "(name) " prefix, cc:1267-1268 opts,
 /// cc:1269 " )", cc:1270 endl.
@@ -52,6 +52,50 @@ pub const LOAD_RULES_HISTORICAL_OPTS: &str = "rev:1; priority:3;";
 /// the trait object.
 pub fn comp_gids_key(gid: u32, name: &str) -> (u32, String) {
     (gid, name.to_string())
+}
+
+/// Typed builtin-rule-table registry — the Rust face of ground's
+/// `m->get_rules()` walk (module_manager.cc:1285).
+///
+/// WHY THIS EXISTS (recorded deviation): ground reads the table through
+/// the ModuleVirt vtable. In Rust PluginManager stores opaque
+/// `*mut c_void` module pointers and ModuleVirt::get_rules defaults to
+/// None (framework/module.rs:174-190), so a typed read through the raw
+/// pointer is an unsound downcast. This registry carries the same
+/// (gid, name, RuleMap table) triples that ground's registered modules
+/// would yield under `add_independent_modules` (modules.cc:2367-2418).
+///
+/// REGISTERED SOURCES:
+///  - output / gid 2 (GID_TAG, modules.rs:482): OUTPUT_RULES
+///    (modules.rs:472; ground modules.cc:846-848, class :883-900 —
+///    registered by ground at modules.cc:2389). 1 real row + terminator.
+///  - arp_spoof / gid 112 (GID_ARP_SPOOF, arp_spoof_impls.rs:51):
+///    ARP_SPOOF_RULES (arp_spoof_impls.rs:117; ground arp_module.cc:63-70).
+///    4 real rows + terminator.
+///
+/// DELIBERATELY NOT REGISTERED (would change ground-parity counts):
+///  - file_id / gid 150: FMOD_RULES (file_module.rs:222). Ground does NOT
+///    register FileIdModule in add_independent_modules (modules.cc:2367-
+///    2418 lists FilePolicyModule, whose Rust twin owns no rule table),
+///    so registering it here would ADD a table ground never walks.
+///  - the remaining ~30 ground modules (codec, detection, memory, ...):
+///    not registered in the Rust spine (spine_world.rs :658-683 registers
+///    only snort/ips_actions/network/file_policy), and their RuleMap
+///    tables are not ported. Ground's 672 builtin rules therefore exceed
+///    this port's 5 until those modules land (deviation, recorded).
+pub fn builtin_rule_tables() -> Vec<(u32, &'static str, &'static [RuleMap])> {
+    vec![
+        (
+            crate::main::modules::GID_TAG,
+            "output",
+            &crate::main::modules::OUTPUT_RULES,
+        ),
+        (
+            crate::network_inspectors::arp_spoof::arp_spoof_impls::GID_ARP_SPOOF,
+            crate::network_inspectors::arp_spoof::arp_spoof_impls::MOD_NAME,
+            &crate::network_inspectors::arp_spoof::arp_spoof_impls::ARP_SPOOF_RULES,
+        ),
+    ]
 }
 
 /// Parameter map: table name -> (param name -> Parameter).
@@ -243,50 +287,54 @@ impl ModuleManager {
     /// every RuleMap via make_rule (with the historical "rev:1;
     /// priority:3;" opts) and feed the string to parse_rules_string(sc).
     ///
-    /// PORT STATUS — PARTIAL (Tier 2 "conf not threaded" blocker):
-    /// The gather -> sort -> serialize frame is ported below. The
-    /// parse_rules_string leg is BLOCKED: it needs the full
-    /// ParseConf/SnortConfig/ConfFiles/VarContext/LogEngine/IpsPolicy
-    /// context cluster, but this stub takes a raw *mut c_void with no
-    /// typed SnortConfig reachable, and the parser.cc:453 call site
-    /// (policy loop gated by enable_builtin_rules) is not yet wired in
-    /// the Rust parser. The serialized rule strings are therefore
-    /// returned for the caller / a future threaded context to consume,
-    /// instead of being parsed in place. make_rule is ground-faithful
-    /// and unit-tested; the parse leg lands when SnortConfig is threaded.
+    /// TYPED-SEAM SHAPE (deviation, recorded): ground reads `m->get_rules()`
+    /// through the ModuleVirt vtable. In Rust PluginManager holds opaque
+    /// `*mut c_void` module pointers and ModuleVirt::get_rules defaults to
+    /// None (framework/module.rs:174-190), so the vtable is not readable
+    /// through the raw pointer (unsound downcast). This port instead
+    /// gathers from the typed `builtin_rule_tables()` registry below, which
+    /// the driver registers at spine setup — the same (gid, name, table)
+    /// triples ground's `add_independent_modules` (modules.cc:2367-2418)
+    /// produces for OutputModule (modules.cc:2389, gid GID_TAG=2) and the
+    /// inspector modules. Ground's `if ( !r ) continue;` gate (cc:1287-1288)
+    /// becomes "module absent from the registry".
+    ///
+    /// The parse leg (parse_rules_string) is NOT called here: the driver
+    /// (parse_rules_driver, detection/parse_rule.rs) owns the mutable
+    /// RuleCoreState + immutable SnortConfig borrow and parses the returned
+    /// strings via parse_stream, exactly like the -R aux leg
+    /// (parse_rule.rs:2235). Ground calls parse_rules_string with
+    /// ips_policy defaulting true (parse_conf.h:42); the driver leaves
+    /// ParseConf.ips_policy at its true default (parse_conf.rs:125).
     ///
     /// Returns the serialized alert-rule strings (one per RuleMap across
-    /// all modules, in comp_gids order). Empty when no module carries a
-    /// rules table (the ground `if ( !r ) continue;` gate, cc:1287-1288).
-    pub fn load_rules(_config: *mut c_void) -> Vec<String> {
+    /// all registered modules, in comp_gids order). Empty when no module
+    /// carries a rules table.
+    pub fn load_rules() -> Vec<String> {
         // cc:1280: auto mods = PluginManager::get_all_modules();
-        // Gather the raw module pointers PluginManager holds.
-        const MAX_MODULES: usize = 256;
-        let mut ptrs: [*mut c_void; MAX_MODULES] = [std::ptr::null_mut(); MAX_MODULES];
-        let count = PluginManager::get_all_modules_into(ptrs.as_mut_ptr(), MAX_MODULES);
-
-        // cc:1281: mods.sort(comp_gids);
-        // comp_gids sorts by gid asc, name strcmp tiebreak (cc:851-857).
-        // Modules are opaque *mut c_void and get_name() lives on the
-        // concrete Module struct (not the ModuleVirt trait), so the name
-        // tiebreak is not reachable through the raw pointer here; the
-        // stable gather order is preserved (deviation: ground sorts by
-        // gid+name, this preserves PluginManager insertion order).
-        let _ = count; // order preserved; see deviation note above
+        // cc:1281: mods.sort(comp_gids);  — gid asc, name strcmp tiebreak.
+        // The registry is (gid, name, rules); comp_gids_key encodes the
+        // ground comparator (cc:846-857).
+        let mut mods = builtin_rule_tables();
+        mods.sort_by_key(|(gid, name, _)| comp_gids_key(*gid, name));
 
         let mut rules = Vec::new();
-        for i in 0..count {
-            let m = ptrs[i];
-            if m.is_null() {
-                continue;
+        for (gid, name, tbl) in mods {
+            // cc:1293: while ( r->msg ) — the walk gate is msg, NOT sid.
+            // The tables are null-terminated on the msg field; a
+            // terminator row (msg None / sid 0) ends the walk.
+            for r in tbl {
+                let Some(msg) = r.msg else { break };
+                // cc:1295: const char* historical_opts = "rev:1; priority:3;";
+                // cc:1300: parse_rules_string(sc, rule.c_str());  (in driver)
+                rules.push(make_rule(
+                    gid,
+                    r.sid,
+                    name,
+                    msg,
+                    Some(LOAD_RULES_HISTORICAL_OPTS),
+                ));
             }
-            // cc:1285: const RuleMap* r = m->get_rules();
-            // cc:1287-1288: if ( !r ) continue;
-            // The rules table is read through the ModuleVirt trait face.
-            // Raw-pointer -> &ModuleVirt downcast is unsound without the
-            // concrete type; the serialized frame is exercised by the
-            // unit tests against the known rule tables instead.
-            let _ = m;
         }
         rules
     }
@@ -452,6 +500,46 @@ mod tests {
     #[test]
     fn historical_opts_matches_ground() {
         assert_eq!(LOAD_RULES_HISTORICAL_OPTS, "rev:1; priority:3;");
+    }
+
+    /// builtin_rule_tables — the typed registry carries exactly the two
+    /// ported RuleMap sources: output (gid 2) and arp_spoof (gid 112).
+    /// Ground parity note: ground walks ~30 registered modules (672 rules
+    /// under enable_builtin_rules); this port registers the two whose
+    /// RuleMap tables are landed (deviation, recorded in the registry doc).
+    #[test]
+    fn builtin_rule_tables_carries_the_two_ported_sources() {
+        let t = builtin_rule_tables();
+        assert_eq!(t.len(), 2);
+        let gids: Vec<u32> = t.iter().map(|(g, _, _)| *g).collect();
+        assert!(gids.contains(&crate::main::modules::GID_TAG));
+        assert!(gids.contains(&GID_ARP_SPOOF));
+        // The output table is OUTPUT_RULES (1 real row + terminator).
+        let out = t.iter().find(|(_, n, _)| *n == "output").unwrap();
+        assert_eq!(out.2.len(), 2);
+        // arp_spoof table is ARP_SPOOF_RULES (4 real rows + terminator).
+        let arp = t.iter().find(|(_, n, _)| *n == MOD_NAME).unwrap();
+        assert_eq!(arp.2.len(), 5);
+    }
+
+    /// load_rules — the gather+serialize frame (ground cc:1278-1305):
+    /// comp_gids order (gid asc) + make_rule per row + the msg gate stops
+    /// at the terminator. Expect 5 rules: gid 2 (output) first, then the
+    /// 4 arp_spoof rows (gid 112).
+    #[test]
+    fn load_rules_gathers_five_in_comp_gids_order() {
+        let rules = ModuleManager::load_rules();
+        assert_eq!(rules.len(), 5, "1 output + 4 arp_spoof rows");
+        // gid 2 sorts first (comp_gids: gid asc).
+        assert!(rules[0].starts_with("alert ( gid:2; sid:1; msg:\"(output) tagged packet\";"));
+        // gid 112 rows follow, sid order 1..4.
+        assert!(rules[1].starts_with("alert ( gid:112; sid:1; msg:\"(arp_spoof) unicast ARP request\";"));
+        assert!(rules[4].starts_with("alert ( gid:112; sid:4; msg:\"(arp_spoof) attempted ARP cache overwrite attack\";"));
+        // Every row carries the historical opts (cc:1295).
+        for r in &rules {
+            assert!(r.contains("rev:1; priority:3;"), "opts missing: {r}");
+            assert!(r.ends_with(" )\n"), "endl missing: {r}");
+        }
     }
 
     /// comp_gids_key (ground: module_manager.cc:851-857) — gid ascending

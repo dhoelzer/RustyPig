@@ -246,6 +246,17 @@ pub struct RuleCoreState {
     pub action_registry: ActionRegistry,
     pub opt_keywords: Vec<String>, // probe_register_option feed
     pub opt_keyword_hit: bool,
+    // IpsManager::option_set/set_arg capture seam (ground ips_manager.cc:231-
+    // 262). When the key hits a registered keyword, the latest witness (opt,
+    // val) is captured here and applied to the OTN at parse_rule_opt_end via
+    // the twin of the ground per-keyword module ctors (ips_sid.cc:109
+    // sid_ctor -> IpsOption::set_sid -> info.otn->sigInfo.sid, ips_option.cc
+    // :140-149). Empty by default: the harness registers only "content"
+    // (rules_parity_test.rs:356) and the locked vectors.txt pins the
+    // no-sid transcript, so this stays dark there. The builtin-rules driver
+    // leg populates the meta keys so make_rule's gid/sid/msg/rev/priority
+    // options reach sigInfo (module_manager.cc:1260-1271 make_rule output).
+    pub meta_capture: Option<(String, String, String)>,
     pub log: LogEngine,
     // parse_stream.cc file-static `rules` counter (every FSM_EOB).
     pub stats_rules: u32,
@@ -305,6 +316,7 @@ impl RuleCoreState {
             action_registry: ActionRegistry::default(),
             opt_keywords: Vec::new(),
             opt_keyword_hit: false,
+            meta_capture: None,
             log: LogEngine::default(),
             stats_rules: 0,
         }
@@ -934,7 +946,14 @@ pub fn parse_rule_opt_set(sc: &mut RuleCoreState, key: &str, opt: &str, val: &st
         sc.s_body.push(',');
     }
     // IpsManager::option_set witness returns opt_keyword_hit; parse_rule
-    // discards it
+    // discards it. The ground option_set (ips_manager.cc:231-262) routes
+    // the witness through set_arg into the registered keyword module's
+    // set(); the capture twin below stores the latest witness for the
+    // registered meta keys so parse_rule_opt_end can apply it to sigInfo
+    // (ground applies in option_end -> ctor, ips_manager.cc:301-303).
+    if sc.opt_keyword_hit {
+        sc.meta_capture = Some((key.to_string(), opt.to_string(), val.to_string()));
+    }
 }
 
 /// select_section (file static; also re-read by parse_rule_close repair).
@@ -949,6 +968,23 @@ fn select_section(otn_sects: &mut u16, sections: u16) {
     if *otn_sects < sections {
         *otn_sects = sections;
     }
+}
+
+/// Twin of ground Parameter::get_uint (parameter.cc valid_int VT_STR path,
+/// :172-206): a strict non-empty unsigned decimal, no leading/trailing
+/// whitespace. The meta-option PT_INT params (sid/gid "1:max32", rev
+/// "1:max32", priority "1:max31", gid "1:8129") all land here; the range
+/// ceilings are NOT enforced (the port's registration list is closed — only
+/// the five meta keys — so a value outside range cannot arrive from a
+/// registered module; deviation recorded in Deviations-from-Snort-3.md).
+fn parse_meta_u32(s: &str) -> Option<u32> {
+    if s.is_empty() || s.len() > 10 {
+        return None;
+    }
+    if !s.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    s.parse::<u32>().ok()
 }
 
 /// parse_rule_opt_end: the option_end witness returns null on a keyword
@@ -980,12 +1016,81 @@ pub fn parse_rule_opt_end(sc: &mut RuleCoreState, key: &str, otn: &mut OptTreeNo
         // base IpsOption::is_buffer_setter() == false (CAT_NONE)
         let _ = &mut sc.buffer_setters;
     }
+    // Meta-option application: ground IpsManager::option_end (ips_manager.cc
+    // :301-303) runs `opt->api->ctor(mod, info)` — each registered keyword
+    // module's ctor writes the captured value straight onto the OTN's
+    // sigInfo (ips_sid.cc:109 sid_ctor -> IpsOption::set_sid; twin faces
+    // ips_gid.cc/ips_msg.cc/ips_rev.cc/ips_priority.cc -> ips_option.cc
+    // :140-149). The capture only exists for keywords on the registration
+    // list (opt_keywords), so the harness (content-only, rules_parity_test
+    // .rs:356) is untouched and the locked vectors.txt no-sid transcript
+    // holds; the builtin-rules driver leg registers the meta keys.
+    //
+    // num_detection_opts: ground guards the increment on `type !=
+    // OPT_TYPE_META` (parse_rule.cc:1077-1078) — a registered meta keyword
+    // must NOT bump it. The C `type` seat defaults to OPT_TYPE_MAX, and
+    // MAX != META, so a keyword miss still bumps (locked vectors: ndo=2
+    // per content+sid rule — the sid witness misses, bumping the counter).
+    let mut is_meta = false;
+    if let Some((ck, copt, cval)) = sc.meta_capture.take() {
+        if ck == key {
+            // Ground positional-swap twin (ips_manager.cc:231-240): a
+            // single-token positional param like `sid:100` delivers the
+            // value in the opt slot with val empty ("gid:116 -> opt="",
+            // val=\"116\""); the two-token form (`msg:"a b"`) keeps it in
+            // val. Pick whichever slot holds the payload.
+            let v = if cval.is_empty() { copt.as_str() } else { cval.as_str() };
+            match key {
+                "sid" => match parse_meta_u32(v) {
+                    Some(n) => otn.sigInfo.sid = n,
+                    None => sc.parse_error(
+                        "invalid argument %s:%s = %s",
+                        &[Arg::S(Some(key.into())), Arg::S(Some(copt.into())), Arg::S(Some(cval.into()))],
+                    ),
+                },
+                "gid" => match parse_meta_u32(v) {
+                    Some(n) => otn.sigInfo.gid = n,
+                    None => sc.parse_error(
+                        "invalid argument %s:%s = %s",
+                        &[Arg::S(Some(key.into())), Arg::S(Some(copt.into())), Arg::S(Some(cval.into()))],
+                    ),
+                },
+                "rev" => match parse_meta_u32(v) {
+                    Some(n) => otn.sigInfo.rev = n,
+                    None => sc.parse_error(
+                        "invalid argument %s:%s = %s",
+                        &[Arg::S(Some(key.into())), Arg::S(Some(copt.into())), Arg::S(Some(cval.into()))],
+                    ),
+                },
+                "priority" => match parse_meta_u32(v) {
+                    Some(n) => otn.sigInfo.priority = n,
+                    None => sc.parse_error(
+                        "invalid argument %s:%s = %s",
+                        &[Arg::S(Some(key.into())), Arg::S(Some(copt.into())), Arg::S(Some(cval.into()))],
+                    ),
+                },
+                "msg" => otn.sigInfo.message = v.to_string(),
+                // A registered NON-meta keyword (e.g. the harness's
+                // "content"): the capture fires but the key is not a meta
+                // module — ground's content module ctor builds the detection
+                // option, its api type is OPT_TYPE_DETECTION, so the ndo
+                // bump below MUST still happen (locked vectors: ndo=2).
+                _ => {}
+            }
+            // is_meta mirrors the ground `type != OPT_TYPE_META` guard
+            // (parse_rule.cc:1077-1078): ONLY the five meta keys suppress
+            // the bump, never a registered detection keyword.
+            is_meta = matches!(key, "sid" | "gid" | "rev" | "priority" | "msg");
+        }
+    }
     // C: RuleOptType type = OPT_TYPE_MAX; the witness option_end sets
     // ROT = OPT_TYPE_DETECTION when it hands back an option. The
     // increment guard is `type != OPT_TYPE_META` — MAX (keyword miss) is
     // ALSO != META, so BOTH the content hit and the sid miss bump the
     // counter (locked vectors: ndo=2 per two-option rule).
-    otn.num_detection_opts += 1;
+    if !is_meta {
+        otn.num_detection_opts += 1;
+    }
     for sec in otn.sections.iter_mut() {
         let mut sections = section_to_flag(PduSection::PsNone); // base get_pdu_section
         if !sc.buf_is_set && (cat == CursorActionType::CatAdjust || cat == CursorActionType::CatRead) {
@@ -1382,7 +1487,20 @@ pub fn parse_rule_open(sc: &mut RuleCoreState, rtn: &mut RuleTreeNode, stub: boo
         return None;
     }
     if stub {
-        return None; // rule_states stub channel: harness never opens stub
+        // cc :1099-1107 stub=true (the FSM_STB short-form leg) fills the
+        // rtn with the elided-header defaults — proto tcp, any/any ->
+        // any/any — and STILL returns the new OptTreeNode. The earlier
+        // Rust `return None` here was a twin bug: it silently dropped
+        // every short-form rule (`alert ( gid:N; ...)`), which is exactly
+        // the ModuleManager::load_rules builtin-rule shape (module_manager
+        // .cc:1262-1270). Fix: fill defaults, fall through to the same
+        // node-creation path as stub=false.
+        parse_rule_proto(sc, "tcp", rtn, true);
+        parse_rule_nets(sc, "any", SRC, rtn, true);
+        parse_rule_ports(sc, "any", SRC, rtn, true).ok();
+        parse_rule_dir(sc, "->", rtn, true);
+        parse_rule_nets(sc, "any", DST, rtn, true);
+        parse_rule_ports(sc, "any", DST, rtn, true).ok();
     }
     let mut otn = OptTreeNode::new();
     otn.snort_protocol_id = rtn.snort_protocol_id;
@@ -2153,26 +2271,37 @@ fn find_or_add_input(
 /// :443-511 `void ParseRules(SnortConfig* sc)`, invoked from
 /// snort_config.cc :347 (`ParseRules(this)` inside `SnortConfig::setup`).
 ///
-/// WHAT LANDS (the driver + the `-R` aux-rules leg, cc :487-492):
+/// WHAT LANDS (the driver + the enable_builtin_rules + `-R` legs):
 /// the per-policy loop over RuleCoreState.policies, the strict-reduction
-/// seat (set_strict_rtn_reduction, cc :445), the `-R` string leg —
-/// push_parse_location("W", "./", "rule args") -> parse_rules_string
+/// seat (set_strict_rtn_reduction, cc :445), the enable_builtin_rules /
+/// ModuleManager::load_rules gate (cc :447-453 — FIRST leg, no
+/// push_parse_location wrapper; gather+serialize in module_manager.rs,
+/// parse via parse_stream with ips_policy default true), the `-R` string
+/// leg — push_parse_location("W", "./", "rule args") -> parse_rules_string
 /// (the REAL parse_stream, NOT the parse_conf seam) -> pop -> clear — and
 /// the per-policy rules_loaded / rules_shared / update_user_policy_id
 /// tail (cc :503-510).
 ///
 /// WHAT IS DEFERRED (cited, each a separate surface):
-///  - cc :453-454 ModuleManager::load_rules behind enable_builtin_rules:
-///    module_manager.rs :261 returns serialized rule strings with the
-///    parse leg BLOCKED (the raw *mut c_void stub has no typed config);
-///    ground's enable_builtin_rules is lua-gated and false on this build
-///    anyway, so the leg is a no-op either way.
-///  - cc :456-462 s_special_rules (file_inspect.rules_file, lua-gated).
+///  - cc :456-462 s_special_rules (file_inspect.rules_file). Ground
+///    produces it via FileIdModule::end; no live Rust producer yet.
 ///  - cc :464-471 p->include file leg (config-parser surface).
 ///  - cc :473-485 p->rules / p->states string legs (ips.rules /
 ///    ips.states, conf-parser surface).
 ///  - cc :494-501 stdin_rules LANDED (idx 0; reads all of stdin up-front,
 ///    the parse_stream FSM honours the END word).
+///
+/// NOTE on enable_builtin_rules (2026-12-19 correction): the earlier
+/// claim that ground's enable_builtin_rules is "lua-gated and false on
+/// this build" was FALSIFIED by the ground oracle — `snort -c` with
+/// `ips = { enable_builtin_rules = true }` loads 672 builtin rules
+/// (module_manager.cc:1278-1305 walks registered modules' RuleMap
+/// tables; the Lua VM is only in config_conf, NOT in load_rules). The
+/// gate now lands; the Rust-side count is 5 (output gid 2 + arp_spoof
+/// gid 112) because only those two modules' RuleMap tables are
+/// registered in builtin_rule_tables() — ground's 672 come from ~30
+/// registered modules whose tables are not yet ported (deviation,
+/// recorded in module_manager.rs).
 ///
 /// CONTEXT OWNERSHIP (the plumbing split the port documents): C reaches
 /// RuleCoreState / ParseConf / VarContext / LogEngine through file-scope
@@ -2211,6 +2340,52 @@ pub fn parse_rules_driver(
     let n = sc.ips_policy_count();
     for idx in 0..n {
         sc.set_ips_policy(idx);
+
+        // cc :447-453 the enable_builtin_rules / ModuleManager::load_rules
+        // gate — the FIRST leg in the per-policy loop, with NO
+        // push_parse_location wrapper. Ground: `if ( p->enable_builtin_rules )
+        // ModuleManager::load_rules(sc);`.
+        //
+        // The gather+serialize frame lives in module_manager::load_rules()
+        // (ground module_manager.cc:1278-1305): it walks the registered
+        // modules' RuleMap tables in comp_gids order (gid asc, name tiebreak)
+        // and returns one serialized alert-rule string per row (the walk gate
+        // is `while (r->msg)`, cc:1293 — NOT sid). The parse leg — ground's
+        // `parse_rules_string(sc, rule.c_str())` with ips_policy defaulting
+        // true (parse_conf.h:42) — runs here via parse_stream, the same sink
+        // as the -R aux leg below. ParseConf.ips_policy is left at its true
+        // default (parse_conf.rs:125), matching ground; the builtin rules are
+        // literal so no var expansion happens (vctx built, then dropped).
+        if sc.policies[idx].enable_builtin_rules {
+            let mut pc = ParseConf::new(); // ips_policy defaults true (parse_conf.h:42)
+            let mut sctx = StreamCtx::default();
+            let data = crate::managers::module_manager::ModuleManager::load_rules()
+                .join("")
+                .into_bytes();
+            // Builtin rules are literal (no $VARS), so no VarContext is
+            // needed; parse_stream reads the policy vartables through sc.
+            //
+            // Register the five meta-option keywords so make_rule's
+            // `gid:N; sid:N; msg:"..."; rev:1; priority:3;` options reach
+            // sigInfo. Ground reaches them through the registered per-keyword
+            // plugin modules (ips_options.cc:149+ loads ips_sid/ips_gid/
+            // ips_msg/ips_rev/ips_priority; option_end -> ctor ->
+            // IpsOption::set_* writes otn->sigInfo.*, ips_manager.cc:301-303).
+            // The Rust port has no plugin-module face for these, so the
+            // registration list is the seam: opt_keywords gates the capture
+            // in parse_rule_opt_set, and parse_rule_opt_end applies it. The
+            // list starts empty (harness registers only "content", so the
+            // locked vectors.txt transcript is untouched); this leg appends
+            // the meta keys for the duration of the builtin parse and
+            // restores the prior list after (parse_rule.rs meta_capture doc).
+            let saved_keywords = std::mem::take(&mut sc.opt_keywords);
+            for k in ["sid", "gid", "msg", "rev", "priority"] {
+                sc.opt_keywords.push(k.to_string());
+            }
+            let res = parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx);
+            sc.opt_keywords = saved_keywords;
+            res?;
+        }
 
         // cc :487-492 the `-R` aux-rules leg (idx 0 only).
         if idx == 0 && !sc.s_aux_rules.is_empty() {
@@ -2387,5 +2562,90 @@ mod parse_rules_driver_tests {
         parse_rules_driver(&mut sc, &conf, &cf).expect("dark-stdin driver must not Fatal");
         assert_eq!(sc.counts.rule_count, 0, "no rule may land when the stdin gate is dark");
         assert!(sc.otn_map.entries.is_empty(), "otn_map must stay empty");
+    }
+
+    /// Phase 2 unit 6 — enable_builtin_rules == true drives the
+    /// ModuleManager::load_rules leg (ground parser.cc:447-453): the
+    /// registry's 5 RuleMap rows (output gid 2 + arp_spoof gid 112) are
+    /// serialized and parsed. This ALSO proves parse_stream accepts the
+    /// proto-less make_rule output (`alert ( gid:N; sid:N; msg:...; )`)
+    /// without a "bad protocol" abort — ground's 672-rule run confirms the
+    /// same on the C side.
+    #[test]
+    fn enable_builtin_rules_loads_via_driver() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        pol.enable_builtin_rules = true; // the config knob (modules.cc:1411 twin)
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("builtin-rules driver must not Fatal");
+
+        // 5 builtin rules land (1 output + 4 arp_spoof); rules_loaded tracks
+        // them through the per-policy count tail (cc:503-507).
+        assert_eq!(sc.counts.rule_count, 5, "5 builtin rules must parse");
+        assert_eq!(sc.policies[0].rules_loaded, 5, "rules_loaded must be 5");
+        assert_eq!(sc.otn_map.entries.len(), 5, "5 OTNs must land in otn_map");
+        // Counter split mirrors ground is_builtin (parse_rule.cc:1154-1158):
+        // gid_in_use(gid) OR GID_BUILTIN_MIN..=GID_BUILTIN_MAX (40..=999,
+        // treenodes.rs:28-29). Gid 112 (arp_spoof) is in range -> 4 builtin;
+        // gid 2 (output/tag) is NOT -> it lands as a detect rule instead
+        // (builtin_rule_count 4 + detect_rule_count 1 = 5). The Rust
+        // gid_in_use witness is always false (parse_rule.rs :399), matching
+        // the harness probe's stub (stubs.cc:292); ground's real gid_in_use
+        // only returns true for gids a registered ModuleManager module
+        // carries (module_manager.cc:1158-1161), which the spine never
+        // feeds (deviation recorded).
+        assert_eq!(sc.counts.builtin_rule_count, 4, "gid 112 rules are builtin (40..=999)");
+        assert_eq!(sc.counts.detect_rule_count, 1, "gid 2 output rule is a detect rule");
+        // The five make_rule rows must carry their meta onto sigInfo (the
+        // registration-gated capture seam, parse_rule.rs meta_capture doc).
+        let snaps = sc.otn_map.entries_snapshot();
+        assert_eq!(snaps[0].borrow().sigInfo.gid, 2, "output rule gid");
+        assert_eq!(snaps[0].borrow().sigInfo.sid, 1, "output rule sid");
+        assert_eq!(snaps[0].borrow().sigInfo.rev, 1, "output rule rev");
+        assert_eq!(snaps[0].borrow().sigInfo.priority, 3, "output rule priority");
+        assert!(snaps[0].borrow().sigInfo.message.contains("(output) tagged packet"), "output rule msg");
+        assert_eq!(snaps[4].borrow().sigInfo.gid, 112, "arp_spoof rule gid");
+        assert_eq!(snaps[4].borrow().sigInfo.sid, 4, "arp_spoof rule sid");
+        // The meta registration is scoped to the builtin leg: the list is
+        // restored to its prior (empty) state afterwards.
+        assert!(sc.opt_keywords.is_empty(), "opt_keywords must be restored after the builtin leg");
+        assert!(sc.meta_capture.is_none(), "meta_capture must drain at each option end");
+    }
+
+    /// enable_builtin_rules == false (the IpsPolicy::new default) keeps the
+    /// load_rules leg dark — the gate at parse_rule.rs
+    /// `if sc.policies[idx].enable_builtin_rules` never fires.
+    #[test]
+    fn builtin_rules_dark_by_default() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+        assert!(!sc.policies[0].enable_builtin_rules, "must default false");
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("dark-builtin driver must not Fatal");
+        assert_eq!(sc.counts.rule_count, 0, "no rule may land when the gate is dark");
+        assert!(sc.otn_map.entries.is_empty(), "otn_map must stay empty");
+        assert_eq!(sc.policies[0].rules_loaded, 0);
     }
 }
