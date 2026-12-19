@@ -1,52 +1,41 @@
-Phase 2 unit 4: land the ParseRules driver + wire the -R rules path end-to-end (ground parser.cc:443-511, snort_config.cc:347, parse_rule.cc:728)
+Phase 2 unit 5: land the --stdin-rules leg (ground parser.cc:494-501, snort_config.cc:483)
 
-The rules-loader surface was a zero-caller island: parse_rules_driver,
-parse_rule_print, reduce_rtns, flowbits_counts and the port-count
-bumps all existed but nothing reached them, so `-R <file>` emitted
-NONE of the ground rule transcript (the 15-line Loading/Finished
-rule-args + rule counts + port rule counts block, ground -R diff 3a4,18).
+The --stdin-rules flag was parsed but never replayed: the CLI mirror
+captured it (snort_module.rs:1649, ground snort_module.cc:1226) and the
+real SnortConfig copied it (snort_configp.rs:1713, ground snort_config.cc:483),
+but no leg ever read stdin, so piping rules on stdin emitted NONE of the
+ground transcript (Reading rules until EOF... + Loading/Finished stdin: +
+the rule counts block).
 
-Landed (4 files):
+Landed (2 files):
 
-- parse_rule.rs: parse_rules_driver (ground twin parser.cc:443-511) —
-  the per-policy loop, strict-reduction seat, the `-R` aux-rules leg
-  (push_parse_location "W"/"./"/"rule args" -> the REAL parse_stream ->
-  pop -> clear, cc :487-492), and the per-policy rules_loaded/rules_shared
-  /update_user_policy_id tail (cc :503-510). Seeds the PolicyMap ctor
-  invariant (policy.cc:200-205 empty_ips_policy always pushed) so the
-  idx-0 aux leg runs. Plus 2 unit tests (aux lands: rule_count==1, OTN
-  in map, rules_loaded==1, aux drained; empty aux is a no-op).
+- parse_rule.rs: new `stdin_rules: bool` field on RuleCoreState (the
+  driver only holds RuleCoreState, so the flag rides here) + the stdin
+  leg in parse_rules_driver (ground twin parser.cc:494-501, idx 0 only):
+  LogMessage("Reading rules until EOF or a line starting with END") ->
+  read all of stdin up-front -> push_parse_location("W","./","stdin") ->
+  the REAL parse_stream (which honours the END word at parse_stream.rs:613)
+  -> pop. Banner rides the rules-seat log so it lands in the same stdout
+  face as the aux-leg banners. Plus 1 unit test (stdin_rules dark by
+  default: no stdin read, no rule lands, otn_map empty).
 
-- snort_configp.rs: the SnortConfigWorld seam legs parse_rules /
-  parse_rules_finish widened to take &mut LogEngine (the log face must
-  thread through so the banners reach stdout); setup() passes its log.
-
-- spine_world.rs: new `rules: RuleCoreState` seat on SpineWorld + the
-  two seam impls. parse_rules seeds the standard IPS actions (log/alert/
-  pass, ground action_manager.cc:102 + act_alert.cc:96 / act_log.cc:102 /
-  act_pass.cc:103 — without them get_action_type returns max types and
-  s_ignore fires, so the rule landed in skip_count not rule_count),
-  swaps the world log into the seat, drives the driver. parse_rules_finish
-  calls reduce_rtns when !dump_rule_info (parser.cc:635-636 — that's what
-  calls parse_rule_finish_ports and bumps the per-protocol port counts),
-  then parse_rule_print over the flowbits_counts totals.
-
-- bin/snort.rs: replay the `-R` aux string from the CLI mirror
-  (SnortConfigMirror.rules.s_aux_rules, snort_module.rs:731) onto the
-  spine seat before Snort::setup; RuleCoreState is not Clone so the
-  String field rides by value via std::mem::take.
+- bin/snort.rs: replay the mirror stdin_rules flag onto the spine rules
+  seat (spine.rules.stdin_rules = r.mirror.stdin_rules) before
+  Snort::setup, mirroring the s_aux_rules replay above it.
 
 VERIFIED:
-- `-R` PARITY: INTACT — the full 326-line ground `-R` dump matches
-  byte-for-byte after timing normalization (Loading/Finished rule args,
-  rule counts, port rule counts all present).
-- corpus1 `-L dump` PARITY: INTACT — the no-rules path is unchanged
-  (311 lines, no rule noise added).
-- lib 671 passed / 1 failed (only the known pre-existing
-  test_dce2_iface_option_hash); driver tests 2/2; bin parity 8/8.
+- --stdin-rules PARITY: INTACT — the full normalized diff vs the ground
+  oracle matches (Reading rules until EOF..., Loading stdin:, Finished
+  stdin:, rule counts, port rule counts all present; ground 324 lines vs
+  rust 325 raw, clean after timing normalization).
+- `-R` PARITY: INTACT — the aux-rules path is unchanged.
+- corpus1 `-L dump` PARITY: INTACT — the no-rules path is unchanged.
+- lib 672 passed / 1 failed (only the known pre-existing
+  test_dce2_iface_option_hash); driver tests 3/3; bin parity 8/8.
 
-DEFERRED (cited): ModuleManager::load_rules behind enable_builtin_rules
-(lua-gated, false on this build); s_special_rules; p->include/rules/states
-string legs; stdin_rules; show_pcre_counts / ShowPolicyStats /
-PortTablesFinish (each a separate surface). The sid/rev/msg application
-stays test-doubled at the IpsManager::option_* seam (pre-existing gap).
+DEFERRED (cited, still open on the -R backlog): ModuleManager::load_rules
+behind enable_builtin_rules (lua-gated, NEVER-LAND law); s_special_rules;
+p->include/rules/states config-file string legs; find_rtn rtn_hash_table;
+show_pcre_counts / ShowPolicyStats / PortTablesFinish. The sid/rev/msg
+application stays test-doubled at the IpsManager::option_* seam
+(pre-existing gap).

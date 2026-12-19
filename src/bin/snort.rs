@@ -124,6 +124,11 @@ fn main() -> ExitCode {
             // so the String field rides by value. Ground: the rule state lives
             // on SnortConfig and ParseRules (parser.cc :443) reads it.
             spine.rules.s_aux_rules = std::mem::take(&mut r.mirror.rules.s_aux_rules);
+            // cc snort_config.cc :483 stdin_rules = cmd_line_conf->stdin_rules
+            // (the --stdin-rules flag, snort_module.cc :1225-:1226). Replay the
+            // mirror flag onto the spine rules seat so the parse_rules_driver
+            // stdin leg (parse_rule.rs, cc parser.cc :494-501) fires.
+            spine.rules.stdin_rules = r.mirror.stdin_rules;
             // DEV-033 layer 5: replay the -L value onto the spine's real
             // SnortConfig (SnortConfig::set_log_mode, snort_configp.rs :2340).
             // The parse leg stored the raw string on the mirror (the mirror

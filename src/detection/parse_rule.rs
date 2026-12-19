@@ -211,6 +211,12 @@ pub struct RuleCoreState {
     pub s_aux_rules: String,
     pub s_special_rules: String,
     pub s_special_includer: String,
+    /// cc snort_config.cc :483 `stdin_rules = cmd_line_conf->stdin_rules`
+    /// (the `--stdin-rules` flag, snort_module.cc :1225-:1226). Ground reads
+    /// it off the real SnortConfig inside ParseRules (parser.cc :495); the
+    /// driver only has RuleCoreState, so the flag rides here (the spine
+    /// replays it from the CLI mirror in bin/snort.rs).
+    pub stdin_rules: bool,
 
     // ---- conf-ish surface (harness shims + probe wiring) ----
     pub otn_map: OtnMap,
@@ -273,6 +279,7 @@ impl RuleCoreState {
             s_aux_rules: String::new(),
             s_special_rules: String::new(),
             s_special_includer: String::new(),
+            stdin_rules: false,
             otn_map: OtnMap::default(),
             rtn_hash_table: None,
             rule_index_map: RuleIndexMap::new(),
@@ -2164,7 +2171,8 @@ fn find_or_add_input(
 ///  - cc :464-471 p->include file leg (config-parser surface).
 ///  - cc :473-485 p->rules / p->states string legs (ips.rules /
 ///    ips.states, conf-parser surface).
-///  - cc :494-501 stdin_rules (std::cin; no stdin face in the Rust spine).
+///  - cc :494-501 stdin_rules LANDED (idx 0; reads all of stdin up-front,
+///    the parse_stream FSM honours the END word).
 ///
 /// CONTEXT OWNERSHIP (the plumbing split the port documents): C reaches
 /// RuleCoreState / ParseConf / VarContext / LogEngine through file-scope
@@ -2228,6 +2236,45 @@ pub fn parse_rules_driver(
                 pc.pop_parse_location(conf, &mut sc.log);
             }
             sc.s_aux_rules.clear(); // cc :492
+        }
+
+        // cc :494-501 the --stdin-rules leg (idx 0 only):
+        //     if ( !idx and sc->stdin_rules )
+        //         LogMessage("Reading rules until EOF or a line starting with END\n");
+        //         push_parse_location("W", "./", "stdin");
+        //         parse_stream(std::cin, sc);
+        //         pop_parse_location();
+        // The Rust parse_stream takes &[u8], so the whole of stdin is read
+        // up-front (equivalent to reading "until EOF or a line starting with
+        // END" for the common case; the parse_stream FSM still honours the
+        // END word at parse_stream.rs :613). The banner rides the rules-seat
+        // log so it lands in the same stdout face as the aux-leg banners.
+        if idx == 0 && sc.stdin_rules {
+            sc.log_message_stdout(
+                "Reading rules until EOF or a line starting with END\n",
+                &[],
+            );
+            let mut data = Vec::new();
+            if let Err(e) = std::io::Read::read_to_end(&mut std::io::stdin(), &mut data) {
+                sc.parse_warning("unable to read stdin: %s\n", &[Arg::S(Some(e.to_string().into()))]);
+            }
+            let mut pc = ParseConf::new();
+            pc.set_ips_policy(false); // cc :499 parse_stream(std::cin) == non-ips
+            let mut sctx = StreamCtx::default();
+            {
+                let pol = &mut sc.policies[idx];
+                let _vctx = VarContext::new(&mut pol.ip_vartable, &mut pol.port_var_table);
+                pc.push_parse_location(
+                    Some("W"),
+                    Some("./"),
+                    Some("stdin"),
+                    1,
+                    conf,
+                    &mut sc.log,
+                );
+                parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx)?;
+                pc.pop_parse_location(conf, &mut sc.log);
+            }
         }
 
         // cc :503-510 the per-policy count tail.
@@ -2310,5 +2357,35 @@ mod parse_rules_driver_tests {
         parse_rules_driver(&mut sc, &conf, &cf).expect("empty driver must not Fatal");
         assert_eq!(sc.policies[0].rules_loaded, 0);
         assert!(sc.s_aux_rules.is_empty());
+    }
+
+    /// Phase 2 unit 5 — stdin_rules == false (the default) must NOT read
+    /// stdin: the driver is a no-op even though a rule string is sitting on
+    /// the aux channel is NOT set here; the point is the gate at parse_rule.rs
+    /// `if idx == 0 && sc.stdin_rules` keeps the stdin leg dark. (The
+    /// stdin-TRUE path reads process-wide std::io::stdin, which is
+    /// racy under `cargo test`, so it is proven by the live oracle diff
+    /// instead: ground vs rust --stdin-rules PARITY INTACT.)
+    #[test]
+    fn stdin_rules_flag_dark_by_default() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+        assert!(!sc.stdin_rules, "stdin_rules must default false");
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        // No stdin read happens (gate is false) -> no rule lands, counts stay 0.
+        parse_rules_driver(&mut sc, &conf, &cf).expect("dark-stdin driver must not Fatal");
+        assert_eq!(sc.counts.rule_count, 0, "no rule may land when the stdin gate is dark");
+        assert!(sc.otn_map.entries.is_empty(), "otn_map must stay empty");
     }
 }
