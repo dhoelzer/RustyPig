@@ -27,6 +27,10 @@
 
 /// http2_enum.h:42 `FT_DATA = 0` — LOCAL seat (enum never landed).
 pub const FT_DATA: u8 = 0;
+/// http2_enum.h:42 `FT_HEADERS = 1` — LOCAL seat (enum never landed).
+/// Needed by payload_injector::get_http2_payload (translate_page.cc:293) to
+/// stamp the HEADERS frame that carries the translated HPACK block.
+pub const FT_HEADERS: u8 = 1;
 /// http2_enum.h:188 `FLAG_NO_HEADER = 0x80` — LOCAL seat (enum never landed).
 pub const FLAG_NO_HEADER: u8 = 0x80;
 
