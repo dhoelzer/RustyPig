@@ -2283,11 +2283,18 @@ fn find_or_add_input(
 /// tail (cc :503-510).
 ///
 /// WHAT IS DEFERRED (cited, each a separate surface):
-///  - cc :456-462 s_special_rules (file_inspect.rules_file). Ground
-///    produces it via FileIdModule::end; no live Rust producer yet.
-///  - cc :464-471 p->include file leg (config-parser surface).
-///  - cc :473-485 p->rules / p->states string legs (ips.rules /
-///    ips.states, conf-parser surface).
+///  - cc :455-461 s_special_rules (file_inspect.rules_file) LANDED
+///    (2026-12-19, unit 8): idx-0 leg, parse_rules_string semantics with
+///    ips_policy = FALSE (a nested include's seed picks s_special_includer,
+///    parse_stream.rs :752-754), no depth bump, clear after. Producer:
+///    FileIdModule::end -> parser_append_rules_special (file_module.cc:256-261).
+///  - cc :464-471 p->include file leg LANDED (2026-12-19, unit 7):
+///    get_config_file resolves the includer seed (absolute -> "A"), push,
+///    fs::read, depth-bumped parse_stream, fail -> "unable to open rules
+///    file" error.
+///  - cc :473-485 p->rules / p->states string legs LANDED (2026-12-19,
+///    unit 7): parse_rules_string semantics, no depth bump, locations
+///    "ips.rules" / "ips.states" under code "C".
 ///  - cc :494-501 stdin_rules LANDED (idx 0; reads all of stdin up-front,
 ///    the parse_stream FSM honours the END word).
 ///
@@ -2385,6 +2392,46 @@ pub fn parse_rules_driver(
             let res = parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx);
             sc.opt_keywords = saved_keywords;
             res?;
+        }
+
+        // cc :455-461 the s_special_rules leg (idx 0 only):
+        //     if (!idx and !s_special_rules.empty())
+        //     {
+        //         push_parse_location("W", "./", "file_inspect.rules_file");
+        //         parse_rules_string(sc, s_special_rules.c_str(), false);
+        //         pop_parse_location();
+        //         s_special_rules.clear();
+        //     }
+        // The producer is FileIdModule::end -> parser_append_rules_special
+        // (file_module.cc:256-261; the Rust twin is
+        // parse_rule.rs parser_append_rules_special, fed through
+        // file_module.rs FileIdModule::end). The special string is an
+        // `include <path>` magic-file line (file_module.cc:247-251), so
+        // parse_rules_string runs with ips_policy = FALSE: a nested
+        // include's seed selection inside parse_stream then picks
+        // s_special_includer (parse_stream.rs :752-754) instead of the
+        // policy includer — which is exactly why
+        // parser_append_rules_special stores the includer alongside the
+        // string. NOT lua-gated: pure rule parsing (the LuaJIT law gates
+        // the VM / config layer, never the rules parse; same class as the
+        // -R aux and stdin legs). No rules_file_depth bump (ground
+        // parse_rules_string does not touch depth, parse_conf.cc:332-339).
+        if idx == 0 && !sc.s_special_rules.is_empty() {
+            let mut pc = ParseConf::new();
+            pc.set_ips_policy(false); // cc :458 parse_rules_string(..., false)
+            let mut sctx = StreamCtx::default();
+            let data = sc.s_special_rules.clone().into_bytes();
+            pc.push_parse_location(
+                Some("W"),
+                Some("./"),
+                Some("file_inspect.rules_file"),
+                1,
+                conf,
+                &mut sc.log,
+            );
+            parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx)?;
+            pc.pop_parse_location(conf, &mut sc.log);
+            sc.s_special_rules.clear(); // cc :460
         }
 
         // cc :463-471 the p->include leg: parse the local.rules file the
@@ -2920,5 +2967,71 @@ mod parse_rules_driver_tests {
             texts.iter().any(|t| t.contains("ips.states")),
             "the ips.states location must ride the banner: {texts:?}"
         );
+    }
+
+    /// Phase 2 unit 8 — the s_special_rules leg (parser.cc:455-461):
+    /// the FileIdModule magic-file string (an `include <path>` line,
+    /// file_module.cc:247-251) parses with parse_rules_string semantics
+    /// and ips_policy = FALSE. A plain rule string is fed through the
+    /// REAL producer (parser_append_rules_special, which appends "\n"
+    /// and stores the includer), proving the leg parses, banners the
+    /// "file_inspect.rules_file" location, and clears the string
+    /// (parser.cc:460).
+    #[test]
+    fn special_rules_string_lands_via_driver() {
+        let mut reg = ActionRegistry::default();
+        reg.get_interface("alert", IpsActionPriority::Alert);
+        reg.get_interface("log", IpsActionPriority::Log);
+
+        let mut sc = RuleCoreState::new();
+        sc.action_registry = reg;
+        parse_rule_init(&mut sc);
+        let mut pol = IpsPolicy::new(0);
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+
+        // The producer path: parser_append_rules_special(s, inc) appends
+        // the string + "\n" and stores s_special_includer (the nested-
+        // include seed for the ips_policy=false parse).
+        parser_append_rules_special(
+            &mut sc,
+            "alert tcp any any -> any 80 (msg:\"special-leg\"; sid:9100004; rev:1;)",
+            "./",
+        );
+        assert!(!sc.s_special_rules.is_empty(), "producer must fill the string");
+        assert_eq!(sc.s_special_includer, "./", "producer must store the includer");
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("special-leg driver must not Fatal");
+
+        assert_eq!(sc.counts.rule_count, 1, "the special rules string must parse");
+        assert_eq!(sc.policies[0].rules_loaded, 1, "rules_loaded must be 1");
+        assert_eq!(sc.log.get_parse_errors(), 0, "the special-leg parse must not error");
+        assert!(sc.s_special_rules.is_empty(), "s_special_rules must be cleared (cc:460)");
+        let texts: Vec<String> = sc.log.out.iter().map(|ev| ev.text.clone()).collect();
+        assert!(
+            texts.iter().any(|t| t.contains("file_inspect.rules_file")),
+            "the file_inspect.rules_file location must ride the banner: {texts:?}"
+        );
+    }
+
+    /// The s_special_rules leg stays dark when the string is empty (the
+    /// FileIdModule never ran): no rule lands, no banner.
+    #[test]
+    fn special_rules_dark_by_default() {
+        let mut sc = RuleCoreState::new();
+        let mut pol = IpsPolicy::new(0);
+        sc.policies = vec![pol];
+        sc.ips_policy_slot = 0;
+        assert!(sc.s_special_rules.is_empty(), "must default empty");
+
+        let conf = SnortConfig::default();
+        let cf = ConfFiles::default();
+
+        parse_rules_driver(&mut sc, &conf, &cf).expect("dark-special driver must not Fatal");
+        assert_eq!(sc.counts.rule_count, 0, "no rule may land when the gate is dark");
+        assert!(sc.otn_map.entries.is_empty(), "otn_map must stay empty");
     }
 }
