@@ -572,7 +572,43 @@ impl SnortWorld for SpineWorld {
     }
 
     // ---- managers/* (NEVER landed) — seats ----
-    fn plugin_manager_init(&mut self) {} // cc :119 seat
+    /// Ground snort.cc :119 `PluginManager::init()` → plugin_manager.cc
+    /// :595-631: `load_set = new PlugSet; add_independent_modules();
+    /// load_plugins(nullptr); ... capture_plugins();`. The Rust twin
+    /// inits the PlugSet (plugin_manager.rs :118-124) and registers the
+    /// already-ported module twins (the independent-module leg, ground
+    /// modules.cc :2367-2418) through the landed `add_module` API
+    /// (plugin_manager.rs :254, twin of plugin_manager.cc :968-985).
+    /// FileIdModule stays UNregistered, mirroring ground: it is added by
+    /// the inspector mechanism (file_inspect.cc :126) only when file
+    /// inspection is configured — the corpus ground run shows no dynamic
+    /// section, so parity holds with an empty dynamic walk.
+    fn plugin_manager_init(&mut self) {
+        use crate::actions::actions_module::ActionsModule;
+        use crate::main::modules::FilePolicyModule;
+        use crate::main::network_module::NetworkModule;
+        use crate::main::snort_module::SnortModule;
+        use crate::managers::plugin_manager::PluginManager;
+        use std::ffi::c_void;
+
+        // Ground: PluginManager::init() — create the PlugSet (cc :596).
+        PluginManager::init();
+
+        // Ground modules.cc :2367-2418 add_independent_modules() — the
+        // modules the Rust port has landed. Box::leak keeps the twin alive
+        // for the process lifetime (ground never deletes them either).
+        let snort = Box::leak(Box::new(SnortModule::new()));
+        PluginManager::add_module(snort.get_name().unwrap_or("snort"), snort as *mut SnortModule as *mut c_void);
+
+        let actions = Box::leak(Box::new(ActionsModule::new()));
+        PluginManager::add_module("ips_actions", actions as *mut ActionsModule as *mut c_void);
+
+        let network = Box::leak(Box::new(NetworkModule::new()));
+        PluginManager::add_module(network.get_name().unwrap_or("network"), network as *mut NetworkModule as *mut c_void);
+
+        let file_policy = Box::leak(Box::new(FilePolicyModule::new()));
+        PluginManager::add_module("file_policy", file_policy as *mut FilePolicyModule as *mut c_void);
+    }
     fn load_plugins(&mut self, _path: &str) {} // cc :139 seat
     fn capture_plugins(&mut self) {} // cc :169 seat
     fn revert_plugins(&mut self) {} // cc :360 seat
