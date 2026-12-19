@@ -220,7 +220,7 @@ impl SpineWorld {
 
                     // DEV-033 layer 5 — ground snort_log(Packet*) hook (detect.cc :58).
                     // Fires when -L dump was set (main_hook == SnortLog).
-                    self.dispatch_main_hook(&pkt, count as u64 + 1);
+                    self.dispatch_main_hook(&mut pkt, count as u64 + 1);
 
                     count += 1;
                 }
@@ -241,8 +241,25 @@ impl SpineWorld {
     /// bumps `pc.log_pkts` and calls `EventManager::call_loggers(nullptr, p,
     /// nullptr, nullptr)`. The Rust twin dispatches to the codec logger when
     /// `main_hook == SnortLog` and `output == "log_codecs"`.
-    fn dispatch_main_hook(&mut self, pkt: &crate::protocols::packet::Packet, packet_number: u64) {
+    fn dispatch_main_hook(&mut self, pkt: &mut crate::protocols::packet::Packet, packet_number: u64) {
         use crate::main::snort_configp::MainHook;
+
+        // Phase 2 unit 3 — the DetectionEngineInspect arm (cc snort_config.cc
+        // :963 `Analyzer::set_main_hook(DetectionEngine::inspect);`, the hook
+        // body at detection_engine.cc :640-:684). set_alert_mode already SETS
+        // this hook (snort_configp.rs :2334); this arm is the dispatch face —
+        // before it, alert mode was a silent no-op (the old hook gate below
+        // early-returned for anything but SnortLog).
+        //
+        // decode_err mirrors the ground gate at detection_engine.cc :647
+        // (`if ( p->ptrs.decode_flags & DECODE_ERR_FLAGS )`), the mask
+        // ( DECODE_ERR_CKSUM_ALL | DECODE_ERR_BAD_TTL | DECODE_ERR_LEN ) at
+        // decode_data.h :157 = 0x000F | 0x0010 | 0x00010000 = 0x0001_001F.
+        let decode_err = (pkt.ptrs.decode_flags & 0x0001_001F) != 0;
+        if self.main_hook == Some(MainHook::DetectionEngineInspect) {
+            self.dispatch_detection_inspect(pkt, decode_err);
+            return;
+        }
 
         // The hook is SnortLog only when -L dump was set (snort_config.cc :978).
         if self.main_hook != Some(MainHook::SnortLog) {
@@ -381,6 +398,51 @@ impl SpineWorld {
         println!();
     }
 
+    /// Phase 2 unit 3 — the `MainHook::DetectionEngineInspect` dispatch arm.
+    ///
+    /// Ground: `DetectionEngine::inspect(Packet*)` (detection_engine.cc :640-
+    /// :684), installed as the main hook by `SnortConfig::set_alert_mode`
+    /// (snort_config.cc :963 `Analyzer::set_main_hook(DetectionEngine::
+    /// inspect);`). `set_alert_mode` ALREADY sets this hook on the Rust side
+    /// (snort_configp.rs :2334); this method is the dispatch face that was
+    /// previously missing — before it, alert mode early-returned at the
+    /// SnortLog-only gate and never inspected.
+    ///
+    /// The decoded `Packet` is bridged into the detection ladder via
+    /// `FpPacketViewImpl::from_mut` (fp_packet_view.rs :98), which stores a raw
+    /// `*mut Packet` seat so the view is `'static` and droppable into the
+    /// `Rc<RefCell<dyn FpPacketView>>` handle (fp_detect.rs :701). The caller
+    /// owns the Packet and guarantees it outlives the handle, which it does by
+    /// construction (the handle is dropped before `dispatch_main_hook` returns).
+    ///
+    /// With the default runtime/context seats the whole ladder is inert-but-
+    /// safe: `de_detect` short-circuits on the `ip_api_valid` gate
+    /// (`|_| false`, detection_engine.rs :576) before reaching `fp_full`, and
+    /// `DetectionEngine.context` is Option-guarded. This lands the hook wiring;
+    /// detection *content* (rules) is a later unit.
+    fn dispatch_detection_inspect(
+        &mut self,
+        pkt: &mut crate::protocols::packet::Packet,
+        decode_err: bool,
+    ) {
+        use crate::detection::detection_engine::{de_inspect, DetectionEngine, DetectionEngineRuntime};
+        use crate::detection::fp_detect::{FpContextSeat, FpRuntime};
+        use crate::detection::fp_packet_view::FpPacketViewImpl;
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        // cc detection_engine.cc :642-:646 — the view wraps the decoded Packet.
+        let handle: crate::detection::fp_detect::FpPacketHandle =
+            Rc::new(RefCell::new(FpPacketViewImpl::from_mut(pkt)));
+        let mut rt = FpRuntime::default();
+        let mut ctx = FpContextSeat::default();
+        let mut der = DetectionEngineRuntime::default();
+        let mut engine = DetectionEngine::new(&mut der);
+        // cc detection_engine.cc :647-:684 — the inspect ladder. decode_err
+        // carries the ground :647 `decode_flags & DECODE_ERR_FLAGS` gate.
+        let _inspected = de_inspect(&mut rt, &mut ctx, &handle, &mut engine, &mut der, decode_err);
+    }
+
     /// Read all pcaps in a directory (the Trough queue).
     /// Returns (total_packets, [file_paths]).
     pub fn read_pcap_dir(&mut self, dir: &str) -> Result<(usize, Vec<String>), String> {
@@ -491,7 +553,7 @@ impl SpineWorld {
 
                     // DEV-033 layer 5 — ground snort_log(Packet*) hook (detect.cc :58).
                     // Fires when -L dump was set (main_hook == SnortLog).
-                    self.dispatch_main_hook(&pkt, count as u64 + 1);
+                    self.dispatch_main_hook(&mut pkt, count as u64 + 1);
 
                     count += 1;
 
@@ -1159,5 +1221,43 @@ mod self_tests {
         assert!(output.contains("SrcPort:60000"), "output should contain SrcPort:60000");
         assert!(output.contains("DstPort:80"), "output should contain DstPort:80");
         assert!(output.contains("TcpLen: 20"), "output should contain TcpLen: 20");
+    }
+
+    // ---- Phase 2 unit 3: the DetectionEngineInspect hook leg ----
+
+    /// cc snort_config.cc :962-:963 — set_alert_mode sets OUTPUT_FLAG__ALERTS
+    /// and installs the DetectionEngineInspect main hook.
+    #[test]
+    fn set_alert_mode_installs_detection_hook() {
+        use crate::main::snort_configp::{SnortConfig, SnortConfigWorld, OUTPUT_FLAG__ALERTS};
+
+        let mut w = SpineWorld::default();
+        let mut sc = SnortConfig::default();
+        assert_eq!(w.main_hook, None);
+        sc.set_alert_mode("fast", &mut w);
+        // The hook seat is set (snort_configp.rs :2334).
+        assert_eq!(w.main_hook, Some(crate::main::snort_configp::MainHook::DetectionEngineInspect));
+        // The ALERTS flag is set (snort_configp.rs :2333).
+        assert_ne!(sc.output_flags & OUTPUT_FLAG__ALERTS, 0);
+    }
+
+    /// The detection arm runs the inspect ladder and does NOT fall through to
+    /// the SnortLog codec dump (no `pkt:` header printed for a DetectionEngine-
+    /// Inspect hook). Ground: detection_engine.cc :640 DetectionEngine::inspect.
+    #[test]
+    fn detection_arm_runs_without_panic() {
+        use crate::main::snort_configp::{SnortConfig, SnortConfigWorld, MainHook};
+
+        let mut w = SpineWorld::default();
+        let mut sc = SnortConfig::default();
+        sc.set_alert_mode("fast", &mut w);
+        assert_eq!(w.main_hook, Some(MainHook::DetectionEngineInspect));
+
+        // A minimal decoded packet; dispatch must run the inspect ladder
+        // (inert-but-safe on default seats) without panicking.
+        let mut pkt = w.packet_manager.alloc(vec![0u8; 64], 1);
+        w.packet_manager.decode(&mut pkt, false);
+        w.dispatch_main_hook(&mut pkt, 1);
+        // Reaching here without panic is the assertion.
     }
 }

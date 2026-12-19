@@ -129,6 +129,21 @@ fn main() -> ExitCode {
                     spine.sc = Some(sc);
                 }
             }
+            // Phase 2 unit 3: replay the -A value onto the spine's real
+            // SnortConfig (SnortConfig::set_alert_mode, snort_configp.rs
+            // :2317) — sets sc.output, OUTPUT_FLAG__ALERTS and the
+            // DetectionEngineInspect main hook (cc snort_config.cc :962-:963),
+            // dispatched by the spine_world dispatch_main_hook arm. The -L
+            // replay above and this leg are mutually exclusive faces (ground:
+            // -L log mode vs -A alert mode); when both are present the -L
+            // replay wins, matching the -L dump parity baseline.
+            if r.mirror.log_mode.is_empty() && !r.mirror.alert_mode.is_empty() {
+                let mode = r.mirror.alert_mode.clone();
+                if let Some(mut sc) = spine.sc.take() {
+                    sc.set_alert_mode(&mode, &mut spine);
+                    spine.sc = Some(sc);
+                }
+            }
             // DEV-033 layer 8 + Phase 0 ordering fix: stream the envelope legs
             // (banner / DAQ-config / Retry queue / ++ [0] / -- [0]) STRAIGHT to
             // stdout so they interleave with the packet dumps in real time —

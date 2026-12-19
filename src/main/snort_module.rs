@@ -705,6 +705,12 @@ pub struct SnortConfigMirror {
     /// spine's real SnortConfig after the parse (the mirror cannot call
     /// SnortConfig::set_log_mode because that needs SnortConfigWorld).
     pub log_mode: String,
+    /// Phase 2 unit 3 — the `-A` value (cc :755-:756 `set_alert_mode`).
+    /// The mirror stores the raw string; the bin leg replays it onto the
+    /// spine's real SnortConfig after the parse (SnortConfig::set_alert_mode,
+    /// snort_configp.rs :2317), which sets sc.output, OUTPUT_FLAG__ALERTS and
+    /// the DetectionEngineInspect main hook (cc snort_config.cc :962-:963).
+    pub alert_mode: String,
     pub user_id: i32,         // h :262 `int user_id = -1;` — the
     // NAME-RESOLUTION ladder (set_uid cc snort_config.cc :765-:799, the
     // getpwnam legs) rides the NEVER-landed owner: the mirror stores the
@@ -1194,8 +1200,13 @@ impl SnortModule {
         } else if self.is(v, "-A") {
             // :755-:756 sc->set_alert_mode — the BODY (snort_config.cc
             // :944-:963, the strcasecmp none/cmg/jh/djr arms +
-            // EventManager::enable_alerts + OUTPUT_* seats) rides the
-            // NEVER-land seam:
+            // EventManager::enable_alerts + OUTPUT_* seats) lives at
+            // snort_configp.rs :2317; the parse leg runs against the mirror
+            // world, so Phase 2 unit 3 mirrors the -L pattern (:1267-:1268):
+            // store the raw string on the mirror, and the bin leg replays it
+            // onto the spine's real SnortConfig (which sets the
+            // DetectionEngineInspect main hook, cc snort_config.cc :963).
+            sc.alert_mode = sv.to_string();
             w.set_alert_mode(sv);
         } else if self.is(v, "-B") {
             // :758-:759 sc->set_obfuscation_mask (the body
