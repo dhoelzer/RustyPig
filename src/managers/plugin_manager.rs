@@ -114,6 +114,99 @@ impl PluginManager {
         }
     }
 
+    /// `for_each(PlugType, BaseFunc, void*)` (plugin_manager.h:106-107,
+    /// plugin_manager.cc:926-942). Ground:
+    ///
+    /// ```text
+    /// typedef void (*BaseFunc)(const snort::BaseApi*, void* user);
+    /// unsigned PluginManager::for_each(PlugType pt, BaseFunc pf, void* pv)
+    /// {
+    ///     const PluginMap& plug_map = get_plug_map();
+    ///     unsigned c = 0;
+    ///     for ( const auto& it : plug_map )
+    ///     {
+    ///         if ( !it.second->api ) continue;
+    ///         if ( it.second->api->type == pt )
+    ///         { pf(it.second->api, pv); c++; }
+    ///     }
+    ///     return c;
+    /// }
+    /// ```
+    ///
+    /// U53: Rust has no fn overloading, so the two ground overloads land as
+    /// `for_each_base` (this) and `for_each_plug` below. `Plugin.api` is a thin
+    /// `*const c_void`; the `BaseApi*` seat is recovered by a cast at the
+    /// boundary. `it.second->api->type` maps to `BaseApi.plugin_type`.
+    pub fn for_each_base(
+        pt: crate::framework::base_api::PlugType,
+        pf: unsafe extern "C" fn(*const crate::framework::base_api::BaseApi, *mut c_void),
+        pv: *mut c_void,
+    ) -> u32 {
+        let pm = Self::get_plug_map();
+        if pm.is_null() {
+            return 0;
+        }
+        let map = unsafe { &*pm };
+        let mut c: u32 = 0;
+        for (_name, plug) in map.iter() {
+            if plug.api.is_null() {
+                continue;
+            }
+            let api = plug.api as *const crate::framework::base_api::BaseApi;
+            if unsafe { (*api).plugin_type } == pt {
+                unsafe { pf(api, pv) };
+                c += 1;
+            }
+        }
+        c
+    }
+
+    /// `for_each(PlugType, PlugFunc, void*)` (plugin_manager.h:109-110,
+    /// plugin_manager.cc:945-961). Ground:
+    ///
+    /// ```text
+    /// typedef void (*PlugFunc)(PlugInterface*, void* user);
+    /// unsigned PluginManager::for_each(PlugType pt, PlugFunc pf, void* pv)
+    /// {
+    ///     const PluginMap& plug_map = get_plug_map();
+    ///     unsigned c = 0;
+    ///     for ( const auto& it : plug_map )
+    ///     {
+    ///         if ( !it.second->api ) continue;
+    ///         if ( it.second->api->type == pt )
+    ///         { pf(it.second->pin, pv); c++; }
+    ///     }
+    ///     return c;
+    /// }
+    /// ```
+    ///
+    /// U53: the callback receives the plugin's `pin` (the boxed `PlugInterface`
+    /// thin pointer), not the api. The null-`api` guard + type match mirror the
+    /// ground exactly (the guard tests `api`, the callback is handed `pin`).
+    pub fn for_each_plug(
+        pt: crate::framework::base_api::PlugType,
+        pf: unsafe extern "C" fn(*mut c_void, *mut c_void),
+        pv: *mut c_void,
+    ) -> u32 {
+        let pm = Self::get_plug_map();
+        if pm.is_null() {
+            return 0;
+        }
+        let map = unsafe { &*pm };
+        let mut c: u32 = 0;
+        for (_name, plug) in map.iter() {
+            if plug.api.is_null() {
+                continue;
+            }
+            let api = plug.api as *const crate::framework::base_api::BaseApi;
+            if unsafe { (*api).plugin_type } == pt {
+                unsafe { pf(plug.pin, pv) };
+                c += 1;
+            }
+        }
+        c
+    }
+
     /// `init` (plugin_manager.h:42).
     pub fn init() {
         // Ground: load_set = new PlugSet;
