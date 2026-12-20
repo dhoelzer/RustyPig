@@ -23,8 +23,12 @@ pub const OUTPUT_TYPE_FLAG__LOG: u32 = 0x2;
 
 /// `Output` class (event_manager.cc:39-54).
 /// Wraps LogApi and Logger handler.
-struct Output {
+/// U51: made `pub` so PluginManager's pin deleter can `Box::from_raw` it
+/// (mirrors ground `delete pin` polymorphism, plugin_manager.cc:172).
+pub struct Output {
+    #[allow(dead_code)]
     api: *const c_void,      // const LogApi*
+    #[allow(dead_code)]
     handler: *mut c_void,    // Logger*
 }
 

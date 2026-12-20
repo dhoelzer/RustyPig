@@ -269,6 +269,7 @@ impl PluginManager {
                 mod_: std::ptr::null_mut(),
                 luapi: std::ptr::null_mut(),
                 pin: std::ptr::null_mut(),
+                pin_deleter: None,
             });
             
             // Set type to "basic" and store module
@@ -566,6 +567,7 @@ impl PluginManager {
             mod_: std::ptr::null_mut(),
             luapi: std::ptr::null_mut(),
             pin: std::ptr::null_mut(),
+            pin_deleter: None,
         });
 
         // Set up the plugin
@@ -595,45 +597,119 @@ impl PluginManager {
         };
 
         let api_ptr = api as *const crate::framework::base_api::BaseApi as *const c_void;
-        plugin.pin = match api.plugin_type {
+
+        // U51: each arm produces the pin AND a concrete-type deleter (the Rust
+        // stand-in for the ground's polymorphic `delete pin`, plugin_manager.cc:172).
+        // The deleter is `Box::from_raw` for that arm's wrapper type.
+        let (pin, deleter): (*mut c_void, Option<unsafe fn(*mut c_void)>) = match api.plugin_type {
             PlugType::PtIpsAction => {
-                ActionManager::get_interface(api_ptr as *const crate::framework::ips_action::ActionApi)
+                let p = ActionManager::get_interface(api_ptr as *const crate::framework::ips_action::ActionApi);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::action_manager::ActionClass)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtIpsOption => {
-                IpsManager::get_interface(api_ptr)
+                let p = IpsManager::get_interface(api_ptr);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::ips_manager::IpsOptionInterface)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtSearchEngine => {
-                MpseManager::get_interface(api_ptr)
+                let p = MpseManager::get_interface(api_ptr);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::plug_interface::PlugInterface)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtLogger => {
-                EventManager::get_interface(api_ptr)
+                let p = EventManager::get_interface(api_ptr);
+                // event_manager boxes an `Output` (event_manager.rs:26) — NOT PlugInterface.
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::event_manager::Output)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtConnector => {
-                ConnectorManager::get_interface(api_ptr)
+                let p = ConnectorManager::get_interface(api_ptr);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::connector_manager::ConnectorCommonElem)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtPolicySelector => {
-                PolicySelectorManager::get_interface(api_ptr as *const crate::framework::policy_selector::PolicySelectorApi)
+                let p = PolicySelectorManager::get_interface(api_ptr as *const crate::framework::policy_selector::PolicySelectorApi);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::policy_selector_manager::PsPlugIntf)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtCodec => {
-                CodecManager::get_interface(api_ptr as *const crate::framework::codec::CodecApiRecord)
+                let p = CodecManager::get_interface(api_ptr as *const crate::framework::codec::CodecApiRecord);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::codec_manager::CodecApiWrapper)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtSoRule => {
-                SoManager::get_interface(api_ptr as *const crate::framework::so_rule::SoApi)
+                let p = SoManager::get_interface(api_ptr as *const crate::framework::so_rule::SoApi);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::so_manager::SoPlug)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtInspector => {
-                InspectorManager::get_interface(api_ptr)
+                let p = InspectorManager::get_interface(api_ptr);
+                // inspector_manager.rs:37 boxes a bare PlugInterface (inspector face).
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::plug_interface::PlugInterface)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtMpTransport => {
-                MpTransportManager::get_interface(api_ptr as *mut c_void)
+                let p = MpTransportManager::get_interface(api_ptr as *mut c_void);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::mp_transport_manager::MPTPlugInterface)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtTrace => {
-                TraceLoggerManager::get_interface(api_ptr)
+                let p = TraceLoggerManager::get_interface(api_ptr);
+                unsafe fn del(p: *mut c_void) {
+                    if !p.is_null() {
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::trace_logger_manager::TracePlugIntf)); }
+                    }
+                }
+                (p, Some(del))
             }
             PlugType::PtMax => {
                 // Ground: assert(false) — invalid type, should never reach here
-                std::ptr::null_mut()
+                (std::ptr::null_mut(), None)
             }
         };
+        plugin.pin = pin;
+        plugin.pin_deleter = deleter;
 
         // Ground cc:393-397: call global_init on the pin (UNIT_TEST/BENCHMARK_TEST only).
         // The Rust port skips this — the pin is a raw pointer with no virtual dispatch.
