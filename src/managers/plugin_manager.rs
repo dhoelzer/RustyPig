@@ -319,6 +319,19 @@ impl PluginManager {
         idx
     }
 
+    /// `get_all_modules` name-list twin (plugin_manager.cc:1004-1015).
+    /// Ground walks plug_map and returns every Module*; the Module* carries a
+    /// vtable handle Rust has no equivalent of, so TraceConfig::load_traces
+    /// needs only the module NAMES (plug_map is keyed by name, plugin.h:40
+    /// `mod` seat). DEVIATION (CITED-DEV): returns names instead of pointers.
+    pub fn get_all_module_names() -> Vec<String> {
+        let plug_map = Self::get_plug_map();
+        if plug_map.is_null() {
+            return Vec::new();
+        }
+        unsafe { (*plug_map).keys().cloned().collect() }
+    }
+
     /// `list_plugins` (plugin_manager.h:71).
     pub fn list_plugins(_type: *const i8) {
         // Stub: C integration point.

@@ -110,14 +110,37 @@ fn ground_cc_identity() {
 }
 
 #[test]
-fn trace_config_static_methods_callable() {
-    // The C face has setup_module_trace, set_trace, load_traces, clear_traces, is_configured; the Rust face has static method placeholders
-    snort3::trace::trace_config::TraceConfig::setup_module_trace();
-    
-    assert!(!snort3::trace::trace_config::TraceConfig::set_trace("module", "option", 0));
-    
-    snort3::trace::trace_config::TraceConfig::load_traces();
-    snort3::trace::trace_config::TraceConfig::clear_traces();
-    
-    assert!(!snort3::trace::trace_config::TraceConfig::is_configured());
+fn trace_config_faces_callable() {
+    use snort3::trace::trace_config::TraceConfig;
+    // Unit 23: TraceConfig is now a real instance (ground cc:33 empty ctor).
+    let mut cfg = TraceConfig::default();
+    assert!(!cfg.is_configured());
+
+    cfg.setup_module_trace();
+    cfg.load_traces();
+    cfg.clear_traces();
+    // set_trace seam: no PluginManager::get_module Module* twin => false.
+    assert!(!cfg.set_trace("module", "option", 0));
+}
+
+/// cc:35-48 copy ctor: member-wise copy of ntuple/timestamp/output_traces +
+/// deep constraints copy + load_traces() tail. `initialized` and `traces` are
+/// NOT in the copy list (ground ctor chain `: TraceConfig()` leaves them
+/// default; load_traces re-fills).
+#[test]
+fn trace_config_copy_ctor_semantics() {
+    use snort3::trace::trace_config::TraceConfig;
+    let mut src = TraceConfig::default();
+    src.ntuple = true;
+    src.timestamp = true;
+    src.initialized = true;
+    src.output_traces = vec!["log_tcp".to_string()];
+
+    let copy = TraceConfig::from_traces(&src);
+    assert!(copy.ntuple, "cc:37 ntuple copied");
+    assert!(copy.timestamp, "cc:38 timestamp copied");
+    assert_eq!(copy.output_traces, vec!["log_tcp".to_string()], "cc:39 output_traces copied");
+    assert!(!copy.initialized, "cc:35-48: initialized NOT in the copy list");
+    // load_traces() tail ran (cc:47): configured iff the plug map is populated.
+    let _ = copy.is_configured();
 }
