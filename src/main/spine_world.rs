@@ -790,7 +790,23 @@ impl SnortWorld for SpineWorld {
         // by REGISTERING its table, not by editing a hardcoded list.
         crate::managers::module_manager::seed_builtin_rule_tables();
     }
-    fn load_plugins(&mut self, _path: &str) {} // cc :139 seat
+    /// Ground snort.cc :139 `PluginManager::load_plugins(snort_cmd_line_conf->plugin_path)`
+    /// -> plugin_manager.cc :620-631: the load phases then `init_contexts();
+    /// add_plugin_modules(); add_dependent_modules();` (:628-:630). The
+    /// Phase-2 dependent-module wave (unit 18): the ONE landed leg is
+    /// modules.cc :2419 `PluginManager::add_module(new TraceModule)`; the
+    /// `#ifdef CRASH_MITIGATOR` MitigatorModule leg (:2420-:2422) is
+    /// MEASURED-OFF (config.cmake.h.in :120 `#cmakedefine CRASH_MITIGATOR 1`
+    /// UNDEFINED — the modules.rs :3660-:3676 dialect-face census). The
+    /// load phases / init_contexts / add_plugin_modules stay the inert
+    /// seats (the Rust plug_map has no pin mechanism; the independent-wave
+    /// comment above).
+    fn load_plugins(&mut self, _path: &str) {
+        use crate::trace::trace_module::TraceModule;
+        // modules.cc :2419 new TraceModule (trace_module.cc :122 TWO-ARG ctor)
+        let m = Box::leak(Box::new(TraceModule::new()));
+        crate::managers::plugin_manager::PluginManager::add_module("trace", m as *mut TraceModule as *mut std::ffi::c_void);
+    }
     fn capture_plugins(&mut self) {} // cc :169 seat
     fn revert_plugins(&mut self) {} // cc :360 seat
     fn release_plugins(&mut self) {} // cc :372 seat
