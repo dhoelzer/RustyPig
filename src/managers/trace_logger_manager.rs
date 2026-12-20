@@ -12,6 +12,37 @@ use std::os::raw::c_void;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use crate::framework::tracer::TraceLogApiRecord;
+use crate::managers::plug_interface::PlugInterface;
+
+/// PlugInterface subclass for trace loggers (trace_logger_manager.cc:46-68).
+///
+/// Ground `TracePlugIntf`: `PlugInterface` base + `api` seat (:66) +
+/// `thread_loggers` vector (:67). The ground ctor (:48) just stores `api`;
+/// the dtor (:50-54) `term_logger(i)`s every seat. The lifecycle faces
+/// (`thread_init`/`thread_term` :101-114, `instantiate` :94-98) and
+/// `init_logger`/`term_logger` (:73-91) drive `api->ctor`/`api->dtor` +
+/// `PluginManager::get_module` + `ThreadConfig::get_instance_max` — the
+/// Module/search/trace-logger runtime (WALLED), so their bodies are NOT
+/// ported (CITED-DEV). The wrapper itself + the api seat ARE landed.
+pub struct TracePlugIntf {
+    pub base: PlugInterface,
+    pub api: *const TraceLogApiRecord,
+    /// `thread_loggers` vector (:67) — TraceLoggerPlug* seats, WALLED (empty).
+    pub thread_loggers: Vec<*mut c_void>,
+}
+
+impl TracePlugIntf {
+    /// Constructor (trace_logger_manager.cc:48) — stores api.
+    pub fn new(api: *const TraceLogApiRecord) -> Self {
+        TracePlugIntf {
+            base: PlugInterface::new(),
+            api,
+            thread_loggers: Vec::new(),
+        }
+    }
+}
+
 /// `TraceLoggerManager` (trace_logger_manager.h:30-40).
 /// Central manager for trace logger plugins.
 pub struct TraceLoggerManager {
@@ -25,16 +56,21 @@ thread_local! {
 }
 
 impl TraceLoggerManager {
-    /// `get_interface` (trace_logger_manager.h:33).
-    /// Ground: trace_logger_manager.cc:69-70
-    /// Creates TracePlugIntf wrapper for TraceLogApi.
+    /// `get_interface` (trace_logger_manager.cc:70-71).
+    ///
+    /// Ground (verbatim):
+    /// ```text
+    /// class PlugInterface* TraceLoggerManager::get_interface(const snort::TraceLogApi* api)
+    /// { return new TracePlugIntf(api); }
+    /// ```
+    /// UNCONDITIONAL: no null guard — the ground ctor just stores `api`
+    /// (trace_logger_manager.cc:48), so a null api still boxes a wrapper.
+    /// The wrapper's lifecycle faces (thread_init/thread_term/instantiate)
+    /// are NOT ported — they drive the trace-logger/Module runtime (WALLED,
+    /// CITED-DEV in the TracePlugIntf doc).
     pub fn get_interface(api: *const c_void) -> *mut c_void {
-        if api.is_null() {
-            return std::ptr::null_mut();
-        }
-        // Ground: return new TracePlugIntf(api);
-        // For now, return the api pointer as a placeholder
-        api as *mut c_void
+        let plug = Box::new(TracePlugIntf::new(api as *const TraceLogApiRecord));
+        Box::into_raw(plug) as *mut c_void
     }
 
     /// `get_logger` (trace_logger_manager.h:34).
