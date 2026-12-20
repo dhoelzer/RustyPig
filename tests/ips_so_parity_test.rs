@@ -228,3 +228,115 @@ fn r15_so_manager_faces() {
     let ii = ground("framework/ips_option.h");
     assert!(ii.contains("get_soid"), "ips_option.h :148 get_soid face");
 }
+// ============================================================================
+// U43: typed SoPlug wrapper + SoManager::get_interface real pin (2026-12-20)
+// ============================================================================
+//
+// Ground: so_manager.cc:215-245 (SoPlug class) + :247-248 (get_interface).
+//
+// ```cpp
+// class SoPlug : public PlugInterface
+// {
+// public:
+//     SoPlug(const SoApi* api) : api(api) { }
+//     void global_init() override { if ( api->pinit ) api->pinit(); }
+//     void global_term() override { if ( api->pterm ) api->pterm(); }
+//     void thread_init() override { if ( api->tinit ) api->tinit(); }
+//     void thread_term() override { if ( api->tterm ) api->tterm(); }
+//     const SoApi* api;
+// };
+//
+// PlugInterface* SoManager::get_interface(const SoApi* api)
+// { return new SoPlug(api); }
+// ```
+//
+// Unlike U42's CodecApiWrapper (presence bools), SoApi carries REAL fn
+// pointers (Option<unsafe extern "C" fn()>), so the four lifecycle faces
+// actually CALL the api functions — faithful, no CITED-DEV.
+
+#[test]
+fn u43_so_plug_typed_pin() {
+    use snort3::framework::so_rule::SoApi;
+    use snort3::managers::so_manager::{SoManager, SoPlug};
+
+    let rec = SoApi::default();
+    let rec_ptr = &rec as *const SoApi;
+
+    // get_interface returns a non-null pin for a real SoApi.
+    let pin = SoManager::get_interface(rec_ptr);
+    assert!(!pin.is_null(), "get_interface must return non-null for real SoApi");
+
+    // The pin is a SoPlug holding the api pointer.
+    let plug = unsafe { &*(pin as *const SoPlug) };
+    assert!(std::ptr::eq(plug.api, rec_ptr), "SoPlug must hold the SoApi pointer");
+
+    // PlugInterface posture: instantiated starts at 0 (plug_interface.h:47).
+    assert_eq!(plug.plug.instantiated, 0, "PlugInterface::new() posture");
+
+    // Free the pin.
+    unsafe {
+        drop(Box::from_raw(pin as *mut SoPlug));
+    }
+}
+
+#[test]
+fn u43_so_plug_null_api() {
+    use snort3::managers::so_manager::SoManager;
+
+    // Null api -> null pin (the ground would crash; the Rust guard is faithful).
+    let pin = SoManager::get_interface(std::ptr::null());
+    assert!(pin.is_null(), "null api must return null pin");
+}
+
+#[test]
+fn u43_so_plug_lifecycle_faces_call() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use snort3::framework::so_rule::SoApi;
+    use snort3::managers::so_manager::{SoManager, SoPlug};
+
+    static PINIT_COUNT: AtomicU32 = AtomicU32::new(0);
+    static PTERM_COUNT: AtomicU32 = AtomicU32::new(0);
+    static TINIT_COUNT: AtomicU32 = AtomicU32::new(0);
+    static TTERM_COUNT: AtomicU32 = AtomicU32::new(0);
+
+    unsafe extern "C" fn pinit() { PINIT_COUNT.fetch_add(1, Ordering::SeqCst); }
+    unsafe extern "C" fn pterm() { PTERM_COUNT.fetch_add(1, Ordering::SeqCst); }
+    unsafe extern "C" fn tinit() { TINIT_COUNT.fetch_add(1, Ordering::SeqCst); }
+    unsafe extern "C" fn tterm() { TTERM_COUNT.fetch_add(1, Ordering::SeqCst); }
+
+    let rec = SoApi {
+        pinit: Some(pinit),
+        pterm: Some(pterm),
+        tinit: Some(tinit),
+        tterm: Some(tterm),
+        ..Default::default()
+    };
+
+    let pin = SoManager::get_interface(&rec as *const SoApi);
+    assert!(!pin.is_null());
+
+    let plug = unsafe { &mut *(pin as *mut SoPlug) };
+    plug.global_init();
+    plug.global_term();
+    plug.thread_init();
+    plug.thread_term();
+
+    // The four lifecycle faces actually CALLED the api fn pointers.
+    assert_eq!(PINIT_COUNT.load(Ordering::SeqCst), 1, "pinit must be called");
+    assert_eq!(PTERM_COUNT.load(Ordering::SeqCst), 1, "pterm must be called");
+    assert_eq!(TINIT_COUNT.load(Ordering::SeqCst), 1, "tinit must be called");
+    assert_eq!(TTERM_COUNT.load(Ordering::SeqCst), 1, "tterm must be called");
+
+    // Null-guard legs: null api -> faces are no-ops (no crash).
+    let null_plug = SoPlug::new(std::ptr::null());
+    let mut np = null_plug;
+    np.global_init();
+    np.global_term();
+    np.thread_init();
+    np.thread_term();
+    // No panic = pass.
+
+    unsafe {
+        drop(Box::from_raw(pin as *mut SoPlug));
+    }
+}

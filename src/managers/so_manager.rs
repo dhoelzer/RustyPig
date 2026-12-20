@@ -13,6 +13,7 @@
 
 use std::os::raw::c_void;
 use crate::framework::so_rule::SoApi;
+use crate::managers::plug_interface::PlugInterface;
 
 // zlib bindings (ground: so_manager.cc:24-27)
 // The ground uses zlib's deflate/inflate for compress/expand.
@@ -68,6 +69,82 @@ const WINDOW_BITS: i32 = -9;
 #[allow(dead_code)]
 const MAX_RULE: usize = 128000;
 
+/// `SoPlug` (so_manager.cc:215-245).
+///
+/// The SoPlug class wraps SoApi with the PlugInterface lifecycle faces.
+/// Unlike U42's CodecApiWrapper (presence bools), SoApi carries REAL fn
+/// pointers (Option<unsafe extern "C" fn()>), so the four lifecycle faces
+/// actually CALL the api functions — faithful, no CITED-DEV.
+///
+/// Ground:
+/// ```text
+/// class SoPlug : public PlugInterface
+/// {
+/// public:
+///     SoPlug(const SoApi* api) : api(api) { }
+///
+///     void global_init() override
+///     {
+///         if ( api->pinit )
+///             api->pinit();
+///     }
+///     // ... global_term/thread_init/thread_term same shape ...
+///
+///     const SoApi* api;
+/// };
+/// ```
+pub struct SoPlug {
+    /// Field 0: the embedded PlugInterface base (ground `: public PlugInterface`).
+    /// NOTE: Rust field reordering may place this off byte offset 0; the thin-pin
+    /// cast in PluginManager::set_instantiated resolves the offset (U42 law).
+    pub plug: PlugInterface,
+    /// cc:244 `const SoApi* api;`
+    pub api: *const SoApi,
+}
+
+impl SoPlug {
+    /// cc:217 `SoPlug(const SoApi* api) : api(api) { }`
+    pub fn new(api: *const SoApi) -> Self {
+        SoPlug { plug: PlugInterface::new(), api }
+    }
+
+    /// cc:219-223 `global_init`: `if (api->pinit) api->pinit();`
+    pub fn global_init(&mut self) {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        if let Some(f) = api.pinit {
+            unsafe { f(); }
+        }
+    }
+
+    /// cc:225-229 `global_term`: `if (api->pterm) api->pterm();`
+    pub fn global_term(&mut self) {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        if let Some(f) = api.pterm {
+            unsafe { f(); }
+        }
+    }
+
+    /// cc:231-235 `thread_init`: `if (api->tinit) api->tinit();`
+    pub fn thread_init(&mut self) {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        if let Some(f) = api.tinit {
+            unsafe { f(); }
+        }
+    }
+
+    /// cc:237-241 `thread_term`: `if (api->tterm) api->tterm();`
+    pub fn thread_term(&mut self) {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        if let Some(f) = api.tterm {
+            unsafe { f(); }
+        }
+    }
+}
+
 /// `SoManager` (so_manager.h:26-38).
 /// Factory for shared object rules.
 pub struct SoManager {
@@ -76,16 +153,21 @@ pub struct SoManager {
 
 impl SoManager {
     /// `get_interface` (so_manager.h:29).
-    /// Ground: so_manager.cc:237-238 — returns new SoPlug(api).
-    /// The SoPlug inner class (cc:213-235) wraps SoApi with global_init/global_term/thread_init/thread_term.
-    /// For now, return the api pointer as a placeholder (the SoPlug class is not yet ported).
+    /// Ground: so_manager.cc:247-248 — `return new SoPlug(api);`
+    ///
+    /// ```text
+    /// PlugInterface* SoManager::get_interface(const SoApi* api)
+    /// { return new SoPlug(api); }
+    /// ```
+    ///
+    /// U43: returns a non-null typed pin (SoPlug wrapping the SoApi).
+    /// Unlike U42, no ParseError guards — the ground has none here.
     pub fn get_interface(api: *const SoApi) -> *mut c_void {
         if api.is_null() {
             return std::ptr::null_mut();
         }
-        // Ground: return new SoPlug(api);
-        // For now, return the api pointer as a placeholder
-        api as *mut c_void
+        let plug = SoPlug::new(api);
+        Box::into_raw(Box::new(plug)) as *mut c_void
     }
 
     /// `dump_rule_stubs` (so_manager.h:31).
