@@ -29,9 +29,10 @@
 //!   alloc_transmit_message) needs SCMessage + the connector
 //!   receive/transmit runtime — a separate unit; the manager's `sc`
 //!   seat rides Option<*mut SideChannel> (the C raw pointer).
-//! - ConnectorManager::get_connector is a stub (returns null) — the
-//!   thread_init connector arms naturally no-op (cc :116-:117 continue),
-//!   exactly as ground behaves with no connectors configured.
+//! - ConnectorManager::get_connector (U40) does the real walk over registered
+//!   PT_CONNECTOR pins but returns null until thread_init populates a
+//!   thread_connectors slot — so the thread_init connector arms still no-op
+//!   (cc :116-:117 continue) until the connector runtime lands.
 
 use std::cell::RefCell;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -498,8 +499,7 @@ impl SideChannelManager {
                 // cc :113-:134 for (const auto& conn_name : scm->connectors) { ... }
                 for conn_name in &scm.connectors {
                     // cc :115 Connector* connector = ConnectorManager::get_connector(conn_name);
-                    let connector =
-                        ConnectorManager::get_connector(conn_name.as_ptr() as *const i8);
+                    let connector = ConnectorManager::get_connector(conn_name.as_str());
                     // cc :116-:117 if (connector == nullptr) continue;
                     if connector.is_null() {
                         continue;
@@ -507,9 +507,11 @@ impl SideChannelManager {
 
                     // The C face downcasts the *mut c_void to Connector* and
                     // reads get_connector_direction (h :157-:158). The Rust
-                    // ConnectorManager::get_connector is a stub (returns
-                    // null), so this arm naturally no-ops (cc :116-:117) —
-                    // exactly as ground behaves with no connectors configured.
+                    // ConnectorManager::get_connector (U40) does the real walk
+                    // over registered PT_CONNECTOR pins but returns null until
+                    // thread_init populates a thread_connectors slot, so this
+                    // arm still no-ops (cc :116-:117) until the connector
+                    // runtime lands.
                     // The DUPLEX/RECEIVE/TRANSMIT arms (cc :119-:133) ride the
                     // connector runtime (a separate unit); the direction read
                     // rides the trait face once get_connector returns a real

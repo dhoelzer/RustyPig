@@ -66,6 +66,30 @@ pub fn in_main_thread(ts: &ThreadState) -> bool {
     ts.get_thread_type() == SThreadType::Main
 }
 
+// ---------------------------------------------------------------------------
+// U40: the thread.cc:46 `THREAD_LOCAL unsigned instance_id` seat.
+// Ground thread.cc:45-56:
+//   THREAD_LOCAL unsigned instance_id = 0;
+//   void set_instance_id(unsigned id) { instance_id = id; }
+//   unsigned get_instance_id() { return instance_id; }
+// The Rust twin is a thread_local Cell (the U25 thread_local! precedent;
+// .with() cannot return &mut, so mutations happen INSIDE the closure).
+// ---------------------------------------------------------------------------
+
+thread_local! {
+    static INSTANCE_ID: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Ground thread.cc:55-56 `set_instance_id`.
+pub fn set_instance_id(id: u32) {
+    INSTANCE_ID.with(|c| c.set(id));
+}
+
+/// Ground thread.cc:104-105 `get_instance_id`.
+pub fn get_instance_id() -> u32 {
+    INSTANCE_ID.with(|c| c.get())
+}
+
 pub fn is_packet_thread(ts: &ThreadState) -> bool {
     ts.get_thread_type() == SThreadType::Packet
 }
