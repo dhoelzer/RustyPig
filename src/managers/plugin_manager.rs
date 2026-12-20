@@ -106,6 +106,19 @@ static mut CLOSE_ALL_LIBS: bool = false;
 /// `current_plugin` (plugin_manager.cc:133).
 static mut CURRENT_PLUGIN: *const i8 = std::ptr::null();
 
+/// Helper: read a plugin's `api->name` as a `String` for sort tie-breaks.
+/// Returns "" when the api pointer is null or the name seat is empty.
+fn plugin_api_name(plug: &Plugin) -> String {
+    if plug.api.is_null() {
+        return String::new();
+    }
+    let api = plug.api as *const crate::framework::base_api::BaseApi;
+    match unsafe { (*api).name } {
+        Some(n) => n.to_string(),
+        None => String::new(),
+    }
+}
+
 
 /// `PluginManager` (plugin_manager.h:39-113).
 /// Manages all plugins.
@@ -132,6 +145,62 @@ impl PluginManager {
         } else {
             std::ptr::null_mut()
         }
+    }
+
+    /// `get_plug_list` (plugin_manager.cc:800-817).
+    /// Ground:
+    ///
+    /// ```text
+    /// using PlugList = std::vector<PluginPtr>;
+    /// static PlugList get_plug_list()
+    /// {
+    ///     const PluginMap& plug_map = get_plug_map();
+    ///     PlugList pl;
+    ///     for ( const auto& it : plug_map )
+    ///     {
+    ///         if ( it.second->api )
+    ///             pl.push_back(it.second);
+    ///     }
+    ///     std::sort(pl.begin(), pl.end(),
+    ///         [] (const PluginPtr& a, const PluginPtr& b)
+    ///         { return !strcmp(a->type, b->type) ? strcmp(a->api->name, b->api->name) < 0 : strcmp(a->type, b->type) < 0; });
+    ///     return pl;
+    /// }
+    /// ```
+    ///
+    /// Collects every plugin with a non-null `api` into a list sorted by
+    /// `(type, api->name)` — the data layer consumed by `list_plugins` /
+    /// `show_plugins` (whose console `cout`/`Markup` legs stay CITED-DEV).
+    /// Returns raw `*mut Plugin` pointers into the map (ground holds
+    /// `shared_ptr<Plugin>`; the Rust twin borrows the map's storage). Returns
+    /// an empty vector when the load_set is absent or no plugin has an api.
+    pub fn get_plug_list() -> Vec<*mut Plugin> {
+        let pm = Self::get_plug_map();
+        if pm.is_null() {
+            return Vec::new();
+        }
+        let map = unsafe { &*pm };
+        let mut pl: Vec<*mut Plugin> = Vec::new();
+        for (_name, plug) in map.iter() {
+            if !plug.api.is_null() {
+                pl.push(plug as *const Plugin as *mut Plugin);
+            }
+        }
+        // Sort by (type, api->name): strcmp(a->type, b->type), tie-break on
+        // strcmp(a->api->name, b->api->name). C-string compare via CStr.
+        pl.sort_by(|a, b| {
+            let ta = unsafe { std::ffi::CStr::from_ptr((**a).type_) }.to_string_lossy();
+            let tb = unsafe { std::ffi::CStr::from_ptr((**b).type_) }.to_string_lossy();
+            match ta.cmp(&tb) {
+                std::cmp::Ordering::Equal => {
+                    let na = plugin_api_name(unsafe { &**a });
+                    let nb = plugin_api_name(unsafe { &**b });
+                    na.cmp(&nb)
+                }
+                ord => ord,
+            }
+        });
+        pl
     }
 
     /// `for_each(PlugType, BaseFunc, void*)` (plugin_manager.h:106-107,
