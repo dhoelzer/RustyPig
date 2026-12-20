@@ -64,6 +64,7 @@ pub const MPSE_MTBLD: u32 = 0x08;
 pub struct MpseApi {
     // base is un-landed (depends on BaseApi)
     pub _placeholder: *mut std::os::raw::c_void,
+    pub name: &'static str, // base.name (base_api.h:82 — fp_config get_search_method reads it)
     pub flags: u32,
     pub init: bool, // MpseExeFunc (mpse.h :147 — get_search_api reads it)
     pub poll: bool, // MpsePollFunc (mpse.h :149 — is_poll_capable reads it)

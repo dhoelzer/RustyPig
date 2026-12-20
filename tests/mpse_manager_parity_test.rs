@@ -126,6 +126,7 @@ use snort3::managers::mpse_manager::MpseManager;
 fn api(flags: u32, poll: bool) -> MpseApi {
     MpseApi {
         _placeholder: std::ptr::null_mut(),
+        name: "test_engine",
         flags,
         init: false,
         poll,
