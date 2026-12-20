@@ -26,8 +26,9 @@
 //     add_shutdown_hook(func) (h :79 static; cc :143-:144)
 //
 // DEVIATIONS (row 959):
-//   - Module (h :37; cc :46-:47) not landed — the C face returns Module pointers via
-//     PluginManager::get_module(); the Rust face uses *mut c_void placeholders.
+//   - Module (h :37; cc :46-:47) — WIRED (unit 20): get_module delegates to
+//     the landed PluginManager::get_module (plugin_manager.rs:286); the
+//     opaque *mut c_void type-erasure posture rides the registry.
 //   - Inspector (h :40-:57; cc :53-:78) not landed — the C face returns Inspector pointers via
 //     InspectorManager; the Rust face uses *mut c_void placeholders.
 //   - SnortConfig (h :42; cc :56-:57) not landed — the C face has SnortConfig pointers; the Rust
@@ -35,7 +36,8 @@
 //   - Packet (h :69; cc :116-:119) not landed — the C face constructs DetectionEngine and inspects;
 //     the Rust face is a placeholder.
 //   - DetectionEngine (cc :117) not landed — the C face constructs a local DetectionEngine.
-//   - pc.analyzed_pkts (cc :127) — the C face reads the global PacketCount; the Rust face returns 0.
+//   - pc.analyzed_pkts (cc :127) — WIRED (unit 20): get_packet_number reads
+//     field 0 of the landed packet_count::pc_snapshot() twin.
 //   - Profiler::show_runtime_memory_stats (cc :130) not landed — the Rust face is a no-op.
 //   - Snort::add_shutdown_hook (cc :144) not landed — the Rust face is a no-op.
 //   - openlog/closelog with the s_opens counter (cc :96-:109) — the Rust faces are no-ops.
@@ -51,8 +53,18 @@ pub struct PigPen;
 impl PigPen {
     /// h :37 `static Module* get_module(const char*);`
     /// cc :46-:47 — `return PluginManager::get_module(s);`
-    pub fn get_module(_s: *const std::os::raw::c_char) -> *mut c_void {
-        std::ptr::null_mut() // placeholder: PluginManager::get_module not yet ported
+    /// 2026-12-20: WIRED (unit 20) — the Rust PluginManager::get_module
+    /// face is landed (plugin_manager.rs:286, ground cc:998-1002 pure
+    /// delegation to the (s, api) overload cc:987-996); null-for-missing
+    /// name matches the ground get_plugin posture.
+    pub unsafe fn get_module(s: *const std::os::raw::c_char) -> *mut c_void {
+        if s.is_null() {
+            return std::ptr::null_mut();
+        }
+        // RAW-POINTER LAW: explicit unsafe block around the raw-ptr deref
+        // (edition-2024 unsafe bodies are safe-by-default; E0133 otherwise).
+        let name = unsafe { std::ffi::CStr::from_ptr(s) }.to_string_lossy();
+        crate::managers::plugin_manager::PluginManager::get_module(&name)
     }
 
     /// h :40 `static Inspector* get_binder();`
@@ -153,8 +165,15 @@ impl PigPen {
 
     /// h :72 `static uint64_t get_packet_number();`
     /// cc :126-:127 — `return pc.analyzed_pkts;`
+    /// 2026-12-20: WIRED (unit 20) — the global PacketCount pc twin is
+    /// landed (utils/stats/packet_count.rs, unit 17); the analyzed counter
+    /// rides field 0 of pc_snapshot() (PC_NAMES row 0 "analyzed",
+    /// stats.cc:139 NOW). NOTE: the spine read-leg bumps the SEPARATE
+    /// context_switcher::csw_analyzed_pkts counter (spine_world.rs:212);
+    /// the pc thread-local analyzed field stays 0 until a producer writes
+    /// it — the face still mirrors ground 1:1 (reads pc.analyzed_pkts).
     pub fn get_packet_number() -> u64 {
-        0 // placeholder: the global PacketCount pc is not yet ported
+        crate::utils::stats::packet_count::pc_snapshot()[0]
     }
 
     /// h :73 `static void show_runtime_memory_stats();`
@@ -176,5 +195,29 @@ impl PigPen {
     /// cc :143-:144 — `Snort::add_shutdown_hook(f);`
     pub fn add_shutdown_hook(_func: Option<unsafe extern "C" fn()>) {
         // placeholder: Snort::add_shutdown_hook not yet ported
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// get_packet_number reads pc.analyzed_pkts (pig_pen.cc:126-127) via
+    /// the landed packet_count twin; a fresh thread-local is 0.
+    #[test]
+    fn test_get_packet_number_reads_pc() {
+        assert_eq!(PigPen::get_packet_number(), 0);
+        crate::utils::stats::packet_count::with_pc(|pc| pc.analyzed_pkts = 42);
+        assert_eq!(PigPen::get_packet_number(), 42);
+        crate::utils::stats::packet_count::with_pc(|pc| pc.analyzed_pkts = 0);
+    }
+
+    /// get_module(null) is null; an unregistered name is null (the ground
+    /// get_plugin nullptr posture, plugin_manager.cc:987-996).
+    #[test]
+    fn test_get_module_null_and_missing() {
+        assert!(unsafe { PigPen::get_module(std::ptr::null()) }.is_null());
+        let name = std::ffi::CString::new("no_such_module_xyz").unwrap();
+        assert!(unsafe { PigPen::get_module(name.as_ptr()) }.is_null());
     }
 }
