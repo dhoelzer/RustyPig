@@ -53,11 +53,20 @@ pub const MPSE_ASYNC: u32 = 0x04;
 pub const MPSE_MTBLD: u32 = 0x08;
 
 /// MpseApi (mpse.h :136-:150).
+/// The C fn-pointer seats ride PRESENCE bools per the landed 17w/17z/18c
+/// posture (the `ConnectorApiRecord` precedent — nothing calls through a
+/// null slot). Only the seats THIS unit reads are landed (`init` for the
+/// `get_search_api` ground read mpse_manager.cc:50-51, `poll` for the
+/// `is_poll_capable` ground read mpse_manager.cc:121-125); the remaining
+/// seats (activate/setup/start/stop/ctor/dtor/print) ride as the un-landed
+/// `_funcs` pointer seat until their call-through faces land.
 #[derive(Debug)]
 pub struct MpseApi {
     // base is un-landed (depends on BaseApi)
     pub _placeholder: *mut std::os::raw::c_void,
     pub flags: u32,
+    pub init: bool, // MpseExeFunc (mpse.h :147 — get_search_api reads it)
+    pub poll: bool, // MpsePollFunc (mpse.h :149 — is_poll_capable reads it)
     // function pointers are un-landed
     pub _funcs: *mut std::os::raw::c_void,
 }

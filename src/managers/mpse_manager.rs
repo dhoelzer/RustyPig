@@ -9,8 +9,19 @@
 //! - The C `MpseManager` class — the Rust landing integrates this into this module.
 //! - `Mpse`, `MpseApi`, `Module`, `SnortConfig`, `MpseAgent` — folded as raw pointers per the KD sections.
 //! - `PlugInterface` — folded as raw pointer per the KD sections.
+//!
+//! U34: landed the MPSE CAPABILITY CLUSTER — the four capability faces
+//! (`is_async_capable` cc:109-113, `is_regex_capable` cc:115-119,
+//! `is_poll_capable` cc:121-125, `parallel_compiles` cc:127-131) read the
+//! real `MpseApi` flag/poll seats, and `get_search_api` (cc:46-54) resolves
+//! through the landed `PluginManager::get_api`. The null-ptr faces ride the
+//! house `is_null()` guard posture (action_manager.rs:116 /
+//! connector_manager.rs:32) instead of the C `assert(api)` — the release
+//! build would panic otherwise; the ground `assert` is cited per face.
 
 use std::os::raw::c_void;
+use crate::framework::mpse::{MpseApi, MPSE_ASYNC, MPSE_REGEX, MPSE_MTBLD};
+use crate::managers::plugin_manager::PluginManager;
 
 /// `MpseManager` (mpse_manager.h:36-59).
 /// Factory for Mpse.
@@ -20,7 +31,7 @@ pub struct MpseManager {
 
 impl MpseManager {
     /// `get_interface` (mpse_manager.h:39).
-    /// Ground: mpse_manager.cc:39-40
+    /// Ground: mpse_manager.cc:43-44
     /// Creates a PlugInterface wrapper for MpseApi.
     pub fn get_interface(_api: *const c_void) -> *mut c_void {
         // Ground: return new PlugInterface;
@@ -29,18 +40,35 @@ impl MpseManager {
     }
 
     /// `get_search_api` (mpse_manager.h:41).
-    /// Ground: mpse_manager.cc:42-49
+    /// Ground: mpse_manager.cc:46-54
     /// Looks up MpseApi by name, calls init if available.
-    pub fn get_search_api(_type: *const i8) -> *const c_void {
-        // Ground: const MpseApi* api = PluginManager::get_api(name);
-        //         if ( api and api->init ) api->init();
-        //         return api;
-        // Stub: pending PluginManager integration
-        std::ptr::null()
+    ///
+    /// The C `PluginManager::get_api(name)` returns a `BaseApi*`; the
+    /// `reinterpret_cast<const MpseApi*>` rides the raw-pointer cast (the
+    /// landed `PluginManager::get_api` is the ground seat). The `api->init`
+    /// call-through rides the `init` presence bool (the fn-pointer slot is
+    /// un-landed — nothing calls through a null slot, the 17w/17z posture).
+    pub fn get_search_api(name: &str) -> *const MpseApi {
+        let base = PluginManager::get_api(name);
+        if base.is_null() {
+            return std::ptr::null();
+        }
+        // SAFETY: `base` is non-null; the C `reinterpret_cast<const
+        // MpseApi*>` rides the raw-pointer cast (the MpseApi prefix IS the
+        // BaseApi — mpse.h:137 `BaseApi base;`). The `init` presence bool
+        // gates the (un-landed) call-through.
+        let api = base as *const MpseApi;
+        unsafe {
+            if (*api).init {
+                // C: api->init(); — the fn-pointer slot is un-landed; the
+                // presence bool rides as a cited no-op (nothing to call).
+            }
+        }
+        api
     }
 
     /// `delete_search_engine` (mpse_manager.h:42).
-    /// Ground: mpse_manager.cc:59-63
+    /// Ground: mpse_manager.cc:65-69
     /// Calls api->dtor(eng).
     pub fn delete_search_engine(_mpse: *mut c_void) {
         // Ground: const MpseApi* api = eng->get_api(); api->dtor(eng);
@@ -48,7 +76,7 @@ impl MpseManager {
     }
 
     /// `get_search_engine` (mpse_manager.h:44-45).
-    /// Ground: mpse_manager.cc:51-57
+    /// Ground: mpse_manager.cc:56-63
     /// Creates a new search engine via api->ctor.
     pub fn get_search_engine(
         _sc: *const c_void,
@@ -64,67 +92,88 @@ impl MpseManager {
     }
 
     /// `activate_search_engine` (mpse_manager.h:47).
-    /// Ground: mpse_manager.cc:75-79
+    /// Ground: mpse_manager.cc:81-86
     /// Calls api->activate(sc) if available.
     pub fn activate_search_engine(_api: *const c_void, _sc: *mut c_void) {
         // Stub: pending PluginManager integration
     }
 
     /// `setup_search_engine` (mpse_manager.h:48).
-    /// Ground: mpse_manager.cc:81-85
+    /// Ground: mpse_manager.cc:88-93
     /// Calls api->setup(sc) if available.
     pub fn setup_search_engine(_api: *const c_void, _sc: *mut c_void) {
         // Stub: pending PluginManager integration
     }
 
     /// `start_search_engine` (mpse_manager.h:49).
-    /// Ground: mpse_manager.cc:87-91
+    /// Ground: mpse_manager.cc:95-100
     /// Calls api->start() if available.
     pub fn start_search_engine(_api: *const c_void) {
         // Stub: pending PluginManager integration
     }
 
     /// `stop_search_engine` (mpse_manager.h:50).
-    /// Ground: mpse_manager.cc:93-97
+    /// Ground: mpse_manager.cc:102-107
     /// Calls api->stop() if available.
     pub fn stop_search_engine(_api: *const c_void) {
         // Stub: pending PluginManager integration
     }
 
     /// `is_async_capable` (mpse_manager.h:51).
-    /// Ground: mpse_manager.cc:99-103
-    /// Returns (api->flags & MPSE_ASYNC) != 0.
-    pub fn is_async_capable(_api: *const c_void) -> bool {
-        // Stub: pending PluginManager integration
-        false
+    /// Ground: mpse_manager.cc:109-113
+    /// Returns `(api->flags & MPSE_ASYNC) != 0`.
+    ///
+    /// Ground: `assert(api);` — the Rust face rides the house `is_null()`
+    /// guard (returns false for a null api; the release build would panic
+    /// on `assert!`).
+    pub fn is_async_capable(api: *const MpseApi) -> bool {
+        if api.is_null() {
+            return false;
+        }
+        unsafe { ((*api).flags & MPSE_ASYNC) != 0 }
     }
 
     /// `is_regex_capable` (mpse_manager.h:52).
-    /// Ground: mpse_manager.cc:105-109
-    /// Returns (api->flags & MPSE_REGEX) != 0.
-    pub fn is_regex_capable(_api: *const c_void) -> bool {
-        // Stub: pending PluginManager integration
-        false
+    /// Ground: mpse_manager.cc:115-119
+    /// Returns `(api->flags & MPSE_REGEX) != 0`.
+    ///
+    /// Ground: `assert(api);` — the Rust face rides the house `is_null()`
+    /// guard.
+    pub fn is_regex_capable(api: *const MpseApi) -> bool {
+        if api.is_null() {
+            return false;
+        }
+        unsafe { ((*api).flags & MPSE_REGEX) != 0 }
     }
 
     /// `parallel_compiles` (mpse_manager.h:53).
-    /// Ground: mpse_manager.cc:111-115
-    /// Returns (api->flags & MPSE_MTBLD) != 0.
-    pub fn parallel_compiles(_api: *const c_void) -> bool {
-        // Stub: pending PluginManager integration
-        false
+    /// Ground: mpse_manager.cc:127-131
+    /// Returns `(api->flags & MPSE_MTBLD) != 0`.
+    ///
+    /// Ground: `assert(api);` — the Rust face rides the house `is_null()`
+    /// guard.
+    pub fn parallel_compiles(api: *const MpseApi) -> bool {
+        if api.is_null() {
+            return false;
+        }
+        unsafe { ((*api).flags & MPSE_MTBLD) != 0 }
     }
 
     /// `is_poll_capable` (mpse_manager.h:54).
-    /// Ground: mpse_manager.cc:117-121
-    /// Returns (api->poll) != 0.
-    pub fn is_poll_capable(_api: *const c_void) -> bool {
-        // Stub: pending PluginManager integration
-        false
+    /// Ground: mpse_manager.cc:121-125
+    /// Returns `(api->poll) != 0`.
+    ///
+    /// Ground: `assert(api);` — the Rust face rides the house `is_null()`
+    /// guard. The C `return (api->poll)` rides the `poll` presence bool.
+    pub fn is_poll_capable(api: *const MpseApi) -> bool {
+        if api.is_null() {
+            return false;
+        }
+        unsafe { (*api).poll }
     }
 
     /// `print_mpse_summary` (mpse_manager.h:55).
-    /// Ground: mpse_manager.cc:67-71
+    /// Ground: mpse_manager.cc:74-79
     /// Calls api->print() if available.
     pub fn print_mpse_summary(_api: *const c_void) {
         // Stub: pending PluginManager integration
