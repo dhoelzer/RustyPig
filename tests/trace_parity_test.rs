@@ -123,10 +123,86 @@ fn trace_callable_faces() {
     assert_eq!(opt.name, "test");
     assert_eq!(opt.id, 1);
     
-    let tracer = Trace::new(std::ptr::null());
-    assert_eq!(tracer.module_name(), "");
+    // Unit 22: new(module_name, module_options). None options == ground
+    // nullptr => falls back to s_default_trace_options (trace.cc:33-38).
+    let tracer = Trace::new("test_trace_module", None);
+    assert_eq!(tracer.module_name(), "test_trace_module");
     assert!(!tracer.enabled(0, DEFAULT_TRACE_LOG_LEVEL));
+    // default table has exactly one row ("all", id 0)
+    assert_eq!(tracer.option_name(0), Some("all"));
     
     assert_eq!(DEFAULT_TRACE_LOG_LEVEL, 1);
     assert_eq!(TRACE_CRITICAL_LEVEL, 2);
+}
+
+/// Ground TEST_CASE("default option", "[Trace]") (trace.cc:129-138):
+/// TraceOption(nullptr, 0, nullptr) sentinel table; set(DEFAULT name) == true;
+/// enabled(DEFAULT id) == true.
+#[test]
+fn trace_default_option() {
+    use snort3::trace::trace::{Trace, TraceOption, DEFAULT_TRACE_LOG_LEVEL, DEFAULT_TRACE_OPTION_ID, DEFAULT_TRACE_OPTION_NAME};
+    // ground's test table is the null-name sentinel => falls back to default.
+    let mut trace = Trace::new("test_trace_module", None);
+    assert!(trace.set(DEFAULT_TRACE_OPTION_NAME, DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(DEFAULT_TRACE_OPTION_ID, DEFAULT_TRACE_LOG_LEVEL));
+}
+
+/// Ground TEST_CASE("multiple options", "[Trace]") (trace.cc:140-183):
+/// four named options; each set() enables that option AND every prior one
+/// (each set writes option_levels[id], ids are distinct).
+#[test]
+fn trace_multiple_options() {
+    use snort3::trace::trace::{Trace, TraceOption, DEFAULT_TRACE_LOG_LEVEL};
+    const OPT1: u8 = 0;
+    const OPT2: u8 = 1;
+    const OPT3: u8 = 2;
+    const OPT4: u8 = 3;
+    let values = [
+        TraceOption::new("option1", OPT1, "help_option1"),
+        TraceOption::new("option2", OPT2, "help_option2"),
+        TraceOption::new("option3", OPT3, "help_option3"),
+        TraceOption::new("option4", OPT4, "help_option4"),
+    ];
+
+    let mut trace = Trace::new("test_trace_module", Some(&values));
+
+    assert!(trace.set("option1", DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT1, DEFAULT_TRACE_LOG_LEVEL));
+
+    assert!(trace.set("option2", DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT1, DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT2, DEFAULT_TRACE_LOG_LEVEL));
+
+    assert!(trace.set("option3", DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT1, DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT2, DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT3, DEFAULT_TRACE_LOG_LEVEL));
+
+    assert!(trace.set("option4", DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT1, DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT2, DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT3, DEFAULT_TRACE_LOG_LEVEL));
+    assert!(trace.enabled(OPT4, DEFAULT_TRACE_LOG_LEVEL));
+}
+
+/// Ground TEST_CASE("invalid option", "[Trace]") (trace.cc:185-192):
+/// set of a name not in the table returns false.
+#[test]
+fn trace_invalid_option() {
+    use snort3::trace::trace::{Trace, TraceOption, DEFAULT_TRACE_LOG_LEVEL};
+    let mut trace = Trace::new("test_trace_module", None);
+    assert!(!trace.set("invalid_option", DEFAULT_TRACE_LOG_LEVEL));
+}
+
+/// Ground clear() (trace.cc:83) zeroes option_levels ONLY — option_names
+/// survives (the pre-Unit-22 Rust body over-cleared it).
+#[test]
+fn trace_clear_keeps_names() {
+    use snort3::trace::trace::{Trace, TraceOption, DEFAULT_TRACE_LOG_LEVEL};
+    let values = [TraceOption::new("option1", 0, "help_option1")];
+    let mut trace = Trace::new("m", Some(&values));
+    assert!(trace.set("option1", DEFAULT_TRACE_LOG_LEVEL));
+    trace.clear();
+    assert_eq!(trace.option_name(0), Some("option1"), "names survive clear()");
+    assert!(!trace.enabled(0, DEFAULT_TRACE_LOG_LEVEL), "levels zeroed by clear()");
 }
