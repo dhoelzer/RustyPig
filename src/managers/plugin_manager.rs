@@ -577,6 +577,67 @@ impl PluginManager {
             api as *const crate::framework::base_api::BaseApi as *const c_void,
         );
 
+        // U39: set pin via type-dispatch (ground add_plugin cc:328-393).
+        // Each manager's get_interface(api) creates the PlugInterface for this API type.
+        use crate::framework::base_api::PlugType;
+        use crate::managers::{
+            action_manager::ActionManager,
+            codec_manager::CodecManager,
+            connector_manager::ConnectorManager,
+            event_manager::EventManager,
+            inspector_manager::InspectorManager,
+            ips_manager::IpsManager,
+            mp_transport_manager::MpTransportManager,
+            mpse_manager::MpseManager,
+            policy_selector_manager::PolicySelectorManager,
+            so_manager::SoManager,
+            trace_logger_manager::TraceLoggerManager,
+        };
+
+        let api_ptr = api as *const crate::framework::base_api::BaseApi as *const c_void;
+        plugin.pin = match api.plugin_type {
+            PlugType::PtIpsAction => {
+                ActionManager::get_interface(api_ptr as *const crate::framework::ips_action::ActionApi)
+            }
+            PlugType::PtIpsOption => {
+                IpsManager::get_interface(api_ptr)
+            }
+            PlugType::PtSearchEngine => {
+                MpseManager::get_interface(api_ptr)
+            }
+            PlugType::PtLogger => {
+                EventManager::get_interface(api_ptr)
+            }
+            PlugType::PtConnector => {
+                ConnectorManager::get_interface(api_ptr)
+            }
+            PlugType::PtPolicySelector => {
+                PolicySelectorManager::get_interface(api_ptr as *const crate::framework::policy_selector::PolicySelectorApi)
+            }
+            PlugType::PtCodec => {
+                CodecManager::get_interface(api_ptr)
+            }
+            PlugType::PtSoRule => {
+                SoManager::get_interface(api_ptr as *const crate::framework::so_rule::SoApi)
+            }
+            PlugType::PtInspector => {
+                InspectorManager::get_interface(api_ptr)
+            }
+            PlugType::PtMpTransport => {
+                MpTransportManager::get_interface(api_ptr as *mut c_void)
+            }
+            PlugType::PtTrace => {
+                TraceLoggerManager::get_interface(api_ptr)
+            }
+            PlugType::PtMax => {
+                // Ground: assert(false) — invalid type, should never reach here
+                std::ptr::null_mut()
+            }
+        };
+
+        // Ground cc:393-397: call global_init on the pin (UNIT_TEST/BENCHMARK_TEST only).
+        // The Rust port skips this — the pin is a raw pointer with no virtual dispatch.
+
         true
     }
 }
