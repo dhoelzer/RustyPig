@@ -437,9 +437,62 @@ impl PluginManager {
     }
 
     /// `get_available_plugins` (plugin_manager.h:63).
-    pub fn get_available_plugins(_plug_type: u32, _prefix: *const i8) -> *const i8 {
-        // Stub: C integration point.
-        std::ptr::null()
+    /// Ground: plugin_manager.cc:857-879.
+    ///
+    /// ```text
+    /// const char* PluginManager::get_available_plugins(PlugType type, const char* prefix)
+    /// {
+    ///     static std::string s;
+    ///     s.clear();
+    ///     if ( prefix ) s = prefix;
+    ///     const PluginMap& plug_map = get_plug_map();
+    ///     for ( const auto& it : plug_map )
+    ///     {
+    ///         const auto* api = it.second->api;
+    ///         if ( !api or type != api->type ) continue;
+    ///         if ( !s.empty() ) s += " | ";
+    ///         s += api->name;
+    ///     }
+    ///     return s.c_str();
+    /// }
+    /// ```
+    ///
+    /// U57: builds the `name | name | ...` list of every registered plugin of
+    /// the given type (optionally prefixed). The ground returns a function-local
+    /// `static std::string::c_str()`; the Rust twin leaks a CString so the
+    /// returned `*const i8` stays valid for the caller.
+    pub fn get_available_plugins(plug_type: u32, prefix: *const i8) -> *const i8 {
+        let mut buf = String::new();
+        if !prefix.is_null() {
+            buf = unsafe { std::ffi::CStr::from_ptr(prefix) }.to_string_lossy().into_owned();
+        }
+
+        let pm = Self::get_plug_map();
+        if !pm.is_null() {
+            let map = unsafe { &*pm };
+            for (_name, plug) in map.iter() {
+                if plug.api.is_null() {
+                    continue;
+                }
+                let api = unsafe { &*(plug.api as *const crate::framework::base_api::BaseApi) };
+                if api.plugin_type as u32 != plug_type {
+                    continue;
+                }
+                if !buf.is_empty() {
+                    buf.push_str(" | ");
+                }
+                if let Some(n) = api.name {
+                    buf.push_str(n);
+                }
+            }
+        }
+
+        // Return a stable, NUL-terminated C string. The ground returns a
+        // function-local `static std::string::c_str()`; the Rust twin leaks a
+        // CString so the pointer stays valid for the caller (matches the
+        // persistent-buffer contract without an unbounded thread-local leak).
+        let cs = std::ffi::CString::new(buf).unwrap_or_default();
+        cs.into_raw() as *const i8
     }
 
     /// `add_module` (plugin_manager.h:65).
