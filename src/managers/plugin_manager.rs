@@ -61,6 +61,18 @@ static SYMBOLS: [Symbol; PT_MAX as usize] = [
 pub struct PlugSet {
     /// `plug_map` — maps plugin name to Plugin (using HashMap for Rust)
     pub plug_map: HashMap<String, Plugin>,
+    /// `user_map` (plugin_manager.cc:121) — maps plugin name to its
+    /// `PlugContext*` (ground `ContextMap = std::map<const char*,
+    /// PlugContextPtr, CompStr>`; `PlugContextPtr` is a shared_ptr to a
+    /// `PlugContextWrapper` holding `PlugContext* context`, plugin_manager.cc:105-113).
+    ///
+    /// U54: Rust models the seat as `HashMap<String, *mut c_void>` (the thin
+    /// `PlugContext*`). It stays EMPTY today because the only writer, ground
+    /// `instantiate` (plugin_manager.cc:483-485 `user_map.emplace(...)`), is
+    /// WALLED — so `get_context` always returns null (faithful to the current
+    /// runtime state). The field + read path are landed so a future instantiate
+    /// unit can populate it without re-plumbing the seat.
+    pub user_map: HashMap<String, *mut c_void>,
 }
 
 impl PlugSet {
@@ -68,6 +80,7 @@ impl PlugSet {
     pub fn new() -> Self {
         Self {
             plug_map: HashMap::new(),
+            user_map: HashMap::new(),
         }
     }
 }
@@ -504,10 +517,37 @@ impl PluginManager {
         unsafe { (*p).api as *const crate::framework::base_api::BaseApi }
     }
 
-    /// `get_context` (plugin_manager.h:84).
-    pub fn get_context(_name: *const i8) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// `get_context` (plugin_manager.h:98).
+    /// Ground: plugin_manager.cc:896-902.
+    ///
+    /// ```text
+    /// PlugContext* PluginManager::get_context(const char* name)
+    /// {
+    ///     PlugSet* ps = get_plug_set();
+    ///     auto it = ps->user_map.find(name);
+    ///     return (it == ps->user_map.end()) ? nullptr : it->second->context;
+    /// }
+    /// ```
+    ///
+    /// U54: reads the `user_map` seat landed in U54. The map is empty today
+    /// (the only writer, ground `instantiate` plugin_manager.cc:483-485, is
+    /// WALLED), so this returns null — faithful to the current runtime state.
+    /// A null `name` or a null load_set also returns null (ground would UB on a
+    /// null `ps`, but the Rust guard keeps it sound).
+    pub fn get_context(name: *const i8) -> *mut c_void {
+        if name.is_null() {
+            return std::ptr::null_mut();
+        }
+        let ps = Self::get_plug_set();
+        if ps.is_null() {
+            return std::ptr::null_mut();
+        }
+        let cname = unsafe { std::ffi::CStr::from_ptr(name) }.to_string_lossy().into_owned();
+        let map = unsafe { &(*ps).user_map };
+        match map.get(&cname) {
+            Some(ctx) => *ctx,
+            None => std::ptr::null_mut(),
+        }
     }
 
     /// `get_interface` (plugin_manager.h:86).
