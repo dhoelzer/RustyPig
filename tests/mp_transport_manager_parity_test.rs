@@ -120,3 +120,126 @@ fn mp_transport_manager_static_methods_callable() {
     snort3::managers::mp_transport_manager::MpTransportManager::thread_term();
     snort3::managers::mp_transport_manager::MpTransportManager::term();
 }
+
+// ============================================================================
+// U44: typed MPTPlugInterface wrapper + MpTransportManager::get_interface real pin
+// ============================================================================
+//
+// Ground: mp_transport_manager.cc:33-67 (MPTPlugInterface class) + :69-71 (get_interface).
+//
+// ```cpp
+// class MPTPlugInterface : public PlugInterface
+// {
+// public:
+//     MPTPlugInterface(const MPTransportApi* api) : api(api) { }
+//     void global_init() override { if (api->pinit) api->pinit(); }
+//     void global_term() override { if (api->pterm) api->pterm(); }
+//     void thread_init() override { if (api->tinit) api->tinit(transport); }
+//     void thread_term() override { if (api->tterm) api->tterm(transport); }
+//     void instantiate(Module* mod, SnortConfig*, const char*) override
+//     { transport = api->ctor(mod); }
+// public:
+//     MPTransport* transport = nullptr;
+//     const MPTransportApi* api;
+// };
+//
+// PlugInterface* MPTransportManager::get_interface(const MPTransportApi * api)
+// { return new MPTPlugInterface(api); }
+// ```
+//
+// Like U43's SoPlug, MPTransportApi carries REAL fn pointers, so the lifecycle
+// faces actually CALL the api functions — faithful, no CITED-DEV on the call
+// legs. thread_init/thread_term pass the transport argument; instantiate
+// constructs it via api->ctor(mod).
+
+#[test]
+fn u44_mpt_plug_interface_typed_pin() {
+    use snort3::framework::mp_transport::MPTransportApi;
+    use snort3::managers::mp_transport_manager::{MPTPlugInterface, MpTransportManager};
+
+    let rec = MPTransportApi::default();
+    let rec_ptr = &rec as *const MPTransportApi;
+
+    // get_interface returns a non-null pin for a real MPTransportApi.
+    let pin = MpTransportManager::get_interface(rec_ptr as *mut std::os::raw::c_void);
+    assert!(!pin.is_null(), "get_interface must return non-null for real MPTransportApi");
+
+    // The pin is an MPTPlugInterface holding the api pointer + null transport.
+    let plug = unsafe { &*(pin as *const MPTPlugInterface) };
+    assert!(std::ptr::eq(plug.api, rec_ptr), "MPTPlugInterface must hold the MPTransportApi pointer");
+    assert!(plug.transport.is_null(), "transport must start null (cc:66)");
+
+    // PlugInterface posture: instantiated starts at 0 (plug_interface.h:47).
+    assert_eq!(plug.plug.instantiated, 0, "PlugInterface::new() posture");
+
+    // Free the pin.
+    unsafe {
+        drop(Box::from_raw(pin as *mut MPTPlugInterface));
+    }
+}
+
+#[test]
+fn u44_mpt_plug_interface_null_api() {
+    use snort3::managers::mp_transport_manager::MpTransportManager;
+
+    // Null api -> null pin (the ground would crash; the Rust guard is faithful).
+    let pin = MpTransportManager::get_interface(std::ptr::null_mut());
+    assert!(pin.is_null(), "null api must return null pin");
+}
+
+#[test]
+fn u44_mpt_plug_interface_lifecycle_faces_call() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use snort3::framework::mp_transport::{MPTransport, MPTransportApi};
+    use snort3::managers::mp_transport_manager::{MPTPlugInterface, MpTransportManager};
+
+    static PINIT_COUNT: AtomicU32 = AtomicU32::new(0);
+    static PTERM_COUNT: AtomicU32 = AtomicU32::new(0);
+    static TINIT_COUNT: AtomicU32 = AtomicU32::new(0);
+    static TTERM_COUNT: AtomicU32 = AtomicU32::new(0);
+    static CTOR_COUNT: AtomicU32 = AtomicU32::new(0);
+
+    unsafe extern "C" fn pinit() { PINIT_COUNT.fetch_add(1, Ordering::SeqCst); }
+    unsafe extern "C" fn pterm() { PTERM_COUNT.fetch_add(1, Ordering::SeqCst); }
+    unsafe extern "C" fn tinit(_transport: *mut MPTransport) { TINIT_COUNT.fetch_add(1, Ordering::SeqCst); }
+    unsafe extern "C" fn tterm(_transport: *mut MPTransport) { TTERM_COUNT.fetch_add(1, Ordering::SeqCst); }
+    unsafe extern "C" fn ctor(_mod: *mut std::os::raw::c_void) -> *mut MPTransport {
+        CTOR_COUNT.fetch_add(1, Ordering::SeqCst);
+        Box::into_raw(Box::new(MPTransport::new()))
+    }
+
+    let rec = MPTransportApi {
+        pinit: Some(pinit),
+        pterm: Some(pterm),
+        tinit: Some(tinit),
+        tterm: Some(tterm),
+        ctor: Some(ctor),
+        ..Default::default()
+    };
+
+    let pin = MpTransportManager::get_interface(&rec as *const MPTransportApi as *mut std::os::raw::c_void);
+    assert!(!pin.is_null());
+
+    let plug = unsafe { &mut *(pin as *mut MPTPlugInterface) };
+    plug.global_init();
+    plug.global_term();
+    plug.thread_init();
+    plug.thread_term();
+
+    // The four lifecycle faces actually CALLED the api fn pointers.
+    assert_eq!(PINIT_COUNT.load(Ordering::SeqCst), 1, "pinit must be called");
+    assert_eq!(PTERM_COUNT.load(Ordering::SeqCst), 1, "pterm must be called");
+    assert_eq!(TINIT_COUNT.load(Ordering::SeqCst), 1, "tinit must be called");
+    assert_eq!(TTERM_COUNT.load(Ordering::SeqCst), 1, "tterm must be called");
+
+    // instantiate (cc:62-65) constructs the transport via api->ctor(mod).
+    plug.instantiate(std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null());
+    assert_eq!(CTOR_COUNT.load(Ordering::SeqCst), 1, "ctor must be called by instantiate");
+    assert!(!plug.transport.is_null(), "transport must be non-null after instantiate");
+
+    // Free the constructed transport.
+    unsafe {
+        drop(Box::from_raw(plug.transport));
+        drop(Box::from_raw(pin as *mut MPTPlugInterface));
+    }
+}
