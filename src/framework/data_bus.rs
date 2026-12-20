@@ -15,9 +15,13 @@
 //! Unit 33 lands the IN-PROCESS core: the sequential publisher-id map
 //! (get_id), the vector-indexed subscriber registry (_subscribe), the
 //! live-checked dispatch (_publish), and the order comparator (compare).
-//! The policy-lookup legs (get_data_bus / get_network_data_bus /
-//! publish_to_all_network_policies) and the destructor's rss_on_bus_destroyed
-//! leg ride as CITED-DEV seams (see DEVIATIONS below).
+//! Unit 37 lands the policy-lookup legs (subscribe_inspection /
+//! subscribe_network / subscribe_global / publish / publish_data /
+//! publish_packet / publish_to_all_network_policies) via the
+//! Rc<RefCell<DataBus>> dbus seats at policy.rs:136/:423 + the GLOBAL_DBUS
+//! thread_local registry. The destructor's rss_on_bus_destroyed leg and
+//! the BufferEvent/PacketEvent owner legs ride as CITED-DEV seams (see
+//! DEVIATIONS below).
 
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
