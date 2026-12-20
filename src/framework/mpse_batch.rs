@@ -100,6 +100,28 @@ impl MpseBatchKey {
     }
 }
 
+/// `MpseBatchKey` hash (ground: MpseBatchKeyHash::operator(), mpse_batch.h :44-:50).
+/// The C XORs hash<BUF>(k.buf) ^ hash<LEN>(k.len). For a *const u8 pointer,
+/// std::hash gives the pointer value; for u32, the value. We use FnvHasher
+/// to hash both fields into a single u64, then XOR the two halves.
+impl std::hash::Hash for MpseBatchKey {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        // Ground: h1 = std::hash<BUF>()(k.buf); h2 = std::hash<LEN>()(k.len);
+        // For *const u8, std::hash hashes the pointer value (as usize).
+        // For u32, std::hash hashes the value.
+        // We use FnvHasher to hash both fields, then XOR.
+        let mut h1 = FnvHasher(0);
+        h1.write_usize(self.buf as usize);
+        let h1 = h1.finish();
+
+        let mut h2 = FnvHasher(0);
+        h2.write_u32(self.len);
+        let h2 = h2.finish();
+
+        state.write_u64(h1 ^ h2);
+    }
+}
+
 /// MPSE batch item (ground: MpseBatchItem).
 pub struct MpseBatchItem {
     pub so: Vec<*mut MpseGroup>,
