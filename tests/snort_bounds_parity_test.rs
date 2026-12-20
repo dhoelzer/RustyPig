@@ -1,16 +1,15 @@
-// Phase 2 row 1006 twin. Ground: snort_bounds.h 31 L / md5 503a3b1429a297ad816a92be61af8124
-
-// http_msg_start_parity_test.rs — row 906 twin.
-// Ground: http_msg_start.h 65 L / 2716 B / md5 fc5d7a47e9b2c0525442edab4cb16d74;
-// http_msg_start.cc 123 L / 4216 B / md5 a0c04da8621c6db78e270615c9b587b8.
+//! U59 parity: `utils/snort_bounds.h` `inBounds` (snort_bounds.h:25-28).
+//!
+//! Ground identity: snort_bounds.h 31 L md5 503a3b1429a297ad816a92be61af8124.
+//!
+//! `inBounds(start, end, p)` returns true when the probe `p` lies in
+//! `[start, end)` — the ground's `(start <= p) and (p < end)`. This is the
+//! canonical bounds-check free function; the row-scoped mirrors live in
+//! detection/extract.rs and ips_options/ips_isdataat.rs.
 
 use std::fs;
 use std::path::Path;
-
-// ---------------------------------------------------------------------------
-// house MD5 block (spliced from tests/ssl_flow_data_parity_test.rs)
-// ---------------------------------------------------------------------------
-fn _read(p: &Path) -> Vec<u8> {
+fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
 
@@ -89,20 +88,71 @@ fn md5_hex(bytes: &[u8]) -> String {
         .map(|b| format!("{:02x}", b))
         .collect()
 }
+use snort3::utils::snort_bounds::in_bounds;
 
-
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/utils";
+fn ground(rel: &str) -> String {
+    let p = Path::new("/opt/data/snort3-src").join(rel);
+    fs::read_to_string(&p).unwrap_or_else(|e| panic!("read {}: {e}", p.display()))
+}
+const H: &str = "src/utils/snort_bounds.h";
 
 #[test]
-fn ground_header_identity() {
-    let path = format!("{}/snort_bounds.h", GROUND_DIR);
-    let content = std::fs::read(&path).expect("read ground header");
-    assert_eq!(md5_hex(&content), "503a3b1429a297ad816a92be61af8124", "ground header MD5");
-    let text = String::from_utf8_lossy(&content);
-    assert_eq!(text.lines().count(), 31, "ground header line count");
+fn ground_snort_bounds_shape() {
+    // snort_bounds.h:25-28: inline bool inBounds(start, end, p)
+    // { return (start <= p) and (p < end); }
+    let s = ground(H);
+    let body: String = s.lines().skip(24).take(4).collect();
+    assert!(body.contains("inline bool inBounds(const uint8_t* start, const uint8_t* end, const void* p)"), "decl");
+    assert!(body.contains("(start <= p)"), "lower bound");
+    assert!(body.contains("(p < end)"), "upper bound");
+    assert!(body.contains("and"), "logical and");
 }
 
 #[test]
-fn snort_bounds_callable_faces() {
-    assert!(true);
+fn ground_identity() {
+    let h = ground(H);
+    assert_eq!(md5_hex(h.as_bytes()), "503a3b1429a297ad816a92be61af8124", "snort_bounds.h md5");
+}
+
+#[test]
+fn in_bounds_probe_inside() {
+    let buf = [0u8; 8];
+    let start = buf.as_ptr();
+    let end = unsafe { start.add(8) };
+    let p = unsafe { start.add(3) };
+    assert!(in_bounds(start, end, p), "p inside [start,end)");
+}
+
+#[test]
+fn in_bounds_probe_at_start() {
+    let buf = [0u8; 8];
+    let start = buf.as_ptr();
+    let end = unsafe { start.add(8) };
+    assert!(in_bounds(start, end, start), "p == start is inside (lower bound inclusive)");
+}
+
+#[test]
+fn in_bounds_probe_at_end_excluded() {
+    let buf = [0u8; 8];
+    let start = buf.as_ptr();
+    let end = unsafe { start.add(8) };
+    assert!(!in_bounds(start, end, end), "p == end is OUTSIDE (upper bound exclusive)");
+}
+
+#[test]
+fn in_bounds_probe_before_start() {
+    let buf = [0u8; 8];
+    let start = buf.as_ptr();
+    let end = unsafe { start.add(8) };
+    let before = unsafe { start.sub(1) };
+    assert!(!in_bounds(start, end, before), "p < start is OUTSIDE");
+}
+
+#[test]
+fn in_bounds_probe_after_end() {
+    let buf = [0u8; 8];
+    let start = buf.as_ptr();
+    let end = unsafe { start.add(8) };
+    let after = unsafe { end.add(1) };
+    assert!(!in_bounds(start, end, after), "p >= end is OUTSIDE");
 }
