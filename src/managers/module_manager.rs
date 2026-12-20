@@ -231,6 +231,66 @@ impl ModuleManager {
         // Stub for now
     }
 
+    /// `get_module_version` (ground: get_module_version, module_manager.cc:683-700).
+    ///
+    /// Ground body (verbatim):
+    /// ```cpp
+    /// int get_module_version(const char* name, const char* type)
+    /// {
+    ///     // not all modules are plugins
+    ///     // not all plugins have modules
+    ///     const BaseApi* api;
+    ///     const Module* mod = PluginManager::get_module(name, api);
+    ///
+    ///     if ( !mod )
+    ///     {
+    ///         if ( !type )
+    ///             return -1;
+    ///
+    ///         return PluginManager::get_api(name) ? 0 : -1;
+    ///     }
+    ///
+    ///     return api ? (int)api->version : 0;
+    /// }
+    /// ```
+    /// Ground's 2-arg `PluginManager::get_module(name, api)` fills the api
+    /// out-param while returning the module pointer; Rust's `get_module(name)`
+    /// returns the module pointer only, so the api is fetched separately via
+    /// `PluginManager::get_api(name)` (same lookup path, plugin_manager.cc:890-894).
+    /// `name`/`type` arrive as raw C strings (Lua FFI leg, bootstrap.lua:67-68).
+    /// RAW-POINTER LAW: explicit `unsafe { CStr::from_ptr(...) }` for each read.
+    pub fn get_module_version(name: *const i8, type_: *const i8) -> i32 {
+        if name.is_null() {
+            return -1;
+        }
+        let name_str = unsafe { std::ffi::CStr::from_ptr(name) }.to_string_lossy();
+        let has_type = !type_.is_null();
+
+        // const Module* mod = PluginManager::get_module(name, api);
+        let mod_ptr = PluginManager::get_module(name_str.as_ref());
+        if mod_ptr.is_null() {
+            // not all plugins have modules
+            if !has_type {
+                return -1;
+            }
+            // return PluginManager::get_api(name) ? 0 : -1;
+            return if !PluginManager::get_api(name_str.as_ref()).is_null() {
+                0
+            } else {
+                -1
+            };
+        }
+
+        // const BaseApi* api — fetched via the same get_api lookup.
+        let api = PluginManager::get_api(name_str.as_ref());
+        if api.is_null() {
+            return 0;
+        }
+        // return api ? (int)api->version : 0;
+        let version = unsafe { (*api).version };
+        i32::try_from(version).unwrap_or(i32::MAX)
+    }
+
     /// Dump modules (ground: dump_modules).
     pub fn dump_modules() {
         // Stub for now
@@ -675,5 +735,34 @@ mod tests {
         let after = ModuleManager::load_rules().len();
         assert_eq!(before, after, "double-seed must not change the rule count");
         assert_eq!(after, 5, "the two seeded tables yield 5 rules");
+    }
+
+    /// get_module_version — null name is a hard -1 (ground's Lua FFI leg
+    /// never passes null, but the C face guards it; module_manager.cc:683-700
+    /// would deref a null name inside get_module, so the Rust twin returns -1
+    /// up front — a CITED-DEV hardening over the C face).
+    #[test]
+    fn get_module_version_null_name_returns_minus_one() {
+        assert_eq!(ModuleManager::get_module_version(std::ptr::null(), std::ptr::null()), -1);
+        let cname = std::ffi::CString::new("no_such_module_xyz").unwrap();
+        assert_eq!(
+            ModuleManager::get_module_version(cname.as_ptr(), std::ptr::null()),
+            -1,
+            "unknown module with no type => -1 (ground cc:690-691)"
+        );
+    }
+
+    /// get_module_version — unknown module WITH a type string: ground falls
+    /// through to `PluginManager::get_api(name) ? 0 : -1` (cc:693). An unknown
+    /// module has no api => -1.
+    #[test]
+    fn get_module_version_unknown_module_with_type() {
+        let cname = std::ffi::CString::new("no_such_module_xyz").unwrap();
+        let ctype = std::ffi::CString::new("IPS").unwrap();
+        assert_eq!(
+            ModuleManager::get_module_version(cname.as_ptr(), ctype.as_ptr()),
+            -1,
+            "unknown module with type but no api => -1 (ground cc:693)"
+        );
     }
 }
