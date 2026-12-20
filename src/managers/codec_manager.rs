@@ -29,6 +29,99 @@
 use std::cell::RefCell;
 use std::os::raw::c_void;
 
+use crate::framework::codec::CodecApiRecord;
+use crate::managers::plug_interface::PlugInterface;
+
+// ---------------------------------------------------------------------------
+// CodecApiWrapper (codec_manager.cc:45-:85)
+// ---------------------------------------------------------------------------
+// Ground:
+//     class CodecManager::CodecApiWrapper : public PlugInterface
+//     {
+//     public:
+//         CodecApiWrapper(const CodecApi* a) { api = a; }
+//         ~CodecApiWrapper() override { }
+//         void global_init() override { if (api->pinit) api->pinit(); }
+//         void global_term() override { if (api->pterm) api->pterm(); }
+//         void thread_init() override { if (api->tinit) api->tinit(); }
+//         void thread_term() override { if (api->tterm) api->tterm(); }
+//         void instantiate(Module* m, SnortConfig*, const char*) override
+//         { get_instance()->instantiate(*this, m); }
+//     public:
+//         const CodecApi* api;
+//     };
+//
+// U42: the third typed PlugInterface wrapper (after U40's ConnectorCommonElem
+// and U41's PsPlugIntf), and the FIRST with the full lifecycle face set
+// (global_init / global_term / thread_init / thread_term / instantiate).
+// The C++ `: public PlugInterface` inheritance is folded by EMBEDDING
+// PlugInterface as field 0 (the U40 house law), so `instantiated` stays at
+// offset 0 and PluginManager::set_instantiated keeps working.
+//
+// CITED-DEV (U40 precedent): CodecApiRecord carries PRESENCE BOOLS, not fn
+// pointers, so the lifecycle faces cannot CALL api->pinit() et al. The face
+// shapes are faithful (presence-guarded); the call legs are no-ops.
+pub struct CodecApiWrapper
+{
+    /// Field 0: the embedded PlugInterface base (ground `: public PlugInterface`).
+    pub plug: PlugInterface,
+    /// cc:84 `const CodecApi* api;`
+    pub api: *const CodecApiRecord,
+}
+
+impl CodecApiWrapper
+{
+    /// cc:47-:48 `CodecApiWrapper(const CodecApi* a) { api = a; }`
+    pub fn new(api: *const CodecApiRecord) -> Self
+    {
+        CodecApiWrapper { plug: PlugInterface::new(), api }
+    }
+
+    /// cc:53-:58 `global_init`: `if (api->pinit) api->pinit();`
+    /// CITED-DEV: CodecApiRecord.pinit is a presence bool (no fn pointer to
+    /// call) — the guard shape is faithful, the call leg is a no-op.
+    pub fn global_init(&mut self)
+    {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        let _ = api.pinit; // CITED-DEV: presence bool, nothing to call.
+    }
+
+    /// cc:60-:65 `global_term`: `if (api->pterm) api->pterm();` (CITED-DEV as above).
+    pub fn global_term(&mut self)
+    {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        let _ = api.pterm;
+    }
+
+    /// cc:67-:71 `thread_init`: `if (api->tinit) api->tinit();` (CITED-DEV as above).
+    pub fn thread_init(&mut self)
+    {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        let _ = api.tinit;
+    }
+
+    /// cc:73-:77 `thread_term`: `if (api->tterm) api->tterm();` (CITED-DEV as above).
+    pub fn thread_term(&mut self)
+    {
+        if self.api.is_null() { return; }
+        let api = unsafe { &*self.api };
+        let _ = api.tterm;
+    }
+
+    /// cc:79-:82 `instantiate(Module* m, SnortConfig*, const char*)`:
+    /// `get_instance()->instantiate(*this, m);`
+    /// Seam-gated: CodecManager::instantiate (cc:207-:220) walks
+    /// PluginManager::for_each(PT_CODEC, ...) which is NOT landed (the Rust
+    /// PluginManager::instantiate is a stub), and get_instance() resolves the
+    /// NetworkPolicy cd_mgr which has no Rust seat. Faithful no-op until then.
+    pub fn instantiate(&mut self, _module: *mut c_void, _config: *mut c_void, _alias: *const i8)
+    {
+    }
+}
+
 // ---------------------------------------------------------------------------
 // the CodecDispatch seat (the ground `snort::Codec*` face)
 // ---------------------------------------------------------------------------
@@ -107,10 +200,26 @@ pub struct CodecManager {
 }
 
 impl CodecManager {
-    /// `get_interface` (codec_manager.h:53).
-    pub fn get_interface(_api: *const c_void) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// `get_interface` (codec_manager.h:53, cc:115-:125).
+    ///
+    /// Ground:
+    ///     if (!api->ctor)
+    ///         ParseError("CodecApi ctor() for Codec %s: ctor() must be implemented", api->base.name);
+    ///     if (!api->dtor)
+    ///         ParseError("CodecApi dtor() for Codec %s: dtor() must be implemented", api->base.name);
+    ///     return new CodecApiWrapper(api);
+    ///
+    /// U42: the typed-pin leg lands (cc:124 `return new CodecApiWrapper(api)`).
+    /// CITED-DEV (U40 precedent): the two ParseError guards are no-ops — there
+    /// is no global LogEngine seat, and CodecApiRecord carries presence bools
+    /// (ctor/dtor) so the guards' call legs have nothing to call.
+    pub fn get_interface(api: *const CodecApiRecord) -> *mut c_void
+    {
+        if api.is_null() {
+            return std::ptr::null_mut();
+        }
+        let wrap = CodecApiWrapper::new(api);
+        Box::into_raw(Box::new(wrap)) as *mut c_void
     }
 
     /// `get_instance` (codec_manager.h:54).

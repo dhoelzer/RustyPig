@@ -615,7 +615,7 @@ impl PluginManager {
                 PolicySelectorManager::get_interface(api_ptr as *const crate::framework::policy_selector::PolicySelectorApi)
             }
             PlugType::PtCodec => {
-                CodecManager::get_interface(api_ptr)
+                CodecManager::get_interface(api_ptr as *const crate::framework::codec::CodecApiRecord)
             }
             PlugType::PtSoRule => {
                 SoManager::get_interface(api_ptr as *const crate::framework::so_rule::SoApi)

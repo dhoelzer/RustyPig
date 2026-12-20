@@ -112,7 +112,8 @@ fn codec_manager_ground_identity() {
 fn codec_manager_faces_callable() {
     use snort3::managers::codec_manager::CodecManager;
 
-    // Faces land callable (stub bodies, not yet ported)
+    // Faces land callable. U42: get_interface now takes *const CodecApiRecord
+    // and returns a typed CodecApiWrapper pin (ground cc:115-:125).
     let _iface = CodecManager::get_interface(std::ptr::null());
     let _inst = CodecManager::get_instance();
     CodecManager::instantiate();
@@ -122,6 +123,121 @@ fn codec_manager_faces_callable() {
     CodecManager::dump_plugins();
     let _grinder = CodecManager::get_grinder();
     let _codec = CodecManager::get_codec(0);
+}
+
+// ---------------------------------------------------------------------------
+// U42: the typed CodecApiWrapper (codec_manager.cc:45-:85)
+// ---------------------------------------------------------------------------
+// Ground:
+//     class CodecManager::CodecApiWrapper : public PlugInterface
+//     {
+//     public:
+//         CodecApiWrapper(const CodecApi* a) { api = a; }
+//         void global_init() override { if (api->pinit) api->pinit(); }
+//         void global_term() override { if (api->pterm) api->pterm(); }
+//         void thread_init() override { if (api->tinit) api->tinit(); }
+//         void thread_term() override { if (api->tterm) api->tterm(); }
+//         void instantiate(Module* m, SnortConfig*, const char*) override
+//         { get_instance()->instantiate(*this, m); }
+//     public:
+//         const CodecApi* api;
+//     };
+// and get_interface (cc:115-:125):
+//     if (!api->ctor) ParseError(...);
+//     if (!api->dtor) ParseError(...);
+//     return new CodecApiWrapper(api);
+//
+// CITED-DEV (U40 precedent): CodecApiRecord carries presence bools, not fn
+// pointers, so the lifecycle call legs are no-ops; the ParseError guards in
+// get_interface are no-ops too (no global LogEngine seat).
+
+/// A CodecApiRecord with the six lifecycle presence bools set, for the
+/// wrapper tests. (The full record is 16 fields; only the bools matter for
+/// the U42 faces. The base fields mirror the cd_arp row's shape.)
+fn u42_test_record() -> snort3::framework::codec::CodecApiRecord {
+    snort3::framework::codec::CodecApiRecord {
+        ptype: snort3::framework::base_api::PlugType::PtCodec as u32,
+        size: 0,
+        api_version: snort3::framework::base_api::BASE_API_VERSION << 16,
+        version: 0,
+        features: 0,
+        options: 0,
+        name: "u42_test_codec",
+        help: "",
+        mod_ctor: false,
+        mod_dtor: false,
+        pinit: true,
+        pterm: true,
+        tinit: true,
+        tterm: true,
+        ctor: true,
+        dtor: true,
+    }
+}
+
+#[test]
+fn u42_codec_api_wrapper_typed_pin() {
+    use snort3::managers::codec_manager::CodecManager;
+
+    // get_interface (cc:124) now returns a NON-NULL typed pin for a real record.
+    let rec = u42_test_record();
+    let pin = CodecManager::get_interface(&rec);
+    assert!(!pin.is_null(), "get_interface must return a typed pin for a non-null api");
+
+    // Null api posture: the ground would ParseError on api->ctor; the Rust twin
+    // returns null (the CITED-DEV guard leg).
+    let null_pin = CodecManager::get_interface(std::ptr::null());
+    assert!(null_pin.is_null(), "get_interface(null) must return null");
+
+    // Free the pin so the test doesn't leak (ground frees in Plugin::~Plugin).
+    unsafe {
+        drop(Box::from_raw(pin as *mut snort3::managers::codec_manager::CodecApiWrapper));
+    }
+}
+
+#[test]
+fn u42_codec_api_wrapper_lifecycle_faces() {
+    use snort3::managers::codec_manager::{CodecApiWrapper, CodecManager};
+    use snort3::managers::plug_interface::PlugInterface;
+
+    // The embedded PlugInterface base (ground `: public PlugInterface`) starts at
+    // instantiated=0 (plug_interface.h:47). NOTE: Rust field reordering may place
+    // `plug` at a nonzero byte offset (default repr, no #[repr(C)]), but that is
+    // safe because PluginManager::set_instantiated casts the thin pin to
+    // *mut PlugInterface and accesses the typed field — Rust resolves the offset.
+    // The U40/U41 "field 0" comments mean "first-declared", not "byte offset 0".
+    let rec = u42_test_record();
+    let wrap = CodecApiWrapper::new(&rec);
+    assert_eq!(wrap.plug.instantiated, 0, "PlugInterface::new() posture (plug_interface.h:47)");
+    drop(wrap);
+
+    // The four lifecycle faces (cc:53-:77) are callable no-ops under the
+    // presence-bool posture (CITED-DEV: nothing to call).
+    let mut wrap = CodecApiWrapper::new(&rec);
+    wrap.global_init();
+    wrap.global_term();
+    wrap.thread_init();
+    wrap.thread_term();
+
+    // instantiate (cc:79-:82) is a seam-gated no-op (for_each/PT_CODEC not landed).
+    wrap.instantiate(std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null());
+
+    // The wrapper holds the api pointer (cc:84).
+    assert!(std::ptr::eq(wrap.api, &rec), "wrapper must hold the CodecApiRecord pointer");
+
+    // The load-bearing leg: the pin cast that set_instantiated relies on actually
+    // reaches the embedded PlugInterface (even if Rust reordered `plug` off offset 0).
+    let pin = CodecManager::get_interface(&rec);
+    assert!(!pin.is_null(), "pin must be non-null for the cast leg");
+    let plug_ref = unsafe { &mut *(pin as *mut PlugInterface) };
+    // instantiated is readable/writable through the cast (set_instantiated's path).
+    let before = plug_ref.instantiated;
+    plug_ref.instantiated = 42;
+    assert_eq!(plug_ref.instantiated, 42, "pin cast must reach instantiated");
+    plug_ref.instantiated = before; // restore
+    unsafe {
+        drop(Box::from_raw(pin as *mut CodecApiWrapper));
+    }
 }
 
 // ---------------------------------------------------------------------------
