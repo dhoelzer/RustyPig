@@ -592,9 +592,48 @@ impl PluginManager {
         idx
     }
 
-    /// `instantiate` (plugin_manager.h:89).
-    pub fn instantiate(_module: *mut c_void, _config: *mut c_void, _name: *const i8) {
-        // Stub: C integration point.
+    /// `instantiate` (plugin_manager.h:103).
+    /// Ground: plugin_manager.cc:570-581.
+    ///
+    /// ```text
+    /// void PluginManager::instantiate(Module* mod, SnortConfig* sc, const char* name)
+    /// {
+    ///     PlugInterface* pin = get_interface(mod->get_name());
+    ///     if ( pin )
+    ///     {
+    ///         pin->instantiate(mod, sc, name);
+    ///         if ( !pin->instantiated )
+    ///             pin->instantiated = load_id;
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// U55: resolves the plugin by the Module's name (ground `mod->get_name()`;
+    /// Rust `Module::get_name()` returns `Option<&'static str>`), fetches the pin
+    /// via `get_interface`, calls `PlugInterface::instantiate` (the flat stub),
+    /// then stamps `instantiated = LOAD_ID` when unset. A null `mod`/null name
+    /// or an unregistered plugin is a no-op (ground would UB on a null `mod`,
+    /// but the Rust guard keeps it sound).
+    pub fn instantiate(module: *mut c_void, _config: *mut c_void, _name: *const i8) {
+        if module.is_null() {
+            return;
+        }
+        let m = unsafe { &*(module as *const crate::framework::module::Module) };
+        let pname = match m.get_name() {
+            Some(n) => n,
+            None => return,
+        };
+        let pin = Self::get_interface(pname);
+        if pin.is_null() {
+            return;
+        }
+        unsafe {
+            let pin_ref = &mut *(pin as *mut crate::managers::plug_interface::PlugInterface);
+            pin_ref.instantiate(module, _config, _name);
+            if pin_ref.instantiated == 0 {
+                pin_ref.instantiated = LOAD_ID.load(std::sync::atomic::Ordering::Relaxed);
+            }
+        }
     }
 
     /// `set_instantiated` (plugin_manager.h:90).
