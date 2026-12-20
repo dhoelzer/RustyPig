@@ -19,3 +19,5 @@ pub mod util_jsnorm;
 pub mod safec; // row 1049 — utils/safec.h (42 L)
 
 pub mod dnet_header; // row 1050 — utils/dnet_header.h (52 L)
+
+pub mod endian; // U65 — utils/endian.h (76 L) — endian swap + unaligned LE/BE load helpers
