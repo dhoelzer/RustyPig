@@ -7,6 +7,7 @@ pub mod processp;
 pub mod reload_tracker;
 pub mod shellp;
 pub mod snort_;
+pub mod snort_types; // U66 — main/snort_types.h (82 L) — Port type alias
 pub mod thread;
 pub mod thread_config;
 pub mod modules;
