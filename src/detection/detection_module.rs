@@ -374,23 +374,28 @@ impl DetectionModule
     }
 
     /// detection_module.h:39-:40 `const PegInfo* get_pegs() const { return
-    /// pc_names; }` — SEAM: `pc_names` is the GLOBAL packet-counter peg table
-    /// defined in utils/stats.cc:137 (NOT a DetectionModule member; provenance
-    /// closed 2026-12-19 via whole-tree grep). The Rust side has NO `pc_names`
-    /// twin (utils/stats/mod.rs is 7 L of unrelated submodules; pig_pen.rs:157
-    /// is a placeholder 0; fp_detect.rs:822 says "UNLANDED"), so this lands as
-    /// `None` — the honest not-invent face (the payload_injector_module.rs:112
-    /// precedent). DetectionModule does NOT override get_gid (no face in
-    /// detection_module.h:27-62), so the Module base default 0 rides.
+    /// pc_names; }` — the GLOBAL packet-counter peg table
+    /// utils/stats.cc:137-175 (NOT a DetectionModule member; provenance
+    /// closed 2026-12-19 via whole-tree grep). Unit 17 (2026-12-20) landed
+    /// the twin: utils/stats/packet_count.rs `PC_NAMES` (34 rows, field
+    /// order EXACT, sentinel dropped per the MEM_PEGS landed convention),
+    /// so this face now returns the REAL table. DetectionModule does NOT
+    /// override get_gid (no face in detection_module.h:27-62), so the
+    /// Module base default 0 rides.
     pub fn get_pegs() -> Option<&'static [crate::framework::counts::PegInfo]> {
-        None
+        Some(&crate::utils::stats::packet_count::PC_NAMES)
     }
 
     /// detection_module.h:42-:43 `PegCount* get_counts() const { return
-    /// (PegCount*) &pc; }` — SEAM: `pc` is the THREAD_LOCAL global `PacketCount`
-    /// at utils/stats.h:97 (NOT a DetectionModule member). The Rust side has no
-    /// `PacketCount`/`pc` twin, so this lands as `None` (the get_pegs precedent).
-    pub fn get_counts() -> Option<&'static mut [crate::framework::counts::PegCount]> {
-        None
+    /// (PegCount*) &pc; }` — `pc` is the THREAD_LOCAL global `PacketCount`
+    /// at utils/stats.h:97 / utils/stats.cc:65 (NOT a DetectionModule
+    /// member). Unit 17 (2026-12-20) landed the twin: the struct + the
+    /// thread-local store (utils/stats/packet_count.rs). CITED DEVIATION:
+    /// the C aliased `&pc` mutable-pointer posture has NO lawful Rust slot
+    /// for a thread-local (no `'static` lifetime — the
+    /// lru_cache_shared.rs:282 flatten precedent), so the face lands as
+    /// the caller-threaded snapshot `get_counts_snapshot()`.
+    pub fn get_counts_snapshot() -> [crate::framework::counts::PegCount; 34] {
+        crate::utils::stats::packet_count::pc_snapshot()
     }
 }
