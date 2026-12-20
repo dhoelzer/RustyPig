@@ -93,6 +93,13 @@ thread_local! {
 
 static LOAD_ID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
 
+thread_local! {
+    /// `thread_load_id` (plugin_manager.cc:129) — the load_id captured at the
+    /// last thread_init on THIS thread, used by thread_reinit to detect whether
+    /// a newer load_set needs re-initializing on this thread.
+    static THREAD_LOAD_ID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+}
+
 /// `close_all_libs` (plugin_manager.cc:134).
 static mut CLOSE_ALL_LIBS: bool = false;
 
@@ -291,8 +298,42 @@ impl PluginManager {
     }
 
     /// `thread_init` (plugin_manager.h:54).
+    /// Ground: plugin_manager.cc:748-759.
+    ///
+    /// ```text
+    /// void PluginManager::thread_init()
+    /// {
+    ///     const PluginMap& plug_map = get_plug_map();
+    ///     for ( const auto& it : plug_map )
+    ///     {
+    ///         if ( it.second->pin and it.second->pin->instantiated > 0 )
+    ///             it.second->pin->thread_init();
+    ///     }
+    ///     thread_load_id = load_id;
+    /// }
+    /// ```
+    ///
+    /// U56: calls `PlugInterface::thread_init` on every instantiated pin, then
+    /// captures `LOAD_ID` into the thread-local `THREAD_LOAD_ID` seat.
     pub fn thread_init() {
-        // Stub: C integration point.
+        let pm = Self::get_plug_map();
+        if pm.is_null() {
+            return;
+        }
+        let map = unsafe { &*pm };
+        for (_name, plug) in map.iter() {
+            if plug.pin.is_null() {
+                continue;
+            }
+            unsafe {
+                let pin = &mut *(plug.pin as *mut crate::managers::plug_interface::PlugInterface);
+                if pin.instantiated > 0 {
+                    pin.thread_init();
+                }
+            }
+        }
+        let load_id = LOAD_ID.load(std::sync::atomic::Ordering::Relaxed);
+        THREAD_LOAD_ID.with(|t| t.store(load_id, std::sync::atomic::Ordering::Relaxed));
     }
 
     /// `thread_reinit` (plugin_manager.h:55).
@@ -301,8 +342,56 @@ impl PluginManager {
     }
 
     /// `thread_term` (plugin_manager.h:56).
-    pub fn thread_term(_trace: bool) {
-        // Stub: C integration point.
+    /// Ground: plugin_manager.cc:782-800.
+    ///
+    /// ```text
+    /// void PluginManager::thread_term(bool trace)
+    /// {
+    ///     const PluginMap& plug_map = get_plug_map();
+    ///     for ( const auto& it : plug_map )
+    ///     {
+    ///         if ( it.second->pin and it.second->pin->instantiated > 0 )
+    ///         {
+    ///             if ( (trace and it.second->api->type != PT_TRACE) or
+    ///                  (!trace and it.second->api->type == PT_TRACE) )
+    ///             {
+    ///                 continue;
+    ///             }
+    ///             it.second->pin->thread_term();
+    ///         }
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// U56: calls `PlugInterface::thread_term` on every instantiated pin,
+    /// skipping the trace plugins when `trace == false` and every non-trace
+    /// plugin when `trace == true` (mirrors the ground's trace/non-trace split).
+    /// A null api is skipped (soundness guard — ground would UB there).
+    pub fn thread_term(trace: bool) {
+        let pm = Self::get_plug_map();
+        if pm.is_null() {
+            return;
+        }
+        let map = unsafe { &*pm };
+        for (_name, plug) in map.iter() {
+            if plug.pin.is_null() {
+                continue;
+            }
+            unsafe {
+                let pin = &mut *(plug.pin as *mut crate::managers::plug_interface::PlugInterface);
+                if pin.instantiated > 0 {
+                    if plug.api.is_null() {
+                        continue;
+                    }
+                    let api = plug.api as *const crate::framework::base_api::BaseApi;
+                    let is_trace = (*api).plugin_type == crate::framework::base_api::PlugType::PtTrace;
+                    if (trace && !is_trace) || (!trace && is_trace) {
+                        continue;
+                    }
+                    pin.thread_term();
+                }
+            }
+        }
     }
 
     /// `set_plugins` (plugin_manager.h:58).
