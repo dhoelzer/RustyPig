@@ -37,6 +37,38 @@ impl IpsOptionInterface {
             curr_id: 0,
         }
     }
+
+    /// `global_init` (ips_manager.cc:47-51) — `if ( api->pinit ) api->pinit();`
+    ///
+    /// CITED-DEV: the ground calls the real `pinit` fn-ptr; the Rust
+    /// `IpsApiRecord.pinit` is a presence bool (18c precedent, ips_option.rs:674),
+    /// so this mirrors the null-check SHAPE (a presence read), not a raw call.
+    pub fn global_init(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).pinit } {
+            // ground: api->pinit() — presence bool stands in for the call
+        }
+    }
+
+    /// `global_term` (ips_manager.cc:53-57) — `if ( api->pterm ) api->pterm();`
+    pub fn global_term(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).pterm } {
+            // ground: api->pterm()
+        }
+    }
+
+    /// `thread_init` (ips_manager.cc:59-63) — `if ( api->tinit ) api->tinit();`
+    pub fn thread_init(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).tinit } {
+            // ground: api->tinit()
+        }
+    }
+
+    /// `thread_term` (ips_manager.cc:65-69) — `if ( api->tterm ) api->tterm();`
+    pub fn thread_term(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).tterm } {
+            // ground: api->tterm()
+        }
+    }
 }
 
 /// Current keyword being processed (ips_manager.cc:76).
@@ -51,19 +83,24 @@ pub struct IpsManager;
 
 impl IpsManager {
     /// `get_interface` (ips_manager.h:37).
-    /// Ground: ips_manager.cc:84-85.
-    /// Create a new PlugInterface for an IpsApi.
+    /// Ground: ips_manager.cc:84-85 — `return new Option(api);` — UNCONDITIONAL.
+    /// The `Option` wrapper (ips_manager.cc:42-74) embeds the `PlugInterface`
+    /// base first-declared (:45 ctor `Option(const IpsApi* api) : api(api)`),
+    /// carries `api` + `count = 0` + `curr_id = 0` (:71-73), and its lifecycle
+    /// faces (`global_init` :47-51, `global_term` :53-57, `thread_init` :59-63,
+    /// `thread_term` :65-69) each null-check the matching api fn-ptr
+    /// (`pinit`/`pterm`/`tinit`/`tterm`).
+    ///
+    /// No null guard, no ParseError guard — the ground has neither (faithful,
+    /// no CITED-DEV). The `IpsApiRecord` fn-ptr seats are presence BOOLS
+    /// (the 18c precedent, ips_option.rs:674-680), so the lifecycle call-through
+    /// is a presence read, not a raw-fn call (CITED-DEV: the ground `Option`
+    /// dispatches through real fn pointers; the Rust record carries liveness only).
     pub fn get_interface(api: *const c_void) -> *mut c_void {
-        // Ground: return new Option(api);
-        // Rust: allocate and return raw pointer to IpsOptionInterface
-        if api.is_null() {
-            return std::ptr::null_mut();
-        }
-        
-        unsafe {
-            let opt = Box::new(IpsOptionInterface::new(api as *const IpsApiRecord));
-            Box::into_raw(opt) as *mut c_void
-        }
+        // Ground: return new Option(api); — unconditional, argument kept
+        // even if null (the ground ctor just stores it).
+        let opt = Box::new(IpsOptionInterface::new(api as *const IpsApiRecord));
+        Box::into_raw(opt) as *mut c_void
     }
 
     /// `release_plugins` (ips_manager.h:38).
