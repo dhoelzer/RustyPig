@@ -21,6 +21,7 @@
 
 use std::os::raw::c_void;
 use crate::framework::mpse::{MpseApi, MPSE_ASYNC, MPSE_REGEX, MPSE_MTBLD};
+use crate::managers::plug_interface::PlugInterface;
 use crate::managers::plugin_manager::PluginManager;
 
 /// `MpseManager` (mpse_manager.h:36-59).
@@ -32,11 +33,23 @@ pub struct MpseManager {
 impl MpseManager {
     /// `get_interface` (mpse_manager.h:39).
     /// Ground: mpse_manager.cc:43-44
-    /// Creates a PlugInterface wrapper for MpseApi.
+    ///
+    /// ```text
+    /// PlugInterface* MpseManager::get_interface(const MpseApi*)
+    /// { return new PlugInterface; }
+    /// ```
+    ///
+    /// U46: returns a non-null BARE `PlugInterface` pin (the ground has NO
+    /// typed wrapper class here — unlike U40/U41/U42/U43/U44, the MPSE arm
+    /// just boxes a fresh default `PlugInterface`). The `_api` parameter is
+    /// intentionally UNUSED, matching the ground signature `get_interface(
+    /// const MpseApi*)` which ignores its argument entirely. No null guard,
+    /// no ParseError guard — the ground has neither (faithful, no CITED-DEV).
     pub fn get_interface(_api: *const c_void) -> *mut c_void {
         // Ground: return new PlugInterface;
-        // For now, return a placeholder pointer
-        std::ptr::null_mut()
+        // The _api arg is unused in the ground (the signature ignores it).
+        let plug = PlugInterface::new();
+        Box::into_raw(Box::new(plug)) as *mut c_void
     }
 
     /// `get_search_api` (mpse_manager.h:41).

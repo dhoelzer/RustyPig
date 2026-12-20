@@ -215,3 +215,60 @@ fn mpse_flag_constants_identity() {
     assert_eq!(MPSE_ASYNC, 0x04);
     assert_eq!(MPSE_MTBLD, 0x08);
 }
+// ---------------------------------------------------------------------------
+// U46 — get_interface: the BARE PlugInterface pin (ground cc:43-:44)
+// ---------------------------------------------------------------------------
+//
+// Ground:
+//
+//   PlugInterface* MpseManager::get_interface(const MpseApi*)
+//   { return new PlugInterface; }
+//
+// The MPSE arm is the SIMPLEST of the seven typed get_interface faces: the
+// ground has NO typed wrapper class (unlike U40 ConnectorCommonElem, U41
+// PsPlugIntf, U42 CodecApiWrapper, U43 SoPlug, U44 MPTPlugInterface) — it
+// just boxes a fresh default PlugInterface and ignores its argument entirely.
+
+#[test]
+fn get_interface_returns_non_null_bare_pin() {
+    // ground cc:43-:44: return new PlugInterface; — always non-null, no
+    // guard, no wrapper. The arg is ignored, so even a null arg yields a pin.
+    let pin = MpseManager::get_interface(std::ptr::null());
+    assert!(!pin.is_null(), "get_interface must return a non-null bare PlugInterface");
+
+    // The pin round-trips through a typed PlugInterface cast with the
+    // default `instantiated` seat (the bare ctor leaves it 0).
+    let plug = unsafe { &*(pin as *mut snort3::managers::plug_interface::PlugInterface) };
+    assert_eq!(plug.instantiated, 0, "bare PlugInterface keeps instantiated == 0");
+}
+
+#[test]
+fn get_interface_ignores_its_argument() {
+    // ground signature get_interface(const MpseApi*) ignores the arg: two
+    // calls with different (and even null) inputs both yield fresh pins.
+    let p1 = MpseManager::get_interface(std::ptr::null());
+    let p2 = MpseManager::get_interface(std::ptr::null());
+    assert!(!p1.is_null() && !p2.is_null());
+    assert_ne!(p1, p2, "each call boxes a FRESH PlugInterface (ground `new`)");
+}
+
+#[test]
+fn ground_get_interface_body_is_bare_new_plug_interface() {
+    // Mechanical re-parse: the ground body is exactly `{ return new PlugInterface; }`
+    // on cc:43-:44 — no wrapper class, no guard, no api call-through.
+    let text = fs::read_to_string(format!("{}/mpse_manager.cc", GROUND_DIR))
+        .expect("read ground mpse_manager.cc");
+    let lines: Vec<&str> = text.lines().collect();
+    // cc:43 (1-indexed) -> lines[42]; cc:44 -> lines[43]
+    let sig = lines[42];
+    let body = lines[43];
+    assert!(
+        sig.contains("PlugInterface* MpseManager::get_interface(const MpseApi*)"),
+        "cc:43 signature mismatch: {sig}"
+    );
+    assert!(
+        body.trim() == "{ return new PlugInterface; }",
+        "cc:44 body mismatch: {}",
+        body.trim()
+    );
+}
