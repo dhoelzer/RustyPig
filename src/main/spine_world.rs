@@ -663,15 +663,22 @@ impl SnortWorld for SpineWorld {
             PacketsModule, ProcessModule, RateFilterModule, ReferencesModule,
             ReloadSurvivorSubscriptionsModule, SearchEngineModule, SuppressModule,
         };
+        use crate::codecs::codec_module::CodecModule;
         use crate::detection::detection_module::DetectionModule;
+        use crate::flow::ha_module::HighAvailabilityModule;
+        use crate::host_tracker::host_cache_module::HostCacheModule;
+        use crate::host_tracker::host_tracker_module::HostTrackerModule;
         use crate::js_norm::js_norm_module::JsNormModule;
+        use crate::latency::latency_module::LatencyModule;
         use crate::main::network_module::NetworkModule;
         use crate::main::snort_module::SnortModule;
         use crate::managers::plugin_manager::PluginManager;
         use crate::memory::memory_module::MemoryModule;
+        use crate::packet_io::packet_tracer_module::PacketTracerModule;
         use crate::packet_io::sfdaq_module::SFDAQModule;
         use crate::payload_injector::payload_injector_module::PayloadInjectorModule;
         use crate::profiler::profiler_module::ProfilerModule;
+        use crate::side_channel::side_channel_module::SideChannelModule;
         use std::ffi::c_void;
 
         // Ground: PluginManager::init() — create the PlugSet (cc :596).
@@ -709,12 +716,16 @@ impl SnortWorld for SpineWorld {
 
         // :2370 ClassificationsModule
         reg!(ClassificationsModule::new(), "classifications");
+        // :2371 CodecModule (codec_module.cc :370 zero-arg ctor; BaseCodecModule seat)
+        reg!(CodecModule::new(), "decode");
         // :2372 DetectionModule (detection_module.cc :154 zero-arg ctor)
         reg!(DetectionModule::new(), "detection");
         // :2373 MemoryModule
         reg!(MemoryModule::new(), "memory");
         // :2374 MPDataBusModule
         reg!(MPDataBusModule::new(), "mp_data_bus");
+        // :2375 PacketTracerModule (packet_tracer_module.cc :214 zero-arg ctor)
+        reg!(PacketTracerModule::new(), "packet_tracer");
         // :2376 PacketsModule
         reg!(PacketsModule::new(), "packets");
         // :2377 ProcessModule
@@ -741,6 +752,12 @@ impl SnortWorld for SpineWorld {
         reg!(crate::main::modules::OutputModule::new(), "output");
         // :2393 ActiveModule
         reg!(ActiveModule::new(), "active");
+        // :2394 LatencyModule (latency_module.cc :207 zero-arg ctor; is_list=false)
+        reg!(LatencyModule::new(), "latency");
+        // :2395 SideChannelModule (side_channel_module.cc :93 zero-arg ctor; is_list=TRUE arm)
+        reg!(SideChannelModule::new(), "side_channel");
+        // :2396 HighAvailabilityModule (ha_module.cc :93 zero-arg ctor; config=nullptr seam)
+        reg!(HighAvailabilityModule::new(), "high_availability");
         // :2399 EventFilterModule
         reg!(EventFilterModule::new(), "event_filter");
         // :2400 JSNormModule (js_norm_module.cc :116 zero-arg ctor)
@@ -757,11 +774,10 @@ impl SnortWorld for SpineWorld {
         reg!(AttributeTableModule::new(), "attribute_table");
         // :2412 HostsModule
         reg!(HostsModule::new(), "hosts");
-        // :2413 HostTrackerModule — NOT registered: the Rust twin
-        // (host_tracker/host_tracker_module.rs:12) is a bare struct with NO
-        // ctor face landed yet (ground host_tracker_module.cc :86 rides the
-        // Module base ctor). Lands with its ctor.
-        // :2414 HostCacheModule — ditto (host_cache_module.rs bare struct).
+        // :2413 HostTrackerModule (host_tracker_module.h :44 zero-arg ctor; is_list=TRUE arm)
+        reg!(HostTrackerModule::new(), "host_tracker");
+        // :2414 HostCacheModule (host_cache_module.cc :395 zero-arg ctor; is_list=false)
+        reg!(HostCacheModule::new(), "host_cache");
 
         // Ground modules.cc :2390 registers OutputModule, whose get_rules()
         // rides the ModuleVirt vtable. The Rust PluginManager stores

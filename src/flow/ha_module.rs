@@ -58,6 +58,8 @@
 //   - THREAD_LOCAL ha_stats, ha_perf_stats (h :100-:101) not landed — the Rust face is a
 //     placeholder.
 
+use crate::framework::module::Module;
+use crate::framework::parameter::{Parameter, Type as PtType};
 use std::os::raw::c_void;
 
 /// The high availability config struct (h :46-:55 `struct HighAvailabilityConfig`)
@@ -66,13 +68,49 @@ use std::os::raw::c_void;
 /// face mirrors these with placeholders.
 pub struct HighAvailabilityConfig;
 
+/// h:29 `#define HA_NAME "high_availability"`.
+pub const HA_NAME: &str = "high_availability";
+
+/// h:30 `#define HA_HELP "implement flow tracking high availability"`.
+pub const HA_HELP: &str = "implement flow tracking high availability";
+
+/// cc:40-:58 `static const Parameter ha_params[]` — FIVE named rows + the
+/// `{ nullptr, Parameter::PT_MAX, ... }` terminator (:57). Range strings ride
+/// cited comments (the landed Parameter face omits the range seat;
+/// memory_module.rs:128 precedent).
+pub static HA_PARAMS: [Parameter; 6] = [
+    Parameter { name: Some("enable"), ptype: PtType::PtBool, deflt: Some("false") },   // cc:42
+    Parameter { name: Some("daq_channel"), ptype: PtType::PtBool, deflt: Some("false") }, // cc:45
+    Parameter { name: Some("ports"), ptype: PtType::PtBitList, deflt: None },          // cc:48 range "65535" (cited), default nullptr
+    Parameter { name: Some("min_age"), ptype: PtType::PtInt, deflt: Some("0") },       // cc:51 range "0:max32" (cited)
+    Parameter { name: Some("min_sync"), ptype: PtType::PtInt, deflt: Some("0") },      // cc:54 range "0:max32" (cited)
+    Parameter { name: None, ptype: PtType::PtMax, deflt: None },                       // cc:57 sentinel
+];
+
 /// The high availability module struct (h :57-:77 `class HighAvailabilityModule : public snort::Module`)
 /// cc :93-:166 — the implementation
 /// The C face extends snort::Module and has begin/set/end/get_pegs/get_counts/get_profile/get_usage;
 /// the Rust face is a placeholder struct with static method placeholders.
-pub struct HighAvailabilityModule;
+pub struct HighAvailabilityModule {
+    /// the landed `Module` base (framework/module.rs:276). The Unit-16
+    /// registration leg composes it (the memory_module.rs:203 precedent);
+    /// the pre-existing static placeholder faces below are PRESERVED for the
+    /// ha_module_parity_test.rs :113-:121 callers.
+    pub base: Module,
+}
 
 impl HighAvailabilityModule {
+    /// cc:93-:97 `HighAvailabilityModule::HighAvailabilityModule() :
+    /// Module(HA_NAME, HA_HELP, ha_params) { config = nullptr; }` — the
+    /// params ctor face (the module.cc :65-:70 is_list=false NSDMI face; the
+    /// memory_module.rs:214 precedent). The C `config = nullptr` member is a
+    /// documented seam (the HighAvailabilityConfig face above is the stub).
+    pub fn new() -> HighAvailabilityModule {
+        HighAvailabilityModule {
+            base: Module::new_params(HA_NAME, HA_HELP, Some(&HA_PARAMS), false),
+        }
+    }
+
     /// Begin (h :63 `bool begin(const char*, int, snort::SnortConfig*) override;`)
     pub fn begin() -> bool {
         // placeholder: the C face constructs HighAvailabilityConfig
