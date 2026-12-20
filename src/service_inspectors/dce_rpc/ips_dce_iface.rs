@@ -59,24 +59,24 @@ impl Dce2IfaceOption {
         let mut c = c;
         
         // Simple mix (not the full Bob Jenkins mix)
-        a = a.wrapping_mul(31) + b;
-        b = b.wrapping_mul(37) + c;
-        c = c.wrapping_mul(41) + a;
+        a = a.wrapping_mul(31).wrapping_add(b);
+        b = b.wrapping_mul(37).wrapping_add(c);
+        c = c.wrapping_mul(41).wrapping_add(a);
         
         // Add node bytes 2-5
-        a += (self.uuid.node[2] as u32) << 24;
-        a += (self.uuid.node[3] as u32) << 16;
-        a += (self.uuid.node[4] as u32) << 8;
-        a += self.uuid.node[5] as u32;
+        a = a.wrapping_add((self.uuid.node[2] as u32) << 24);
+        a = a.wrapping_add((self.uuid.node[3] as u32) << 16);
+        a = a.wrapping_add((self.uuid.node[4] as u32) << 8);
+        a = a.wrapping_add(self.uuid.node[5] as u32);
         
         // Add version hash and any_frag
-        b += self.version.hash();
-        c += self.any_frag as u32;
+        b = b.wrapping_add(self.version.hash());
+        c = c.wrapping_add(self.any_frag as u32);
         
         // Final mix
-        a = a.wrapping_mul(31) + b;
-        b = b.wrapping_mul(37) + c;
-        c = c.wrapping_mul(41) + a;
+        a = a.wrapping_mul(31).wrapping_add(b);
+        b = b.wrapping_mul(37).wrapping_add(c);
+        c = c.wrapping_mul(41).wrapping_add(a);
         
         c
     }
