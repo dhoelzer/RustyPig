@@ -110,12 +110,105 @@ fn ground_cc_identity() {
 }
 
 #[test]
-fn policy_selector_manager_get_interface_stub() {
-    // The stub returns null (PsPlugIntf inner class is not yet ported)
-    assert!(snort3::managers::policy_selector_manager::PolicySelectorManager::get_interface(std::ptr::null_mut()).is_null(), "get_interface stub should return null");
+fn policy_selector_manager_get_interface_null_returns_null() {
+    // cc:60-:61 get_interface(null) -> null (null guard). U41: the non-null leg
+    // now returns a typed PsPlugIntf pin (covered below).
+    assert!(snort3::managers::policy_selector_manager::PolicySelectorManager::get_interface(std::ptr::null_mut()).is_null(), "get_interface(null) should return null");
 }
 
 #[test]
 fn policy_selector_manager_print_config_no_panic() {
     snort3::managers::policy_selector_manager::PolicySelectorManager::print_config(std::ptr::null_mut()); // should not panic
+}
+
+// ---------------------------------------------------------------------------
+// U41: the typed PsPlugIntf wrapper + the upgraded PolicyMap.selector seat
+// ---------------------------------------------------------------------------
+// U41 landed the typed PsPlugIntf (the second typed PlugInterface wrapper after
+// U40's ConnectorCommonElem) and upgraded PolicyMap.selector from Option<()> to
+// a real *mut c_void seat. These tests exercise both: get_interface now returns
+// a non-null typed pin for a real api, and instantiate_into actually CALLS
+// api->ctor(mod) and stores the result on the map's selector seat.
+
+use snort3::framework::policy_selector::PolicySelectorApi;
+use snort3::managers::policy_selector_manager::{PsPlugIntf, PolicySelectorManager};
+use snort3::main::policy::PolicyMap;
+
+// A real ctor fn ptr so instantiate_into's ctor leg is exercised (ground
+// SelectorNewFunc = PolicySelector* (*)(Module*), policy_selector.h:64/:70).
+// PolicySelectorApi.ctor is Option<fn(*mut c_void) -> *mut c_void> (a plain Rust
+// fn pointer, policy_selector.rs:41), so this is a plain fn, NOT extern "C".
+fn u41_fake_ctor(_mod: *mut std::os::raw::c_void) -> *mut std::os::raw::c_void {
+    0x1234 as *mut std::os::raw::c_void
+}
+
+fn u41_api() -> PolicySelectorApi {
+    PolicySelectorApi {
+        base: std::ptr::null(),
+        ctor: Some(u41_fake_ctor),
+        dtor: None,
+    }
+}
+
+#[test]
+fn u41_get_interface_returns_typed_pin() {
+    // cc:60-:61 get_interface(api) -> new PsPlugIntf(api): a non-null typed pin.
+    let api = u41_api();
+    let pin = PolicySelectorManager::get_interface(&api as *const PolicySelectorApi);
+    assert!(!pin.is_null(), "get_interface should return a typed PsPlugIntf pin");
+    // The pin is a PsPlugIntf; its field 0 is the embedded PlugInterface base.
+    let elem = unsafe { &*(pin as *const PsPlugIntf) };
+    assert_eq!(elem.plug.instantiated, 0, "PlugInterface base starts uninstantiated");
+    assert_eq!(elem.api, &api as *const PolicySelectorApi, "api stored on the wrapper");
+    // Free the Box::into_raw allocation.
+    drop(unsafe { Box::from_raw(pin as *mut PsPlugIntf) });
+}
+
+#[test]
+fn u41_instantiate_into_calls_ctor_and_seats_selector() {
+    // cc:48-:55 instantiate: get_policy_selector() is None -> call api->ctor(mod)
+    // and set_policy_selector(result). U41's decisive leg: the ctor fn ptr is
+    // REAL, so the result is actually stored on the upgraded selector seat.
+    let api = u41_api();
+    let mut map = PolicyMap::new();
+    assert!(map.get_policy_selector().is_none(), "fresh map has no selector");
+
+    let mut elem = PsPlugIntf::new(&api as *const PolicySelectorApi);
+    let installed = elem.instantiate_into(0xdeadbeef as *mut std::os::raw::c_void, &mut map);
+    assert!(installed, "instantiate_into should install the selector");
+    assert_eq!(
+        map.get_policy_selector(),
+        Some(0x1234 as *mut std::os::raw::c_void),
+        "selector seat holds api->ctor(mod) result"
+    );
+}
+
+#[test]
+fn u41_instantiate_into_refuses_second_selector() {
+    // cc:50-:54: if a selector is ALREADY set, ground ParseErrors and returns
+    // (does NOT overwrite). U41 returns false and leaves the seat untouched.
+    let api = u41_api();
+    let mut map = PolicyMap::new();
+    map.set_policy_selector(Some(0x9999 as *mut std::os::raw::c_void));
+
+    let mut elem = PsPlugIntf::new(&api as *const PolicySelectorApi);
+    let installed = elem.instantiate_into(0 as *mut std::os::raw::c_void, &mut map);
+    assert!(!installed, "second selector must be refused");
+    assert_eq!(
+        map.get_policy_selector(),
+        Some(0x9999 as *mut std::os::raw::c_void),
+        "existing selector must NOT be overwritten"
+    );
+}
+
+#[test]
+fn u41_instantiate_into_null_api_seats_null() {
+    // A null api means ctor can't be called; the ground would crash, but the
+    // Rust guard seats null (defensive posture, consistent with the null-guard
+    // law across the manager faces).
+    let mut map = PolicyMap::new();
+    let mut elem = PsPlugIntf::new(std::ptr::null());
+    let installed = elem.instantiate_into(0 as *mut std::os::raw::c_void, &mut map);
+    assert!(installed, "null api still installs (null result)");
+    assert!(map.get_policy_selector().is_some(), "seat is Some(null)");
 }

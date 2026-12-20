@@ -680,11 +680,13 @@ pub struct PolicyMap {
     // h:403 user_ips: BTreeMap<u64, usize> (the ips_policy slot lease).
     user_ips: BTreeMap<u64, usize>,
 
-    // h:405 `snort::PolicySelector* selector = nullptr;` — the framework/
-    // policy_selector home NEVER landed (grep row 24h: only the snort_.rs
-    // print-config seam mentions it, :105/:466) -> cited Option<()> seam;
-    // the cc:224 PolicySelector::free_policy_selector dtor rides it.
-    selector: Option<()>,
+    // h:405 `snort::PolicySelector* selector = nullptr;` — U41 upgraded the
+    // cited Option<()> seam to a REAL *mut c_void seat: the ground PsPlugIntf
+    // (policy_selector_manager.cc:48-:55) stores api->ctor(mod) here. The
+    // seat is private with only the two pub accessors below; PolicyMap has NO
+    // Clone/Debug derive and is never cloned, so a raw-pointer seat is sound.
+    // The cc:224 PolicySelector::free_policy_selector dtor rides it.
+    selector: Option<*mut std::os::raw::c_void>,
     // h:406 `GlobalPig* global_group;` (cc:202 create_global_group, cc:225
     // delete_group) — the InspectorManager wall NEVER landed -> cited
     // Option<()> seam.
@@ -1021,15 +1023,15 @@ impl PolicyMap {
         }
     }
 
-    /// h:374-:375 `PolicySelector* get_policy_selector()` — the seam slot
-    /// (the PolicySelector home NEVER landed, cited above).
-    pub fn get_policy_selector(&self) -> Option<()> {
+    /// h:374-:375 `PolicySelector* get_policy_selector()` — the seat face
+    /// (U41: a real *mut c_void slot; the selector home rides the raw pointer).
+    pub fn get_policy_selector(&self) -> Option<*mut std::os::raw::c_void> {
         self.selector
     }
 
     /// h:377-:378 `set_policy_selector(PolicySelector* new_selector)` —
-    /// the same seam slot face.
-    pub fn set_policy_selector(&mut self, new_selector: Option<()>) {
+    /// the same seat face (U41: stores the api->ctor(mod) result).
+    pub fn set_policy_selector(&mut self, new_selector: Option<*mut std::os::raw::c_void>) {
         self.selector = new_selector;
     }
 
