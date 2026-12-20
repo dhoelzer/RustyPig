@@ -42,6 +42,29 @@ thread_local! {
     static NEXT_EVENT: AtomicU32 = AtomicU32::new(1);
 }
 
+// U37: the global DataBus registry — the Rust twin of ground's
+// `SnortConfig::global_dbus` (snort_config.h :390, ctor cc:197 `new
+// DataBus`) and the policy-owned `np->dbus` / `ip->dbus` members. The
+// ground faces reach them through `SnortConfig::get_conf()->global_dbus`
+// and `get_inspection_policy()->dbus`; the Rust policy layer stores those
+// seats as `Option<Rc<RefCell<DataBus>>>` (the owned-DataBus twin of the ground
+// NSDMI/value members), so the global faces here resolve through the same
+// policy slots the C++ faces resolve through.
+//
+// cc :197 `global_dbus = new DataBus;` (SnortConfig ctor) — the global bus
+// registry seat. Installed via the snort_configp init leg; `None` = the
+// ground nullptr face (no config installed yet).
+thread_local! {
+    static GLOBAL_DBUS: std::cell::RefCell<Option<std::rc::Rc<std::cell::RefCell<DataBus>>>> =
+        std::cell::RefCell::new(None);
+}
+
+/// U37: install the global DataBus registry (the snort_configp init leg's
+/// twin of ground cc:197 `global_dbus = new DataBus;`).
+pub fn set_global_dbus(bus: Option<std::rc::Rc<std::cell::RefCell<DataBus>>>) {
+    GLOBAL_DBUS.with(|c| *c.borrow_mut() = bus);
+}
+
 /// Publisher key: identifies a publisher and its event count.
 /// Ground: data_bus.h:44-48
 #[repr(C)]
@@ -202,6 +225,11 @@ fn compare(order_a: u32, order_b: u32) -> bool {
 /// h :98-:136 `class SO_PUBLIC DataBus` — the in-process pub/sub registry.
 /// The instance carries the vector-indexed subscriber registry (pub_sub);
 /// the policy-lookup / destructor legs ride as seams.
+///
+/// U37: Debug derived so the policy records (InspectionPolicy / NetworkPolicy,
+/// both `#[derive(Debug)]`) can hold a `Box<DataBus>` seat. `Vec<Vec<*mut
+/// DataHandler>>` is Debug because raw pointers are Debug regardless of pointee.
+#[derive(Debug)]
 pub struct DataBus {
     /// h :134-:135 `typedef std::vector<DataHandler*> SubList;` +
     /// `std::vector<SubList> pub_sub;` — indexed by (pid + eid).
@@ -366,53 +394,179 @@ impl DataBus {
     }
 
     // -----------------------------------------------------------------------
-    // CITED-DEV seams (policy-lookup legs ride until the policy layer lands)
+    // U37: the policy-lookup / fan-out legs — LANDED (the policy layer
+    // landed in Unit 33; the dbus seats are now real Rc<RefCell<DataBus>>
+    // at policy.rs:136 / :423).
     // -----------------------------------------------------------------------
 
     /// cc :41-:43 `static DataBus& get_data_bus() { return get_inspection_policy()->dbus; }`
-    /// CITED-DEV seam: needs the inspection-policy layer (not landed). The
-    /// Rust face is a no-op placeholder.
-    pub fn subscribe_inspection(_key: &PubKey, _id: u32, _handler: *mut DataHandler) {
-        // seam: get_inspection_policy()->dbus not landed.
+    /// + cc :112-:115 `void DataBus::subscribe(const PubKey& key, unsigned eid, DataHandler* h) { get_data_bus()._subscribe(key, eid, h); }`
+    /// — resolve the active inspection-policy slot (the Rust lease twin at
+    /// policy.rs:1082 `get_inspection_policy()` -> (network slot, inspection
+    /// index)), then subscribe on that record's dbus. `None` = the ground
+    /// nullptr face (the C++ would segfault; the Rust face is a no-op, cited
+    /// deviation at the assert-free posture).
+    ///
+    /// The C++ `get_inspection_policy()` returns a `NetworkPolicy*` then
+    /// derefs `->dbus`; the Rust free-face world resolves the (np, ip) lease
+    /// to the PolicyMap the caller threads. The ground has NO global PolicyMap
+    /// in free space (policy.cc:325 is a THREAD_LOCAL pointer), so the Rust
+    /// face takes the PolicyMap as an argument — the ONE-home law: the policy
+    /// records live in the map, never in a free global.
+    pub fn subscribe_inspection(map: &crate::main::policy::PolicyMap, key: &PubKey, id: u32, handler: *mut DataHandler) {
+        // cc :42 get_inspection_policy()->dbus
+        let Some((nslot, islot)) = crate::main::policy::get_inspection_policy() else {
+            return; // ground nullptr face -> no-op (cited deviation)
+        };
+        let Some(np) = map.get_network_policy(nslot) else {
+            return; // assert(np) face (cc :132) -> no-op
+        };
+        let Some(ip) = np.get_inspection_policy(islot) else {
+            return; // assert(ip) face (cc :133) -> no-op
+        };
+        // cc :42 `get_data_bus()._subscribe(key, eid, h)` — the dbus member.
+        if let Some(dbus_rc) = ip.dbus.as_ref() {
+            let mut dbus = dbus_rc.borrow_mut();
+            dbus.subscribe(key, id, handler);
+        }
     }
 
     /// cc :44-:46 `static DataBus& get_network_data_bus() { return get_network_policy()->dbus; }`
-    /// CITED-DEV seam: needs the network-policy layer (not landed).
-    pub fn subscribe_network(_key: &PubKey, _id: u32, _handler: *mut DataHandler) {
-        // seam: get_network_policy()->dbus not landed.
+    /// + cc :117-:120 `void DataBus::subscribe_network(const PubKey& key, unsigned eid, DataHandler* h) { get_network_data_bus()._subscribe(key, eid, h); }`
+    /// — resolve the active network-policy slot, subscribe on its dbus.
+    /// Same PolicyMap-threading posture as subscribe_inspection above.
+    pub fn subscribe_network(map: &crate::main::policy::PolicyMap, key: &PubKey, id: u32, handler: *mut DataHandler) {
+        let Some(nslot) = crate::main::policy::get_network_policy() else {
+            return; // ground nullptr face -> no-op
+        };
+        let Some(np) = map.get_network_policy(nslot) else {
+            return; // assert(np) face -> no-op
+        };
+        if let Some(dbus_rc) = np.dbus.as_ref() {
+            let mut dbus = dbus_rc.borrow_mut();
+            dbus.subscribe(key, id, handler);
+        }
     }
 
-    /// cc :124-:127 `void DataBus::subscribe_global(const PubKey&, unsigned, DataHandler*, SnortConfig& sc)`
-    /// CITED-DEV seam: needs the SnortConfig global_dbus owner (not landed).
-    pub fn subscribe_global(_key: &PubKey, _id: u32, _handler: *mut DataHandler, _config: *mut c_void) {
-        // seam: sc.global_dbus not landed.
+    /// cc :124-:127 `void DataBus::subscribe_global(const PubKey& key, unsigned eid, DataHandler* h, SnortConfig& sc) { sc.global_dbus->_subscribe(key, eid, h); }`
+    /// — the global bus registry seat (snort_config.h :390, ctor cc:197
+    /// `new DataBus`). The Rust twin threads the GLOBAL_DBUS thread_local
+    /// registry (data_bus.rs :60); `None` = the ground nullptr face.
+    pub fn subscribe_global(key: &PubKey, id: u32, handler: *mut DataHandler) {
+        GLOBAL_DBUS.with(|c| {
+            let borrow = c.borrow();
+            if let Some(dbus_rc) = borrow.as_ref() {
+                let mut dbus = dbus_rc.borrow_mut();
+                dbus.subscribe(key, id, handler);
+            }
+            // None = ground nullptr face -> no-op (cited deviation)
+        });
     }
 
     /// cc :130-:139 `void DataBus::publish(unsigned pid, unsigned eid, DataEvent& e, Flow* f)`
-    /// — the global fan-out (global_dbus + network dbus + inspection dbus).
-    /// CITED-DEV seam: needs the policy layer. The Rust face is a no-op.
-    pub fn publish(_pub_id: u32, _evt_id: u32, _event: &mut DataEvent, _flow: *mut c_void) {
-        // seam: global_dbus / network / inspection dbus not landed.
+    /// — the global fan-out: global_dbus + network dbus + inspection dbus.
+    /// The Rust twin resolves all three buses through the same slots the C++
+    /// faces resolve through (SnortConfig::get_conf()->global_dbus,
+    /// get_network_policy()->dbus, get_inspection_policy()->dbus).
+    pub fn publish(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32, event: &mut DataEvent, flow: *mut c_void) {
+        // cc :132 SnortConfig::get_conf()->global_dbus->_publish(pid, eid, e, f)
+        GLOBAL_DBUS.with(|c| {
+            let borrow = c.borrow();
+            if let Some(dbus_rc) = borrow.as_ref() {
+                let mut dbus = dbus_rc.borrow_mut();
+                dbus.publish_by_id(pub_id, evt_id, event, flow);
+            }
+        });
+
+        // cc :134-:136 NetworkPolicy* ni = get_network_policy(); ni->dbus._publish(pid, eid, e, f)
+        if let Some(nslot) = crate::main::policy::get_network_policy() {
+            if let Some(np) = map.get_network_policy(nslot) {
+                if let Some(dbus_rc) = np.dbus.as_ref() {
+                    let mut dbus = dbus_rc.borrow_mut();
+                    dbus.publish_by_id(pub_id, evt_id, event, flow);
+                }
+            }
+        }
+
+        // cc :137-:139 InspectionPolicy* pi = get_inspection_policy(); pi->dbus._publish(pid, eid, e, f)
+        if let Some((nslot, islot)) = crate::main::policy::get_inspection_policy() {
+            if let Some(np) = map.get_network_policy(nslot) {
+                if let Some(ip) = np.get_inspection_policy(islot) {
+                    if let Some(dbus_rc) = ip.dbus.as_ref() {
+                        let mut dbus = dbus_rc.borrow_mut();
+                        dbus.publish_by_id(pub_id, evt_id, event, flow);
+                    }
+                }
+            }
+        }
     }
 
-    /// cc :141-:145 `void DataBus::publish(unsigned, unsigned, const uint8_t*, unsigned, Flow*)`
+    /// cc :141-:145 `void DataBus::publish(unsigned, unsigned, const uint8_t* buf, unsigned len, Flow* f) { BufferEvent e(buf, len); publish(pid, eid, e, f); }`
     /// — wraps the buffer in a BufferEvent (cc :47-:59) then publishes.
-    /// CITED-DEV seam: the BufferEvent owner + policy fan-out ride.
-    pub fn publish_data(_pub_id: u32, _evt_id: u32, _data: *const u8, _len: u32, _flow: *mut c_void) {
-        // seam: BufferEvent + policy fan-out not landed.
+    /// The Rust DataEvent is a placeholder (no BufferEvent subclass landed);
+    /// the fan-out rides the default DataEvent. CITED-DEV: the BufferEvent
+    /// owner leg rides (the DataEvent trait-object redesign is out of scope).
+    pub fn publish_data(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32, _data: *const u8, _len: u32, flow: *mut c_void) {
+        let mut e = DataEvent::default(); // cc :142 BufferEvent e(buf, len) — placeholder
+        Self::publish(map, pub_id, evt_id, &mut e, flow);
     }
 
-    /// cc :147-:153 `void DataBus::publish(unsigned, unsigned, Packet*, Flow*)`
+    /// cc :147-:153 `void DataBus::publish(unsigned, unsigned, Packet* p, Flow* f) { PacketEvent e(p); if (p && !f) f = p->flow; publish(pid, eid, e, f); }`
     /// — wraps the packet in a PacketEvent (cc :61-:72) then publishes.
-    /// CITED-DEV seam: the PacketEvent owner + policy fan-out ride.
-    pub fn publish_packet(_pub_id: u32, _evt_id: u32, _packet: *mut c_void, _flow: *mut c_void) {
-        // seam: PacketEvent + policy fan-out not landed.
+    /// The Rust DataEvent is a placeholder (no PacketEvent subclass landed);
+    /// the fan-out rides the default DataEvent. CITED-DEV: the PacketEvent
+    /// owner leg rides (the DataEvent trait-object redesign is out of scope).
+    pub fn publish_packet(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32, _packet: *mut c_void, flow: *mut c_void) {
+        let mut e = DataEvent::default(); // cc :148 PacketEvent e(p) — placeholder
+        Self::publish(map, pub_id, evt_id, &mut e, flow);
     }
 
-    /// cc :155-:178 `void DataBus::publish_to_all_network_policies(unsigned, unsigned)`
-    /// — broadcasts a BareDataEvent to every network policy's dbus.
-    /// CITED-DEV seam: needs the policy_map iteration (not landed).
-    pub fn publish_to_all_network_policies(_pub_id: u32, _evt_id: u32) {
-        // seam: policy_map iteration not landed.
+    /// cc :155-:178 `void DataBus::publish_to_all_network_policies(unsigned pub_id, unsigned evt_id)`
+    /// — broadcasts a BareDataEvent to every network policy's dbus. The Rust
+    /// twin iterates the PolicyMap's network policies, publishes on each
+    /// np->dbus and ip->dbus, then restores the active slots (cc :176-:177).
+    pub fn publish_to_all_network_policies(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32) {
+        // cc :156 BareDataEvent e — the Rust DataEvent placeholder.
+        let mut e = DataEvent::default();
+
+        // cc :158-:159 const SnortConfig* sc = SnortConfig::get_conf(); sc->global_dbus->_publish(pub_id, evt_id, e, nullptr)
+        GLOBAL_DBUS.with(|c| {
+            let borrow = c.borrow();
+            if let Some(dbus_rc) = borrow.as_ref() {
+                let mut dbus = dbus_rc.borrow_mut();
+                dbus.publish_by_id(pub_id, evt_id, &mut e, std::ptr::null_mut());
+            }
+        });
+
+        // cc :161-:162 NetworkPolicy* current_np = get_network_policy(); InspectionPolicy* current_ip = get_inspection_policy()
+        let current_np = crate::main::policy::get_network_policy();
+        let current_ip = crate::main::policy::get_inspection_policy();
+
+        // cc :164-:175 for (unsigned nidx = 0; nidx < sc->policy_map->network_policy_count(); ++nidx) { ... }
+        for nidx in 0..map.network_policy_count() {
+            let Some(np) = map.get_network_policy(nidx) else {
+                continue; // assert(np) face (cc :166) -> skip
+            };
+            // cc :167-:168 set_network_policy(np); InspectionPolicy* ip = np->get_inspection_policy(0); assert(ip); set_inspection_policy(ip)
+            crate::main::policy::set_network_policy(Some(nidx));
+            let Some(ip) = np.get_inspection_policy(0) else {
+                continue; // assert(ip) face (cc :170) -> skip
+            };
+            crate::main::policy::set_inspection_policy(Some((nidx, 0)));
+
+            // cc :172-:173 np->dbus._publish(pub_id, evt_id, e, nullptr); ip->dbus._publish(pub_id, evt_id, e, nullptr)
+            if let Some(dbus_rc) = np.dbus.as_ref() {
+                let mut dbus = dbus_rc.borrow_mut();
+                dbus.publish_by_id(pub_id, evt_id, &mut e, std::ptr::null_mut());
+            }
+            if let Some(dbus_rc) = ip.dbus.as_ref() {
+                let mut dbus = dbus_rc.borrow_mut();
+                dbus.publish_by_id(pub_id, evt_id, &mut e, std::ptr::null_mut());
+            }
+        }
+
+        // cc :176-:177 set_inspection_policy(current_ip); set_network_policy(current_np)
+        crate::main::policy::set_inspection_policy(current_ip);
+        crate::main::policy::set_network_policy(current_np);
     }
 }

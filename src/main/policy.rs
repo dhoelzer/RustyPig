@@ -128,12 +128,13 @@ pub struct InspectionPolicy {
     // cited Option<()> seam, NEVER invented.
     pub service_group: Option<()>,
 
-    // h:163 `snort::DataBus dbus;` — NO framework/data_bus.rs home exists
-    // (grep row 24h: the config side tokens the DataBus at
-    // snort_configp.rs:530/:1302 global_dbus Option<()> seat posture).
-    // REUSE posture CITE (never call the config seat): the member lands as
-    // the same Option<()> token slot.
-    pub dbus: Option<()>,
+    // h:163 `snort::DataBus dbus;` — the REAL DataBus home (U37:
+    // framework/data_bus.rs LANDED, Unit 33). The seat is an
+    // Rc<RefCell<DataBus>> (the C++ is a value member; the Rust twin
+    // shares it via Rc + interior mutability via RefCell so the fan-out
+    // legs can resolve it through &NetworkPolicy — cited deviation from
+    // Box, which would require &mut). None = the ground nullptr face.
+    pub dbus: Option<std::rc::Rc<std::cell::RefCell<crate::framework::data_bus::DataBus>>>,
 
     // h:165 `JSNormConfig* jsn_config = nullptr;` (policy.cc:116
     // `delete jsn_config;` dtor seat) — the js_norm/js_config home NEVER
@@ -151,7 +152,7 @@ impl Default for InspectionPolicy {
             user_policy_id: 1,     // h:159
             uuid: [0u8; 16],       // h:160 uuid{}
             service_group: None,   // h:162 nullptr face
-            dbus: None,            // h:163 (the default-constructed DataBus tokenizes)
+            dbus: Some(std::rc::Rc::new(std::cell::RefCell::new(crate::framework::data_bus::DataBus::new()))), // h:163 value member (U37)
             jsn_config: None,      // h:165 nullptr face
         }
     }
@@ -417,10 +418,12 @@ pub struct NetworkPolicy {
     // Manager wall (NEVER landed) -> cited Option<()> seam.
     pub traffic_group: Option<()>,
 
-    // h:220 `snort::DataBus dbus;` — NO framework/data_bus.rs home (grep
-    // row 24h); the snort_configp.rs:530/:1302 Option<()> token posture is
-    // REUSE-cited (same as the InspectionPolicy dbus seat).
-    pub dbus: Option<()>,
+    // h:220 `snort::DataBus dbus;` — the REAL DataBus home (U37:
+    // framework/data_bus.rs LANDED, Unit 33). Rc<RefCell<DataBus>> seat,
+    // same posture as the InspectionPolicy dbus above (the C++ is a value
+    // member; the Rust twin shares it via Rc + interior mutability).
+    // Default installs Some(Rc::new(RefCell::new(DataBus::new()))).
+    pub dbus: Option<std::rc::Rc<std::cell::RefCell<crate::framework::data_bus::DataBus>>>,
 
     // h:222 `std::vector<InspectionPolicy*> inspection_policy;` -> OWNED
     // Vec (the ownership law above: Vec<InspectionPolicy>; the pointer
@@ -574,7 +577,7 @@ impl Default for NetworkPolicy {
             file_policy: None,      // h:215 nullptr face (file-row seam)
             cd_mgr: None,           // h:218 nullptr face (CodecManager wall)
             traffic_group: None,    // h:219 nullptr face (InspectorManager wall)
-            dbus: None,             // h:220 (the DataBus token, config posture REUSE cite)
+            dbus: Some(std::rc::Rc::new(std::cell::RefCell::new(crate::framework::data_bus::DataBus::new()))), // h:220 value member (U37)
             inspection_policy: Vec::new(), // h:222 (empty vec NSDMI-equivalent)
             user_inspection: BTreeMap::new(), // h:223
             policy_id: 0,           // h:225
