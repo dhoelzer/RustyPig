@@ -125,8 +125,8 @@ fn ground_side_channel_h_is_read_only() {
 fn side_channel_ctor_sets_format() {
     // cc :168-:169 SideChannel(ScMsgFormat fmt) : msg_format(fmt)
     let sc = SideChannel::new(ScMsgFormat::Text);
-    assert_eq!(sc.msg_format as u8, 1, "cc :169 msg_format=TEXT");
-    assert_eq!(sc.default_port, 0, "default_port starts 0");
+    assert_eq!(sc.msg_format() as u8, 1, "cc :169 msg_format=TEXT");
+    assert_eq!(sc.default_port(), 0, "default_port starts 0");
 }
 
 #[test]
@@ -134,7 +134,7 @@ fn side_channel_set_default_port() {
     // cc :75-:78 void set_default_port(SCPort port) { default_port = port; }
     let mut sc = SideChannel::new(ScMsgFormat::Binary);
     sc.set_default_port(42);
-    assert_eq!(sc.default_port, 42);
+    assert_eq!(sc.default_port(), 42);
 }
 
 // ---- instantiate (cc :80-:90) — closes U27's seam ----

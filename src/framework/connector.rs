@@ -146,6 +146,17 @@ pub trait Connector {
     /// receive face.
     fn receive_message(&self, block: bool) -> Option<ConnectorMsg>;
 
+    /// The C `allocate_connector_message(uint32_t length)` (h:122-127):
+    /// the default allocates a `length`-byte buffer and wraps it in a
+    /// `ConnectorMsg(data, length, true)`. The Rust face allocates a
+    /// zeroed Vec and wraps via `from_bytes` (the C `new uint8_t[]`
+    /// ownership rides the Vec; the ConnectorMsg face copies for the
+    /// soundness face — banked deviation).
+    fn allocate_connector_message(&self, length: u32) -> ConnectorMsg {
+        let buf = vec![0u8; length as usize];
+        ConnectorMsg::from_bytes(&buf, 0)
+    }
+
     /// The C `flush()` (h:133-134): the default is `true`.
     fn flush(&self) -> bool {
         true
