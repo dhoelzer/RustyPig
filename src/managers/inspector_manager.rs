@@ -11,6 +11,71 @@
 
 use std::os::raw::c_void;
 
+use crate::file_api::file_inspect::InspectApiRecord;
+use crate::managers::plug_interface::PlugInterface;
+
+/// `PlugInspect` class (inspector_manager.cc:89-127).
+///
+/// The inspector face of `PlugInterface`. Ground ctor (`:92`) merely stores
+/// the `InspectApi*`; the four lifecycle faces (`global_init` `:94-98`,
+/// `global_term` `:100-104`, `thread_init` `:106-110`, `thread_term`
+/// `:112-116`) each guard a real fn-ptr call (`if ( api->pinit ) api->pinit();`).
+///
+/// CITED-DEV (U52):
+/// - The Rust `InspectApiRecord` carries presence BOOLS for `pinit`/`pterm`/
+///   `tinit`/`tterm` (file_inspect.rs:502-505), not raw fn-ptrs, so the four
+///   faces below mirror the null-check SHAPE (a presence read), not a raw call
+///   (U49 `IpsOptionInterface` precedent, ips_manager.rs).
+/// - `get_context()` (ground `:123-124` -> `new InspectorContext(api)`) is NOT
+///   landed: there is no Rust `InspectorContext` twin.
+/// - `instantiate()` (ground `:118-121` -> `::instantiate(api, mod, sc, name)`,
+///   free fn at `:1300`) is NOT landed: it drives `Module`/`SnortConfig` (WALLED).
+pub struct PlugInspect {
+    /// Base PlugInterface (first-declared per the U42 law; the thin-pin cast
+    /// in PluginManager resolves any offset).
+    pub base: PlugInterface,
+    /// The InspectApi record (ground `const InspectApi* api;` `:126`).
+    pub api: *const InspectApiRecord,
+}
+
+impl PlugInspect {
+    /// Constructor (inspector_manager.cc:92) — stores the api pointer.
+    pub fn new(api: *const InspectApiRecord) -> Self {
+        PlugInspect {
+            base: PlugInterface::new(),
+            api,
+        }
+    }
+
+    /// `global_init` (inspector_manager.cc:94-98) — `if ( api->pinit ) api->pinit();`
+    pub fn global_init(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).pinit } {
+            // ground: api->pinit() — presence bool stands in for the call
+        }
+    }
+
+    /// `global_term` (inspector_manager.cc:100-104) — `if ( api->pterm ) api->pterm();`
+    pub fn global_term(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).pterm } {
+            // ground: api->pterm()
+        }
+    }
+
+    /// `thread_init` (inspector_manager.cc:106-110) — `if ( api->tinit ) api->tinit();`
+    pub fn thread_init(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).tinit } {
+            // ground: api->tinit()
+        }
+    }
+
+    /// `thread_term` (inspector_manager.cc:112-116) — `if ( api->tterm ) api->tterm();`
+    pub fn thread_term(&mut self) {
+        if !self.api.is_null() && unsafe { (*self.api).tterm } {
+            // ground: api->tterm()
+        }
+    }
+}
+
 /// `InspectorManager` (inspector_manager.h:45-137).
 /// Factory for Inspectors. Also provides packet evaluation.
 pub struct InspectorManager {
@@ -23,19 +88,20 @@ impl InspectorManager {
     }
 
     /// `get_interface` (inspector_manager.h:48).
-    /// Ground: inspector_manager.cc:1114-1117.
-    /// Create a new PlugInterface for an InspectApi.
+    /// Ground: inspector_manager.cc:1114-1117 — UNCONDITIONAL:
+    ///
+    /// ```text
+    /// PlugInterface* InspectorManager::get_interface(const InspectApi* api)
+    /// {
+    ///     return new PlugInspect(api);
+    /// }
+    /// ```
+    ///
+    /// U52: boxes a real `PlugInspect` wrapper unconditionally (the null guard
+    /// the old stub carried is removed — the ground has none). The api seat is
+    /// typed `*const InspectApiRecord` with the arm's cast at the boundary.
     pub fn get_interface(api: *const c_void) -> *mut c_void {
-        // Ground: return new InspectorClass(api);
-        // Rust: allocate and return raw pointer to PlugInterface
-        if api.is_null() {
-            return std::ptr::null_mut();
-        }
-        
-        unsafe {
-            let intf = Box::new(crate::managers::plug_interface::PlugInterface::new());
-            Box::into_raw(intf) as *mut c_void
-        }
+        Box::into_raw(Box::new(PlugInspect::new(api as *const InspectApiRecord))) as *mut c_void
     }
 
     /// `new_map` (inspector_manager.h:50).

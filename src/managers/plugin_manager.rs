@@ -677,10 +677,10 @@ impl PluginManager {
             }
             PlugType::PtInspector => {
                 let p = InspectorManager::get_interface(api_ptr);
-                // inspector_manager.rs:37 boxes a bare PlugInterface (inspector face).
+                // U52: inspector_manager.rs boxes a PlugInspect (inspector face).
                 unsafe fn del(p: *mut c_void) {
                     if !p.is_null() {
-                        unsafe { drop(Box::from_raw(p as *mut crate::managers::plug_interface::PlugInterface)); }
+                        unsafe { drop(Box::from_raw(p as *mut crate::managers::inspector_manager::PlugInspect)); }
                     }
                 }
                 (p, Some(del))
