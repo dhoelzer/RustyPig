@@ -230,12 +230,13 @@ fn end_connectors_fqn_returns_true() {
 }
 
 #[test]
-fn end_other_fqn_seam_returns_true() {
-    // cc :134-:149 validate→instantiate→delete seams; the seat guards + returns true.
+fn end_other_fqn_validate_fails_returns_false() {
+    // cc :134-:139 validate_config(config) fails (empty connectors after
+    // begin() with no set calls) → delete config; return false.
     let mut m = SideChannelModule::new();
     assert!(m.begin());
-    assert!(m.end("side_channel.other", 2), "cc :149 seam returns true");
-    assert!(m.config.is_none(), "cc :137/:147 config deleted");
+    assert!(!m.end("side_channel.other", 2), "cc :137 validate_config fails (empty connectors) -> false");
+    assert!(m.config.is_none(), "cc :137 config deleted");
 }
 
 #[test]

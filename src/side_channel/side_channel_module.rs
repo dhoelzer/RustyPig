@@ -21,8 +21,8 @@
 //!
 //! DEVIATIONS (CITED-DEV, documented inline):
 //! - `validate_config` (cc :66-:91) + `SideChannelManager::instantiate`
-//!   (side_channel.h :98, the 339 L side_channel.cc runtime) ride as seams —
-//!   the instantiate leg needs the SideChannel runtime (a separate unit).
+//!   (side_channel.h :98) are LANDED (Unit 31). The ParseWarning calls ride
+//!   as no-ops per the house pattern (ips_option.rs :241).
 //! - `sc_perf_stats`/`sc_stats` THREAD_LOCAL statics (h :37-:38) ride as the
 //!   module's owned seats (the SimpleStats face, counts.rs :39).
 //! - `config` is `Option<Box<...>>` (Rust ownership subsumes the C raw ptr +
@@ -32,7 +32,36 @@ use crate::framework::counts::{CountType, PegCount, PegInfo, SimpleStats};
 use crate::framework::module::{Module, ModuleVirt};
 use crate::framework::parameter::{Parameter, Type as PtType};
 use crate::framework::value::Value;
+use crate::side_channel::side_channel::SideChannelManager;
 use crate::utils::bits::CPortBitSet;
+
+/// cc :66-:91 `static bool validate_config(SideChannelConfig* config)` — the
+/// validation gate: connectors non-empty, ports non-null, ports count ≤ 1.
+/// The ParseWarning calls (cc :71/:78/:86) ride as no-ops per the house
+/// pattern (ips_option.rs :241 documents the deviation).
+fn validate_config(config: &SideChannelConfig) -> bool {
+    // cc :69-:73 if ( config->connectors.empty() ) { ParseWarning(...); return false; }
+    if config.connectors.is_empty() {
+        // ParseWarning(WARN_CONF, "Illegal SideChannel configuration: must have connectors");
+        return false;
+    }
+
+    // cc :76-:80 if ( config->ports == nullptr ) { ParseWarning(...); return false; }
+    if config.ports.is_none() {
+        // ParseWarning(WARN_CONF, "Illegal SideChannel configuration: must have ports");
+        return false;
+    }
+
+    // cc :84-:88 if ( config->ports->count() > 1 ) { ParseWarning(...); return false; }
+    // SAFETY: ports is Some (checked above).
+    let ports = config.ports.as_ref().unwrap();
+    if ports.count() > 1 {
+        // ParseWarning(WARN_CONF, "Illegal SideChannel configuration: one port allowed");
+        return false;
+    }
+
+    true // cc :90
+}
 
 /// h :27 `#define SIDECHANNEL_NAME "side_channel"`.
 pub const SIDECHANNEL_NAME: &str = "side_channel";
@@ -172,10 +201,11 @@ impl SideChannelModule {
     }
 
     /// h :47 `bool end(const char*, int, SnortConfig*) override;` (cc :129-:150)
-    /// — CITED-DEV seams: the validate_config (cc :66-:91) + SideChannelManager::
-    /// instantiate (side_channel.h :98, the 339 L runtime) legs ride until the
-    /// SideChannel runtime lands. The idx==0 / fqn=="side_channel.connectors"
-    /// early-return (cc :131-:132) IS landed.
+    /// cc :129-:150 `bool SideChannelModule::end(const char* fqn, uint16_t
+    /// idx)` — the end-of-parse hook: idx==0 OR fqn=="side_channel.connectors"
+    /// → true (early return); else validate_config → instantiate → delete.
+    /// — The validate_config (cc :66-:91) + SideChannelManager::instantiate
+    /// (side_channel.h :98) legs are LANDED (Unit 31).
     pub fn end(&mut self, fqn: &str, idx: usize) -> bool {
         // cc :131-:132 if ((idx == 0) || (strcmp(fqn, "side_channel.connectors") == 0)) return true;
         if idx == 0 || fqn == "side_channel.connectors" {
@@ -183,15 +213,25 @@ impl SideChannelModule {
         }
 
         // cc :134-:139 if (!validate_config(config)) { delete config; config = nullptr; return false; }
-        // CITED-DEV seam: validate_config rides (needs connectors/ports population).
-        // The Rust seat guards: a null config returns false (ground would UB).
         let cfg = match self.config.take() {
             Some(c) => c,
             None => return false,
         };
 
+        // cc :66-:91 static bool validate_config(SideChannelConfig* config)
+        if !validate_config(&cfg) {
+            // cc :136-:137 delete config; config = nullptr; return false;
+            // Rust: cfg drops here.
+            return false;
+        }
+
         // cc :143 SideChannelManager::instantiate(&config->connectors, config->ports, config->format);
-        // CITED-DEV seam: the instantiate leg rides until the SideChannel runtime lands.
+        // The Rust face: connectors is &Vec<String>, ports is &CPortBitSet,
+        // format is ScMsgFormat. The ground passes raw pointers; the Rust
+        // face rides references (ownership subsumes the C raw ptr).
+        // SAFETY: cfg.ports is Some (validate_config checked it's non-null).
+        let ports = cfg.ports.as_ref().expect("cc :143 ports must be non-null after validate_config");
+        SideChannelManager::instantiate(&cfg.connectors, ports, cfg.format);
 
         // cc :145-:147 delete config->ports; delete config; config = nullptr;
         // Rust: cfg drops here (ownership subsumes the deletes).
