@@ -394,13 +394,22 @@ fn eth_log_arms() {
         let mut pkt = pkt64();
         pkt[12] = 0x00;
         pkt[13] = 0x05; // <= 0x0600 -> the len: face (cc:133)
-        ethc::EthCodec::new().log(&mut sink, &pkt);
+        // HYGIENE: log() gained the `_lyr_len: u16` 3rd param (ground
+        // cd_eth.cc:64 `log(TextLog*, const uint8_t*, const uint16_t len)`)
+        // and now pushes a MAC-addr line FIRST (DEV-033 LogEthAddrs parity)
+        // before the len:/type: line. This test was never in the gate's
+        // SUITES list and had been silently failing to compile (E0061).
+        ethc::EthCodec::new().log(&mut sink, &pkt, ethc::ETH_HEADER_LEN);
         pkt[12] = 0x08;
         pkt[13] = 0x00; // -> the type: face (cc:135)
-        ethc::EthCodec::new().log(&mut sink, &pkt);
+        ethc::EthCodec::new().log(&mut sink, &pkt, ethc::ETH_HEADER_LEN);
     }
-    assert_eq!(lines[0], "  len:0x0005");
-    assert_eq!(lines[1], "  type:0x0800");
+    // Each log() call pushes 2 lines: [MAC src->dst, then len:/type:].
+    // pkt64() is all-zero, so the MAC line is 00:...:00 -> 00:...:00.
+    assert_eq!(lines[0], "00:00:00:00:00:00 -> 00:00:00:00:00:00");
+    assert_eq!(lines[1], "  len:0x0005");
+    assert_eq!(lines[2], "00:00:00:00:00:00 -> 00:00:00:00:00:00");
+    assert_eq!(lines[3], "  type:0x0800");
 }
 
 /// EthCodec::encode (cc:142-:189), port-by-reading. Five faces:

@@ -245,7 +245,7 @@ impl Default for IpsContext {
             file_type_process: false, // h :165
             clear_inspectors: false, // h :178 / cc :88
             remove_gadget: false, // h :188
-            data: Vec::new(), // h :183 (the ctor's data(size, nullptr) installs)
+            data: vec![None; 8], // h :183 + cc :48 `data(size ? size : max_ips_id, nullptr)` — the size==0 default installs max_ips_id(=8) nullptr slots. HYGIENE: this was `Vec::new()` (0 slots), a mis-port that made every get_context_data(id<8) debug_assert-fire on a default ctx (cc :122/:129 bound). Ground allocates max_ips_id slots by default.
             post_callbacks: Vec::new(), // h :185
             depends_on: Cell::new(None), // h :186 (the nullptr NSDMI)
             next_to_process: Cell::new(None), // h :187 (the nullptr NSDMI)

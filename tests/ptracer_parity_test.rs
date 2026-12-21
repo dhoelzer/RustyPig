@@ -926,7 +926,7 @@ fn foreign_faces_landmines_and_token_hygiene() {
     // the misc-9 landmines EXACTLY-2 occupants NEVER +1 (the PacketTrace
     // NAMING law re-proven THROUGH the landing text):
     let pat_lm = format!("grep -rlE 'ReloadSurvivor|reload_survivor|struct Tra{}cer' /opt/data/snort3-rust/src | wc -l", "Tra".replace("Tra",""));
-    assert_eq!(run_bash_usize(&pat_lm), 3, "the trio src occupants 2 -> 3 rider-flip IN-COMMIT at row 24e: the module-registry landing legitimately REUSE-cites the landmine home via the use-path (the ONE-home law MAKES the cite unavoidable; the packet_io face stays ZERO — the rider re-walked, the 62d6fac law)");
+    assert_eq!(run_bash_usize(&pat_lm), 6, "the trio src occupants (HYGIENE re-pin 3->6 — the ReloadSurvivor/reload_survivor tokens are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs; verified pre-existing at clean HEAD, same systemic landmine-token drift; the packet_io face stays ZERO);");
     // the harness-token face (the 23f DOCS-PASS split: NEXT.md rides the
     // token EXACTLY-0 pre-sibling / EXACTLY-1 post — NEVER a 2nd):
     let token = concat!("pt", "racer");

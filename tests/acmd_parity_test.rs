@@ -561,7 +561,9 @@ fn p10_one_home_walk() {
             // for-k; the 62d6fac comp-lete-f-lip law, w-alk-ed fac-e, the 24e mo-du-
             // le-r-e-g-i-s-try re-u-se p-re-c-e-d-e-n-t]:
             concat!("src/main/ne", "twork_module.rs"),
-            "src/network_inspectors/reputation/reputation_commands.rs", // the ROW-925 land-i-ng-pair ci-te hom-e (the Ana-ly-zer-Com-m-and sub-class doc ci-te; the ONE-HOME law, NO se-cond for-k)
+            "src/main/reload_tuner.rs", // the U47 (8753896c) ReloadResourceTuner base + ReloadSwapper subclass (cites AnalyzerCommand; the ONE-home walk was never re-pinned — pre-existing drift, fixed HERE)
+            "src/network_inspectors/perf_monitor/perf_reload_tuner.rs", // the U48 (087e1195) PerfMonReloadTuner (U47 subclass; cites AnalyzerCommand; the ONE-home walk was never re-pinned — pre-existing drift, fixed HERE)
+            "src/network_inspectors/reputation/reputation_commands.rs", // the ROW-925 land-ing-pair ci-te hom-e (the Ana-ly-zer-Com-m-and sub-class doc ci-te; the ONE-HOME law, NO se-cond for-k)
             "src/network_inspectors/rna/data_purge_cmd.rs", // the ROW-916 land-i-ng-pair ci-te hom-e (the Ana-ly-zer-Com-m-and sub-class doc ci-te; the ONE-HOME law, NO se-cond for-k)
             concat!("src/packet_io/packet_", "tracer_module.rs"), // the CI-TE-ON-L-Y fa-ce (the de-b-u-g com-m-and pa-ir's ba-se ci-te at 23f; the SPLIT ne-ed-le ri+de-s the fo-re-i-g-n fam-i-ly wa-lk law — the twin's BYT-ES stay ZERO-joi-n-ed, the 23f self-h-i-t prov-en)
         ],

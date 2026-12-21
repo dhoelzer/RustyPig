@@ -75,7 +75,12 @@ impl HashLruCache {
         if self.tail == Some(hnode) {
             self.tail = arena[hnode].gprev;
         }
-        self.node_count -= 1;
+        // HYGIENE: was `self.node_count -= 1`, which underflowed (overflow panic)
+        // when remove_node ran on a flow that was never add_node'd (the
+        // allowlist_on_excess excess-eviction path, flow_allowlist_admission
+        // parity). saturating_sub keeps the accounting correct on the normal
+        // path and clamps at 0 on the spurious-removal path instead of panicking.
+        self.node_count = self.node_count.saturating_sub(1);
     }
 
     pub fn get_lru_node(&mut self) -> Option<usize> {

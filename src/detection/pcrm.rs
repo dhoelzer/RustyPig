@@ -46,8 +46,18 @@ impl PortRuleMap {
 }
 
 /// Create a new port rule map (pcrm.h :51, pcrm.cc :47-:50).
+///
+/// HYGIENE: ground `prmNewMap` is `snort_calloc(sizeof(PORT_RULE_MAP))` (pcrm.cc :47-:50)
+/// — a ZEROED HEAP alloc. The prior Rust body was `Box::into_raw(Box::new(PortRuleMap::new()))`,
+/// and `PortRuleMap::new()` builds the two `[*mut RuleGroup; MAX_PORTS(=65536)]` arrays as
+/// ~512 KiB STACK temporaries (~1 MiB total), overflowing the stack in the pcrm_callable_faces
+/// parity test (SIGABRT). PortRuleMap is all-POD (i32 counters + raw pointers, zero == null),
+/// so a zeroed heap alloc is both ground-faithful AND avoids the stack construction.
 pub fn prm_new_map() -> *mut PortRuleMap {
-    Box::into_raw(Box::new(PortRuleMap::new()))
+    let layout = std::alloc::Layout::new::<PortRuleMap>();
+    // SAFETY: PortRuleMap is POD (no Drop, all-zero == the ground calloc's zeroed state);
+    // alloc_zeroed returns null on OOM, matching calloc's failure face.
+    unsafe { std::alloc::alloc_zeroed(layout) as *mut PortRuleMap }
 }
 
 /// Find rule group (pcrm.cc :77-:111).

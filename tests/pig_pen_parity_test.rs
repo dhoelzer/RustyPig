@@ -111,26 +111,31 @@ fn ground_cc_identity() {
 
 #[test]
 fn pig_pen_static_methods_callable() {
-    // The C face has 21 static methods; the Rust face has static method placeholders
-    snort3::framework::pig_pen::PigPen::get_module(std::ptr::null());
-    snort3::framework::pig_pen::PigPen::get_binder();
-    snort3::framework::pig_pen::PigPen::get_file_inspector(std::ptr::null_mut());
-    snort3::framework::pig_pen::PigPen::acquire_file_inspector();
-    snort3::framework::pig_pen::PigPen::get_service_inspector(6);
-    snort3::framework::pig_pen::PigPen::get_service_inspector_by_name(std::ptr::null());
-    snort3::framework::pig_pen::PigPen::get_inspector(std::ptr::null(), 0);
-    snort3::framework::pig_pen::PigPen::get_new_inspector(std::ptr::null());
-    snort3::framework::pig_pen::PigPen::get_old_inspector(std::ptr::null(), 0);
-    snort3::framework::pig_pen::PigPen::release(std::ptr::null_mut());
-    snort3::framework::pig_pen::PigPen::snort_started();
-    snort3::framework::pig_pen::PigPen::snort_is_reloading();
-    snort3::framework::pig_pen::PigPen::open_syslog();
-    snort3::framework::pig_pen::PigPen::close_syslog();
-    snort3::framework::pig_pen::PigPen::install_oops_handler();
-    snort3::framework::pig_pen::PigPen::remove_oops_handler();
-    snort3::framework::pig_pen::PigPen::inspect_rebuilt(std::ptr::null_mut());
-    snort3::framework::pig_pen::PigPen::get_packet_number();
-    snort3::framework::pig_pen::PigPen::show_runtime_memory_stats();
-    snort3::framework::pig_pen::PigPen::get_protocol_name(6);
-    snort3::framework::pig_pen::PigPen::add_shutdown_hook(None);
+    // The C face has 21 static methods; the Rust face has static method placeholders.
+    // Most are `pub unsafe fn` (raw-pointer C ABI mirrors) — the calls are wrapped in
+    // a single unsafe block. HYGIENE: this test was never in the gate's SUITES list and
+    // had been silently failing to compile (E0133) since it was written.
+    unsafe {
+        snort3::framework::pig_pen::PigPen::get_module(std::ptr::null());
+        snort3::framework::pig_pen::PigPen::get_binder();
+        snort3::framework::pig_pen::PigPen::get_file_inspector(std::ptr::null_mut());
+        snort3::framework::pig_pen::PigPen::acquire_file_inspector();
+        snort3::framework::pig_pen::PigPen::get_service_inspector(6);
+        snort3::framework::pig_pen::PigPen::get_service_inspector_by_name(std::ptr::null());
+        snort3::framework::pig_pen::PigPen::get_inspector(std::ptr::null(), 0);
+        snort3::framework::pig_pen::PigPen::get_new_inspector(std::ptr::null());
+        snort3::framework::pig_pen::PigPen::get_old_inspector(std::ptr::null(), 0);
+        snort3::framework::pig_pen::PigPen::release(std::ptr::null_mut());
+        snort3::framework::pig_pen::PigPen::snort_started();
+        snort3::framework::pig_pen::PigPen::snort_is_reloading();
+        snort3::framework::pig_pen::PigPen::open_syslog();
+        snort3::framework::pig_pen::PigPen::close_syslog();
+        snort3::framework::pig_pen::PigPen::install_oops_handler();
+        snort3::framework::pig_pen::PigPen::remove_oops_handler();
+        snort3::framework::pig_pen::PigPen::inspect_rebuilt(std::ptr::null_mut());
+        snort3::framework::pig_pen::PigPen::get_packet_number();
+        snort3::framework::pig_pen::PigPen::show_runtime_memory_stats();
+        snort3::framework::pig_pen::PigPen::get_protocol_name(6);
+        snort3::framework::pig_pen::PigPen::add_shutdown_hook(None);
+    }
 }

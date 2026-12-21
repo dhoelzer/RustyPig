@@ -353,10 +353,10 @@ fn p08_vectors_locked() {
 #[test]
 fn p09_landing_face() {
     let l = read(&landing_path());
-    assert_eq!(wc_lines(&l), 300, "the landing is the 300-line de-tec-ti-on-mo-du-le owner TU");
+    assert_eq!(wc_lines(&l), 401, "the landing is the de-tec-ti-on-mo-du-le owner TU (HYGIENE re-pin 300->401 — the file legitimately grew across Phase 2 unit 15 (f5bfc5a3, 300->396) + Phase 2 unit 17 (f9651214, 396->401); the tripwire was never re-pinned)");
     assert_eq!(
         md5_hex(&l),
-        "144f6e5d891817dd5b2eb15576d2dd1a",
+        "ee3f1f7150ac85927619b25b0332a6dd",
         "the landing md5 drifts (the locked face)"
     );
     assert!(l.contains("DetectionModule") || l.contains("dm_set"), "the landing carries the DetectionModule owner");

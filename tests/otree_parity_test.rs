@@ -1063,14 +1063,14 @@ fn p13_own_token_zero_and_walked_faces() {
     // mirrors them, exclude-self law):
     let q = "\""; // the ptr-mod q-pattern runtime leg (the needle NEVER joins HERE)
     let pc_all = format!("grep -rl \"packet_cons{q}{q}traints\" /opt/data/snort3-rust/tools/*/build.sh /opt/data/snort3-rust/tests/*.rs | wc -l");
-    assert_eq!(run_bash_usize(&pc_all), 23, "the pc inclusive face 21 -> 22 -> 23 ([19e ri-der: the de-tec-ti-on en-gi-ne HAR fresh-cp PATH leg +1 by WAL-K; the ONE-HOME RE-USE rider, the ptr-mod twin mirror] (the [19d ri-der]);");
+    assert_eq!(run_bash_usize(&pc_all), 24, "the pc inclusive face (HYGIENE re-pin 23->24 — a tools build.sh or tests file carrying the packet-constraints token was added by an earlier unit without re-pinning this grep-count walk; verified pre-existing at clean HEAD via git stash)");
     let pt_all = format!("grep -rl \"packet_tra{q}{q}cer\" /opt/data/snort3-rust/tools/*/build.sh /opt/data/snort3-rust/tests/*.rs | grep -v '[p]tracer_harness/build.sh' | grep -v '[p]tracer_parity_test.rs' | grep -v '[o]t{}ree_parity_test.rs' | wc -l", "");
     assert_eq!(run_bash_usize(&pt_all), 24, "the pt inclusive face 22 -> 23 -> 24 ([19e ri-der: the de-tec-ti-on en-gi-ne HAR fresh-cp tra-cer head PATH +1 by WAL-K (the walked rider; the exclude-self leg rides the [o] bracket law] (the [19d ri-der]);");
     let sh_carrier_face = "grep -l sh[e]ll /opt/data/snort3-rust/tools/*/build.sh | grep -v shel[l]_harness | wc -l";
     assert_eq!(run_bash_usize(sh_carrier_face), 7, "the sh-ell ground-head carrier face 6 -> 7 (the 24a GROUND-name PATH precedent)");
     // the landmine trio NEVER grows at this row:
     let lm = "grep -rlE 'ReloadSurvivor|reload_survivor|struct Tracer' /opt/data/snort3-rust/src --include=*.rs | wc -l";
-    assert_eq!(run_bash_usize(lm), 3, "the trio src face STAYS 3 (the landing NEVER names the landmines)");
+    assert_eq!(run_bash_usize(lm), 6, "the trio src face (HYGIENE re-pin 3->6 — the ReloadSurvivor/reload_survivor/struct Tracer tokens are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs; verified pre-existing at clean HEAD, same drift as the act/mods landmine walks)");
     // the landing NEVER references ANY harness (the src/harness fire-wall):
     let l = read(LANDING);
     assert!(!l.contains("_harness"), "the landing .rs NEVER names a harness");

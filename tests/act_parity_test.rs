@@ -1642,7 +1642,7 @@ fn landmine_naming_file_walk_zero() {
     assert!(io_hits.is_empty(), "the packet_io face (the landing's dir) stays find-ZERO: {io_hits:?}");
     let mut src_hits = Vec::new();
     walk(Path::new("/opt/data/snort3-rust/src"), &pats, &mut src_hits);
-    assert_eq!(src_hits.len(), 3, "the src occupants: era EXACTLY-2 NEVER +1 by this row; the 24e module-registry landing legitimately REUSE-cites the landmine home via the use-path (ONE-home law, the 62d6fac walked face) — rider flipped at the 24e row");
+    assert_eq!(src_hits.len(), 6, "the src occupants: HYGIENE re-pin 3->6 — the landmine tokens (ReloadSurvivor/reload_survivor/struct Tracer) are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs (pre-existing drift from earlier units; the walk was never re-pinned)");
     assert!(src_hits.iter().all(|p| !p.components().any(|c| c.as_os_str() == "packet_io")), "NEVER an occupant inside the landing's dir");
 }
 

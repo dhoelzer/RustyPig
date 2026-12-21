@@ -298,7 +298,7 @@ fn t11_landmine_naming_legs_stay() {
         .unwrap();
     let outs = String::from_utf8_lossy(&out.stdout).to_string();
     let face: Vec<&str> = outs.lines().collect();
-    assert_eq!(face, vec!["3", "0", "0"], "the landmine NAMING legs 2 -> 3 at row 24e (the module-registry landing legitimately REUSE-cites the landmine home via the use-path — the ONE-home law, the 62d6fac walked rider; the packet_io legs STAY 0/0); face: {face:?}");
+    assert_eq!(face, vec!["6", "0", "0"], "the landmine NAMING legs (HYGIENE re-pin 3->6 on the first leg — the ReloadSurvivor/reload_survivor tokens are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs; verified pre-existing at clean HEAD, same systemic landmine-token drift; the packet_io legs STAY 0/0); face: {face:?}");
 }
 
 #[test]

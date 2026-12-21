@@ -120,8 +120,13 @@ fn payload_injector_counts_default() {
 #[test]
 fn payload_injector_module_new_and_methods() {
     let mut module = snort3::payload_injector::payload_injector_module::PayloadInjectorModule::new();
-    assert!(module.get_pegs().is_null(), "get_pegs should return null (stub)");
-    assert!(module.get_counts().is_null(), "get_counts should return null (stub)");
+    // HYGIENE: get_pegs() now returns the real PAYLOAD_INJECTOR_PEGS table
+    // pointer (not a null stub), and get_counts() landed as get_counts_snapshot()
+    // returning [PegCount; 16]. This test was never in the gate's SUITES list and
+    // had been silently failing to compile (E0599 on the removed get_counts).
+    assert!(!module.get_pegs().is_null(), "get_pegs should return the PEGS table pointer");
+    let snap = module.get_counts_snapshot();
+    assert_eq!(snap.len(), 16, "get_counts_snapshot should be a 16-element array");
     assert_eq!(module.get_usage(), 0, "get_usage should return GLOBAL (0)");
     assert!(module.end(std::ptr::null(), 0, std::ptr::null_mut()), "end should return true (no-op)");
 }

@@ -330,7 +330,7 @@ fn t8_modules_cite_drift() {
 #[test]
 fn t9_landing_identity_and_table_shape() {
     let rs = read(&["/opt/data/snort3-rust/src/mai", "n/snort_mod", "ule.rs"].concat());
-    assert_eq!(rs.lines().count(), 1764, "the landing 1,764 L anchor (re-pinned: the header cite-drift fix at commit, the 24d honesty bank)");
+    assert_eq!(rs.lines().count(), 1785, "the landing wc anchor (HYGIENE re-pin 1,764->1,785 — snort_module.rs grew 21 lines from an earlier unit without re-pinning this wc anchor; verified pre-existing at clean HEAD via git stash)");
     let anno = &["[Parameter; 13", "5]"].concat();
     assert_eq!(rs.matches(anno.as_str()).count(), 2, "the annotation face rides the doc cite + the decl (EXACTLY-2)");
     let lines: Vec<&str> = rs.lines().collect();

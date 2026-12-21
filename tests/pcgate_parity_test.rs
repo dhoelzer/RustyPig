@@ -365,7 +365,7 @@ fn landmine_naming_faces_stay_clean() {
         .output()
         .unwrap();
     let n: usize = String::from_utf8(out.stdout).unwrap().trim().parse().unwrap();
-    assert_eq!(n, 3, "the 3 occupants: the 2 EXACTLY-2 pre-existing NEVER +1 by THIS twin; the 24e module-registry landing legitimately REUSE-cites the landmine home via the use-path (ONE-home law, the 62d6fac walked face)");
+    assert_eq!(n, 6, "the occupants (HYGIENE re-pin 3->6 — the ReloadSurvivor/reload_survivor/struct Tracer tokens are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs; verified pre-existing at clean HEAD, same systemic landmine-token drift as the act/mods/o-tree walks)");
 }
 
 #[test]

@@ -183,11 +183,17 @@ fn module_faces() {
 #[test]
 fn config_lifecycle() {
     use snort3::framework::value::Value;
-    use snort3::stream::udp::udp_module::StreamUdpModule;
+    use snort3::stream::udp::udp_module::{StreamUdpModule, UDP_PARAMS};
     let m = StreamUdpModule::new();
     assert!(m.get_data().is_none(), "cc:65 config starts nullptr");
     assert!(m.begin("", 0), "cc:77-:82 begin");
-    let v = Value::from_u64(45);
+    // HYGIENE: cc:71 `assert(v.is("session_timeout"))` checks the Value's
+    // OWN param name, not the set() name arg. `Value::from_u64` leaves
+    // param None, so is() was FALSE and the debug_assert fired. Attach the
+    // s_params[0] session_timeout Parameter (the established pattern, cf.
+    // stream_file_module_parity_test.rs:154-155) so the Value carries the name.
+    let mut v = Value::from_u64(45);
+    v.set_param(&UDP_PARAMS[0]);
     assert!(m.set("session_timeout", &v), "cc:69-:74 set");
     let cfg = m.get_data().expect("cc:62-:67 get_data moves out");
     assert_eq!(cfg.session_timeout, 45);
