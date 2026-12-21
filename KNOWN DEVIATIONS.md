@@ -12040,6 +12040,21 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** `tests/ps_detect_parity_test.rs` (u70_* faces, 16 tests, ground identity pinned in-test). **clippy:** TBD.
 
+## network_inspectors/port_scan/port_scan.cc (row 494, the port_scan alert/config/class seat)
+
+**Ground:** `network_inspectors/port_scan/port_scan.cc` (520 L / 13917 B, md5 `1f2badf1ab730b178103b4a17b8d0562` @ a821072e, re-verified 2026-12-21). The C source carries the PortScan alert-emission bodies (`make_port_scan_info` / `make_open_port_info`, the four `PortscanAlert{Tcp,Udp,Ip,Icmp}` alert→PSNG maps, the `PortscanAlert` proto dispatch), the `get_protos` / `get_types` / `to_string` / config-show strings, and the PortScan class face (`show` / `eval` / `tinit` / `tterm` + the free-function registration glue). The registration face (SP_API record + `nin_port_scan`) was already landed by campaign unit 45 in `port_scan.rs` and is NOT re-done here.
+
+**Landing:** `src/network_inspectors/port_scan/ps_alert.rs` - NEW LANDING (U71, 2026-12-21).
+
+**Deviations:**
+- (a) **Owned `String` instead of `acquire_alt_buffer`.** Ground cc :41-:97 `make_port_scan_info` / `make_open_port_info` write into `DetectionEngine::acquire_alt_buffer(p)`. `acquire_alt_buffer` is ABSENT in Rust (only a `DeAltBuffer` seat exists at `detection_engine.rs:242` with no alt-buffer writer); the Rust port returns an owned `String`. Behaviourally equivalent for the alert payload (the string is the same content the ground would have written into the alt buffer).
+- (b) **`der` threaded, not a global DE seat.** There is no global/thread-local `DetectionEngine` handle (the only `thread_local!` block at `detection_engine.rs:163` holds the offloader/abandoned/pub-id/shutdown seats). The four `PortscanAlert*` bodies ride `de_queue_event_ids(gid, sid, der)` (cc :718-:745 parity; `detection_engine.rs:1358`) over a threaded `DetectionEngineRuntime`, per the `dns_impl.rs:1042 dns_eval` precedent. `de_queue_event_ids` early-returns 0 on a null `otn_lookup` (the default runtime), so the alert maps are exercised without a live DE.
+- (c) **`PortscanAlert` dispatch.** cc :267-:290 proto dispatch (TCP/UDP/ICMP/IP → the four maps) lands as a match over `ps_pkt.proto`.
+- (d) **ConfigLogger captions.** `log_value_str` takes `caption: &str` (not `Option<&str>`) and `log_list` takes `Option<&str>` + `prefix` + `subopt`; the config-show calls match the landed `messages.rs` signatures (cc :384-:406 parity).
+- (e) **C types.** C `int` → i32, `unsigned short` → u16; `PS_ALERT_*` constants are u32 and cast `as u8` at comparison sites (PsProto::alerts is u8), `as i32` for the `PS_PROTO_*`/`PS_TYPE_*` bitmask matches; `AF_INET*` cast `as u16` for the family compares.
+
+**Suite:** `tests/ps_alert_parity_test.rs` (u71_* faces, 13 tests, ground identity pinned in-test). **clippy:** TBD.
+
 ## network_inspectors/port_scan/ps_module.h (row 490, the ps module header seat)
 
 **Ground:** `network_inspectors/port_scan/ps_module.h` (202 L / 6724 B, md5 `6a10b59c3ba1c055d5fe5733826279be` @ fe29cbe7403a). The C header declares the ps module interfaces for Snort.
