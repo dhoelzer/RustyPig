@@ -131,3 +131,74 @@ impl PortscanConfig {
         Self::default()
     }
 }
+
+// ---------------------------------------------------------------------------
+// U69: PS_PROTO / PS_TRACKER / PS_PKT (ps_detect.h :120-:162)
+// ---------------------------------------------------------------------------
+
+/// struct PS_PROTO (ps_detect.h :120-:141) — per-protocol scan state.
+/// DEVIATIONS:
+/// - C `int` fields land as i32.
+/// - C `unsigned short` fields land as u16.
+/// - C `snort::SfIp` fields land as SfIp (by value; ground has them by value too).
+/// - C `unsigned char` fields land as u8.
+/// - C `time_t` field lands as i64 (time_t is i64 on Linux x86_64).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PsProto {
+    pub connection_count: i32,  // ps_detect.h :122
+    pub priority_count: i32,    // ps_detect.h :123
+    pub u_ip_count: i32,        // ps_detect.h :124
+    pub u_port_count: i32,      // ps_detect.h :125
+    pub high_p: u16,            // ps_detect.h :127
+    pub low_p: u16,             // ps_detect.h :128
+    pub u_ports: u16,           // ps_detect.h :129
+    pub high_ip: crate::sfip::sf_ip::SfIp,  // ps_detect.h :131
+    pub low_ip: crate::sfip::sf_ip::SfIp,   // ps_detect.h :132
+    pub u_ips: crate::sfip::sf_ip::SfIp,    // ps_detect.h :133
+    pub open_ports: [u16; PS_OPEN_PORTS as usize],  // ps_detect.h :135
+    pub open_ports_cnt: u8,     // ps_detect.h :136
+    pub alerts: u8,             // ps_detect.h :138
+    pub window: i64,            // ps_detect.h :140 (time_t = i64 on Linux)
+}
+
+/// struct PS_TRACKER (ps_detect.h :143-:147) — tracker node.
+/// DEVIATIONS: C `int` fields land as i32; C `PS_PROTO` lands as PsProto.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PsTracker {
+    pub priority_node: i32,  // ps_detect.h :145
+    pub protocol: i32,       // ps_detect.h :146
+    pub proto: PsProto,      // ps_detect.h :147
+}
+
+/// struct PS_PKT (ps_detect.h :150-:161) — packet wrapper for ps_detect.
+/// DEVIATIONS:
+/// - C `snort::Packet*` lands as *mut Packet (raw pointer; ground is raw pointer).
+/// - C `PS_TRACKER*` lands as *mut PsTracker (raw pointer; ground is raw pointer).
+/// - C `int` fields land as i32.
+/// - The ground ctor PS_PKT(Packet*) (ps_detect.h :160) initialises pkt and
+///   zeroes the rest; Rust provides a `new` that does the same.
+#[derive(Debug)]
+pub struct PsPkt {
+    pub pkt: *mut crate::protocols::packet::Packet,  // ps_detect.h :152
+    pub scanner: *mut PsTracker,                     // ps_detect.h :154
+    pub scanned: *mut PsTracker,                     // ps_detect.h :155
+    pub proto: i32,                                  // ps_detect.h :157
+    pub reverse_pkt: i32,                            // ps_detect.h :158
+}
+
+impl PsPkt {
+    /// Ground ctor PS_PKT(Packet*) (ps_detect.h :160):
+    /// ```cpp
+    /// PS_PKT(snort::Packet* p) : pkt(p), scanner(nullptr), scanned(nullptr),
+    ///     proto(PS_PROTO_NONE), reverse_pkt(0) {}
+    /// ```
+    pub fn new(pkt: *mut crate::protocols::packet::Packet) -> Self {
+        Self {
+            pkt,
+            scanner: std::ptr::null_mut(),
+            scanned: std::ptr::null_mut(),
+            proto: PS_PROTO_NONE as i32,
+            reverse_pkt: 0,
+        }
+    }
+}

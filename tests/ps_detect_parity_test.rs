@@ -3,6 +3,7 @@
 //! against the landed ps_detect.rs seats.
 
 use snort3::network_inspectors::port_scan::ps_detect::*;
+use snort3::protocols::packet::Packet;
 
 fn ground(path: &str) -> String {
     std::fs::read_to_string(path).expect("read ground file")
@@ -12,10 +13,21 @@ const GROUND_DETECT_H: &str = "/opt/data/snort3-src/src/network_inspectors/port_
 
 #[test]
 fn ground_identity() {
-    // ps_detect.h identity (wc + md5).
+    // ps_detect.h identity (wc + md5). U69 pin: 173 L, md5 8fa70238...
     let txt = ground(GROUND_DETECT_H);
     let lines = txt.lines().count();
-    assert!(lines > 100, "ground ps_detect.h has {} lines", lines);
+    assert_eq!(lines, 173, "ps_detect.h line count");
+    // house md5sum shell (act_parity_test.rs :50 precedent)
+    let mut child = std::process::Command::new("md5sum")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    use std::io::Write;
+    child.stdin.as_mut().unwrap().write_all(txt.as_bytes()).unwrap();
+    let out = child.wait_with_output().unwrap();
+    let md5 = String::from_utf8(out.stdout).unwrap().split_whitespace().next().unwrap().to_string();
+    assert_eq!(md5, "8fa702382e772279b154d25d02968557", "ps_detect.h md5 drift");
 }
 
 /// Extract a ground `#define NAME VALUE` line value.
@@ -116,4 +128,105 @@ fn portscan_config_defaults() {
     assert!(cfg.watch_ip.is_none());
     assert_eq!(cfg.tcp_ports, PsAlertConf::default());
     assert_eq!(cfg.icmp_sweep, PsAlertConf::default());
+}
+
+// ---------------------------------------------------------------------------
+// U69: PS_PROTO / PS_TRACKER / PS_PKT (ps_detect.h :120-:162)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn u69_ps_proto_defaults() {
+    // PS_PROTO (ps_detect.h :120-:141) — all fields zero/default.
+    let proto = PsProto::default();
+    assert_eq!(proto.connection_count, 0);
+    assert_eq!(proto.priority_count, 0);
+    assert_eq!(proto.u_ip_count, 0);
+    assert_eq!(proto.u_port_count, 0);
+    assert_eq!(proto.high_p, 0);
+    assert_eq!(proto.low_p, 0);
+    assert_eq!(proto.u_ports, 0);
+    assert_eq!(proto.open_ports_cnt, 0);
+    assert_eq!(proto.alerts, 0);
+    assert_eq!(proto.window, 0);
+    assert_eq!(proto.open_ports.len(), PS_OPEN_PORTS as usize);
+    assert!(proto.open_ports.iter().all(|&p| p == 0));
+    // SfIp fields default to unset (family AF_UNSPEC = 0).
+    assert_eq!(proto.high_ip.family, 0);
+    assert_eq!(proto.low_ip.family, 0);
+    assert_eq!(proto.u_ips.family, 0);
+}
+
+#[test]
+fn u69_ps_proto_field_set() {
+    // Set fields and verify they persist.
+    let mut proto = PsProto::default();
+    proto.connection_count = 42;
+    proto.high_p = 1024;
+    proto.low_p = 1;
+    proto.u_ports = 5;
+    proto.open_ports_cnt = 3;
+    proto.alerts = 7;
+    proto.window = 1234567890;
+    proto.open_ports[0] = 80;
+    proto.open_ports[7] = 443;
+
+    assert_eq!(proto.connection_count, 42);
+    assert_eq!(proto.high_p, 1024);
+    assert_eq!(proto.low_p, 1);
+    assert_eq!(proto.u_ports, 5);
+    assert_eq!(proto.open_ports_cnt, 3);
+    assert_eq!(proto.alerts, 7);
+    assert_eq!(proto.window, 1234567890);
+    assert_eq!(proto.open_ports[0], 80);
+    assert_eq!(proto.open_ports[7], 443);
+}
+
+#[test]
+fn u69_ps_tracker_defaults() {
+    // PS_TRACKER (ps_detect.h :143-:147) — all fields zero/default.
+    let tracker = PsTracker::default();
+    assert_eq!(tracker.priority_node, 0);
+    assert_eq!(tracker.protocol, 0);
+    // proto is a PsProto, should be default.
+    assert_eq!(tracker.proto.connection_count, 0);
+}
+
+#[test]
+fn u69_ps_pkt_ctor() {
+    // Ground ctor PS_PKT(Packet*) (ps_detect.h :160):
+    // pkt(p), scanner(nullptr), scanned(nullptr), proto(PS_PROTO_NONE), reverse_pkt(0)
+    let mut pkt = Packet::new(vec![0u8; 64], 1);
+    let pkt_ptr = &mut pkt as *mut Packet;
+    let ps_pkt = PsPkt::new(pkt_ptr);
+
+    assert_eq!(ps_pkt.pkt, pkt_ptr);
+    assert!(ps_pkt.scanner.is_null());
+    assert!(ps_pkt.scanned.is_null());
+    assert_eq!(ps_pkt.proto, PS_PROTO_NONE as i32);
+    assert_eq!(ps_pkt.reverse_pkt, 0);
+}
+
+#[test]
+fn u69_ps_pkt_field_set() {
+    // Set tracker pointers and proto, verify they persist.
+    let mut pkt = Packet::new(vec![0u8; 64], 1);
+    let pkt_ptr = &mut pkt as *mut Packet;
+    let mut ps_pkt = PsPkt::new(pkt_ptr);
+
+    let mut scanner = PsTracker::default();
+    scanner.priority_node = 1;
+    let mut scanned = PsTracker::default();
+    scanned.priority_node = 2;
+
+    ps_pkt.scanner = &mut scanner as *mut PsTracker;
+    ps_pkt.scanned = &mut scanned as *mut PsTracker;
+    ps_pkt.proto = PS_PROTO_NONE as i32 | 0x01; // set TCP bit
+    ps_pkt.reverse_pkt = 1;
+
+    assert_eq!(ps_pkt.proto, 0x01);
+    assert_eq!(ps_pkt.reverse_pkt, 1);
+    unsafe {
+        assert_eq!((*ps_pkt.scanner).priority_node, 1);
+        assert_eq!((*ps_pkt.scanned).priority_node, 2);
+    }
 }
