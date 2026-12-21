@@ -216,6 +216,41 @@ pub const STAT_OFFSET: u8 = 4;
 const DECODE_ERR_LEN: u32 = 0x00010000;
 
 impl PacketManager {
+    /// Ground `packet_manager.cc:998-1002` — `PacketManager::get_proto_name(ProtocolId)`.
+    ///
+    /// ```text
+    /// const char* PacketManager::get_proto_name(ProtocolId protocol)
+    /// {
+    ///     CodecManager* cm = CodecManager::get_instance();
+    ///     return cm->get_codec(cm->s_proto_map[to_utype(protocol)])->get_name();
+    /// }
+    /// ```
+    ///
+    /// DEVIATION: the ground derefs `CodecManager::get_instance()` (a non-null
+    /// singleton in C++); the Rust twin has no global CodecManager seat (the
+    /// `get_instance()` stub at codec_manager.rs:226 returns null), so the Rust
+    /// twin reads the thread-local `S_PROTOCOLS` / `S_PROTO_MAP` tables directly
+    /// via `CodecManager::get_codec(proto_map_lookup(prot_id))`. The ground's
+    /// `to_utype(protocol)` is a cast to the underlying integer type; in Rust the
+    /// protocol id is already a `u16`. The ground's `->get_name()` maps to the
+    /// `CodecDispatch.name` field (codec_manager.rs:134, the `Codec::get_name()`
+    /// face at codec.h:396). The ground returns `const char*`; the Rust twin
+    /// returns `&'static str` (the name is a static string literal in the
+    /// dispatch table).
+    ///
+    /// DEVIATION: the ground's `get_codec` never returns null (slot 0 is the
+    /// "unknown" sentinel codec); the Rust twin's `get_codec` returns `Option`,
+    /// so the Rust twin falls back to `"unknown"` when the slot is `None` (the
+    /// S_PROTOCOLS table is zero-seeded; only thread_init() populates slots
+    /// 0..5 with the six landed codecs).
+    pub fn get_proto_name(prot_id: u16) -> &'static str {
+        let idx = crate::managers::codec_manager::CodecManager::proto_map_lookup(prot_id);
+        match crate::managers::codec_manager::CodecManager::get_codec(idx) {
+            Some(cd) => cd.name,
+            None => "unknown",
+        }
+    }
+
     /// Ground `packet_manager.cc:52-53` — `PacketManager::proto_idx`.
     ///
     /// ```text

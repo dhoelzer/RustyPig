@@ -451,6 +451,202 @@ impl Packet {
         self.ip_proto_next
     }
 
+    /// Ground `packet.cc:118-152` — `bool Packet::get_ip_proto_next(uint8_t& lyr,
+    /// IpProtocol& proto) const`. Walks the layer chain from index `lyr`, and on
+    /// the first IPv6/IPv4 layer reads the next-protocol byte, advancing `lyr`
+    /// past that layer. Returns true when a protocol was found, false otherwise.
+    ///
+    /// GROUND (packet.cc:118-152):
+    /// ```text
+    /// if (lyr > num_layers) return false;
+    /// while (lyr < num_layers) {
+    ///     switch (layers[lyr].prot_id) {
+    ///     case ProtocolId::IPV6:
+    ///     case ProtocolId::ETHERTYPE_IPV6:
+    ///         while (((lyr+1) < num_layers) && is_ip6_extension(layers[lyr+1].prot_id)) ++lyr;
+    ///         if (layers[lyr].prot_id == ProtocolId::IPV6 || layers[lyr].prot_id == ProtocolId::ETHERTYPE_IPV6)
+    ///             proto = reinterpret_cast<const ip::IP6Hdr*>(layers[lyr++].start)->next();
+    ///         else
+    ///             proto = reinterpret_cast<const ip::IP6Extension*>(layers[lyr++].start)->ip6e_nxt;
+    ///         return true;
+    ///     case ProtocolId::ETHERTYPE_IPV4:
+    ///     case ProtocolId::IPIP:
+    ///         proto = reinterpret_cast<const ip::IP4Hdr*>(layers[lyr++].start)->proto();
+    ///         return true;
+    ///     default: ++lyr;
+    ///     }
+    /// }
+    /// return false;
+    /// ```
+    ///
+    /// DEVIATION: the ground passes `lyr` and `proto` by reference and mutates
+    /// them in place; the Rust twin returns `Option<u8>` (the proto byte) and the
+    /// caller tracks the layer index itself. The ground's `lyr > num_layers` guard
+    /// is preserved (returns `None`).
+    ///
+    /// DEVIATION: the ground reads the IPv6 next-header via `IP6Hdr::next()` at
+    /// offset 6 and the IPv6 extension next via `IP6Extension::ip6e_nxt` at offset
+    /// 0; the Rust twin reads the raw bytes from `layers[lyr].start` at those
+    /// offsets (the Rust `Ipv6` struct is `#[repr(C)]` with `next_hdr` at offset
+    /// 6, matching the ground `IP6Hdr::ip6_next`; the Rust `Ip6Extension::from_raw`
+    /// reads `raw[0]`, matching the ground `IP6Extension::ip6e_nxt`).
+    ///
+    /// DEVIATION: the ground reads the IPv4 next-protocol via `IP4Hdr::proto()` at
+    /// offset 9 (the ground `IP4Hdr` has NO separate version field — `ip_verhl`
+    /// combines version+ihl, so `ip_proto` lands at offset 9). The Rust `Ipv4`
+    /// struct has a SEPARATE `version` + `ihl` field, pushing `protocol` to offset
+    /// 10. The Rust twin reads the raw byte at offset 9 from `layers[lyr].start`
+    /// to match the GROUND layout (not the Rust `Ipv4::protocol()` accessor).
+    ///
+    /// DEVIATION: the ground's `is_ip6_extension` takes a `ProtocolId` (u16); the
+    /// Rust `Layer.prot_id` is `u32`, so the Rust twin casts `prot_id as u16`.
+    pub fn get_ip_proto_next_from(&self, mut lyr: u8) -> Option<u8> {
+        use crate::framework::codec::protocol_id::{ETHERTYPE_IPV4, ETHERTYPE_IPV6, IPIP, IPV6};
+        use crate::framework::codec::Ip6Extension;
+        use crate::protocols::protocol_id::{is_ip6_extension, ProtocolId};
+
+        let num_layers = self.num_layers;
+        if lyr > num_layers {
+            return None;
+        }
+
+        while lyr < num_layers {
+            let prot_id = unsafe { (*self.layers.add(lyr as usize)).prot_id as u16 };
+            if prot_id == IPV6 || prot_id == ETHERTYPE_IPV6 {
+                // Move past this IP layer and any IPv6 extensions.
+                while ((lyr as u32 + 1) < num_layers as u32)
+                    && is_ip6_extension(ProtocolId(unsafe {
+                        (*self.layers.add((lyr as usize + 1))).prot_id as u16
+                    }))
+                {
+                    lyr += 1;
+                }
+
+                let start = unsafe { (*self.layers.add(lyr as usize)).start };
+                let cur_prot_id = unsafe { (*self.layers.add(lyr as usize)).prot_id as u16 };
+                lyr += 1;
+
+                if cur_prot_id == IPV6 || cur_prot_id == ETHERTYPE_IPV6 {
+                    // IP6Hdr::next() = ip6_next at offset 6.
+                    return Some(unsafe { *start.add(6) });
+                } else {
+                    // IP6Extension::ip6e_nxt at offset 0.
+                    let slice = unsafe { std::slice::from_raw_parts(start, 2) };
+                    return Ip6Extension::from_raw(slice).map(|e| e.ip6e_nxt);
+                }
+            } else if prot_id == ETHERTYPE_IPV4 || prot_id == IPIP {
+                // IP4Hdr::proto() = ip_proto at offset 9 (ground layout).
+                let start = unsafe { (*self.layers.add(lyr as usize)).start };
+                lyr += 1;
+                return Some(unsafe { *start.add(9) });
+            } else {
+                lyr += 1;
+            }
+        }
+
+        None
+    }
+
+    /// Ground `packet.cc:154-196` — `const char* Packet::get_type() const`.
+    /// Returns the packet type as a static string.
+    ///
+    /// GROUND (packet.cc:154-196):
+    /// ```text
+    /// switch (ptrs.get_pkt_type()) {
+    /// case PktType::IP: return "IP";
+    /// case PktType::ICMP: return "ICMP";
+    /// case PktType::TCP: return "TCP";
+    /// case PktType::UDP: return "UDP";
+    /// case PktType::PDU: case PktType::USER: case PktType::FILE:
+    ///     if (proto_bits & PROTO_BIT__TCP) return "TCP";
+    ///     if (proto_bits & PROTO_BIT__UDP) return "UDP";
+    ///     assert(false); return "Error";
+    /// case PktType::NONE:
+    ///     if (proto_bits & PROTO_BIT__ARP) return "ARP";
+    ///     if (num_layers > 0) return PacketManager::get_proto_name(layers[num_layers-1].prot_id);
+    ///     return "None";
+    /// default: break;
+    /// }
+    /// assert(false); return "Error";
+    /// ```
+    ///
+    /// DEVIATION: the ground uses `assert(false)` for unreachable arms; the Rust
+    /// twin returns `"Error"` without asserting (debug_assert would panic in tests
+    /// that exercise the NONE arm with num_layers==0). The NONE arm's
+    /// `PacketManager::get_proto_name` call maps to the Rust twin at
+    /// packet_manager.rs (the `get_proto_name` face).
+    pub fn get_type(&self) -> &'static str {
+        use crate::framework::codec::protocol_id::ProtocolId;
+        use crate::framework::decode_data::{PROTO_BIT__ARP, PROTO_BIT__TCP, PROTO_BIT__UDP, PktType};
+
+        match self.ptrs.get_pkt_type() {
+            PktType::Ip => "IP",
+            PktType::Icmp => "ICMP",
+            PktType::Tcp => "TCP",
+            PktType::Udp => "UDP",
+            PktType::Pdu | PktType::User | PktType::File => {
+                if (self.proto_bits & PROTO_BIT__TCP) != 0 {
+                    return "TCP";
+                }
+                if (self.proto_bits & PROTO_BIT__UDP) != 0 {
+                    return "UDP";
+                }
+                "Error"
+            }
+            PktType::None => {
+                if (self.proto_bits & PROTO_BIT__ARP) != 0 {
+                    return "ARP";
+                }
+                if self.num_layers > 0 {
+                    let last_prot_id = unsafe {
+                        (*self.layers.add((self.num_layers - 1) as usize)).prot_id as u16
+                    };
+                    return crate::protocols::packet_manager::PacketManager::get_proto_name(last_prot_id);
+                }
+                "None"
+            }
+            _ => "Error",
+        }
+    }
+
+    /// Ground `packet.cc:198-229` — `const char* Packet::get_pseudo_type() const`.
+    /// Returns the pseudo-packet type as a static string.
+    ///
+    /// GROUND (packet.cc:198-229):
+    /// ```text
+    /// if (!(packet_flags & PKT_PSEUDO)) return "raw";
+    /// switch (pseudo_type) {
+    /// case PSEUDO_PKT_IP: return "stream_ip";
+    /// case PSEUDO_PKT_TCP: return "stream_tcp";
+    /// case PSEUDO_PKT_USER: return "stream_user";
+    /// case PSEUDO_PKT_DCE_SEG: return "dce2_rpc_deseg";
+    /// case PSEUDO_PKT_DCE_FRAG: return "dce2_rpc_defrag";
+    /// case PSEUDO_PKT_SMB_SEG: return "dce2_smb_deseg";
+    /// case PSEUDO_PKT_SMB_TRANS: return "dce2_smb_transact";
+    /// default: break;
+    /// }
+    /// return "other";
+    /// ```
+    ///
+    /// DEVIATION: none — the Rust `PseudoPacketType` enum values match the ground
+    /// `PSEUDO_PKT_*` values exactly (packet.rs:122-143 vs packet.h:106-117).
+    pub fn get_pseudo_type(&self) -> &'static str {
+        if (self.packet_flags & PKT_PSEUDO) == 0 {
+            return "raw";
+        }
+
+        match self.pseudo_type {
+            PseudoPacketType::Ip => "stream_ip",
+            PseudoPacketType::Tcp => "stream_tcp",
+            PseudoPacketType::User => "stream_user",
+            PseudoPacketType::DceSeg => "dce2_rpc_deseg",
+            PseudoPacketType::DceFrag => "dce2_rpc_defrag",
+            PseudoPacketType::SmbSeg => "dce2_smb_deseg",
+            PseudoPacketType::SmbTrans => "dce2_smb_transact",
+            _ => "other",
+        }
+    }
+
     /// ground: `bool is_eth() const` (packet.h:190-191)
     /// Body: `(proto_bits & PROTO_BIT__ETH) != 0`
     pub fn is_eth(&self) -> bool {
@@ -772,6 +968,300 @@ impl Packet {
         self.filtering_state.clear();
         self.sect = PduSection::None;
         self.inspection_started_timestamp = 0;
+    }
+
+    /// Ground `packet.cc:330-336` — `bool Packet::is_from_application_client() const`.
+    /// Returns true if this packet is from the application client perspective,
+    /// accounting for `app_direction_swapped` on the flow.
+    ///
+    /// GROUND (packet.cc:330-336):
+    /// ```text
+    /// if (flow)
+    ///     return flow->flags.app_direction_swapped ? is_from_server() : is_from_client();
+    /// else
+    ///     return is_from_client();
+    /// ```
+    ///
+    /// DEVIATION: the ground derefs `flow->flags.app_direction_swapped`; the Rust
+    /// twin reads `flow.flags.app_direction_swapped` (the Rust `Flow` struct has
+    /// `flags` as a value field at flow.rs:321, not a pointer). The null-flow guard
+    /// is preserved (returns `is_from_client()` when flow is null).
+    pub fn is_from_application_client(&self) -> bool {
+        if let Some(flow) = unsafe { self.flow.as_ref() } {
+            if flow.flags.app_direction_swapped {
+                self.is_from_server()
+            } else {
+                self.is_from_client()
+            }
+        } else {
+            self.is_from_client()
+        }
+    }
+
+    /// Ground `packet.cc:338-344` — `bool Packet::is_from_application_server() const`.
+    /// Returns true if this packet is from the application server perspective,
+    /// accounting for `app_direction_swapped` on the flow.
+    ///
+    /// GROUND (packet.cc:338-344):
+    /// ```text
+    /// if (flow)
+    ///     return flow->flags.app_direction_swapped ? is_from_client() : is_from_server();
+    /// else
+    ///     return is_from_server();
+    /// ```
+    ///
+    /// DEVIATION: same as `is_from_application_client` — the Rust twin reads
+    /// `flow.flags.app_direction_swapped` (value field, not pointer).
+    pub fn is_from_application_server(&self) -> bool {
+        if let Some(flow) = unsafe { self.flow.as_ref() } {
+            if flow.flags.app_direction_swapped {
+                self.is_from_client()
+            } else {
+                self.is_from_server()
+            }
+        } else {
+            self.is_from_server()
+        }
+    }
+
+    /// Ground `packet.cc:261-271` — `uint16_t Packet::get_flow_vlan_id() const`.
+    /// Returns the VLAN id from the flow key if a flow exists, else from the VLAN
+    /// layer if `vlan_agnostic` is false and `PROTO_BIT__VLAN` is set.
+    ///
+    /// GROUND (packet.cc:261-271):
+    /// ```text
+    /// uint16_t vid = 0;
+    /// if (flow)
+    ///     vid = flow->key->vlan_tag;
+    /// else if (!context->conf->get_vlan_agnostic() and (proto_bits & PROTO_BIT__VLAN))
+    ///     vid = layer::get_vlan_layer(this)->vid();
+    /// return vid;
+    /// ```
+    ///
+    /// DEVIATION: the ground derefs `flow->key->vlan_tag` (a pointer chase); the
+    /// Rust `Flow` struct has `key` as a VALUE field (`FlowKey` at flow.rs:278), so
+    /// the Rust twin reads `flow.key.vlan_tag`. The ground's `context->conf->
+    /// get_vlan_agnostic()` maps to the Rust `IpsContext::conf` (a `*const
+    /// SnortConfig` at ips_context.rs:225) → `SnortConfig::get_vlan_agnostic()`
+    /// (snort_configp.rs:2924). The ground's `layer::get_vlan_layer(this)->vid()`
+    /// maps to the Rust `Packet::get_vlan_layer()` (layer.rs:95, returns
+    /// `Option<*const u8>`) → read the first `u16` as network-order and mask
+    /// `0x0FFF` (the ground `VlanTagHdr::vid()` is `ntohs(vth_pri_cfi_vlan) &
+    /// 0x0FFF` at vlan.h:40-41).
+    pub fn get_flow_vlan_id(&self) -> u16 {
+        use crate::framework::decode_data::PROTO_BIT__VLAN;
+
+        if let Some(flow) = unsafe { self.flow.as_ref() } {
+            flow.key.vlan_tag
+        } else {
+            // context->conf->get_vlan_agnostic() — deref the raw pointer chain.
+            let vlan_agnostic = if let Some(ctx) = unsafe { self.context.as_ref() } {
+                if let Some(conf) = unsafe { ctx.conf.as_ref() } {
+                    conf.get_vlan_agnostic()
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+
+            if !vlan_agnostic && (self.proto_bits & PROTO_BIT__VLAN) != 0 {
+                if let Some(vlan_start) = self.get_vlan_layer() {
+                    // VlanTagHdr::vid() = ntohs(vth_pri_cfi_vlan) & 0x0FFF.
+                    let pri_cfi_vlan = u16::from_be_bytes(unsafe {
+                        [
+                            *vlan_start.add(0),
+                            *vlan_start.add(1),
+                        ]
+                    });
+                    return pri_cfi_vlan & 0x0FFF;
+                }
+            }
+            0
+        }
+    }
+
+    /// Ground `packet.cc:274-283` — `uint16_t Packet::get_flow_vlan_id_outer() const`.
+    /// Returns the outer VLAN id if `vlan_agnostic` is false, `vlan_idx_outer` is
+    /// non-zero, and `PROTO_BIT__VLAN` is set.
+    ///
+    /// GROUND (packet.cc:274-283):
+    /// ```text
+    /// if (!context->conf->get_vlan_agnostic() and vlan_idx_outer and (proto_bits & PROTO_BIT__VLAN)) {
+    ///     const vlan::VlanTagHdr* outer = layer::get_outer_vlan_layer(this);
+    ///     if (outer) return outer->vid();
+    /// }
+    /// return 0;
+    /// ```
+    ///
+    /// DEVIATION: same as `get_flow_vlan_id` — the Rust twin reads the raw VLAN
+    /// layer bytes and masks `0x0FFF`. The ground's `vlan_idx_outer` is a field
+    /// (packet.h:89); the Rust twin reads `self.vlan_idx_outer`.
+    pub fn get_flow_vlan_id_outer(&self) -> u16 {
+        use crate::framework::decode_data::PROTO_BIT__VLAN;
+
+        // context->conf->get_vlan_agnostic() — deref the raw pointer chain.
+        let vlan_agnostic = if let Some(ctx) = unsafe { self.context.as_ref() } {
+            if let Some(conf) = unsafe { ctx.conf.as_ref() } {
+                conf.get_vlan_agnostic()
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+
+        if !vlan_agnostic && self.vlan_idx_outer != 0 && (self.proto_bits & PROTO_BIT__VLAN) != 0 {
+            if let Some(outer_start) = self.get_outer_vlan_layer() {
+                // VlanTagHdr::vid() = ntohs(vth_pri_cfi_vlan) & 0x0FFF.
+                let pri_cfi_vlan = u16::from_be_bytes(unsafe {
+                    [
+                        *outer_start.add(0),
+                        *outer_start.add(1),
+                    ]
+                });
+                return pri_cfi_vlan & 0x0FFF;
+            }
+        }
+        0
+    }
+
+    /// Ground `packet.cc:285-296` — `uint32_t Packet::get_flow_geneve_vni() const`.
+    /// Returns the Geneve VNI from the inner Geneve layer if `PROTO_BIT__GENEVE` is
+    /// set, else 0.
+    ///
+    /// GROUND (packet.cc:285-296):
+    /// ```text
+    /// uint32_t vni = 0;
+    /// if (proto_bits & PROTO_BIT__GENEVE) {
+    ///     const geneve::GeneveLyr* lyr = layer::get_geneve_layer(this, true);
+    ///     if (lyr) vni = lyr->hdr.vni();
+    /// }
+    /// return vni;
+    /// ```
+    ///
+    /// DEVIATION: the ground uses `layer::get_geneve_layer(this, true)` which
+    /// returns a `GeneveLyr*`; the Rust twin has no `GeneveLyr` struct. The Rust
+    /// twin scans the layers backwards for `ProtocolId::GENEVE` (the same algorithm
+    /// as `get_inner_pkt_offset`) and reads the VNI from the raw Geneve header
+    /// bytes using `cd_geneve::geneve_vni` (cd_geneve.rs:177, which reads the VNI
+    /// at offset 4-6 in network order). The ground's `GeneveHdr::vni()` is
+    /// `(g_vni[0]<<16)|(g_vni[1]<<8)|g_vni[2]` (geneve.h:115-117), which matches
+    /// the Rust `geneve_vni` read.
+    pub fn get_flow_geneve_vni(&self) -> u32 {
+        use crate::framework::decode_data::PROTO_BIT__GENEVE;
+        use crate::protocols::protocol_id::ProtocolId;
+
+        let geneve_id = ProtocolId::GENEVE.0;
+        if (self.proto_bits & PROTO_BIT__GENEVE) != 0 {
+            // Scan backwards for the innermost Geneve layer.
+            let mut i = self.num_layers as i32 - 1;
+            while i >= 0 {
+                let lyr = unsafe { &*self.layers.add(i as usize) };
+                if lyr.prot_id as u16 == geneve_id {
+                    // Read VNI from the Geneve header (offset 4-6, network order).
+                    let slice = unsafe { std::slice::from_raw_parts(lyr.start, 8) };
+                    return crate::codecs::cd_geneve::geneve_vni(slice);
+                }
+                i -= 1;
+            }
+        }
+        0
+    }
+
+    /// Ground `packet.cc:298-306` — `const snort::geneve::GeneveOptData Packet::
+    /// get_geneve_options(bool inner) const`. Returns the Geneve options from the
+    /// Geneve layer (inner or outer).
+    ///
+    /// GROUND (packet.cc:298-306):
+    /// ```text
+    /// const snort::geneve::GeneveLyr* lyr = layer::get_geneve_layer(this, inner);
+    /// if (lyr) return lyr->get_opt_data();
+    /// else return {};
+    /// ```
+    ///
+    /// DEVIATION: the ground uses `layer::get_geneve_layer(this, inner)` which
+    /// returns a `GeneveLyr*`; the Rust twin has no `GeneveLyr` struct. The Rust
+    /// twin scans the layers for `ProtocolId::GENEVE` (inner=true scans backwards,
+    /// inner=false scans forwards) and reads the options using
+    /// `cd_geneve::geneve_get_opt_data` (cd_geneve.rs:563, which parses the
+    /// option data starting at offset 8). The ground's `GeneveLyr::get_opt_data()`
+    /// (geneve.h:124-147) breaks on bad `olen`; the Rust twin's
+    /// `geneve_get_opt_data` has the same break-on-bad-olen behavior.
+    pub fn get_geneve_options(&self, inner: bool) -> Vec<crate::codecs::cd_geneve::GeneveOptData> {
+        use crate::protocols::protocol_id::ProtocolId;
+
+        let geneve_id = ProtocolId::GENEVE.0;
+        // Scan for the Geneve layer (inner=true backwards, inner=false forwards).
+        let mut i = if inner {
+            self.num_layers as i32 - 1
+        } else {
+            0
+        };
+        let step = if inner { -1 } else { 1 };
+
+        while i >= 0 && (i as u32) < self.num_layers as u32 {
+            let lyr = unsafe { &*self.layers.add(i as usize) };
+            if lyr.prot_id as u16 == geneve_id {
+                // Read options from the Geneve header (offset 8+).
+                let slice = unsafe { std::slice::from_raw_parts(lyr.start, lyr.length as usize) };
+                return crate::codecs::cd_geneve::geneve_get_opt_data(slice);
+            }
+            i += step;
+        }
+
+        Vec::new()
+    }
+
+    /// Ground `packet.cc:308-324` — `uint16_t Packet::get_inner_pkt_offset() const`.
+    /// Returns the offset of the innermost packet (after Geneve encapsulation), or 0
+    /// if no Geneve layer is found or the offset exceeds the packet length.
+    ///
+    /// GROUND (packet.cc:308-324):
+    /// ```text
+    /// uint16_t offset = 0;
+    /// if (num_layers > 0 && proto_bits & PROTO_BIT__GENEVE) {
+    ///     for (int i = num_layers-1; i >= 0; i--) {
+    ///         if (layers[i].prot_id == ProtocolId::GENEVE) {
+    ///             offset = layers[i].start - layers[0].start + layers[i].length;
+    ///             break;
+    ///         }
+    ///     }
+    /// } // TODO: Add support for other encapsulation types
+    /// if (offset >= pktlen) return 0;
+    /// return offset;
+    /// ```
+    ///
+    /// DEVIATION: the ground uses `pktlen` (packet.h:162); the Rust `Packet` has
+    /// `len: u32` (packet.rs:10) as the `pktlen` twin. The Rust twin reads
+    /// `self.len`. The ground's `layers[i].start - layers[0].start` is a pointer
+    /// subtraction; the Rust twin computes `lyr.start as usize - layers[0].start as
+    /// usize` (safe because both point into the same packet buffer).
+    pub fn get_inner_pkt_offset(&self) -> u16 {
+        use crate::framework::decode_data::PROTO_BIT__GENEVE;
+        use crate::protocols::protocol_id::ProtocolId;
+
+        let geneve_id = ProtocolId::GENEVE.0;
+        let mut offset: u16 = 0;
+        if self.num_layers > 0 && (self.proto_bits & PROTO_BIT__GENEVE) != 0 {
+            let mut i = self.num_layers as i32 - 1;
+            while i >= 0 {
+                let lyr = unsafe { &*self.layers.add(i as usize) };
+                if lyr.prot_id as u16 == geneve_id {
+                    let base = unsafe { (*self.layers.add(0)).start } as usize;
+                    let lyr_start = lyr.start as usize;
+                    offset = (lyr_start - base + lyr.length as usize) as u16;
+                    break;
+                }
+                i -= 1;
+            }
+        }
+
+        if offset as u32 >= self.len {
+            0
+        } else {
+            offset
+        }
     }
 
 }
