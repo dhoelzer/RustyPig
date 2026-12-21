@@ -522,12 +522,39 @@ fn begin_fqn() {
 
 #[test]
 fn rust_port_callable_faces() {
-    // The stub faces in norm_module.rs must still work (null-asserted).
-    use snort3::network_inspectors::normalize::norm_module::*;
-    let mut module = NormalizeModule::new();
-    assert!(module.set(std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut()));
-    assert!(module.begin(std::ptr::null(), 0, std::ptr::null_mut()));
-    assert!(module.get_profile().is_null());
-    assert!(module.get_pegs().is_null());
-    assert!(module.get_counts().is_null());
+    // U79 flipped the norm_module.rs stub faces to the landed NormalizeModule
+    // class face. The mutating set/begin ride the QUALIFIED inherent faces
+    // (ROW-41 law); the read faces ride the ModuleVirt trait (deviations
+    // a/b/c/e documented in norm_module.rs).
+    use snort3::framework::module::ModuleVirt;
+    use snort3::framework::parameter::{Parameter, Type};
+    use snort3::framework::value::Value;
+    use snort3::network_inspectors::normalize::normalize::norm_flags::NORM_IP4_BASE;
+
+    let mut module = snort3::network_inspectors::normalize::norm_module::NormalizeModule::new();
+
+    // TWIN VALUE-PARAM LAW: bind a Parameter or Value::is() fails.
+    let mut v = Value::from_bool(true);
+    let name: &'static str = Box::leak("base".to_string().into_boxed_str());
+    let p: &'static Parameter = Box::leak(Box::new(Parameter {
+        name: Some(name),
+        ptype: Type::PtBool,
+        deflt: None,
+    }));
+    v.set_param(p);
+
+    assert!(snort3::network_inspectors::normalize::norm_module::NormalizeModule::set(
+        &mut module, "normalizer.ip4.base", &mut v
+    ));
+    assert!(snort3::network_inspectors::normalize::norm_module::NormalizeModule::begin(
+        &mut module, "normalizer.ip4"
+    ));
+    assert!(module.config.normalizer_flags & NORM_IP4_BASE != 0);
+
+    assert!(ModuleVirt::get_pegs(&module).is_some());
+    assert!(!ModuleVirt::get_profile(&module));
+    assert_eq!(
+        ModuleVirt::get_usage(&module),
+        snort3::codecs::codec_module::C_USAGE_CONTEXT
+    );
 }

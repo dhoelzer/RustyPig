@@ -113,14 +113,42 @@ mod tests {
 
     #[test]
     fn rust_port_callable_faces() {
-        use snort3::network_inspectors::normalize::norm_module::*;
-        
-        // Test NormalizeModule
+        use snort3::framework::module::ModuleVirt;
+        use snort3::framework::parameter::{Parameter, Type};
+        use snort3::framework::value::Value;
+        use snort3::network_inspectors::normalize::norm_module::NormalizeModule;
+        use snort3::network_inspectors::normalize::normalize::norm_flags::NORM_IP4_BASE;
+
         let mut module = NormalizeModule::new();
-        assert!(module.set(std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut()));
-        assert!(module.begin(std::ptr::null(), 0, std::ptr::null_mut()));
-        assert!(module.get_profile().is_null());
-        assert!(module.get_pegs().is_null());
-        assert!(module.get_counts().is_null());
+
+        // TWIN VALUE-PARAM LAW: bind a Parameter or Value::is() fails.
+        let mut v = Value::from_bool(true);
+        let name: &'static str = Box::leak("base".to_string().into_boxed_str());
+        let p: &'static Parameter = Box::leak(Box::new(Parameter {
+            name: Some(name),
+            ptype: Type::PtBool,
+            deflt: None,
+        }));
+        v.set_param(p);
+
+        // U79 flipped this face from the raw-pointer stub (set(null,null,null)
+        // -> true, get_profile/get_pegs/get_counts -> null) to the landed
+        // class face. The mutating set/begin ride the QUALIFIED inherent
+        // faces (ROW-41 law: a bare call resolves to the ModuleVirt &self
+        // default, which no-ops).
+        assert!(NormalizeModule::set(&mut module, "normalizer.ip4.base", &mut v));
+        assert!(NormalizeModule::begin(&mut module, "normalizer.ip4"));
+        assert!(module.config.normalizer_flags & NORM_IP4_BASE != 0);
+
+        // The ModuleVirt read faces (deviations a/b/c/e): get_pegs rides the
+        // norm_names table, get_profile null posture, get_usage CONTEXT.
+        assert!(ModuleVirt::get_pegs(&module).is_some());
+        assert!(!ModuleVirt::get_profile(&module));
+        assert_eq!(
+            ModuleVirt::get_usage(&module),
+            snort3::codecs::codec_module::C_USAGE_CONTEXT
+        );
+        // get_config is the one-home delegate (h :45-:46).
+        assert_eq!(module.get_config().normalizer_flags, module.config.normalizer_flags);
     }
 }
