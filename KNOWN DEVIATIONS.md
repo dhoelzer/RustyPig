@@ -17835,3 +17835,31 @@ The crate's FIRST concrete `SnortWorld` implementation. Ground: `src/main/snort.
 - (f) the dtor (cc :205-:212, deletes `test_pegs`) and the `test_text` static (h :60-:61) are NOT landed — they only exist to serve the `test_pegs` machinery of deviation (b).
 
 **Wiring cascade:** the `normalize` mod was ALREADY declared (`src/network_inspectors/mod.rs`) and the registry already lists normalize in the always-on array (`network_inspectors.rs:41 ALWAYS_ON = ["binder", "normalize", "reputation"]`) — the wrapper adds NO api record, so NO registry/census flip is needed. The 7 new in-module tests ride the lib target: 4,903 + 7 = 4,910. The 2 pinning twins (`tests/norm_module_parity_test.rs` + `tests/norm_module_impls_parity_test.rs`) had their `rust_port_callable_faces` bodies flipped IN-COMMIT from the raw-pointer stub API to the landed class face (the 62d6fac complete-flip law). The app-end law: this row is the LAST `##` section; the `row 501` needles in the 7 twin files (nw-mod 4, f-pc-s 4, f-p-r-d 2, a-cmd 1, h-l-p 1, o-tree 1, sn-conf 1 = 14 pins) flip IN-COMMIT to `row 502`.
+
+## network_inspectors/perf_monitor/perf tracker face (row 503) — the PerfTracker base class LANDED (U80)
+
+**Scope:** `src/network_inspectors/perf_monitor/perf_tracker.rs` — the 11-L raw-pointer stub (218 B) replaced by the faithful `PerfTracker` class face over the ground `perf_tracker.h` (md5 `78994aecb2b2d7a41b63d836994c2ca9`, 86 L / 2,839 B) + `perf_tracker.cc` (md5 `a55634712f63e7864944a4adb020c56e`, 182 L / 5,236 B). The ground class is the BASE of the tracker family (`BaseTracker : public PerfTracker`, ground `base_tracker.h:27`); the four sibling stubs (base/cpu/flow/flow-ip trackers) stay stubs until their own units.
+
+**Landed faces (with ground cites):**
+- `PERF_FILE_PREFIX` = `"perf_"` (cc :34) and `DEFAULT_PERF_FILE` = `"perf.txt"` (cc :35) — one-home consts.
+- `PerfTracker::new(tn)` (h :37 ctor: stores `tracker_name`, `initialized` false, `perf_file` empty).
+- `init_tracker(tn, conf, ts, sc, e, fmt, out)` (cc :40-:103): the name swap, the `log_dir` branch with `get_instance_file` naming (the landed `main/thread.rs` seat), the `allow_append` open arm vs the truncate arm, both init guards, the `perf_file` build.
+- `set_tracker_name` (cc :105-:111), `process` (cc :113-:175: the size-rollover rename + re-open + `write` + re-arm legs), `get_initialized` (cc :177-:180), `finalize_output` (h :48-:49), `get_tracker_name` (h :57-:59), `is_perf_file` (h :62-:64), `get_default_tracker_name` (h :67-:73).
+- `rotate_file_for_max_size` (ground `utils/util.cc:282-298`) rides the std faces (`remove_file` + `rename`) with the `RotateResult` enum outcome and the LogEngine message legs.
+- `PerfSnapshot { now: Vec<PegCount> }` — the cc :119 `stats[perf].now` leg as an explicit param (no stats seat yet).
+- `PerfFormatterIo` trait — the seam over the landed csv/text/json formatter subclasses (each has its own `write` signature; no Rust virtual dispatch across them).
+
+**Deviations:**
+- (a) `PerfConfig` (ground `perf_module.h:90-105`) has NO Rust seat: every face that derefs `config` in the ground takes a `config: &PerfConfig` param that the Rust faces DROP; the config-derived values are re-expressed from the landed perf_module consts (`MAX_PERF_FILE_SIZE`, `MIN_PERF_FILE_SIZE`, `ROLLOVER_THRESH`) or from explicit args. The `PERF_ROLLOVER` flag gate (cc :114) drops with it — the Rust face always rides the rollover leg (the ground module resolves it on by default).
+- (b) `PerfMonModule::get_perconfig()` (ground `perf_module.cc:421-423`) has no seat — cite-only.
+- (c) The formatter faces ride the `PerfFormatterIo` seam (`&mut dyn PerfFormatterIo` + `Option<&mut std::fs::File>`) instead of the C `PerfFormatter*` member: the three landed subclasses have divergent `write` signatures and the ground's virtual dispatch has no Rust counterpart without a trait-object re-architecture of the formatter family.
+- (d) `rotate_file_for_max_size`'s C `std::string& new_name` out-param rides the caller's own String + the `RotateResult` enum; the C `strerror` text in the WARNING legs is kept face-text-only.
+- (e) `get_instance_file` (ground `main/thread.h:60`) rides the landed `main::thread::get_instance_file(conf, ts, name, log)` seat — the caller passes the `NamingConfig`/`ThreadState`/`LogEngine` legs (no global conf seat).
+- (f) `snort::Module::prep_counts(true)` (cc :74, and the cc :124 re-read) is CITE-ONLY: no counts-prep seat rides this face yet.
+- (g) `time(0)` (cc :165) rides `SystemTime::UNIX_EPOCH` seconds (the ground `time_t` is i64 wall time).
+- (h) The cc :119 `stats[perf].now` snapshot rides the explicit `PerfSnapshot` param — the tracker family has no stats seat yet (that rides with `BaseTracker`).
+- (i) The C re-open-failure fall-through (cc :156-:157, writes with a dead fh) rides a Rust `return` — cited.
+
+**Verification:** `cargo build` EXIT=0; in-module `cargo test --lib perf_monitor::perf_tracker` 8 passed / 0 failed; the 8 perf_monitor twins (a-cmd, f-p-c-s, f-p-r-d, perf-pegs, perf-module, csv, text, perf-reload-tuner) all `test result: ok` (59 tests across the 8 files). 8 new in-module tests ride the lib target: 4,910 + 8 = 4,918.
+
+**Wiring cascade:** the `perf_tracker` mod was ALREADY declared (`src/network_inspectors/perf_monitor/mod.rs:8`) and zero production/test consumers reference the stub type names (verified by grep across `src/` + `tests/`), so the landing is purely additive — NO registry/census flip. The app-end law: this row is the LAST `##` section; the `row 502` needles in the 7 twin files (nw-mod 4, f-p-c-s 4, f-p-r-d 2, a-cmd 1, h-l-p 1, o-tree 1, sn-conf 1 = 14 pins) flip IN-COMMIT to `row 503`.
