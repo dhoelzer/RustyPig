@@ -12055,6 +12055,22 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** `tests/ps_alert_parity_test.rs` (u71_* faces, 13 tests, ground identity pinned in-test). **clippy:** TBD.
 
+## network_inspectors/port_scan/ipobj.cc (row 495, the ipobj parse-face seat)
+
+**Ground:** `network_inspectors/port_scan/ipobj.cc` (459 L / 10700 B, md5 `b3437a9a0aafa368b3e465859a26fb45` @ 324d6ddd, re-verified 2026-12-21). The C source carries the IP/port set parse faces: `ipset_new`/`ipset_free`/`ipset_add`/`ipset_contains` (the data faces, landed earlier), then the parse faces `portset_init` :148 / `portset_add` :153 / `search_mask` :170 / `search_mask_delim` :176 / `check_ipv6` :182 / `check_delimiter` :195 / `port_parse` :240 / `ip_parse` :303 / `ipset_parse` :387. The `ipset_free` face is intentionally absent (Rust `drop` releases the arenas; see the ipobj.h row). The consumer arms (`watch_ip` / `ignore_scanners` / `ignore_scanned` at `ps_module.cc:267-:287`) were DEFERRED pending this seat and are now wired.
+
+**Landing:** `src/network_inspectors/port_scan/ipobj.rs` - APPENDED in place (U72, 2026-12-21): `portset_init`/`portset_add`, `check_delimiter`, `port_parse`, `ip_parse`, `ipset_parse` + the `parse_one_item` helper. `ps_module.rs` gains `use super::ipobj::{ipset_new, ipset_parse};` and the three former `return false` DEFERRED arms now build `Option<IpSet>` via `ipset_new` + `ipset_parse` (cc :267-:287 parity), assigning to `self.config.as_mut().unwrap()`.
+
+**Deviations:**
+- (a) **`search_mask` (cc :170-:180) + `check_ipv6` (cc :182-:193) dropped.** The C `search_mask(token, is_ipv6)` scans a colon mask token for '/' (v6) or ':' (v4); `check_ipv6` rejects a bracketed ':'-token when the IP has no ':'. Both only fire on the v4-netmask mask-form leg; the Rust `SfIp::set_addr_str` mask handling covers the supported forms, so the two guards are dropped and the parse relies on `SfCidr::set_str`'s own validation.
+- (b) **`port_parse` bitset collapsed to ranges (cc :240-:301).** The C allocates a `MAX_PORTS` (65536) bitset on the heap (`snort_calloc` + `bitset_set_range`). The Rust `PortSet` stores ranges directly, so the bitset is collapsed to its set ranges (contiguous runs of set ports) and appended via `PortSet::add`. Same semantics, no heap bitset. `MAX_PORTS = 65536` (ground `protocols/packet.h:119`).
+- (c) **`ip_parse` immutable (cc :303-:385).** The C mutates the caller's string in place (NULs for ','/']', `strtok` on '#', restores terminators at :368-:377, sets `*endIP`). The Rust port takes an immutable `&str` item (already split on ',' by `ipset_parse`), trims a leading '[' and trailing ']', and returns the parsed `(SfCidr, notflag, PortSet)` triple; no in-place C-string mutation and no resume offset.
+- (d) **`ipset_parse` scans, does not duplicate (cc :387-:459).** The C duplicates the input (`snort_strdup` + `check_delimiter`) then walks it with a pointer cursor. The Rust port scans the raw bytes for bracket balance and splits items on ','; the return codes (-5 ip_parse failure / -6 ipset_add failure / -7 no items / -8 unclosed bracket) are preserved. `check_delimiter` (cc :195-:238) is the C's space/tab normaliser + ',' splitter; the Rust port returns the ','-split items (the normalisation is the identity on the bracketed form the config uses).
+- (e) **notflag XOR preserved (cc :432).** `ipset_add` stores `item_not_flag ^ set_not_flag` exactly as the C: a leading '!' sets `set_not_flag=1` and the item's own '!' sets `item_not_flag=1`, so `1^1=0` (the two '!' cancel → included); an item-only '!' XORs to 1 → excluded.
+- (f) **`v.get_string()` → `&[u8]`.** The `ps_module.rs` consumer arms convert with `String::from_utf8_lossy(v.get_string()).into_owned()` before calling `ipset_parse(&mut ips, &s)`.
+
+**Suite:** `tests/ipobj_parity_test.rs` (u72_* faces, 12 tests + the 7 pre-existing ipobj faces, ground identity 459 L / `b3437a9a...` pinned in-test via `md5sum`). **clippy:** TBD.
+
 ## network_inspectors/port_scan/ps_module.h (row 490, the ps module header seat)
 
 **Ground:** `network_inspectors/port_scan/ps_module.h` (202 L / 6724 B, md5 `6a10b59c3ba1c055d5fe5733826279be` @ fe29cbe7403a). The C header declares the ps module interfaces for Snort.

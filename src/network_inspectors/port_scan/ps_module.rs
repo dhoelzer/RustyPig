@@ -23,6 +23,7 @@
 //! :253) are DEFERRED with the port_scan row.
 
 use crate::codecs::codec_module::RuleMap;
+use super::ipobj::{ipset_new, ipset_parse};
 
 /// h :34 `#define PS_NAME "port_scan"`
 pub const PS_NAME: &str = "port_scan";
@@ -344,9 +345,10 @@ impl PortScanModule {
     /// h :177 `bool set(const char*, snort::Value&, snort::SnortConfig*)
     /// override;` (cc :242-:329). DEVIATIONS:
     /// - The three `ipset_parse`-based arms (watch_ip cc :267-:273,
-    ///   ignore_scanners cc :274-:280, ignore_scanned cc :281-:287) are
-    ///   DEFERRED — ipset_parse has no Rust seat (unit-7 deviation); the
-    ///   arms return false (parse failure) until the tokenizer lands.
+    ///   ignore_scanners cc :274-:280, ignore_scanned cc :281-:287) now
+    ///   ride the landed ipobj::ipset_parse (U72). The C `IPSET*` pointer
+    ///   seat lands as Option<IpSet> (None = nullptr); a parse failure
+    ///   returns false, matching the C.
     /// - The `end()` reload-handler arm (cc :331-:336) needs
     ///   PigPen::snort_is_reloading + the reload-handler registry; NOT
     ///   landed (end() rides the ModuleVirt default true).
@@ -373,11 +375,30 @@ impl PortScanModule {
         } else if v.is("include_midstream") {
             self.config.as_mut().unwrap().include_midstream = i32::from(v.get_bool()); // cc :265
         } else if v.is("watch_ip") {
-            return false; // cc :267-:273 ipset_parse DEFERRED
+            // cc :267-:273: IPSET*& ips = config->watch_ip; ips = ipset_new();
+            // if (!ips || ipset_parse(ips, v.get_string())) return false;
+            let mut ips = ipset_new();
+            let s = String::from_utf8_lossy(v.get_string()).into_owned();
+            if ipset_parse(&mut ips, &s) != 0 {
+                return false;
+            }
+            self.config.as_mut().unwrap().watch_ip = Some(ips);
         } else if v.is("ignore_scanners") {
-            return false; // cc :274-:280 ipset_parse DEFERRED
+            // cc :274-:280
+            let mut ips = ipset_new();
+            let s = String::from_utf8_lossy(v.get_string()).into_owned();
+            if ipset_parse(&mut ips, &s) != 0 {
+                return false;
+            }
+            self.config.as_mut().unwrap().ignore_scanners = Some(ips);
         } else if v.is("ignore_scanned") {
-            return false; // cc :281-:287 ipset_parse DEFERRED
+            // cc :281-:287
+            let mut ips = ipset_new();
+            let s = String::from_utf8_lossy(v.get_string()).into_owned();
+            if ipset_parse(&mut ips, &s) != 0 {
+                return false;
+            }
+            self.config.as_mut().unwrap().ignore_scanned = Some(ips);
         } else if v.is("scans") {
             match self.get_alert_conf(fqn) {
                 Some(p) => p.connection_count = v.get_uint16() as i16, // cc :289-:290
