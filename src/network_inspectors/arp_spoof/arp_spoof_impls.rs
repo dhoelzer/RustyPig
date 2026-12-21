@@ -260,3 +260,359 @@ mod tests {
         assert!(ARP_SPOOF_RULES[4].msg.is_none());
     }
 }
+
+// ============================================================================
+// U76 — the ARP-SPOOF RUNTIME face: ArpSpoof::eval + show + the as_api record
+// ============================================================================
+//
+// Ground: network_inspectors/arp_spoof/arp_spoof.cc (321 L / 9,615 B /
+// md5 d1ec08d22871a01588817de8f32aa7cf), the faces the pure-config header
+// above deferred:
+//
+//   - ArpSpoof class + ctor/dtor/show     arp_spoof.cc :136-:163
+//   - ArpSpoof::eval                      arp_spoof.cc :165-:265
+//   - mod_ctor / mod_dtor / as_ctor / as_dtor   arp_spoof.cc :272-:283
+//   - as_api registration record          arp_spoof.cc :285-:312
+//   - nin_arp_spoof[] export array        arp_spoof.cc :314-:321
+//
+// The layer getters the eval rides (get_eth_layer / get_wifi_layer /
+// get_arp_layer / get_root_layer + find_inner_layer) landed in
+// src/protocols/layer.rs this row; the WLAN_FLAG_* flags landed in
+// src/protocols/wlan.rs this row.
+
+use crate::detection::detection_engine::{DetectionEngineRuntime, de_queue_event_ids};
+use crate::file_api::file_inspect::{
+    API_OPTIONS, INSAPI_VERSION, PROBE_SIZEOF_INSPECT_API, PT_INSPECTOR, InspectApiRecord,
+};
+use crate::framework::base_api::PLUGIN_SO_RELOAD;
+use crate::framework::codec::PROTO_BIT__ARP;
+use crate::framework::inspector::InspectorType;
+use crate::network_inspectors::arp_spoof::arp_module::{ARP_MODULE_STATS, ArpSpoofModule};
+use crate::protocols::eth::eth_types;
+use crate::protocols::packet::{Packet, PROTO_BIT__ETH};
+use crate::protocols::wlan::{WLAN_FLAG_FROMDS, WLAN_FLAG_TODS};
+
+/// DEVIATION (documented at eval): the ground `++asstats.total_packets`
+/// (arp_spoof.cc :219) rides a THREAD_LOCAL SimpleStats (arp_module.cc
+/// :38) with no landed Rust owner (the 18a data-free posture; the U74
+/// capture_module.rs :20/:271-:274 zero-value precedent). The Rust twin
+/// rides the module-level ARP_MODULE_STATS seat (arp_module.rs) — a
+/// single zero-value SimpleStats, NEVER incremented (the ground's
+/// per-thread increment has no Rust peer). The eval body below cites the
+/// ground line; the counter is a documented no-op.
+
+/// Read a little-endian u16 from a raw byte slice (the ntohs face — the
+/// eval's `ntohs(ah->ea_hdr.ar_hrd)` etc. ride this; the ground reads the
+/// wire bytes big-endian via ntohs, so the Rust twin reads them
+/// big-endian too — from_be_bytes).
+#[inline]
+fn be_u16(b: &[u8]) -> u16 {
+    u16::from_be_bytes([b[0], b[1]])
+}
+
+/// Read a big-endian (network-order) u32 from 4 raw bytes — the
+/// `ah->arp_spa32` face (arp.h :38-:39 the union of arp_spa[4]/arp_spa32;
+/// the wire is big-endian, so from_be_bytes).
+#[inline]
+fn be_u32(b: &[u8]) -> u32 {
+    u32::from_be_bytes([b[0], b[1], b[2], b[3]])
+}
+
+/// Overlay helper: the layer getters (layer.rs) return `*const u8` (the
+/// Layer::start bytes); the eval reads them as fixed-size slices. DEVIATION
+/// (3): the raw-pointer-to-slice conversion is unsafe (the ground rides
+/// typed pointers; the Rust twin rides the wire bytes). The caller
+/// guarantees the layer is non-null and the header fits (the hrd/pro gate
+/// at cc :215-:217 precedes the ARP overlay; the ETH/WIFI branches read
+/// fixed-size heads).
+#[inline]
+unsafe fn layer_slice<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
+    unsafe { std::slice::from_raw_parts(ptr, len) }
+}
+
+/// ground: arp_spoof.cc :136-:147 `class ArpSpoof : public Inspector` —
+/// the inspector face. The ctor (cc :149-:152) takes the module and pulls
+/// its config via `mod->get_config()`; the dtor (cc :154-:157) deletes it.
+/// DEVIATION (b, arp_module.rs): the config is OWNED (Option<...>), so the
+/// dtor has no manual free — the value drops with the inspector.
+#[derive(Default)]
+pub struct ArpSpoof {
+    /// cc :146 `ArpSpoofConfig* config;` — the module-transferred config
+    /// (None when the module carried no config).
+    config: Option<ArpSpoofConfig>,
+}
+
+impl ArpSpoof {
+    /// ground: arp_spoof.cc :149-:152 `ArpSpoof::ArpSpoof(ArpSpoofModule*
+    /// mod) { config = mod->get_config(); }` — the ownership transfer.
+    pub fn new(module: &mut ArpSpoofModule) -> ArpSpoof {
+        ArpSpoof {
+            config: module.get_config(), // cc :151 `config = mod->get_config();`
+        }
+    }
+
+    /// ground: arp_spoof.cc :159-:163 `ArpSpoof::show(const SnortConfig*)
+    /// const` — `if (config) arp_config_show(config);`. The ground's
+    /// arp_config_show rides ConfigLogger::log_option/log_list (cc :117/
+    /// :127); the Rust arp_config_show (this file) returns the composed
+    /// lines as Option<String> (the no-LogEngine-seat posture, documented
+    /// at arp_config_show). The show face returns that Option.
+    pub fn show(&self) -> Option<String> {
+        match &self.config {
+            Some(cfg) => arp_config_show(cfg), // cc :161-:162
+            None => None,                      // cc :160 `if (config)` gate
+        }
+    }
+
+    /// ground: arp_spoof.cc :165-:265 `ArpSpoof::eval(Packet* p)`.
+    ///
+    /// DEVIATIONS (ground-cited, one per unrepresentable face):
+    ///
+    /// (1) `Profile profile(arpPerfStats)` (cc :167) — the profiler scope
+    ///     guard has NO landed Rust owner (the 18a data-free posture; the
+    ///     U74 capture_module.rs :20 posture). Dropped, cited here.
+    ///
+    /// (2) `assert(p->proto_bits & PROTO_BIT__ARP)` (cc :170) — the
+    ///     un-assert posture (the ips_msg.rs :144 precedent): the gate
+    ///     rides as a debug_assert + an early return when the bit is
+    ///     absent (the C caller guarantees the registration; the Rust
+    ///     face must not fault on an unregistered packet).
+    ///
+    /// (3) `const eth::EtherHdr* eh = layer::get_eth_layer(p)` (cc :177) —
+    ///     the Rust get_eth_layer (layer.rs) returns the Layer::start
+    ///     BYTES; the eval overlays the 14-byte EtherHdr shape (eth.h
+    ///     :44-:48: dst[6], src[6], type[2]) off those bytes. Same for the
+    ///     WifiHdr (24-byte 3-address, wlan.h :29-:37) and the EtherARP
+    ///     (28-byte, arp.h :32-:44) overlays.
+    ///
+    /// (4) `DetectionEngine::queue_event(GID, SID)` (cc :226/:231/:238/
+    ///     :243/:262) — the static seat has no Rust owner; the eval rides
+    ///     de_queue_event_ids(GID_ARP_SPOOF, sid, der) over a threaded
+    ///     `der: &mut DetectionEngineRuntime` (the ps_alert.rs U71
+    ///     precedent, ps_alert.rs :115/:138).
+    ///
+    /// (5) `++asstats.total_packets` (cc :219) — DEVIATION (c) at
+    ///     arp_module.rs: the ARP_MODULE_STATS zero-value seat is a
+    ///     documented no-op (no thread-local owner).
+    pub fn eval(&self, p: &Packet, der: &mut DetectionEngineRuntime) {
+        // cc :167 `Profile profile(arpPerfStats);` — DEVIATION (1): dropped.
+        // cc :170 `assert(p->proto_bits & PROTO_BIT__ARP);` — DEVIATION (2):
+        // the ground assert is a hard precondition (the inspector only ever
+        // sees ARP packets — the as_api proto_bits gate at cc :301). The
+        // Rust twin rides an early-return instead of a debug_assert so the
+        // no-ARP-bit path is a safe no-op (the ground would abort).
+        if (p.proto_bits & PROTO_BIT__ARP) == 0 {
+            return; // the un-assert early-return (DEVIATION (2))
+        }
+
+        // cc :175-:208: the ETH branch vs the WIFI branch dst/src selection.
+        let dst_mac_addr: [u8; 6];
+        let src_mac_addr: [u8; 6];
+
+        if (p.proto_bits & PROTO_BIT__ETH) != 0 {
+            // cc :175-:180
+            let Some(eh_bytes) = p.get_eth_layer() else {
+                return; // the ground would fault on nullptr; the Rust gate
+            };
+            // DEVIATION (3): overlay the 14-byte EtherHdr (eth.h :44-:48).
+            // ether_dst = bytes[0..6], ether_src = bytes[6..12].
+            let eh = unsafe { layer_slice(eh_bytes, 14) };
+            let mut dst = [0u8; 6];
+            let mut src = [0u8; 6];
+            dst.copy_from_slice(&eh[0..6]); // cc :178 ether_dst
+            src.copy_from_slice(&eh[6..12]); // cc :179 ether_src
+            dst_mac_addr = dst;
+            src_mac_addr = src;
+        } else {
+            // cc :183-:208: the WIFI branch.
+            let Some(wifi_bytes) = p.get_wifi_layer() else {
+                return; // cc :185-:186 `if (wifih == nullptr) return;`
+            };
+            // DEVIATION (3): overlay the 30-byte packed WifiHdr (the Rust
+            // twin wlan.rs :11-:28 is #[repr(C, packed)], so all fields
+            // are packed with no padding): frame_control u16 (0..2),
+            // duration_id u16 (2..4), addr1[6] (4..10), addr2[6] (10..16),
+            // addr3[6] (16..22), seq_control u16 (22..24), addr4[6]
+            // (24..30). NOTE: the C struct (wlan.h :29-:37) is NOT
+            // packed, but the Rust twin is; the eval rides the Rust
+            // layout (the wire bytes are read via the packed offsets).
+            let wifi = unsafe { layer_slice(wifi_bytes, 30) };
+            let frame_control = u16::from_le_bytes([wifi[0], wifi[1]]);
+            let mut addr1 = [0u8; 6];
+            let mut addr2 = [0u8; 6];
+            let mut addr3 = [0u8; 6];
+            let mut addr4 = [0u8; 6];
+            addr1.copy_from_slice(&wifi[4..10]); // wlan.h :32
+            addr2.copy_from_slice(&wifi[10..16]); // wlan.h :33
+            addr3.copy_from_slice(&wifi[16..22]); // wlan.h :34
+            addr4.copy_from_slice(&wifi[24..30]); // wlan.h :36 (packed offset 24)
+
+            if (frame_control & WLAN_FLAG_TODS) != 0 && (frame_control & WLAN_FLAG_FROMDS) != 0 {
+                // cc :189-:193
+                dst_mac_addr = addr3; // cc :191
+                src_mac_addr = addr4; // cc :192
+            } else if (frame_control & WLAN_FLAG_TODS) != 0 {
+                // cc :195-:198
+                src_mac_addr = addr2; // cc :196
+                dst_mac_addr = addr3; // cc :197
+            } else if (frame_control & WLAN_FLAG_FROMDS) != 0 {
+                // cc :200-:203
+                dst_mac_addr = addr1; // cc :201
+                src_mac_addr = addr3; // cc :202
+            } else {
+                // cc :205-:206
+                dst_mac_addr = addr1; // cc :205
+                src_mac_addr = addr2; // cc :206
+            }
+        }
+
+        // cc :210-:217: the ARP layer + the hrd/pro guard.
+        let Some(arp_bytes) = p.get_arp_layer() else {
+            return; // cc :213-:214 `if(!ah) return;`
+        };
+        // DEVIATION (3): overlay the 28-byte EtherARP (arp.h :32-:44):
+        // ea_hdr {ar_hrd u16, ar_pro u16, ar_hln u8, ar_pln u8, ar_op
+        // u16}, arp_sha[6], arp_spa[4], arp_tha[6], arp_tpa[4].
+        let ah = unsafe { layer_slice(arp_bytes, 28) };
+        let ar_hrd = be_u16(&ah[0..2]); // arp.h :25 (ar_hrd)
+        let ar_pro = be_u16(&ah[2..4]); // arp.h :26 (ar_pro)
+        // cc :215-:217: `ntohs(ar_hrd) != 0x0001 || ntohs(ar_pro) !=
+        // ETHERNET_TYPE_IP` -> return.
+        if ar_hrd != 0x0001 || ar_pro != eth_types::ETHERTYPE_IP {
+            return;
+        }
+
+        // cc :219 `++asstats.total_packets;` — DEVIATION (5): no-op.
+        // (The ground increments the THREAD_LOCAL SimpleStats; the Rust
+        // ARP_MODULE_STATS seat is a documented zero-value no-op.)
+
+        // cc :221-:250: the switch on ntohs(ar_op).
+        let ar_op = be_u16(&ah[8..10]); // arp.h :29 (ar_op)
+        match ar_op {
+            ARPOP_REQUEST => {
+                // cc :222-:232
+                if dst_mac_addr != ARP_BCAST {
+                    // cc :223-:225
+                    de_queue_event_ids(GID_ARP_SPOOF, ARPSPOOF_UNICAST_ARP_REQUEST, der); // cc :226
+                } else if src_mac_addr != arp_sha(ah) {
+                    // cc :228-:230
+                    de_queue_event_ids(GID_ARP_SPOOF, ARPSPOOF_ETHERFRAME_ARP_MISMATCH_SRC, der); // cc :231
+                }
+            }
+            ARPOP_REPLY => {
+                // cc :233-:245
+                if src_mac_addr != arp_sha(ah) {
+                    // cc :234-:236
+                    de_queue_event_ids(GID_ARP_SPOOF, ARPSPOOF_ETHERFRAME_ARP_MISMATCH_SRC, der); // cc :238
+                } else if dst_mac_addr != arp_tha(ah) {
+                    // cc :240-:242
+                    de_queue_event_ids(GID_ARP_SPOOF, ARPSPOOF_ETHERFRAME_ARP_MISMATCH_DST, der); // cc :243
+                }
+            }
+            _ => {} // the ground switch has no default arm
+        }
+
+        // cc :252-:253: the overwrite gate.
+        let Some(cfg) = &self.config else {
+            return; // the ground derefs config without a null check; the
+                    // Rust null-gate (the end() posture, arp_module.rs)
+        };
+        if !cfg.check_overwrite {
+            return; // cc :253
+        }
+
+        // cc :255-:264: the cache-overwrite lookup + alert.
+        let arp_spa32 = be_u32(&ah[10..14]); // arp.h :38 (arp_spa32)
+        if let Some(ipme) = lookup_ip_mac_entry_by_ip(&cfg.ipmel, arp_spa32) {
+            // cc :256-:257
+            let cmp_ether_src = src_mac_addr != ipme.mac_addr; // cc :258
+            let cmp_arp_sha = arp_sha(ah) != ipme.mac_addr; // cc :259
+            // cc :262-:263: `if (cmp_ether_src || cmp_arp_sha)`
+            if cmp_ether_src || cmp_arp_sha {
+                de_queue_event_ids(GID_ARP_SPOOF, ARPSPOOF_ARP_CACHE_OVERWRITE_ATTACK, der); // cc :262
+            }
+        }
+    }
+}
+
+/// Overlay helper: the 6-byte `arp_sha` (sender hardware address) off the
+/// 28-byte EtherARP bytes (arp.h :35, offset 10..16 — after the 8-byte
+/// ea_hdr). DEVIATION (3): the raw-bytes overlay.
+#[inline]
+fn arp_sha(arp_bytes: &[u8]) -> [u8; 6] {
+    let mut a = [0u8; 6];
+    a.copy_from_slice(&arp_bytes[10..16]);
+    a
+}
+
+/// Overlay helper: the 6-byte `arp_tha` (target hardware address) off the
+/// 28-byte EtherARP bytes (arp.h :41, offset 20..26 — after arp_sha[6] +
+/// arp_spa[4]). DEVIATION (3): the raw-bytes overlay.
+#[inline]
+fn arp_tha(arp_bytes: &[u8]) -> [u8; 6] {
+    let mut a = [0u8; 6];
+    a.copy_from_slice(&arp_bytes[20..26]);
+    a
+}
+
+// ============================================================================
+// as_api registration record (ground cc:272-:321)
+// ============================================================================
+
+/// mod_ctor / mod_dtor liveness pins — the InspectApiRecord has NO
+/// mod_ctor/mod_dtor slots (file_inspect.rs:486-508), so the module
+/// ctor/dtor liveness rides separate constants (the port_scan.rs /
+/// packet_capture.rs MOD_CTOR_LIVE/MOD_DTOR_LIVE law).
+/// ground cc:272-275: static Module* mod_ctor() { return new
+/// ArpSpoofModule; }  static void mod_dtor(Module* m) { delete m; }
+pub const MOD_CTOR_LIVE: bool = true;
+pub const MOD_DTOR_LIVE: bool = true;
+
+/// as_ctor / as_dtor liveness pins — ground cc:277-283:
+///   static Inspector* as_ctor(Module* m) { return new
+///   ArpSpoof(static_cast<ArpSpoofModule*>(m)); }
+///   static void as_dtor(Inspector* p) { delete p; }
+pub const AS_CTOR_LIVE: bool = true;
+pub const AS_DTOR_LIVE: bool = true;
+
+/// as_api - ground cc:285-312:
+///   InspectApi as_api = {
+///       { PT_INSPECTOR, sizeof(InspectApi), INSAPI_VERSION, 0,
+///         PLUGIN_SO_RELOAD, API_OPTIONS, MOD_NAME, MOD_HELP,
+///         mod_ctor, mod_dtor },
+///       IT_NETWORK, PROTO_BIT__ARP,
+///       nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+///       as_ctor, as_dtor, nullptr, nullptr };
+/// The InspectApiRecord (file_inspect.rs:486-508) is the landed 20-field
+/// record shape; the null faces ride as None/""/false (the packet_capture
+/// registration-only law). The mod_ctor/mod_dtor slots have no record
+/// counterpart; the liveness pins above record them.
+pub const ARP_SPOOF_API: InspectApiRecord = InspectApiRecord {
+    ptype: PT_INSPECTOR,
+    size: PROBE_SIZEOF_INSPECT_API,
+    api_version: INSAPI_VERSION,
+    version: 0,
+    features: PLUGIN_SO_RELOAD,
+    options: API_OPTIONS,
+    name: MOD_NAME,
+    help: MOD_HELP,
+    itype: InspectorType::Network as u32, // IT_NETWORK (inspector.h :250)
+    proto_bits: PROTO_BIT__ARP,           // cc :301
+    buffers: None,                        // cc :302 nullptr
+    service: "",                          // cc :303 nullptr -> ""
+    pinit: false,                         // cc :304 nullptr
+    pterm: false,                         // cc :305 nullptr
+    tinit: false,                         // cc :306 nullptr
+    tterm: false,                         // cc :307 nullptr
+    ctor: AS_CTOR_LIVE,                   // cc :308 as_ctor
+    dtor: AS_DTOR_LIVE,                   // cc :309 as_dtor
+    ssn: false,                           // cc :310 nullptr
+    reset: false,                         // cc :311 nullptr
+};
+
+/// nin_arp_spoof - ground cc:314-321:
+///   const BaseApi* nin_arp_spoof[] = { &as_api.base, nullptr };
+/// (Under BUILDING_SO the ground exports the same array as
+/// `SO_PUBLIC const BaseApi* snort_plugins[]` — cc:314-317.)
+/// The registration entry: the as_api base pointer + the null sentinel.
+pub const NIN_ARP_SPOOF: [Option<&InspectApiRecord>; 2] = [Some(&ARP_SPOOF_API), None];

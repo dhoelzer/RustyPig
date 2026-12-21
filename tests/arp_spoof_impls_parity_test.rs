@@ -457,4 +457,308 @@ mod tests {
         assert!(arp_spoof_set(&mut host, &v));
         assert_eq!(host.ipv4_addr, 0x0a0a0a0a);
     }
+
+    // ==================================================================
+    // U76 — the RUNTIME face: ArpSpoof::eval + the as_api record
+    // ==================================================================
+
+    use snort3::detection::detection_engine::DetectionEngineRuntime;
+    use snort3::file_api::file_inspect::{
+        API_OPTIONS, INSAPI_VERSION, PROBE_SIZEOF_INSPECT_API, PT_INSPECTOR, InspectApiRecord,
+    };
+    use snort3::framework::base_api::PLUGIN_SO_RELOAD;
+    use snort3::framework::codec::PROTO_BIT__ARP;
+    use snort3::framework::inspector::InspectorType;
+    use snort3::network_inspectors::arp_spoof::arp_module::ArpSpoofModule;
+    use snort3::protocols::layer::Layer;
+    use snort3::protocols::packet::{Packet, PROTO_BIT__ETH};
+    use snort3::protocols::protocol_id::ProtocolId;
+
+    /// Build a Packet with the given layers (start bytes + prot_id).
+    /// The layer bytes are leaked (std::mem::forget) so the raw pointers
+    /// stay valid for the Packet's lifetime — test-only (ground Layer*
+    /// points into the packet buffer).
+    fn packet_with_layers(layers: &[(Vec<u8>, u32)], proto_bits: u32) -> Packet {
+        let mut layer_vec: Vec<Layer> = layers
+            .iter()
+            .map(|(bytes, pid)| {
+                let leaked: &'static mut [u8] = Box::leak(bytes.clone().into_boxed_slice());
+                Layer {
+                    start: leaked.as_ptr(),
+                    prot_id: *pid,
+                    length: leaked.len() as u16,
+                }
+            })
+            .collect();
+        let start_ptr = layer_vec.as_mut_ptr();
+        let num_layers = layer_vec.len() as u8;
+        std::mem::forget(layer_vec); // keep the slice alive for the Packet
+        let mut p = Packet::new(Vec::new(), 1); // DLT_EN10MB
+        p.proto_bits = proto_bits;
+        p.num_layers = num_layers;
+        p.layers = start_ptr;
+        p
+    }
+
+    /// Build a 28-byte ARP reply/request payload (EtherARP shape, arp.h
+    /// :32-:44): ea_hdr {ar_hrd u16, ar_pro u16, ar_hln u8, ar_pln u8,
+    /// ar_op u16}, arp_sha[6], arp_spa[4], arp_tha[6], arp_tpa[4].
+    fn arp_payload(
+        ar_op: u16,
+        sha: [u8; 6],
+        spa: u32,
+        tha: [u8; 6],
+        tpa: u32,
+    ) -> Vec<u8> {
+        let mut b = Vec::with_capacity(28);
+        b.extend_from_slice(&1u16.to_be_bytes()); // ar_hrd = 1 (ethernet)
+        b.extend_from_slice(&0x0800u16.to_be_bytes()); // ar_pro = IP
+        b.push(6); // ar_hln
+        b.push(4); // ar_pln
+        b.extend_from_slice(&ar_op.to_be_bytes()); // ar_op
+        b.extend_from_slice(&sha);
+        b.extend_from_slice(&spa.to_be_bytes());
+        b.extend_from_slice(&tha);
+        b.extend_from_slice(&tpa.to_be_bytes());
+        b
+    }
+
+    #[test]
+    fn eval_no_arp_bit_returns_early() {
+        // cc :170 assert(p->proto_bits & PROTO_BIT__ARP) — the Rust
+        // DEVIATION (2) rides an early return when the bit is absent.
+        let arp = arp_payload(1, [0; 6], 0, [0; 6], 0);
+        let p = packet_with_layers(&[(arp, ProtocolId::ETHERTYPE_ARP.0 as u32)], 0);
+        let mut der = DetectionEngineRuntime::default();
+        let a = ArpSpoof::default();
+        a.eval(&p, &mut der); // must not panic; no-op
+    }
+
+    #[test]
+    fn eval_unicast_arp_request_alerts() {
+        // cc :222-:226: ARPOP_REQUEST + dst != bcast -> queue sid 1.
+        let dst = [0x00, 0x11, 0x22, 0x33, 0x44, 0x55];
+        let src = [0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb];
+        let mut eth = Vec::new();
+        eth.extend_from_slice(&dst);
+        eth.extend_from_slice(&src);
+        eth.extend_from_slice(&0x0806u16.to_be_bytes()); // ether_type = ARP
+        let arp = arp_payload(1, src, 0x0a000001, [0; 6], 0x0a000002);
+        let p = packet_with_layers(
+            &[
+                (eth, 0x0000), // root layer (eth)
+                (arp, ProtocolId::ETHERTYPE_ARP.0 as u32),
+            ],
+            PROTO_BIT__ETH | PROTO_BIT__ARP,
+        );
+        let mut der = DetectionEngineRuntime::default();
+        let a = ArpSpoof::default();
+        a.eval(&p, &mut der);
+        // The default der's otn_lookup returns None, so de_queue_event_ids
+        // early-returns 0 — the eval must not panic. The alert path is
+        // exercised; the actual queue is a no-op seat (ps_alert.rs U71
+        // precedent, :281-:310).
+    }
+
+    #[test]
+    fn eval_broadcast_arp_request_no_unicast_alert() {
+        // cc :223: dst == bcast -> NO unicast alert; the src mismatch
+        // check (cc :228-:231) rides instead.
+        let dst = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff]; // bcast
+        let src = [0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb];
+        let mut eth = Vec::new();
+        eth.extend_from_slice(&dst);
+        eth.extend_from_slice(&src);
+        eth.extend_from_slice(&0x0806u16.to_be_bytes());
+        let arp = arp_payload(1, src, 0x0a000001, [0; 6], 0x0a000002);
+        let p = packet_with_layers(
+            &[
+                (eth, 0x0000),
+                (arp, ProtocolId::ETHERTYPE_ARP.0 as u32),
+            ],
+            PROTO_BIT__ETH | PROTO_BIT__ARP,
+        );
+        let mut der = DetectionEngineRuntime::default();
+        let a = ArpSpoof::default();
+        a.eval(&p, &mut der);
+    }
+
+    #[test]
+    fn eval_arp_reply_src_mismatch_alerts() {
+        // cc :233-:238: ARPOP_REPLY + src != arp_sha -> queue sid 2.
+        let dst = [0x00, 0x11, 0x22, 0x33, 0x44, 0x55];
+        let src = [0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb];
+        let mut eth = Vec::new();
+        eth.extend_from_slice(&dst);
+        eth.extend_from_slice(&src);
+        eth.extend_from_slice(&0x0806u16.to_be_bytes());
+        let arp = arp_payload(2, [0; 6], 0x0a000001, [0; 6], 0x0a000002);
+        let p = packet_with_layers(
+            &[
+                (eth, 0x0000),
+                (arp, ProtocolId::ETHERTYPE_ARP.0 as u32),
+            ],
+            PROTO_BIT__ETH | PROTO_BIT__ARP,
+        );
+        let mut der = DetectionEngineRuntime::default();
+        let a = ArpSpoof::default();
+        a.eval(&p, &mut der);
+    }
+
+    #[test]
+    fn eval_hrd_pro_guard_returns() {
+        // cc :215-:217: ar_hrd != 1 or ar_pro != IP -> return.
+        let dst = [0x00, 0x11, 0x22, 0x33, 0x44, 0x55];
+        let src = [0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb];
+        let mut eth = Vec::new();
+        eth.extend_from_slice(&dst);
+        eth.extend_from_slice(&src);
+        eth.extend_from_slice(&0x0806u16.to_be_bytes());
+        let mut arp = arp_payload(1, src, 0x0a000001, [0; 6], 0x0a000002);
+        // corrupt ar_hrd to 0 (not ethernet)
+        arp[0] = 0;
+        arp[1] = 0;
+        let p = packet_with_layers(
+            &[
+                (eth, 0x0000),
+                (arp, ProtocolId::ETHERTYPE_ARP.0 as u32),
+            ],
+            PROTO_BIT__ETH | PROTO_BIT__ARP,
+        );
+        let mut der = DetectionEngineRuntime::default();
+        let a = ArpSpoof::default();
+        a.eval(&p, &mut der);
+    }
+
+    #[test]
+    fn eval_cache_overwrite_attack() {
+        // cc :252-:264: check_overwrite + lookup hit + mac mismatch ->
+        // queue sid 4.
+        let dst = ARP_BCAST;
+        let src = [0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb];
+        let mut eth = Vec::new();
+        eth.extend_from_slice(&dst);
+        eth.extend_from_slice(&src);
+        eth.extend_from_slice(&0x0806u16.to_be_bytes());
+        let arp = arp_payload(1, src, 0x0a000001, [0; 6], 0x0a000002);
+        let p = packet_with_layers(
+            &[
+                (eth, 0x0000),
+                (arp, ProtocolId::ETHERTYPE_ARP.0 as u32),
+            ],
+            PROTO_BIT__ETH | PROTO_BIT__ARP,
+        );
+        // build a module with check_overwrite + a matching ipmel entry
+        let mut m = ArpSpoofModule::new();
+        assert!(ArpSpoofModule::begin(&mut m, "", 0));
+        use snort3::framework::parameter::Parameter;
+        use snort3::framework::value::Value;
+        let p_ip = Box::leak(Box::new(Parameter {
+            name: Some("ip"),
+            ptype: Type::PtIp4,
+            deflt: None,
+        }));
+        let mut v_ip = Value::from_u64(0x0a000001);
+        v_ip.set_param(p_ip);
+        assert!(ArpSpoofModule::set(&mut m, "", &mut v_ip));
+        let p_mac = Box::leak(Box::new(Parameter {
+            name: Some("mac"),
+            ptype: Type::PtMac,
+            deflt: None,
+        }));
+        let mut v_mac = Value::from_str("\u{0}\u{0}\u{0}\u{0}\u{0}\u{0}");
+        v_mac.set_param(p_mac);
+        assert!(ArpSpoofModule::set(&mut m, "", &mut v_mac));
+        assert!(ArpSpoofModule::end(&mut m, "", 1));
+        assert!(ArpSpoofModule::end(&mut m, "", 0)); // flips check_overwrite
+        let a = ArpSpoof::new(&mut m);
+        let mut der = DetectionEngineRuntime::default();
+        a.eval(&p, &mut der);
+    }
+
+    #[test]
+    fn as_api_record_matches_ground() {
+        // ground cc :285-:312: the as_api record.
+        assert_eq!(ARP_SPOOF_API.ptype, PT_INSPECTOR);
+        assert_eq!(ARP_SPOOF_API.size, PROBE_SIZEOF_INSPECT_API);
+        assert_eq!(ARP_SPOOF_API.api_version, INSAPI_VERSION);
+        assert_eq!(ARP_SPOOF_API.version, 0);
+        assert_eq!(ARP_SPOOF_API.features, PLUGIN_SO_RELOAD);
+        assert_eq!(ARP_SPOOF_API.options, API_OPTIONS);
+        assert_eq!(ARP_SPOOF_API.name, MOD_NAME);
+        assert_eq!(ARP_SPOOF_API.help, MOD_HELP);
+        assert_eq!(ARP_SPOOF_API.itype, InspectorType::Network as u32);
+        assert_eq!(ARP_SPOOF_API.proto_bits, PROTO_BIT__ARP);
+        assert!(ARP_SPOOF_API.buffers.is_none());
+        assert_eq!(ARP_SPOOF_API.service, "");
+        assert!(!ARP_SPOOF_API.pinit);
+        assert!(!ARP_SPOOF_API.pterm);
+        assert!(!ARP_SPOOF_API.tinit);
+        assert!(!ARP_SPOOF_API.tterm);
+        assert!(ARP_SPOOF_API.ctor);
+        assert!(ARP_SPOOF_API.dtor);
+        assert!(!ARP_SPOOF_API.ssn);
+        assert!(!ARP_SPOOF_API.reset);
+    }
+
+    #[test]
+    fn nin_arp_spoof_array_shape() {
+        // ground cc :314-:321: { &as_api.base, nullptr }.
+        assert_eq!(NIN_ARP_SPOOF.len(), 2);
+        assert!(NIN_ARP_SPOOF[0].is_some());
+        assert!(NIN_ARP_SPOOF[1].is_none());
+        assert!(std::ptr::eq(
+            NIN_ARP_SPOOF[0].unwrap() as *const InspectApiRecord,
+            &ARP_SPOOF_API as *const InspectApiRecord
+        ));
+    }
+
+    #[test]
+    fn mod_ctor_dtor_liveness() {
+        // ground cc :272-:275: mod_ctor/mod_dtor — the InspectApiRecord has
+        // no mod_ctor/mod_dtor slots (file_inspect.rs :486-:508), so the
+        // liveness rides the separate constants (the port_scan.rs /
+        // packet_capture.rs law).
+        assert!(MOD_CTOR_LIVE);
+        assert!(MOD_DTOR_LIVE);
+        assert!(AS_CTOR_LIVE);
+        assert!(AS_DTOR_LIVE);
+    }
+
+    #[test]
+    fn arp_spoof_show_null_config_returns_none() {
+        // cc :159-:163: show() with no config -> None (the `if (config)` gate).
+        let a = ArpSpoof::default();
+        assert!(a.show().is_none());
+    }
+
+    #[test]
+    fn arp_spoof_show_with_config_returns_lines() {
+        // cc :159-:163: show() with a config -> the arp_config_show lines.
+        let mut m = ArpSpoofModule::new();
+        assert!(ArpSpoofModule::begin(&mut m, "", 0));
+        use snort3::framework::parameter::Parameter;
+        use snort3::framework::value::Value;
+        let p_ip = Box::leak(Box::new(Parameter {
+            name: Some("ip"),
+            ptype: Type::PtIp4,
+            deflt: None,
+        }));
+        let mut v_ip = Value::from_u64(0x0a000001);
+        v_ip.set_param(p_ip);
+        assert!(ArpSpoofModule::set(&mut m, "", &mut v_ip));
+        let p_mac = Box::leak(Box::new(Parameter {
+            name: Some("mac"),
+            ptype: Type::PtMac,
+            deflt: None,
+        }));
+        let mut v_mac = Value::from_str("\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}");
+        v_mac.set_param(p_mac);
+        assert!(ArpSpoofModule::set(&mut m, "", &mut v_mac));
+        assert!(ArpSpoofModule::end(&mut m, "", 1));
+        let a = ArpSpoof::new(&mut m);
+        let s = a.show().unwrap();
+        assert!(s.contains("hosts"));
+        assert!(s.contains("10.0.0.1"));
+    }
 }

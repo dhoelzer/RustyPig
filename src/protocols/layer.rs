@@ -61,6 +61,57 @@ impl Default for TunnelInfo {
     }
 }
 
+/// ground: layer.cc:49-63 `static inline const uint8_t*
+/// find_inner_layer(const Layer* lyr, uint8_t num_layers, ProtocolId
+/// prot_id)` — walk innermost-to-outermost; return the first Layer whose
+/// prot_id matches (its `start` bytes), else None (ground nullptr).
+/// DEVIATION: ground is a file-static free function; Rust makes it pub
+/// (the arp_spoof eval + the three getters below ride it). Null layers ->
+/// None (ground would fault; the C callers gate on populated packets).
+pub fn find_inner_layer(
+    lyr: *const Layer,
+    num_layers: u8,
+    prot_id: crate::protocols::protocol_id::ProtocolId,
+) -> Option<*const u8> {
+    // ground layer.cc:49-63: tmp = num_layers-1; lyr = &lyr[tmp];
+    // for (i = tmp; i >= 0; i--) { if (lyr->prot_id == prot_id) return
+    // lyr->start; lyr--; } return nullptr;
+    if lyr.is_null() {
+        return None;
+    }
+    let mut i = num_layers as i32 - 1;
+    while i >= 0 {
+        let layer = unsafe { &*lyr.offset(i as isize) };
+        if layer.prot_id == prot_id.0 as u32 {
+            return Some(layer.start);
+        }
+        i -= 1;
+    }
+    None
+}
+
+/// ground: layer.cc:65-80 the TWO-prot_id find_inner_layer overload —
+/// identical walk, matching EITHER id. (Used by get_arp_layer.)
+pub fn find_inner_layer2(
+    lyr: *const Layer,
+    num_layers: u8,
+    prot_id1: crate::protocols::protocol_id::ProtocolId,
+    prot_id2: crate::protocols::protocol_id::ProtocolId,
+) -> Option<*const u8> {
+    if lyr.is_null() {
+        return None;
+    }
+    let mut i = num_layers as i32 - 1;
+    while i >= 0 {
+        let layer = unsafe { &*lyr.offset(i as isize) };
+        if layer.prot_id == prot_id1.0 as u32 || layer.prot_id == prot_id2.0 as u32 {
+            return Some(layer.start);
+        }
+        i -= 1;
+    }
+    None
+}
+
 impl crate::protocols::packet::Packet {
     /// ground: `const Layer* get_mpls_layer(const Packet* const)` (layer.cc:140-148)
     pub fn get_mpls_layer(&self) -> Option<*const Layer> {
@@ -81,6 +132,70 @@ impl crate::protocols::packet::Packet {
             }
             None
         }
+    }
+
+    /// ground: `const uint8_t* get_root_layer(const Packet* const p)`
+    /// (layer.cc:258-264) — "since token ring is the grinder, its the
+    /// beginning of the packet": layers[0].start when num_layers > 0,
+    /// else None (ground nullptr).
+    pub fn get_root_layer(&self) -> Option<*const u8> {
+        // ground cc:261-263
+        if self.num_layers > 0 && !self.layers.is_null() {
+            unsafe { Some((*self.layers).start) }
+        } else {
+            None
+        }
+    }
+
+    /// ground: `const eth::EtherHdr* get_eth_layer(const Packet* const p)`
+    /// (layer.cc:180-191). Body: find_inner_layer(lyr, num_layers,
+    /// ETHERTYPE_TRANS_ETHER_BRIDGING) else get_root_layer(p) — "if no
+    /// inner eth layer, assume root layer is eth (callers job to
+    /// confirm)". DEVIATION: ground reinterprets the bytes to
+    /// eth::EtherHdr*; the Rust twin returns the Layer::start bytes —
+    /// the arp_spoof eval reads dst/src off those bytes itself (the
+    /// get_vlan_layer raw-bytes precedent).
+    pub fn get_eth_layer(&self) -> Option<*const u8> {
+        // ground cc:185-190
+        let eh = find_inner_layer(
+            self.layers,
+            self.num_layers,
+            crate::protocols::protocol_id::ProtocolId::ETHERTYPE_TRANS_ETHER_BRIDGING,
+        );
+        // ground cc:190: return eh ? eh : get_root_layer(p);
+        match eh {
+            Some(ptr) => Some(ptr),
+            None => self.get_root_layer(),
+        }
+    }
+
+    /// ground: `const arp::EtherARP* get_arp_layer(const Packet* const p)`
+    /// (layer.cc:104-112) — find_inner_layer over BOTH ETHERTYPE_ARP and
+    /// ETHERTYPE_REVARP (the 2-id overload). DEVIATION: ground
+    /// reinterprets to arp::EtherARP*; the Rust twin returns the Layer::
+    /// start bytes — the eval overlays the 28-byte EtherARP shape.
+    pub fn get_arp_layer(&self) -> Option<*const u8> {
+        // ground cc:109-111
+        find_inner_layer2(
+            self.layers,
+            self.num_layers,
+            crate::protocols::protocol_id::ProtocolId::ETHERTYPE_ARP,
+            crate::protocols::protocol_id::ProtocolId::ETHERTYPE_REVARP,
+        )
+    }
+
+    /// ground: `const wlan::WifiHdr* get_wifi_layer(const Packet* const p)`
+    /// (layer.cc:193-200) — find_inner_layer over ETHERNET_802_11.
+    /// DEVIATION: ground reinterprets to wlan::WifiHdr*; the Rust twin
+    /// returns the Layer::start bytes — the eval overlays the 24-byte
+    /// 3-address WifiHdr shape (wlan.h:29-37).
+    pub fn get_wifi_layer(&self) -> Option<*const u8> {
+        // ground cc:198-199
+        find_inner_layer(
+            self.layers,
+            self.num_layers,
+            crate::protocols::protocol_id::ProtocolId::ETHERNET_802_11,
+        )
     }
 
     /// ground: `const vlan::VlanTagHdr* get_vlan_layer(const Packet* const p)`
