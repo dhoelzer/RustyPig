@@ -56,6 +56,13 @@
 //!     file follows that shape. `RUSAGE_THREAD` is `1` on glibc (the
 //!     draft's `3` was wrong); `RUSAGE_SELF` is `0`. The mach/`__APPLE__`
 //!     leg (cc :62-:72) has no seat and is cite-only.
+//!     PORTABILITY (macOS fix): `libc::RUSAGE_THREAD` is a glibc/Linux-
+//!     only constant that macOS does not define, so the thread arm is
+//!     cfg-gated on `#[cfg(target_os = "linux")]` (the house
+//!     `control_mgmt.rs:294` precedent) and the portable `RUSAGE_SELF`
+//!     fallback rides everywhere else — the ground's own `#else` leg
+//!     (cc :79-:81). Without the gate the crate fails to compile on
+//!     macOS with `E0425: cannot find value RUSAGE_THREAD in crate libc`.
 //!
 //! (d) The `write()` leg rides the landed `PerfTracker::process` seam
 //!     (`fmt: &mut dyn PerfFormatterIo`, `out: &mut Option<File>`) rather
@@ -102,11 +109,24 @@ fn live_get_clocks(user: &mut libc::timeval, sys: &mut libc::timeval, wall: &mut
     let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
 
     // cc :75-:81 — #ifdef RUSAGE_LWP / #elif RUSAGE_THREAD / #else
-    // glibc defines RUSAGE_THREAD (== 1); the ground prefers it.
-    let r = unsafe { libc::getrusage(libc::RUSAGE_THREAD, &mut usage) };
-    if r != 0 {
-        // Fall back to RUSAGE_SELF (cc :80) if the thread resource
-        // is unavailable (e.g. on kernels/OSes without RUSAGE_THREAD).
+    // glibc defines RUSAGE_THREAD (== 1); the ground prefers it. The
+    // constant is glibc/Linux-only (macOS does not define it), so the
+    // thread arm is cfg-gated on Linux and the portable RUSAGE_SELF
+    // fallback rides everywhere else (the ground's #else leg, cc :79).
+    #[cfg(target_os = "linux")]
+    {
+        let r = unsafe { libc::getrusage(libc::RUSAGE_THREAD, &mut usage) };
+        if r != 0 {
+            // Fall back to RUSAGE_SELF (cc :80) if the thread resource
+            // is unavailable (e.g. on kernels/OSes without RUSAGE_THREAD).
+            let _ = unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) };
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        // The ground's #else leg (cc :79-:81): RUSAGE_SELF only. The
+        // mach/__APPLE__ thread leg (cc :62-:72) has no seat
+        // (deviation (c) cite-only).
         let _ = unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) };
     }
 
