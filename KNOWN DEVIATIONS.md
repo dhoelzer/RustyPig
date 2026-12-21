@@ -12022,6 +12022,24 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** TBD. **clippy:** TBD.
 
+## network_inspectors/port_scan/ps_detect.cc (row 491, the ps detect logic seat)
+
+**Ground:** `network_inspectors/port_scan/ps_detect.cc` (1312 L, md5 `8da3b5830621213b821d781de7d80937` @ add9cb2f, re-verified 2026-12-21). The C source carries the PortScan detection logic: hash lifecycle, tracker get/lookup, per-proto updates, alert predicates, dispatchers, and the detect loop.
+
+**Landing:** `src/network_inspectors/port_scan/ps_detect_logic.rs` - NEW LANDING (1521 L, U70, 2026-12-21).
+
+**Deviations:**
+- (a) **Node handle → arena slot.** The ground's `ps_tracker_get` returns `PS_TRACKER*` (the node's `data` payload). The Rust `XHash` stores payloads as `usize` in `nodes[].data`; the Rust port stores the **arena slot** as the payload and `tracker_get` returns that slot (cc :326-:328 parity: the MRU user data IS the tracker). All downstream consumers (`ps_tracker_update`, `ps_tracker_alert`, `ps_alert_dispatch`, `ps_detect`'s final `arena.ptr`) address the arena slot directly.
+- (b) **Borrow-safe dispatchers.** The four ground `ps_alert_*` dispatchers mutate `scanner->proto` and `scanned->proto` through distinct raw pointers. Rust expresses this as one generic dispatcher parameterized over the four `PsAlertConf` legs plus the per-leg `detect_scan_type` bit; the scanner `PsProto` is snapshotted (`Copy`) before any mutable borrow of `scanned`, so no dual live borrow exists. The icmp leg (sweep-only, scanner-targeted) routes through the same generic with `scanned` unused. Ground dispatch order preserved: ports → decoy → sweep → dist.
+- (c) **Local `ICMP_INFO_REQUEST`.** Landed `icmp4_types` lacks `INFO_REQUEST` (15); a local `pub const ICMP_INFO_REQUEST: u8 = 15` mirrors ground `icmp4.h`. Same for `ICMP_PKT_FILTERED` (13) used by `ps_get_proto`'s embedded-ICMP legs.
+- (d) **`PortScanCache::Default`.** `XHash` has no `Default`; the convenience `impl Default` builds a 0-row hash. The ground never Default-constructs `portscan_hash` (null pointer until `ps_init_hash`), so this is a convenience only.
+- (e) **`PADDING_GUARD_BEGIN/END` not ported** (cc :409, diagnostic-only per `cpp_macros.h` :62-:75).
+- (f) **`ps_filter_ignore` IP gates.** Ground cc :200/:255 call `is_ip()` which is strict (`IAT_4`/`IAT_6` only — ground ip.h :83-:84); fixtures must set `IpApiType::Ipv4` (the decode pipeline's `IAT_4`), not `set_addresses` (which lands `IAT_DATA`).
+- (g) **`spstats` access.** The ground `extern THREAD_LOCAL PsPegStats spstats` (cc :89) is reached through the landed `SPSTATS` seat via the new `ps_module::with_spstats` accessor; no second thread-local seat.
+- (h) **C types.** C `int` → i32, `unsigned short` → u16, `time_t` → i64 (Linux x86_64); raw pointers for C raw pointers; `PS_HASH_KEY` serializes to the fixed 48-byte key (protocol @0, scanner @4, group @22, scanned @24, pad @42, asid @44) with `keysize = 48`.
+
+**Suite:** `tests/ps_detect_parity_test.rs` (u70_* faces, 16 tests, ground identity pinned in-test). **clippy:** TBD.
+
 ## network_inspectors/port_scan/ps_module.h (row 490, the ps module header seat)
 
 **Ground:** `network_inspectors/port_scan/ps_module.h` (202 L / 6724 B, md5 `6a10b59c3ba1c055d5fe5733826279be` @ fe29cbe7403a). The C header declares the ps module interfaces for Snort.

@@ -278,6 +278,13 @@ thread_local! {
     static SPSTATS: std::cell::RefCell<PsPegStats> = std::cell::RefCell::new(PsPegStats { packets: 0, trackers: 0, alloc_prunes: 0, reload_prunes: 0, bytes_in_use: 0 });
 }
 
+/// cc :89 `extern THREAD_LOCAL PsPegStats spstats;` — public accessor
+/// into the thread-local seat (U70: ps_detect_logic reads/writes the
+/// peg stats through it; no second seat).
+pub fn with_spstats<F: FnOnce(&mut PsPegStats)>(f: F) {
+    SPSTATS.with(|s| f(&mut s.borrow_mut()));
+}
+
 /// cc :189-:192 `PortScanModule::PortScanModule() : Module(PS_NAME,
 /// PS_HELP, ps_params) { config = nullptr; }` — the ground ctor installs
 /// the three statics; `config` starts null (h :198).
