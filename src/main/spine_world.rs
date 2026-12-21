@@ -46,6 +46,67 @@ use crate::packet_io::trough::Trough;
 use crate::protocols::packet_manager::PacketManager;
 use crate::detection::parse_rule::RuleCoreState;
 
+// ======================================================================
+// cc main.cc :875 signal_check() / process.cc :460 init_signals() SEAT.
+//
+// The ground's live loop polls get_pending_signal() each iteration
+// (main.cc :875-:899 signal_check) and main_quit()s on SIGTERM/SIGINT,
+// which emits "** caught term signal\n" (main.cc :881) + "== stopping\n"
+// (:803) and dumps the statistics sections. The Rust port had no signal
+// handling, so `snort -i <iface>` (capture_live, max_packets = -1) ran
+// forever and never printed a single statistic. This seat installs a
+// SIGTERM/SIGINT handler that raises a process-wide flag; capture_live
+// drains the flag per-iteration so a Ctrl-C / kill stops the loop and the
+// stats still dump — the ground's observable live-stop behaviour.
+//
+// The handler is a bare `extern "C" fn` over a static AtomicBool (the
+// async-signal-safe face the ground's sig_ring mirrors: the C handler
+// only does an atomic store + siglongjmp-free flag set). libc is the
+// crate's single external dep, so sigaction rides it directly.
+// ======================================================================
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use crate::main::processp;
+
+/// cc main.cc :881 LogMessage("** caught %s signal\n") — the ground's
+/// signal-name face (process.cc :179-:181 sig_alias; the port REUSES
+/// processp::sig_alias, one-home law).
+static TERM_SIGNAL: AtomicBool = AtomicBool::new(false);
+
+/// The sigaction struct the host's libc expects (glibc x86_64 layout).
+#[repr(C)]
+struct SigAction {
+    sa_handler: usize, // handler fn ptr (or SIG_IGN/SIG_DFL sentinel)
+    sa_mask: u64,      // sigset_t (glibc x86_64: 128 bytes, we use 0)
+    sa_flags: u64,
+    sa_restorer: usize,
+}
+
+unsafe extern "C" {
+    fn sigaction(signum: i32, act: *const SigAction, oldact: *mut SigAction) -> i32;
+}
+
+/// The C handler trampoline: sets the process-wide flag. Async-signal-safe
+/// (a single relaxed atomic store, no allocation, no locks).
+extern "C" fn s_term_signal_handler(_signum: i32) {
+    TERM_SIGNAL.store(true, Ordering::Relaxed);
+}
+
+/// cc :460 init_signals() seat — install the SIGTERM/SIGINT handler.
+/// Returns true on success (the ground's add_signal legs :500-:514).
+fn install_term_signal_handlers() -> bool {
+    let handler = s_term_signal_handler as usize;
+    let act = SigAction {
+        sa_handler: handler,
+        sa_mask: 0,
+        sa_flags: 0,
+        sa_restorer: 0,
+    };
+    let ok_sigterm = unsafe { sigaction(processp::SIGTERM_, &act, std::ptr::null_mut()) } == 0;
+    let ok_sigint = unsafe { sigaction(processp::SIGINT_, &act, std::ptr::null_mut()) } == 0;
+    ok_sigterm && ok_sigint
+}
+
 /// The ground `SNORT_PROMPT` env face (`main.cc:1300`). The default prompt is
 /// `o")~ ` (the Snort++ prompt) — a cite, not a re-fork.
 pub fn prompt() -> String {
@@ -104,6 +165,12 @@ pub struct SpineWorld {
     /// packets. The bin leg sets this on the read/live path; the parity tests
     /// that consume LogEngine.out keep the default (false) and are unaffected.
     pub stream_stdout: bool,
+    /// cc main.cc :875 signal_check() seat — the ground's live loop polls
+    /// get_pending_signal() each iteration and main_quit()s on TERM/INT. The
+    /// Rust port installs a SIGTERM/SIGINT handler (init_signals seat) that
+    /// raises this flag; capture_live drains it per-iteration so a Ctrl-C /
+    /// kill stops the loop and the statistics sections still dump.
+    pub term_signal: bool,
 }
 
 impl Default for SpineWorld {
@@ -144,6 +211,7 @@ impl Default for SpineWorld {
             main_hook: None,
             rules: RuleCoreState::default(),
             stream_stdout: false,
+            term_signal: false,
         }
     }
 }
@@ -194,7 +262,7 @@ impl SpineWorld {
         let mut reader = PcapReader::new(BufReader::new(file))
             .map_err(|e| format!("parse {}: {e}", path))?;
 
-        let linktype = reader.global_header().linktype;
+        let linktype = reader.linktype();
         let mut count = 0;
 
         loop {
@@ -540,6 +608,17 @@ impl SpineWorld {
         let mut count = 0;
 
         loop {
+            // cc main.cc :875 signal_check() — drain the pending term signal each
+            // iteration. On SIGTERM/SIGINT the ground main_quit()s (emits
+            // "== stopping") and the analyzer stops; the Rust twin breaks here so
+            // the `-- [0]` tail + statistics sections still dump. (The flag is
+            // raised by the init_signals seat's handler over TERM_SIGNAL.)
+            if self.term_signal || TERM_SIGNAL.load(Ordering::Relaxed) {
+                self.log_message("** caught term signal\n");
+                self.log_message("== stopping\n");
+                break;
+            }
+
             match capture.next_packet() {
                 Ok(Some((hdr, data))) => {
                     let hdr_ref = unsafe { &*hdr };
@@ -573,10 +652,10 @@ impl SpineWorld {
                     }
                 }
                 Ok(None) => {
-                    // Timeout — no packet available. In live mode, we'd normally
-                    // continue looping, but for now we break (the ground DAQ layer
-                    // would return DAQ_RSTAT_TIMEOUT and the analyzer would decide).
-                    break;
+                    // Timeout — no packet available within to_ms. In live mode,
+                    // continue polling (ground DAQ returns DAQ_RSTAT_TIMEOUT and
+                    // the analyzer retries). Only break on max_packets or error.
+                    continue;
                 }
                 Err(e) => {
                     return Err(format!("read {device}: {e}"));
@@ -595,7 +674,15 @@ impl SpineWorld {
 impl SnortWorld for SpineWorld {
     // ---- main/process.h (NEVER landed) — seats ----
     fn set_main_thread(&mut self) {} // cc :426 seat (ProcessState wall)
-    fn init_signals(&mut self) {} // cc :108 seat (signal wall)
+    fn init_signals(&mut self) {
+        // cc :108 / process.cc :460 init_signals() — install the SIGTERM/SIGINT
+        // handler so the live loop can stop cleanly (signal_check seat). The
+        // ground also installs the 5 crash-sig + reload + stats arms; those ride
+        // the processp original_sigactions seat (DEV-019) and are not re-forked.
+        if install_term_signal_handlers() {
+            self.term_signal = TERM_SIGNAL.load(Ordering::Relaxed);
+        }
+    }
     fn store_snort_info_strings(&mut self) {} // cc :114 seat
     fn enter_chroot(&mut self, _chroot_dir: &str, _log_dir: &mut String) -> bool {
         false // cc :273 seat
