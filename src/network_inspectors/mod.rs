@@ -1,5 +1,6 @@
 pub mod appid;
 pub mod extractor;
+pub mod network_inspectors;
 pub mod normalize;
 pub mod perf_monitor;
 

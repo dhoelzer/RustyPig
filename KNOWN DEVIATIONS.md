@@ -12071,6 +12071,19 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** `tests/ipobj_parity_test.rs` (u72_* faces, 12 tests + the 7 pre-existing ipobj faces, ground identity 459 L / `b3437a9a...` pinned in-test via `md5sum`). **clippy:** TBD.
 
+## network_inspectors/network_inspectors.cc (row 496, the network-inspector registry-loader seat)
+
+**Ground:** `network_inspectors/network_inspectors.cc` (77 L / 2439 B, md5 `7f17a6558bcfb481f0de8828133785b2` @ 861f6666) + `network_inspectors/network_inspectors.h` (26 L / 1147 B, md5 `b15f049b3058d412ad97fa734579c255`). The C face declares `void load_network_inspectors();` (h :23) and implements it at cc :57-:76: it registers the `network_inspectors[]` static array (cc :49-:55 — binder, normalize, reputation, nullptr) plus the individually-loaded nin_* arrays (nin_appid, nin_extractor, nin_perf_monitor, nin_port_scan, nin_rna; snort_ml_engine/snort_ml under HAVE_LIBML/USE_LIBML_MOCK; arp_spoof/packet_capture under STATIC_INSPECTORS). Ground calls it from `PluginManager::load_plugins`' static-plugin chain (plugin_manager.cc:620).
+
+**Landing:** `src/network_inspectors/network_inspectors.rs` — the loader face `load_network_inspectors()` + the `nin_registry` module (ALWAYS_ON / INDIVIDUAL arrays + `registration_order()`), replacing the prior orphan stub. Registered in `src/network_inspectors/mod.rs`.
+
+**Deviations:**
+- (a) **`PluginManager::load_plugins` not wired (cc :59, :61-:65, :68-:75).** The PluginManager is landed as a live struct (managers/plugin_manager.rs:125) with working `load_plugins` (:311) / `register_plugin` (:910), BUT registration needs the nin_* BaseApi arrays exported from each inspector module, and only port_scan carries a registration face today (port_scan.rs `nin_port_scan` — a name/count walk, no BaseApi static). The other nine nin_* arrays are not yet exported. The loader face is landed as a faithful placeholder (the search_engines.rs row 940 / loggers.rs posture) documenting the dependency.
+- (b) **Ground `#ifdef` gates recorded, not compiled.** HAVE_LIBML/USE_LIBML_MOCK (snort_ml pair) and STATIC_INSPECTORS (arp_spoof/packet_capture) are recorded in the comments; the Rust face is a single no-op regardless of build config.
+- (c) **Call site not wired.** The ground C face is called from plugin_manager.cc:620; the Rust PluginManager has no static-load chain yet, so the loader function is the landed face.
+
+**Suite:** `src/network_inspectors/network_inspectors.rs` in-module tests (4 tests: registration order, always-on array, loader callable, struct). **clippy:** TBD.
+
 ## network_inspectors/port_scan/ps_module.h (row 490, the ps module header seat)
 
 **Ground:** `network_inspectors/port_scan/ps_module.h` (202 L / 6724 B, md5 `6a10b59c3ba1c055d5fe5733826279be` @ fe29cbe7403a). The C header declares the ps module interfaces for Snort.
