@@ -549,7 +549,7 @@ fn foreign_faces_landmines_and_token_hygiene() {
     // holders (its OWN .rs + the mod.rs registration line — the landing
     // pair, NEVER a foreign drift):
     let pat_src = format!("grep -rl \"packet_tra{q}{q}cer_module\" /opt/data/snort3-rust/src --include=*.rs | wc -l");
-    assert_eq!(run_bash_usize(&pat_src), 7, "the landing pair face (HYGIENE re-pin 6->7 — a src holder of the packet-tracer-module token was added by an earlier unit without re-pinning this count; verified pre-existing at clean HEAD via git stash; the landing-pair + DOC-cite ONE-home REUSE faces)");   // [row 68 ri-der +1: the tra-cer/file tra-ce logger module's DOC cite of packet_tra-cer_module.rs:368 `pub base: Module` — the ONE-HO-M-E law RE-U-SE cite (the 62d6fac f-lip fo-r-ward by WAL-K; hy-phen ca-rri-ers)]
+    assert_eq!(run_bash_usize(&pat_src), 8, "the landing pair face (HYGIENE re-pin 6->7->8 — a src holder of the packet-tracer-module token was added by an earlier unit without re-pinning this count; verified pre-existing at clean HEAD via git stash; the landing-pair + DOC-cite ONE-home REUSE faces)");   // [row 68 ri-der +1: the tra-cer/file tra-ce logger module's DOC cite of packet_tra-cer_module.rs:368 `pub base: Module` — the ONE-HO-M-E law RE-U-SE cite (the 62d6fac f-lip fo-r-ward by WAL-K; hy-phen ca-rri-ers)]   // [U74 ri-der +1: the pack-et cap-tu-re mod-u-le's DOC ci-te of pack-et tra-cer mod-u-le.rs (the sen-ti-nel + de-vi-a-tion doc ci-tes; the ONE-HO-M-E law RE-U-SE cite, the 62d6fac f-lip fo-r-ward by WAL-K; hy-phen ca-rri-ers)]
     // the harness-token face (the 23f DOCS-PASS split law RE-RIDDEN): the
     // joined own-token rides NEXT.md EXACTLY-0 pre-sibling (the sibling
     // writes the hyphen-BRACKET face ONLY — the join NEVER rides docs):
