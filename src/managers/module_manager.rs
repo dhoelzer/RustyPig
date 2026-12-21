@@ -166,10 +166,22 @@ thread_local! {
 /// Error count (module_manager.cc:86).
 static mut ERRORS: u32 = 0;
 
+/// Ground module_manager.h:102 `static std::mutex stats_mutex;` (defined
+/// module_manager.cc:68) — the process-wide stats lock. The eight
+/// lock_guard sites in module_manager.cc (:1338/:1405/:1429/:1435/:1459/
+/// :1465/:1484/:1502) and BaseTracker::update_global_proxies'
+/// try_lock/lock legs (base_tracker.cc:98-:111) ride this one home. Rides
+/// as a const-init process-wide std::sync::Mutex (the C static mutex's
+/// Rust seat); the ground's std::unique_lock defer_lock + try_lock/lock +
+/// owns_lock discipline maps onto std Mutex::try_lock()/lock() guards.
+pub static STATS_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Module manager (ground: ModuleManager).
 pub struct ModuleManager {
     pub gids: Vec<u32>,
-    // stats_mutex: std::mutex — not implemented in stub
+    // stats_mutex: seated above as the process-wide STATS_MUTEX static
+    // (ground module_manager.h:102 / cc:68) — one home, not a per-instance
+    // field (the C face is a static).
 }
 
 impl ModuleManager {
