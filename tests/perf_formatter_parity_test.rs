@@ -108,9 +108,9 @@ fn ground_pair_identity() {
 #[test]
 fn landing_identity() {
     let bytes = read(Path::new("/opt/data/snort3-rust/src/network_inspectors/perf_monitor/perf_formatter.rs"));
-    // 206 L / 8947 B / md5 b68677fedf97ae1d62a04bf2ef46cbea
-    assert_eq!(bytes.len(), 8947);
-    assert_eq!(md5_hex(&bytes), "b68677fedf97ae1d62a04bf2ef46cbea");
+    // 209 L / 9206 B / md5 e8839c0eda3f8ca46fd378851e6f21ad
+    assert_eq!(bytes.len(), 9206);
+    assert_eq!(md5_hex(&bytes), "e8839c0eda3f8ca46fd378851e6f21ad");
 }
 
 /// Test 3: FormatterType discriminants match the C enum (h :59-:64).

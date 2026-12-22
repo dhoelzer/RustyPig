@@ -108,11 +108,11 @@ fn ground_pair_identity() {
 fn landing_identity() {
     let bytes =
         read(Path::new("/opt/data/snort3-rust/src/network_inspectors/perf_monitor/cpu_tracker.rs"));
-    // 568 L / 26965 B / md5 9ac614e3fe7af7aaa411e4504db97841
-    assert_eq!(bytes.len(), 26965);
+    // 569 L / 26990 B / md5 d6b8026a88ac50f3d4b9a7f0eb5e7ee4
+    assert_eq!(bytes.len(), 26990);
     assert_eq!(
         md5_hex(&bytes),
-        "9ac614e3fe7af7aaa411e4504db97841"
+        "d6b8026a88ac50f3d4b9a7f0eb5e7ee4"
     );
 }
 

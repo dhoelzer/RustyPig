@@ -337,11 +337,11 @@ fn landing_identity() {
     let bytes = read(Path::new(
         "/opt/data/snort3-rust/src/network_inspectors/perf_monitor/base_tracker.rs",
     ));
-    // 832 L / 38135 B / md5 a128959f9046b713483c21f3828af7bd
-    assert_eq!(bytes.len(), 38135);
+    // 834 L / 38309 B / md5 07fedfbc545a92763dd366de518b98d8
+    assert_eq!(bytes.len(), 38309);
     assert_eq!(
         md5_hex(&bytes),
-        "a128959f9046b713483c21f3828af7bd"
+        "07fedfbc545a92763dd366de518b98d8"
     );
 }
 

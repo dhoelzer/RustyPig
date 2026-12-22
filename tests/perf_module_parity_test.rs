@@ -113,9 +113,9 @@ fn ground_identity() {
 #[test]
 fn landing_identity() {
     let bytes = read(Path::new("/opt/data/snort3-rust/src/network_inspectors/perf_monitor/perf_module.rs"));
-    // 198 L / 10689 B / md5 5dc1f24fdb1bd16317646737f9eb4de8
-    assert_eq!(bytes.len(), 10689);
-    assert_eq!(md5_hex(&bytes), "5dc1f24fdb1bd16317646737f9eb4de8");
+    // 289 L / 15583 B / md5 c1312a6eb4e59f60dbb07a8543de7db5
+    assert_eq!(bytes.len(), 15583);
+    assert_eq!(md5_hex(&bytes), "c1312a6eb4e59f60dbb07a8543de7db5");
 }
 
 /// Test 3: the name/help + PERF_* flags + file-size consts VERBATIM.

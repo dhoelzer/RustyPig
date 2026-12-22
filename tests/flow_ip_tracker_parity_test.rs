@@ -166,13 +166,13 @@ fn landing_identity() {
     let bytes = read(&prod);
     assert_eq!(
         bytes.len(),
-        58326,
-        "landing flow_ip_tracker.rs size drifted: expected 58326 B, got {}",
+        58332,
+        "landing flow_ip_tracker.rs size drifted: expected 58332 B, got {}",
         bytes.len()
     );
     assert_eq!(
         md5_hex(&bytes),
-        "c5e1eb33371bf31edf6def7b2a1e0216",
+        "7bedc560be0b6b141e985dbce85089ed",
         "landing flow_ip_tracker.rs md5 drifted — re-measure and re-pin"
     );
 }

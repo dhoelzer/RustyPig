@@ -1302,8 +1302,8 @@ impl<'a> FlowIpFormatterIo<'a> {
 impl<'a> crate::network_inspectors::perf_monitor::perf_tracker::PerfFormatterIo
     for FlowIpFormatterIo<'a>
 {
-    fn init_output(&mut self, out: Option<&mut std::fs::File>) {
-        self.fmt.init_output(out.map(|f| &*f));
+    fn init_output(&mut self, mut out: Option<&mut std::fs::File>) {
+        self.fmt.init_output(out.as_deref_mut());
         self.collect_keys();
     }
 
