@@ -157,13 +157,15 @@ fn ground_pair_identity() {
 // ---------------------------------------------------------------------------
 // Test 2: landing identity — the Rust module md5. FINALIZED LAST (the
 // landing-identity chicken-and-egg law). The production file lives in
-// THIS worktree (the provisional row has not merged to master), so the
-// pin rides the worktree tree — TWIN PIN LAW, HOUSE_LAWS :14.
+// THE master tree (the row merged at 166401aa), so the pin rides the
+// master tree — TWIN PIN LAW, HOUSE_LAWS :14 (house absolute-path
+// convention; the former /opt/data/wt/p3-misc worktree path was removed
+// post-merge and broke this test until re-pointed here).
 // ---------------------------------------------------------------------------
 #[test]
 fn landing_identity() {
     let bytes = read(Path::new(
-        "/opt/data/wt/p3-misc/src/network_inspectors/perf_monitor/perf_monitor.rs",
+        "/opt/data/snort3-rust/src/network_inspectors/perf_monitor/perf_monitor.rs",
     ));
     // 1109 L / 48375 B / md5 e830c0bda4b622141c5dfb59f65fd8f4
     assert_eq!(bytes.len(), 48375);
