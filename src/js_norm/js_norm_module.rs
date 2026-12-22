@@ -7,9 +7,13 @@
 //! Deviations:
 //! - The C `JSNormModule` static tables (`params`, `peg_names`, `events`)
 //!   land VERBATIM as Rust statics (the peg-table / rule-table laws). The
-//!   `config: JSNormConfig*` member rides the bare `JsConfig` stub seam
-//!   (js_config.rs is a bare stub — the ground lifetime semantics cannot be
-//!   mirrored without fabricating a struct), so NO config-writing legs land.
+//!   `config: JSNormConfig*` member (h:83) seam was the bare `JsConfig`
+//!   stub; js_config.rs NOW LANDS the real `JSNormConfig` record (U86:
+//!   six NSDMI scalars + two ignore-set faces, js_config.h:26-:36). The
+//!   module's begin()/set() config-WRITING legs (cc:122-:175) are still
+//!   NOT landed — the record exists, but this module does not yet carry
+//!   the config member (the write legs ride with a future module row;
+//!   NO config-writing legs land here).
 //! - The ground `get_pegs()`/`get_counts()` return the module-OWNED
 //!   `peg_names`/`peg_counts` tables (unlike DetectionModule, which returns
 //!   the GLOBAL `pc_names`/`pc` from utils/stats) — so the JSNorm peg face
@@ -105,9 +109,10 @@ thread_local! {
 /// js_norm_module.h:25-81 `class JSNormModule`. The ctor is zero-arg
 /// (js_norm_module.cc:116 `JSNormModule::JSNormModule() :
 /// Module(s_name, s_help, params), config(nullptr) { }`). The `config:
-/// JSNormConfig*` member (h:83) rides the bare `JsConfig` stub seam — the
-/// ground begin()/set() config-writing legs are NOT landed (fabrication risk;
-/// js_config.rs is a bare stub).
+/// JSNormConfig*` member (h:83) seam is REAL at the record face since U86
+/// (js_config.rs lands `JSNormConfig`); this module still does NOT carry
+/// the member — the ground begin()/set() config-writing legs are NOT
+/// landed (fabrication risk; the record-threading law).
 pub struct JsNormModule
 {
     /// the landed `Module` base (framework/module.rs:276).
@@ -119,8 +124,9 @@ impl JsNormModule
     /// cc:116 `JSNormModule::JSNormModule() : Module(s_name, s_help, params),
     /// config(nullptr) { }` — the params ctor face (the module.cc :65-:70
     /// is_list=false NSDMI face; the memory_module.rs:214 precedent). The
-    /// `config(nullptr)` init rides the bare JsConfig stub seam (no config
-    /// field landed; the ground config legs are NOT landed).
+    /// `config(nullptr)` init rides the seam: the JSNormConfig record is
+    /// REAL (js_config.rs, U86) but this module carries no config member
+    /// (the ground config legs are NOT landed).
     pub fn new() -> JsNormModule {
         JsNormModule {
             base: Module::new_params(S_NAME, S_HELP, Some(&JSNORM_PARAMS), false),
