@@ -14,9 +14,10 @@
 //!
 //! DEVIATIONS pinned by this file (full text in the production header
 //! doc-block, deviations (a)-(q)):
-//!   (a) the ground's owned `PerfConfig*` seat rides the local
-//!       `PerfConfigSeat` value seat (perf_module.rs LEFT-OPEN behind
-//!       the PluginManager wall);
+//!   (a) the ground's owned `PerfConfig*` seat rides the real landed
+//!       `PerfConfig` (perf_module.rs :162; the `modules`/`resolve`
+//!       legs stay LEFT-OPEN behind the PluginManager wall — the
+//!       former `PerfConfigSeat` placeholder was REMOVED by U85-item-1);
 //!   (i)/(l) the tracker polymorphism rides the caller-supplied
 //!       `Tracker` seam closures (the landed sibling family has no
 //!       shared trait);
@@ -28,12 +29,12 @@ use std::fs;
 use std::path::Path;
 
 use snort3::network_inspectors::perf_monitor::perf_module::{
-    PerfConstraints, PERF_BASE, PERF_CPU, PERF_FLOW, PERF_FLOWIP, PERF_SUMMARY,
+    PerfConfig, PerfConstraints, PERF_BASE, PERF_CPU, PERF_FLOW, PERF_FLOWIP, PERF_SUMMARY,
 };
 use snort3::network_inspectors::perf_monitor::perf_monitor::{
     perf_mon_reload_tuner_tinit, perf_mon_reload_tuner_tune_resources, perfmon_stats, pmstats,
     ready_state, ready_to_process, reset_ready_state, seat_flow_ip, seat_trackers,
-    set_t_constraints, t_constraints, tracker_names, Tracker, PerfConfigSeat, PerfMonitor,
+    set_t_constraints, t_constraints, tracker_names, Tracker, PerfMonitor,
 };
 
 use snort3::detection::ips_context::DAQ_PktHdr_t;
@@ -271,23 +272,38 @@ fn t_constraints_seat() {
 }
 
 // ---------------------------------------------------------------------------
-// Test 5: PerfConfigSeat default + constraints field (dev. (a)).
+// Test 5: the real PerfConfig defaults + constraints field (dev. (a),
+// U85-item-1). Expected values re-parsed from the ground perf_module.h
+// NSDMI defaults (:91-:99) + the ctor's default-constructed constraints
+// (:104 `constraints = new PerfConstraints;`, whose own defaults are
+// perf_module.h :79-:82) — never hand-computed (TWIN-FROM-GROUND).
 // ---------------------------------------------------------------------------
 #[test]
 fn config_seat_defaults() {
-    let cfg = PerfConfigSeat::default();
-    assert_eq!(cfg.perf_flags, 0); // perf_module.h :91
-    assert_eq!(cfg.pkt_cnt, 0); // :92
-    assert_eq!(cfg.sample_interval, 0); // :93
-    assert_eq!(cfg.max_file_size, 0); // :94
-    assert!(!cfg.flow_ip_all); // :97
-    // PerfConstraints has no PartialEq (perf_module.rs :122) — compare
-    // the fields (dev. pinned).
+    let cfg = PerfConfig::default();
+    assert_eq!(cfg.perf_flags, 0); // perf_module.h :91 `int perf_flags = 0;`
+    assert_eq!(cfg.pkt_cnt, 0); // h :92 `uint32_t pkt_cnt = 0;`
+    assert_eq!(cfg.sample_interval, 0); // h :93 `unsigned sample_interval = 0;`
+    assert_eq!(cfg.max_file_size, 0); // h :94 `uint64_t max_file_size = 0;`
+    assert_eq!(cfg.flow_max_port_to_track, 0); // h :95 `int flow_max_port_to_track = 0;`
+    assert_eq!(cfg.flowip_memcap, 0); // h :96 `size_t flowip_memcap = 0;`
+    assert!(!cfg.flow_ip_all); // h :97 `bool flow_ip_all = false;`
+    assert_eq!(cfg.format, snort3::network_inspectors::perf_monitor::perf_module::PerfFormat::Csv); // h :98
+    assert_eq!(cfg.output, snort3::network_inspectors::perf_monitor::perf_module::PerfOutput::ToFile); // h :99
+    // PerfConstraints has no PartialEq (perf_module.rs :128) — compare
+    // the fields (dev. pinned). The ground ctor (:104) default-
+    // constructs them (perf_module.h :79-:82).
     assert!(!cfg.constraints.flow_ip_enabled);
     assert_eq!(cfg.constraints.sample_interval, 0);
     assert_eq!(cfg.constraints.pkt_cnt, 0);
     assert!(!cfg.constraints.flow_ip_all);
-    assert!(cfg.resolve.is_none()); // the PerfConfig::resolve hook (cc :240)
+    // h :104 ctor face: PerfConfig::new() (perf_module.rs :210) rides
+    // the same default seat (the owned inline constraints need no heap
+    // ctor/dtor — the C's h :104/:105 pair has no Rust analogue).
+    let cfg2 = PerfConfig::new();
+    assert_eq!(cfg2.perf_flags, cfg.perf_flags);
+    assert_eq!(cfg2.pkt_cnt, cfg.pkt_cnt);
+    assert!(!cfg2.constraints.flow_ip_enabled);
 }
 
 // ---------------------------------------------------------------------------
@@ -296,7 +312,7 @@ fn config_seat_defaults() {
 // ---------------------------------------------------------------------------
 #[test]
 fn constraints_accessors_and_swap() {
-    let mut cfg = PerfConfigSeat::default();
+    let mut cfg = PerfConfig::default();
     cfg.constraints = PerfConstraints::new_with(false, 10, 5, true);
     let mut pm = PerfMonitor::new(&mut cfg);
 
@@ -318,11 +334,11 @@ fn constraints_accessors_and_swap() {
 // ---------------------------------------------------------------------------
 #[test]
 fn original_constraints_face() {
-    let mut cfg = PerfConfigSeat::default();
+    let mut cfg = PerfConfig::default();
     cfg.sample_interval = 3;
     cfg.pkt_cnt = 9;
     cfg.flow_ip_all = true;
-    let mut pm = PerfMonitor::new(&mut cfg);
+    let pm = PerfMonitor::new(&mut cfg);
 
     let oc = pm.get_original_constraints();
     assert!(!oc.flow_ip_enabled); // cc :451
@@ -338,7 +354,7 @@ fn original_constraints_face() {
 #[test]
 fn tinit_update_trackers_wiring() {
     reset_ready_state();
-    let mut cfg = PerfConfigSeat::default();
+    let mut cfg = PerfConfig::default();
     cfg.perf_flags = PERF_BASE | PERF_CPU | PERF_FLOW;
     cfg.constraints = PerfConstraints::default();
     let mut pm = PerfMonitor::new(&mut cfg);
@@ -391,7 +407,7 @@ fn tinit_update_trackers_wiring() {
 #[test]
 fn profiling_enable_disable_and_get_flow_ip() {
     reset_ready_state();
-    let mut cfg = PerfConfigSeat::default();
+    let mut cfg = PerfConfig::default();
     cfg.perf_flags = PERF_BASE;
     let mut pm = PerfMonitor::new(&mut cfg);
 
@@ -434,7 +450,7 @@ fn profiling_enable_disable_and_get_flow_ip() {
 #[test]
 fn eval_counter_and_statics() {
     reset_ready_state();
-    let mut cfg = PerfConfigSeat::default();
+    let mut cfg = PerfConfig::default();
     cfg.perf_flags = PERF_BASE;
     cfg.constraints = PerfConstraints::default();
     let mut pm = PerfMonitor::new(&mut cfg);
@@ -505,7 +521,7 @@ fn eval_counter_and_statics() {
 // ---------------------------------------------------------------------------
 #[test]
 fn show_transcript() {
-    let mut cfg = PerfConfigSeat::default();
+    let mut cfg = PerfConfig::default();
     cfg.perf_flags = PERF_BASE | PERF_CPU | PERF_FLOW | PERF_FLOWIP | PERF_SUMMARY;
     cfg.flow_max_port_to_track = 4;
     cfg.flowip_memcap = 1024;
@@ -539,7 +555,7 @@ fn show_transcript() {
 #[test]
 fn reload_tuner_faces() {
     reset_ready_state();
-    let mut cfg = PerfConfigSeat::default();
+    let mut cfg = PerfConfig::default();
     let pm = PerfMonitor::new(&mut cfg);
 
     // cc :311-:327: flow_ip_enabled=false -> the disable leg (cc
