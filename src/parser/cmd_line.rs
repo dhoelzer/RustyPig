@@ -40,9 +40,10 @@
 
 use crate::framework::parameter::{Parameter, Type as PtType};
 use crate::framework::value::Value;
+use crate::main::snort_configp::LOG_DUMP;
 use crate::main::snort_module::{
-    SnortConfigMirror, SnortModule, S_PARAMS, RUN_FLAG__INLINE, RUN_FLAG__INLINE_TEST,
-    RUN_FLAG__READ,
+    SnortConfigMirror, SnortModule, S_PARAMS, LOGGING_FLAG__VERBOSE, RUN_FLAG__INLINE,
+    RUN_FLAG__INLINE_TEST, RUN_FLAG__READ,
 };
 use crate::packet_io::sfdaq_config::SFDAQConfig;
 use crate::utils::cfmt::Arg;
@@ -326,6 +327,28 @@ pub fn parse_cmd_line(argv: &[&str], w: &mut crate::main::snort_module::NullWorl
         // `sm->end(nullptr, 0, sc)` — the landed `end` takes (&str, i32,
         // &mut mirror); the C nullptr fqn rides the empty-string face.
         check_flags(&mut sc);
+    }
+
+    // FIX (-v display parity): `-v` alone is log verbosity only (ground
+    // snort_module.cc :861-:862 `enable_log_verbose`; NONE of -v/-d/-e
+    // ever set the packet-display main hook — ground analyzer.cc :220
+    // calls `snort_ignore` by default), so `snort -i lo -v -d -e`
+    // captured silently. User-expected behavior: `-v` implies the `-L
+    // dump` packet display. Post-parse leg (order-independent: runs
+    // AFTER both argv passes, so `-L` anywhere beats the auto-enable):
+    // when VERBOSE fired and no explicit `-L` log mode (and no `-A`
+    // alert mode — the bin leg at src/bin/snort.rs :155 gates alert
+    // replay on an empty log_mode, so stamping here would steal the
+    // DetectionEngineInspect face), stamp the mirror log_mode to LOG_DUMP.
+    // The existing bin replay leg (src/bin/snort.rs :138-:146) then rides
+    // the landed `SnortConfig::set_log_mode` (snort_configp.rs :2344),
+    // which maps dump->codecs and installs the SnortLog main hook — the
+    // exact -L dump display path.
+    if (sc.log.logging_flags & LOGGING_FLAG__VERBOSE) != 0
+        && sc.log_mode.is_empty()
+        && sc.alert_mode.is_empty()
+    {
+        sc.log_mode = LOG_DUMP.to_string();
     }
 
     // `if ( int k = get_parse_errors() ) FatalError("see prior %d errors\n", k);`
