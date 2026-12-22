@@ -24,7 +24,7 @@ pub mod ring;
 pub mod utf;
 pub mod backtrace;
 pub mod challenge_response_auth;
-pub mod discovery_filter;
+pub mod discovery_filter; // U88-item-1 — helpers/discovery_filter.{h,cc} (84 L + 631 L), data/list layer only; Packet-walk faces + config parsing are cite-only seams
 pub mod hyper_scratch_allocator;
 pub mod hyper_search;
 pub mod literal_search;
