@@ -212,3 +212,86 @@ fn s_params_verbatim() {
     assert_eq!(S_PARAMS[14].name, None); // cc :103 terminator
     assert_eq!(S_PARAMS[14].ptype, PtType::PtMax);
 }
+
+/// Test 8: the PerfConfig MINIMAL data seat (U85-prep gap 3) — the nine
+/// scalar fields in the load-bearing ground order (h :91-:99) with the
+/// ground NSDMI defaults, the `new()` ctor face (h :104 `PerfConfig() {
+/// constraints = new PerfConstraints; }` -> the port's owned inline seat),
+/// and the cc :298-:326 population shape driven verbatim (pkt_cnt/
+/// sample_interval from the Value, flow_ip_all, flowip_memcap,
+/// max_file_size = v.get_uint64() - ROLLOVER_THRESH, flow_max_port_to_track,
+/// output/format casts). The MODULE-lifetime legs (modules/mods_to_prep/
+/// constraints-as-pointer) + resolve() stay LEFT-OPEN (the PluginManager
+/// wall) — not driven here.
+#[test]
+fn perf_config_seat_verbatim() {
+    use snort3::network_inspectors::perf_monitor::perf_module::{PerfConfig, PerfFormat, PerfOutput};
+    // ground NSDMI defaults (h :91-:99) via the Default/ctor seat.
+    let d = PerfConfig::new();
+    assert_eq!(d.perf_flags, 0); // h :91
+    assert_eq!(d.pkt_cnt, 0); // h :92
+    assert_eq!(d.sample_interval, 0); // h :93
+    assert_eq!(d.max_file_size, 0); // h :94
+    assert_eq!(d.flow_max_port_to_track, 0); // h :95
+    assert_eq!(d.flowip_memcap, 0); // h :96
+    assert!(!d.flow_ip_all); // h :97
+    assert_eq!(d.format as u32, PerfFormat::Csv as u32); // h :98 `= PerfFormat::CSV`
+    assert_eq!(d.output as u32, PerfOutput::ToFile as u32); // h :99 `= PerfOutput::TO_FILE`
+    // the owned inline constraints seat rides the default PerfConstraints
+    // (h :104 ctor `new PerfConstraints;`).
+    assert!(!d.constraints.flow_ip_enabled);
+    assert_eq!(d.constraints.sample_interval, 0);
+    assert_eq!(d.constraints.pkt_cnt, 0);
+    assert!(!d.constraints.flow_ip_all);
+    // cc :298-:326 population shape, verbatim values:
+    //   cc :298 `config->pkt_cnt = v.get_uint32();` (packets default 10000)
+    //   cc :302 `config->sample_interval = v.get_uint32();` (seconds default 60)
+    //   cc :307 `config->flow_ip_all = true;`
+    //   cc :311 `config->flowip_memcap = v.get_size();` (default 52428800)
+    //   cc :314 `config->max_file_size = v.get_uint64() - ROLLOVER_THRESH;` (1073741824 - 512)
+    //   cc :318 `config->flow_max_port_to_track = v.get_uint16();` (flow_ports default 1023)
+    //   cc :322 `config->output = (PerfOutput)v.get_uint8();`
+    //   cc :326 `config->format = (PerfFormat)v.get_uint8();`
+    let mut c = PerfConfig::new();
+    c.pkt_cnt = 10000; // cc :298 (packets PT_INT default "10000", cc :76-:77)
+    c.sample_interval = 60; // cc :302 (seconds PT_INT default "60", cc :79-:80)
+    c.flow_ip_all = true; // cc :307
+    c.flowip_memcap = 52428800; // cc :311 (flow_ip_memcap default "52428800", cc :82-:83)
+    c.max_file_size =
+        1073741824 - snort3::network_inspectors::perf_monitor::perf_module::ROLLOVER_THRESH; // cc :314 (max_file_size default "1073741824" - ROLLOVER_THRESH 512)
+    c.flow_max_port_to_track = 1023; // cc :318 (flow_ports default "1023", cc :88-:89)
+    c.output = PerfOutput::ToFile; // cc :322
+    c.format = PerfFormat::Csv; // cc :326
+    assert_eq!(c.pkt_cnt, 10000);
+    assert_eq!(c.sample_interval, 60);
+    assert!(c.flow_ip_all);
+    assert_eq!(c.flowip_memcap, 52428800);
+    assert_eq!(c.max_file_size, 1073741312); // 1073741824 - 512
+    assert_eq!(c.flow_max_port_to_track, 1023);
+    assert_eq!(c.output as u32, PerfOutput::ToFile as u32);
+    assert_eq!(c.format as u32, PerfFormat::Csv as u32);
+}
+
+/// Test 9: the Usage alignment (U85-prep gap 4) — the perf_monitor
+/// module's Usage face rides the port's landed C_USAGE_* representation
+/// (framework/module.h:216 `enum Usage { GLOBAL, CONTEXT, INSPECT,
+/// DETECT };` order pins, carried at codecs/codec_module.rs:273-:278).
+/// The ground PerfMonModule::get_usage() returns GLOBAL (perf_module.h
+/// :131-:132), pinned to PERF_MON_USAGE == C_USAGE_GLOBAL == 0; the
+/// ground MockModule::get_usage() returns INSPECT (base_tracker.cc :215-:216),
+/// pinned to C_USAGE_INSPECT == 2. src/framework/module.rs is NOT edited
+/// (its ModuleVirt get_usage default returns C_USAGE_CONTEXT = the ground
+/// base default, module.h:218-:219).
+#[test]
+fn usage_alignment_verbatim() {
+    use snort3::codecs::codec_module::{C_USAGE_CONTEXT, C_USAGE_DETECT, C_USAGE_GLOBAL, C_USAGE_INSPECT};
+    use snort3::network_inspectors::perf_monitor::perf_module::PERF_MON_USAGE;
+    // the landed C_USAGE_* order pins (module.h:216, codec_module.rs:273-:278)
+    assert_eq!(C_USAGE_GLOBAL, 0);
+    assert_eq!(C_USAGE_CONTEXT, 1);
+    assert_eq!(C_USAGE_INSPECT, 2);
+    assert_eq!(C_USAGE_DETECT, 3);
+    // the perf_monitor module face rides GLOBAL (perf_module.h :131-:132)
+    assert_eq!(PERF_MON_USAGE, C_USAGE_GLOBAL);
+    assert_eq!(PERF_MON_USAGE, 0);
+}

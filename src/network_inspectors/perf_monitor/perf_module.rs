@@ -58,6 +58,13 @@
 //! stays clean).
 
 use crate::framework::parameter::{Parameter, Type as PtType};
+// U85-prep gap 4: the perf_monitor module's Usage face rides the port's
+// landed C_USAGE_* representation (framework/module.h:216 `enum Usage {
+// GLOBAL, CONTEXT, INSPECT, DETECT };` order pins, carried at
+// codecs/codec_module.rs:273-:278 — the import precedent is the
+// `use crate::codecs::codec_module::C_USAGE_DETECT;` face at
+// ips_options/ips_ip_proto.rs:19).
+use crate::codecs::codec_module::C_USAGE_GLOBAL;
 
 /// h :31 `#define PERF_NAME "perf_monitor"`.
 pub const PERF_NAME: &str = "perf_monitor";
@@ -139,6 +146,90 @@ impl PerfConstraints
         PerfConstraints { flow_ip_enabled, sample_interval, pkt_cnt, flow_ip_all }
     }
 }
+
+/// h :89-:108 `struct PerfConfig` — the MINIMAL data seat (U85-prep gap
+/// 3) the port's landed modules need. The nine SCALAR fields land in the
+/// load-bearing ground order with the ground's NSDMI defaults; the three
+/// MODULE-lifetime legs (`modules`, `mods_to_prep`, `constraints`) and the
+/// `resolve()` member STAY LEFT-OPEN with cite-only notes (the NEVER-landed
+/// PluginManager wall + the `snort::Module*` raw-pointer wall + the owned
+/// `PerfConstraints*` lifetime wall; the perf_module.rs header's existing
+/// LEFT-OPEN block at :45-:47 governs them). The C `PerfConfig()` ctor
+/// `new`s a default `PerfConstraints`; the port lands `constraints` as an
+/// owned inline `PerfConstraints` (the C heap pointer + dtor `delete` are a
+/// C lifetime seat with no Rust analogue — deviation, cited below).
+#[derive(Clone, Copy, Debug)]
+pub struct PerfConfig
+{
+    pub perf_flags: u32,                          // h :91 `int perf_flags = 0;` (u32 bitmask, PERF_* consts)
+    pub pkt_cnt: u32,                             // h :92 `uint32_t pkt_cnt = 0;`
+    pub sample_interval: u32,                     // h :93 `unsigned sample_interval = 0;`
+    pub max_file_size: u64,                       // h :94 `uint64_t max_file_size = 0;`
+    pub flow_max_port_to_track: u32,              // h :95 `int flow_max_port_to_track = 0;` (u32, the flow_tracker.rs :176-:178 deviation (a)/(f) posture)
+    pub flowip_memcap: usize,                     // h :96 `size_t flowip_memcap = 0;`
+    pub flow_ip_all: bool,                        // h :97 `bool flow_ip_all = false;`
+    pub format: PerfFormat,                       // h :98 `PerfFormat format = PerfFormat::CSV;`
+    pub output: PerfOutput,                       // h :99 `PerfOutput output = PerfOutput::TO_FILE;`
+    // LEFT-OPEN (h :100-:102): `std::vector<ModuleConfig> modules;`
+    // `std::vector<snort::Module*> mods_to_prep;` `PerfConstraints* constraints;`
+    // — the `snort::Module*` raw-pointer wall + the PluginManager
+    // resolve() wall + the owned-pointer lifetime wall defer (the header's
+    // LEFT-OPEN block :45-:47). The port rides an owned inline
+    // `constraints` field instead of the C heap pointer (deviation, see
+    // below).
+    pub constraints: PerfConstraints,             // h :102 `PerfConstraints* constraints;` — inline owned seat
+}
+
+impl Default for PerfConfig
+{
+    /// The ground NSDMI defaults (h :91-:99) + `PerfConfig()` ctor's
+    /// default-constructed `constraints` (h :104).
+    fn default() -> PerfConfig
+    {
+        PerfConfig {
+            perf_flags: 0,
+            pkt_cnt: 0,
+            sample_interval: 0,
+            max_file_size: 0,
+            flow_max_port_to_track: 0,
+            flowip_memcap: 0,
+            flow_ip_all: false,
+            format: PerfFormat::Csv,
+            output: PerfOutput::ToFile,
+            constraints: PerfConstraints::default(),
+        }
+    }
+}
+
+impl PerfConfig
+{
+    /// h :104 `PerfConfig() { constraints = new PerfConstraints; }` — the
+    /// ctor face; the owned inline `constraints` needs no allocation, so
+    /// this is just the Default seat (the C heap ctor/dtor are a lifetime
+    /// seat with no Rust analogue — deviation, cited in the struct doc).
+    pub fn new() -> PerfConfig
+    {
+        PerfConfig::default()
+    }
+}
+
+/// h :131-:132 `Usage get_usage() const override { return GLOBAL; }` —
+/// the perf_monitor module's Usage face (U85-prep gap 4). The port has no
+/// `Module::Usage` enum; the ground's `enum Usage { GLOBAL, CONTEXT,
+/// INSPECT, DETECT }` (framework/module.h:216) order pins ride the landed
+/// `C_USAGE_*` consts (codecs/codec_module.rs:273-:278, `C_USAGE_GLOBAL =
+/// 0`). This const ALIGNS the perf_monitor-facing face to that
+/// representation WITHOUT editing src/framework/module.rs (the ModuleVirt
+/// `get_usage` default there returns `C_USAGE_CONTEXT`, the ground base
+/// default at module.h:218-:219 — untouched). The ground `MockModule::
+/// get_usage()` returns `INSPECT` (base_tracker.cc :215-:216), carried by
+/// `C_USAGE_INSPECT` (codec_module.rs:276); the port's `ModuleView` trait
+/// (base_tracker.rs :182-:219) has no `get_usage` method and CANNOT gain
+/// one (the forbidden tests/base_tracker_parity_test.rs:270 `impl
+/// ModuleView for MockModule` would break), so the Usage faces ride as
+/// cited consts here + the base_tracker deviation note rather than a trait
+/// extension.
+pub const PERF_MON_USAGE: u32 = C_USAGE_GLOBAL;
 
 /// cc :47-:56 `static const Parameter module_params[]` — the TWO named
 /// rows (name/pegs) + the `{ nullptr, Parameter::PT_MAX, … }` terminator

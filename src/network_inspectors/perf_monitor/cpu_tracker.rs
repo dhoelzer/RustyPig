@@ -403,9 +403,10 @@ impl<'a> CpuFormatterIo<'a> {
 impl<'a> PerfFormatterIo for CpuFormatterIo<'a> {
     fn init_output(&mut self, out: Option<&mut std::fs::File>) {
         // The ground MockFormatter does not override init_output; the
-        // base PerfFormatter::init_output takes an immutable File ref
-        // (perf_formatter.rs :202), so delegate through a reborrow.
-        self.fmt.init_output(out.map(|f| &*f));
+        // base PerfFormatter::init_output is the ground's mutable FILE*
+        // seat (h :87; U85-prep gap-2), so the handle passes straight
+        // through (no reborrow).
+        self.fmt.init_output(out);
         self.collect_keys();
     }
 
