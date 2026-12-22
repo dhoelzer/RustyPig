@@ -1,10 +1,10 @@
 //! Parity twin for snort3 `helpers/discovery_filter.{h,cc}` (U88-item-1:
-//! the data/list layer of `DiscoveryFilter`).
+//! the data/list layer of `DiscoveryFilter`; U88-item-2: the ctor
+//! config-file parsing leg and the Packet-walk faces).
 //!
 //! Scope: the ground TEST_CASEs (cc :402-:629) are ALL Packet-driven
-//! (`snort::Packet`, DAQ pkthdr, flow, ip_api walks) — the Packet type is
-//! out of scope for this item (production deviation (d)). Per the
-//! TWIN-FROM-GROUND law this twin instead:
+//! (`snort::Packet`, DAQ pkthdr, flow, ip_api walks). U88-item-2 landed
+//! the Packet-walk faces and the ctor parsing, so this twin now:
 //!
 //!   (1) pins ground identity (md5 + byte counts + line counts, re-measured
 //!       mechanically at runtime);
@@ -19,27 +19,50 @@
 //!       concatenation would produce;
 //!   (5) pins `exclude_empty` semantics (cc :353-:363) including a manually
 //!       seeded empty-head var;
-//!   (6) pins the production landing identity (FINALIZED LAST — house
+//!   (6) re-parses the U88-item-2 ground faces mechanically: the five-way
+//!       Analyze-key cascade (cc :110-:129), the portexclusion direction
+//!       cascade (cc :158-:176), the config_intf parse gates (cc :90-:107),
+//!       the flag-cache overload body (cc :224-:240), the
+//!       `is_port_excluded` gates (cc :288-:333) and the any-intf merge
+//!       loop (cc :179-:192);
+//!   (7) drives the ctor config parsing through temp files and replays the
+//!       five ground TEST_CASEs (cc :402-:629) against the landed faces —
+//!       including the `getprotobyname` seam pin (deviation (e): the landed
+//!       proto-name provider never resolves, so the config-driven
+//!       portexclusion leg takes the invalid-protocol continue arm; the
+//!       behavioral port-exclusion replay rides the post-resolution
+//!       `add_ip_port` seat instead);
+//!   (8) drives the Packet-walk faces (is_app/is_host/is_user_monitored,
+//!       the flag-cache overload, `is_port_excluded`) through constructed
+//!       Packets (raw pkth/flow pointers per the house `as_ref` guard
+//!       pattern, production deviation (g));
+//!   (9) pins the production landing identity (FINALIZED LAST — house
 //!       chicken-and-egg law).
 //!
-//! Out-of-scope follow-ups noted here per the task brief:
-//!   - the ctor config-file parsing leg (cc :44-:200);
-//!   - the Packet-walk faces is_app_monitored/is_host_monitored/
-//!     is_user_monitored/is_monitored/is_port_excluded (cc :202-:333);
-//!   - the `UNIT_TEST` friend `is_port_excluded_test` (cc :395-:400, h
-//!     :79-:81) — the ground TEST_CASEs that drive it are Packet-driven and
-//!     land with the Packet-walk follow-up item.
+//! The `UNIT_TEST` friend `is_port_excluded_test` (cc :395-:400, h :79-:81)
+//! stays out of scope: Rust has no friend mechanism, and the twin drives
+//! the landed `is_port_excluded` pub face directly (production deviation
+//! (c) posture).
 //!
 //! Ground resolution: `CARGO_MANIFEST_DIR + "/../snort3-src"` per the house
 //! law 4 pattern (challenge_response_auth_parity_test.rs:117-123); from the
 //! worktree it resolves through the `/opt/data/wt/snort3-src` symlink, from
 //! the main checkout directly.
 
+use snort3::detection::ips_context::DAQ_PktHdr_t;
+use snort3::flow::flow::Flow;
 use snort3::helpers::discovery_filter::{
     DiscoveryFilter, Direction, FilterType, FlowCheckDirection, IntfType, DF_ANY_INTF,
     DF_APP_CHECKED, DF_APP_MONITORED, DF_HOST_CHECKED, DF_HOST_MONITORED, DF_MAX, DF_USER_CHECKED,
     DF_USER_MONITORED, NUM_DIRECTIONS,
 };
+use snort3::ips_options::ips_ip_proto::getprotobyname;
+use snort3::packet_io::sfdaq::DAQ_PKTHDR_UNKNOWN;
+use snort3::protocols::ipv4::Ipv4;
+use snort3::protocols::packet::{Packet, PKT_FROM_CLIENT, PKT_FROM_SERVER};
+use snort3::protocols::protocol_ids::protocol_ids::PROTO_TCP;
+use snort3::sfip::sf_ip::SfIp;
+use snort3::sfip::sf_returns::{AF_INET, SfIpRet};
 use snort3::sfip::sf_ipvar::SfIpVar;
 use snort3::sfip::sf_vartable::Vartable;
 use std::fs;
@@ -515,7 +538,715 @@ fn get_list_exclude_empty_semantics() {
 }
 
 // ===========================================================================
-// (6) landing identity — FINALIZED LAST (house chicken-and-egg law): the
+// (6) U88-item-2 ground faces — mechanical re-parse (TWIN-FROM-GROUND)
+// ===========================================================================
+
+/// Parse the ground five-way Analyze-key cascade (cc :110-:129) into
+/// ([(config keys of the branch), [add_ip DF_* filter-type args in source
+/// order]], ...). Branch headers are the lines containing `config_key ==`
+/// (one or two quoted keys per branch); bodies are the `add_ip(DF_*, ...)`
+/// lines collected until the next branch header.
+fn parse_analyze_cascade(cc: &str) -> Vec<(Vec<String>, Vec<String>)> {
+    let ls = lines(cc);
+    let mut branches: Vec<(Vec<String>, Vec<String>)> = Vec::new();
+    let mut cur: Option<(Vec<String>, Vec<String>)> = None;
+    for l in ls {
+        let t = l.trim();
+        if t.contains("config_key ==") {
+            if let Some(done) = cur.take() {
+                branches.push(done);
+            }
+            // collect every quoted key on the header line (the
+            // AnalyzeHostUser-or-Analyze branch carries two)
+            let mut keys = Vec::new();
+            let needle = "config_key == \"";
+            let mut rest = t;
+            while let Some(pos) = rest.find(needle) {
+                let after = &rest[pos + needle.len()..];
+                let end = after.find('"').expect("closing quote");
+                keys.push(after[..end].to_string());
+                rest = &after[end + 1..];
+            }
+            cur = Some((keys, Vec::new()));
+        } else if let Some((_, adds)) = cur.as_mut() {
+            if t.starts_with("add_ip(DF_") {
+                // `add_ip(DF_APP, intf, config_value);` — first arg
+                let arg = t["add_ip(".len()..].split(',').next().unwrap().trim();
+                adds.push(arg.to_string());
+            }
+        }
+    }
+    if let Some(done) = cur {
+        branches.push(done);
+    }
+    branches
+}
+
+/// Parse the ground portexclusion direction cascade (cc :158-:176) into
+/// ([(dir_str literal), [Direction:: args in source order]], ...).
+fn parse_portexclusion_cascade(cc: &str) -> Vec<(String, Vec<String>)> {
+    let ls = lines(cc);
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
+    let mut cur: Option<(String, Vec<String>)> = None;
+    for l in ls {
+        let t = l.trim();
+        if t.contains("dir_str ==") {
+            if let Some(done) = cur.take() {
+                out.push(done);
+            }
+            let needle = "dir_str == \"";
+            let pos = t.find(needle).expect("dir_str header");
+            let after = &t[pos + needle.len()..];
+            let end = after.find('"').expect("closing quote");
+            cur = Some((after[..end].to_string(), Vec::new()));
+        } else if let Some((_, dirs)) = cur.as_mut() {
+            if t.starts_with("add_ip(Direction::") {
+                let arg = t["add_ip(Direction::".len()..].split(',').next().unwrap().trim();
+                dirs.push(arg.to_string());
+            }
+        }
+    }
+    if let Some(done) = cur {
+        out.push(done);
+    }
+    out
+}
+
+#[test]
+fn ground_analyze_cascade_reparse() {
+    let cc = ground_text("discovery_filter.cc");
+    let branches = parse_analyze_cascade(&cc);
+    // cc :110-:129 — four branches, five literal keys
+    assert_eq!(branches.len(), 4, "cascade branch count");
+    let all_keys: Vec<&String> = branches.iter().flat_map(|(k, _)| k.iter()).collect();
+    assert_eq!(all_keys.len(), 5, "five cascade keys");
+    for k in &all_keys {
+        assert!(k.starts_with("Analyze"), "cascade key {k}");
+    }
+    // The landed five-way cascade must place each key's config value into
+    // EXACTLY the filter types the ground branch adds (replayed through
+    // from_config with a temp file — never hand-computed).
+    let df_map = |n: &str| match n {
+        "DF_APP" => FilterType::App,
+        "DF_HOST" => FilterType::Host,
+        "DF_USER" => FilterType::User,
+        _ => panic!("unexpected ground add_ip filter type {n}"),
+    };
+    for (keys, adds) in &branches {
+        let key = &keys[0];
+        let expected: Vec<FilterType> = adds.iter().map(|a| df_map(a)).collect();
+        let p = temp_conf(&format!("cascade_{}", key), &format!("config {key} 1.1.1.1 -1\n"));
+        let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+        for ft in [FilterType::App, FilterType::Host, FilterType::User] {
+            let got = df.get_list(ft, DF_ANY_INTF, false).is_some();
+            let want = expected.contains(&ft);
+            assert_eq!(got, want, "key {key}: FilterType::{ft:?} list presence");
+        }
+        remove_conf(&p);
+    }
+}
+
+#[test]
+fn ground_portexclusion_cascade_reparse() {
+    let cc = ground_text("discovery_filter.cc");
+    let cascade = parse_portexclusion_cascade(&cc);
+    // cc :158-:176 — dst->SERVER, src->CLIENT, both->SERVER then CLIENT
+    assert_eq!(cascade.len(), 3, "direction cascade branch count");
+    let dir_map = |n: &str| match n {
+        "CLIENT" => Direction::Client as i32,
+        "SERVER" => Direction::Server as i32,
+        _ => panic!("unexpected ground Direction {n}"),
+    };
+    let want: [(&str, &[&str]); 3] = [
+        ("dst", &["SERVER"]),
+        ("src", &["CLIENT"]),
+        ("both", &["SERVER", "CLIENT"]),
+    ];
+    for (i, (dir, dirs)) in cascade.iter().enumerate() {
+        assert_eq!(dir, want[i].0, "cascade branch {i} dir literal");
+        let mapped: Vec<i32> = dirs.iter().map(|d| dir_map(d)).collect();
+        let want_mapped: Vec<i32> = want[i].1.iter().map(|d| dir_map(d)).collect();
+        assert_eq!(mapped, want_mapped, "cascade branch {i} direction order");
+    }
+}
+
+#[test]
+fn ground_intf_gate_reparse() {
+    let cc = ground_text("discovery_filter.cc");
+    // cc :90-:107 — the config_intf parse gates, line by line
+    assert!(
+        cc.contains("if ( !config_intf.empty() and config_intf != \"-1\" )"),
+        "cc :90 any-intf gate"
+    );
+    assert!(cc.contains("if (config_intf == \"0\")"), "cc :95 zero special case");
+    assert!(cc.contains("intf = 0;"), "cc :96 zero assignment");
+    assert!(
+        cc.contains("intf = strtoll(config_intf.c_str(), nullptr, 0);"),
+        "cc :99 base-0 strtoll seat"
+    );
+    assert!(
+        cc.contains("if ( intf < 1 or intf >= DF_ANY_INTF )"),
+        "cc :100 range gate"
+    );
+    // The PORT seat is base 10 (cc :137) — distinct from the intf seat;
+    // the landed from_config pins both (see twin_portexclusion_port_gate_vectors).
+    assert!(
+        cc.contains("port = strtol(port_str.c_str(), nullptr, 10);"),
+        "cc :137 base-10 strtol seat"
+    );
+    assert!(
+        cc.contains("std::all_of(port_str.begin(), port_str.end(), ::isdigit)"),
+        "cc :136 all-digit gate"
+    );
+}
+
+#[test]
+fn ground_flag_cache_reparse() {
+    let cc = ground_text("discovery_filter.cc");
+    // cc :227-:239 — the flag-cache overload body, line by line
+    for needle in [
+        "if ( flag & checked )",
+        "return flag & monitored;",
+        "flag |= checked;",
+        "flag |= monitored;",
+        "flag &= ~monitored;",
+    ] {
+        assert!(cc.contains(needle), "missing ground flag-cache line: {needle}");
+    }
+}
+
+#[test]
+fn ground_port_exclusion_gate_reparse() {
+    let cc = ground_text("discovery_filter.cc");
+    // cc :293-:333 — the gate faces, line by line
+    assert!(cc.contains("auto proto = p->ptrs.ip_api.proto();"), "cc :293");
+    assert!(
+        cc.contains("port_ip_list[Direction::CLIENT].empty() and port_ip_list[Direction::SERVER].empty()"),
+        "cc :295-:296 both-lists-empty gate"
+    );
+    assert!(
+        cc.contains("proto == IpProtocol::TCP or proto == IpProtocol::UDP"),
+        "cc :298 proto gate"
+    );
+    assert!(cc.contains("p->ptrs.sp == 0 or p->ptrs.dp == 0"), "cc :299 sp/dp gate");
+    assert!(cc.contains("if ( p->is_from_client() )"), "cc :302 from-client leg");
+    assert!(cc.contains("else if ( p->is_from_server() )"), "cc :319 from-server leg");
+    // Leg order: within EACH direction region the CLIENT-list check comes
+    // first, then the SERVER-list check (cc :302-:317 and :319-:332).
+    let ls = lines(&cc);
+    let fc = ls.iter().position(|l| l.contains("if ( p->is_from_client() )")).expect("from-client");
+    let fs = ls.iter().position(|l| l.contains("else if ( p->is_from_server() )")).expect("from-server");
+    let order = |region: &[&str]| -> Vec<&str> {
+        region
+            .iter()
+            .filter(|l| l.contains("get_port_list(Direction::"))
+            .map(|l| if l.contains("CLIENT") { "C" } else { "S" })
+            .collect()
+    };
+    assert_eq!(order(&ls[fc..fs]), vec!["C", "S"], "from-client leg order");
+    assert_eq!(
+        order(&ls[fs..]),
+        vec!["C", "S"],
+        "from-server leg order (the mirror)"
+    );
+}
+
+#[test]
+fn ground_merge_loop_reparse() {
+    let cc = ground_text("discovery_filter.cc");
+    // cc :179-:192 — the any-intf merge loop
+    assert!(
+        cc.contains("for (int type = DF_APP; type < DF_MAX; ++type)"),
+        "cc :180 merge loop header"
+    );
+    assert!(
+        cc.contains("auto any_list = get_list((FilterType)type, DF_ANY_INTF);"),
+        "cc :182 any-list lookup"
+    );
+    assert!(cc.contains("if (intf_entry.second != any_list and"), "cc :187 self-skip");
+    assert!(
+        cc.contains("sfvar_add(intf_entry.second, any_list) != SFIP_SUCCESS)"),
+        "cc :188 merge seat"
+    );
+}
+
+// ===========================================================================
+// (7) U88-item-2 ctor config parsing — temp-file driven, ground TEST_CASE
+//     replays (cc :402-:629)
+// ===========================================================================
+
+/// Write a temp config file (tempfile-free via std::fs, per the task brief)
+/// and return its path; the caller removes it with `remove_conf`.
+fn temp_conf(tag: &str, body: &str) -> PathBuf {
+    let p = std::env::temp_dir().join(format!("u88_discovery_filter_{tag}.conf"));
+    fs::write(&p, body).unwrap_or_else(|e| panic!("write {}: {e}", p.display()));
+    p
+}
+
+fn remove_conf(p: &Path) {
+    let _ = fs::remove_file(p);
+}
+
+fn mk_ip(s: &str) -> SfIp {
+    let mut ip = SfIp::new();
+    assert_eq!(ip.pton(AF_INET, s), SfIpRet::Success, "pton {s}");
+    ip
+}
+
+fn mk_ipv4(proto: u8, src: u32, dst: u32) -> Ipv4 {
+    Ipv4 {
+        version: 4,
+        ihl: 5,
+        tos: 0,
+        tot_len: 0,
+        id: 0,
+        frag_off: 0,
+        ttl: 0,
+        protocol: proto,
+        check: 0,
+        saddr: src,
+        daddr: dst,
+    }
+}
+
+#[test]
+fn twin_from_config_early_returns() {
+    // cc :52-:53: empty conf_path -> early return, vartable nullptr.
+    let df = DiscoveryFilter::from_config("");
+    assert!(df.vartable.is_none());
+    assert!(df.intf_ip_list.iter().all(|m| m.is_empty()));
+    assert!(df.port_ip_list.iter().all(|m| m.is_empty()));
+    // cc :55-:57: unopenable stream -> early return, vartable nullptr.
+    let df2 = DiscoveryFilter::from_config("/nonexistent/u88_no_such_conf");
+    assert!(df2.vartable.is_none());
+    assert!(df2.port_ip_list.iter().all(|m| m.is_empty()));
+    // cc :244-:245: null-vartable walk leg — "when not configured, 'any'
+    // ip/port/interface are monitored by default".
+    let mut pkt = Packet::new(vec![0u8; 0], 0);
+    pkt.ptrs.ip_api.set_addresses(&mk_ip("1.1.1.1"), &mk_ip("2.2.2.2"));
+    assert!(df.is_app_monitored(&pkt, None));
+    assert!(df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+    assert!(df.is_user_monitored(&pkt, None));
+}
+
+#[test]
+fn twin_replay_ground_is_monitored() {
+    // ground TEST_CASE "[is_monitored]" (cc :402-:443), verbatim config.
+    let body = "config Error\n\
+                config AnalyzeUser ::/0 0\n\
+                config AnalyzeApplication 1.1.1.0/24 -1\n";
+    let p = temp_conf("is_monitored", body);
+    let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+
+    let mut pkt = Packet::new(vec![0u8; 0], 0);
+    let ip = mk_ip("1.1.1.1");
+    pkt.ptrs.ip_api.set_addresses(&ip, &ip);
+    // Ground's default Packet reads "interface 0 by default" (cc :411
+    // comment); the landed Packet::new leaves pkth null, which deviation
+    // (g) maps to ingress_index 0 — the same observable.
+
+    // Without flag (cc :416-:418)
+    assert!(df.is_app_monitored(&pkt, None), "any-interface app rule merged to intf 0");
+    assert!(!df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None), "no host rule");
+    assert!(!df.is_user_monitored(&pkt, None), "v6 ::/0 user list vs v4 ip");
+
+    // With flag (cc :420-:441): the flag-cache checked/monitored semantics.
+    let mut flag: u8 = 0;
+    assert!(df.is_app_monitored(&pkt, Some(&mut flag))); // first attempt
+    assert_eq!(flag & DF_APP_CHECKED, DF_APP_CHECKED);
+    assert_eq!(flag & DF_APP_MONITORED, DF_APP_MONITORED);
+    assert!(df.is_app_monitored(&pkt, Some(&mut flag))); // second attempt (idempotent)
+    assert_eq!(flag & DF_APP_CHECKED, DF_APP_CHECKED);
+    assert_eq!(flag & DF_APP_MONITORED, DF_APP_MONITORED);
+
+    // User: cc :436-:441. The value "::/0" is an IPv6 any-range; the
+    // packet ip 1.1.1.1 is IPv4, so the v6 node never matches (family
+    // mismatch in sfvar_ip_in). The ground CHECK(false) is mechanism-
+    // independent: whether "::/0" parses to a v6 node or an empty head,
+    // the result is false (an empty head would additionally hide the
+    // entry under exclude_empty and fall through to the any-intf lookup,
+    // which has no user rule -> false).
+    assert!(!df.is_user_monitored(&pkt, Some(&mut flag))); // first attempt
+    assert_eq!(flag & DF_USER_CHECKED, DF_USER_CHECKED);
+    assert_eq!(flag & DF_USER_MONITORED, 0);
+    // Second attempt: the checked bit is cached (cc :227-:228) -> the
+    // result short-circuits from the cached byte, no re-evaluation.
+    assert!(!df.is_user_monitored(&pkt, Some(&mut flag))); // second attempt
+    assert_eq!(flag & DF_USER_CHECKED, DF_USER_CHECKED);
+    assert_eq!(flag & DF_USER_MONITORED, 0);
+    // The final flag byte is exactly the ground's bit posture (cc :420-:441):
+    // app checked+monitored (0x03), user checked only (0x10).
+    assert_eq!(flag, DF_APP_CHECKED | DF_APP_MONITORED | DF_USER_CHECKED);
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_replay_ground_is_monitored_config() {
+    // ground TEST_CASE "[is_monitored_config]" (cc :445-:463): an invalid
+    // line type and an Analyze* key outside the cascade both fall through
+    // silently — every monitored face reads false.
+    let body = "Error\nconfig AnalyzeNothing ::/0 3\n";
+    let p = temp_conf("is_monitored_config", body);
+    let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+    let mut pkt = Packet::new(vec![0u8; 0], 0);
+    let ip = mk_ip("1.1.1.1");
+    pkt.ptrs.ip_api.set_addresses(&ip, &ip);
+    assert!(!df.is_app_monitored(&pkt, None));
+    assert!(!df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+    assert!(!df.is_user_monitored(&pkt, None));
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_replay_ground_is_monitored_intf_vs_ip() {
+    // ground TEST_CASE "[is_monitored_intf_vs_ip]" (cc :466-:524), verbatim
+    // config: six AnalyzeHost lines exercising every config_intf posture
+    // (any / 0 / valid / out-of-range / overflow / unparseable).
+    let body = "config AnalyzeHost 1.1.1.1 -1\n\
+                config AnalyzeHost 1.1.1.2 0\n\
+                config AnalyzeHost 1.1.1.3 2\n\
+                config AnalyzeHost 1.1.1.4 -3\n\
+                config AnalyzeHost 1.1.1.5 2147483648\n\
+                config AnalyzeHost 1.1.1.6 kidding\n";
+    let p = temp_conf("intf_vs_ip", body);
+    let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+
+    let mut pkt = Packet::new(vec![0u8; 0], 0);
+    let ip1 = mk_ip("1.1.1.1");
+    let ip2 = mk_ip("1.1.1.2");
+    let ip3 = mk_ip("1.1.1.3");
+    let ip4 = mk_ip("1.1.1.4");
+    let ip5 = mk_ip("1.1.1.5");
+    let ip6 = mk_ip("1.1.1.6");
+    let ip7 = mk_ip("1.1.1.7");
+    // The ground headers set only ingress_index (cc :487-:489); the rest is
+    // value-initialized. Rust: DAQ_PktHdr_t::default() zeroes, same read.
+    let saved_hdr = DAQ_PktHdr_t::default(); // ingress_index 0 (cc :505-:507 posture)
+    let z_undefined = DAQ_PktHdr_t { ingress_index: DAQ_PKTHDR_UNKNOWN, ..DAQ_PktHdr_t::default() };
+    let z1 = DAQ_PktHdr_t { ingress_index: 1, ..DAQ_PktHdr_t::default() };
+    let z2 = DAQ_PktHdr_t { ingress_index: 2, ..DAQ_PktHdr_t::default() };
+
+    pkt.pkth = &z_undefined;
+    pkt.ptrs.ip_api.set_addresses(&ip1, &ip7);
+    // ip from the undefined interface matches the interface-any list
+    assert!(df.is_app_monitored(&pkt, None), "AnalyzeHost enables application discovery");
+    assert!(df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+    assert!(!df.is_user_monitored(&pkt, None));
+
+    // the ip is not in the interface-2 list, but it is in the any list
+    // (merged there by cc :179-:192)
+    pkt.pkth = &z2;
+    assert!(df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+
+    // the ip matches the interface-2 list
+    pkt.ptrs.ip_api.set_addresses(&ip3, &ip7);
+    assert!(df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+
+    // no interface-1 list and the ip is not in the interface-any list
+    pkt.pkth = &z1;
+    assert!(!df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+
+    // no interface-1 list, but the ip is in the interface-any list
+    pkt.ptrs.ip_api.set_addresses(&ip1, &ip7);
+    assert!(df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+
+    // the ip matches the interface-0 list (the default-Packet posture)
+    pkt.pkth = &saved_hdr;
+    pkt.ptrs.ip_api.set_addresses(&ip2, &ip7);
+    assert!(df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+
+    // no match: the configs for these addresses were invalid (cc :517-:523)
+    pkt.ptrs.ip_api.set_addresses(&ip4, &ip7);
+    assert!(!df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+    pkt.ptrs.ip_api.set_addresses(&ip5, &ip7);
+    assert!(!df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+    pkt.ptrs.ip_api.set_addresses(&ip6, &ip7);
+    assert!(!df.is_host_monitored(&pkt, None, None, FlowCheckDirection::None));
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_replay_ground_df_problem_config() {
+    // ground TEST_CASE "[df_problem_config]" (cc :610-:629): the config set
+    // that previously caused a heap-use-after-free must load cleanly. The
+    // ground CHECK is implicit (ASAN-clean construction); the twin pins the
+    // landed parse + merge observables instead.
+    let body = "config AnalyzeHost 10.0.0.0/24 -1\n\
+                config AnalyzeHost 10.0.0.0/21 4\n\
+                config AnalyzeHost 192.8.8.0/24 -1\n";
+    let p = temp_conf("problem_config", body);
+    let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+    assert!(df.get_list(FilterType::Host, DF_ANY_INTF, false).is_some());
+    assert!(df.get_list(FilterType::Host, 4, false).is_some());
+    assert!(df.get_list(FilterType::App, DF_ANY_INTF, false).is_some());
+    assert!(df.get_list(FilterType::App, 4, false).is_some());
+    assert!(df.get_list(FilterType::User, DF_ANY_INTF, false).is_none());
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_portexclusion_config_leg_and_proto_seam() {
+    // cc :131-:176 via from_config. The ground resolves
+    // getprotobyname("tcp") -> 6; the landed proto-name provider is
+    // LEFT-OPEN (deviation (e), ips_ip_proto.rs:372-:377 — never resolves),
+    // so the name leg takes the invalid-protocol continue arm (cc :147-:152)
+    // and NO port list is created. Pin the seam, then pin that the config
+    // leg is inert through it.
+    assert!(
+        getprotobyname("tcp").is_none(),
+        "proto-name provider seam must stay left-open"
+    );
+    let p = temp_conf("portexclusion_cfg", "portexclusion dst tcp 80 10.0.0.2\n");
+    let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+    assert!(df.port_ip_list[Direction::Client as usize].is_empty());
+    assert!(df.port_ip_list[Direction::Server as usize].is_empty());
+    // The vartable IS allocated (the file opened) — only the name leg rejects.
+    assert!(df.vartable.is_some());
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_portexclusion_port_gate_vectors() {
+    // cc :136-:144: all_of(isdigit) + strtol base 10; port == 0 -> reject.
+    // Each vector must leave the port caches empty (the ground's port gate
+    // fires BEFORE the getprotobyname seat, cc :136-:152, so these pins are
+    // independent of the proto-name seam).
+    let vectors = [
+        "portexclusion dst tcp 0 10.0.0.2",     // explicit zero
+        "portexclusion dst tcp abc 10.0.0.2",   // non-digit
+        "portexclusion dst tcp 80x 10.0.0.2",   // trailing non-digit
+        "portexclusion dst tcp 10.0.0.2",       // missing port token
+        "portexclusion dst tcp",                // missing port + ip tokens
+    ];
+    let p = temp_conf("port_gate", "");
+    let path = p.to_str().unwrap().to_string();
+    for line in vectors {
+        fs::write(&p, format!("{line}\n")).unwrap();
+        let df = DiscoveryFilter::from_config(&path);
+        assert!(
+            df.port_ip_list.iter().all(|m| m.is_empty()),
+            "line {line:?} must not create a port list"
+        );
+    }
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_intf_token_vectors() {
+    // cc :90-:107 gate replayed per the ground's own vectors (cc :473-:478):
+    // "-1"/missing -> DF_ANY_INTF, "0" -> 0, valid -> the interface,
+    // out-of-range / overflow / unparseable -> rejected (no list created).
+    let p = temp_conf("intf_vectors", "");
+    let path = p.to_str().unwrap().to_string();
+    let vectors: [(&str, Option<i32>); 7] = [
+        ("-1", Some(DF_ANY_INTF)),
+        ("", Some(DF_ANY_INTF)), // missing token
+        ("0", Some(0)),
+        ("2", Some(2)),
+        ("-3", None),            // < 1 -> rejected
+        ("2147483648", None),    // >= DF_ANY_INTF -> rejected
+        ("kidding", None),       // strtoll failure -> 0 -> rejected
+    ];
+    for (tok, expected) in vectors {
+        let body = if tok.is_empty() {
+            "config AnalyzeHost 9.9.9.9\n".to_string()
+        } else {
+            format!("config AnalyzeHost 9.9.9.9 {tok}\n")
+        };
+        fs::write(&p, body).unwrap();
+        let df = DiscoveryFilter::from_config(&path);
+        match expected {
+            Some(intf) => {
+                assert!(
+                    df.get_list(FilterType::Host, intf, false).is_some(),
+                    "tok {tok:?} -> intf {intf} list"
+                );
+                assert_eq!(
+                    df.get_list(FilterType::Host, DF_ANY_INTF, false).is_some(),
+                    intf == DF_ANY_INTF,
+                    "tok {tok:?} any-list exclusivity"
+                );
+            }
+            None => {
+                assert!(
+                    df.intf_ip_list[FilterType::Host as usize].is_empty(),
+                    "tok {tok:?} must be rejected"
+                );
+                assert!(df.intf_ip_list[FilterType::App as usize].is_empty());
+            }
+        }
+    }
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_any_intf_merge_loop() {
+    // cc :179-:192: every any-interface rule is merged into each
+    // interface-based list of the same type (the ground TEST
+    // "[is_monitored_intf_vs_ip]" cc :497-:501 observes it: the intf-2 hit
+    // for 1.1.1.1 rides the merge). The any list itself is untouched (the
+    // cc :187 self-skip).
+    let p = temp_conf(
+        "merge_loop",
+        "config AnalyzeHost 1.1.1.1 -1\nconfig AnalyzeHost 1.1.1.2 0\n",
+    );
+    let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+    let h0 = df.get_list(FilterType::Host, 0, false).expect("host intf 0");
+    assert_eq!(h0.head.len(), 2, "intf-0 list merged with the any list");
+    let hany = df.get_list(FilterType::Host, DF_ANY_INTF, false).expect("host any");
+    assert_eq!(hany.head.len(), 1, "any list untouched by the merge");
+    // App follows the same cascade (AnalyzeHost enables application discovery)
+    let a0 = df.get_list(FilterType::App, 0, false).expect("app intf 0");
+    assert_eq!(a0.head.len(), 2, "app intf-0 list merged with the any list");
+    remove_conf(&p);
+}
+
+// ===========================================================================
+// (8) Packet-walk faces — constructed Packets (deviation (g) posture)
+// ===========================================================================
+
+#[test]
+fn twin_monitored_flowdir_override_legs() {
+    // cc :257-:272: DF_SERVER -> server_intf override (when !=
+    // DAQ_PKTHDR_UNKNOWN) + server_ip as host_ip; DF_CLIENT -> the client
+    // mirror; the UNKNOWN posture rides the landed 0-default carry
+    // (deviation (f)): a flow intf of 0 flows through the gate unchanged,
+    // -1 suppresses the override.
+    let p = temp_conf(
+        "flowdir",
+        "config AnalyzeHost 10.9.9.9 5\nconfig AnalyzeHost 10.8.0.0/16 -1\n",
+    );
+    let df = DiscoveryFilter::from_config(p.to_str().unwrap());
+
+    // Phase A: server_intf override fires (5 != -1) -> intf 5 -> the
+    // interface-5 list matches server_ip.
+    let mut flow_a = Flow::new();
+    flow_a.server_intf = 5;
+    flow_a.server_ip = mk_ip("10.9.9.9");
+    let mut pkt_a = Packet::new(vec![0u8; 0], 0);
+    pkt_a.flow = &mut flow_a;
+    pkt_a.ptrs.ip_api.set_addresses(&mk_ip("1.1.1.1"), &mk_ip("2.2.2.2"));
+    assert!(df.is_host_monitored(&pkt_a, None, None, FlowCheckDirection::Server));
+
+    // Phase B: client_intf == DAQ_PKTHDR_UNKNOWN (-1) -> no override, intf
+    // stays at the (null) pkth's 0 -> no intf-0 list -> the DF_ANY_INTF
+    // fallback matches client_ip via the any list.
+    let mut flow_b = Flow::new();
+    flow_b.client_intf = DAQ_PKTHDR_UNKNOWN;
+    flow_b.client_ip = mk_ip("10.8.5.5");
+    let mut pkt_b = Packet::new(vec![0u8; 0], 0);
+    pkt_b.flow = &mut flow_b;
+    pkt_b.ptrs.ip_api.set_addresses(&mk_ip("1.1.1.1"), &mk_ip("2.2.2.2"));
+    assert!(df.is_host_monitored(&pkt_b, None, None, FlowCheckDirection::Client));
+
+    // Phase C: server_intf == DAQ_PKTHDR_UNKNOWN -> no override -> intf 0 ->
+    // no intf-0 list -> the any-list fallback does NOT match server_ip.
+    let mut flow_c = Flow::new();
+    flow_c.server_intf = DAQ_PKTHDR_UNKNOWN;
+    flow_c.server_ip = mk_ip("10.9.9.9");
+    let mut pkt_c = Packet::new(vec![0u8; 0], 0);
+    pkt_c.flow = &mut flow_c;
+    pkt_c.ptrs.ip_api.set_addresses(&mk_ip("1.1.1.1"), &mk_ip("2.2.2.2"));
+    assert!(!df.is_host_monitored(&pkt_c, None, None, FlowCheckDirection::Server));
+    remove_conf(&p);
+}
+
+#[test]
+fn twin_replay_ground_portexclusion() {
+    // ground TEST_CASE "[portexclusion]" (cc :527-:608). The ground config
+    // leg resolves getprotobyname("tcp") -> 6 and calls
+    // add_ip(Direction::SERVER, 6, 80, "10.0.0.2") (cc :160); the landed
+    // proto-name seam never resolves (deviation (e)), so the twin rides the
+    // POST-resolution seat with the same arguments — the behavioral replay
+    // of the four ground CHECK vectors.
+    let a_ip_str = "10.0.0.1";
+    let b_ip_str = "10.0.0.2";
+    let aip = mk_ip(a_ip_str);
+    let bip = mk_ip(b_ip_str);
+    let a_port: u16 = 1234;
+    let b_port: u16 = 80;
+
+    // The ground IP4Hdr pair (cc :543-:551): ip_proto TCP, ip_src/ip_dst
+    // from get_ip4_value(). The landed set_ip4 reads saddr/daddr through
+    // to_ne_bytes, so the u32 face round-trips identically.
+    let ab_hdr = mk_ipv4(PROTO_TCP as u8, aip.get_ip4_value(), bip.get_ip4_value());
+    let ba_hdr = mk_ipv4(PROTO_TCP as u8, bip.get_ip4_value(), aip.get_ip4_value());
+
+    let mut df = DiscoveryFilter::default();
+    df.vartable = Some(Vartable::new());
+    df.add_ip_port(Direction::Server, PROTO_TCP, b_port, b_ip_str);
+
+    let mut pkt = Packet::new(vec![0u8; 0], 0);
+
+    // Positive: A = initiator (client), B = responder (server).
+    // A -> B:b_port (cc :571-:577)
+    unsafe { pkt.ptrs.ip_api.set_ip4(&ab_hdr) };
+    pkt.ptrs.sp = a_port;
+    pkt.ptrs.dp = b_port;
+    pkt.packet_flags = PKT_FROM_CLIENT;
+    assert!(df.is_port_excluded(&pkt));
+
+    // A:any <- B:b_port (cc :579-:585): the from-server mirror leg.
+    unsafe { pkt.ptrs.ip_api.set_ip4(&ba_hdr) };
+    pkt.ptrs.sp = b_port;
+    pkt.ptrs.dp = a_port;
+    pkt.packet_flags = PKT_FROM_SERVER;
+    assert!(df.is_port_excluded(&pkt));
+
+    // Negative: B = initiator (client), A = responder (server).
+    // A <- B:b_port (cc :589-:595)
+    unsafe { pkt.ptrs.ip_api.set_ip4(&ba_hdr) };
+    pkt.ptrs.sp = b_port;
+    pkt.ptrs.dp = a_port;
+    pkt.packet_flags = PKT_FROM_CLIENT;
+    assert!(!df.is_port_excluded(&pkt));
+
+    // A -> B:b_port flagged from-server (cc :597-:603)
+    unsafe { pkt.ptrs.ip_api.set_ip4(&ab_hdr) };
+    pkt.ptrs.sp = a_port;
+    pkt.ptrs.dp = b_port;
+    pkt.packet_flags = PKT_FROM_SERVER;
+    assert!(!df.is_port_excluded(&pkt));
+}
+
+#[test]
+fn twin_port_excluded_gates() {
+    // cc :295-:300: the both-lists-empty, proto, and sp/dp gates.
+    let mut df = DiscoveryFilter::default();
+    df.vartable = Some(Vartable::new());
+    df.add_ip_port(Direction::Server, PROTO_TCP, 80, "10.0.0.2");
+    let aip = mk_ip("10.0.0.1");
+    let bip = mk_ip("10.0.0.2");
+    let hdr = mk_ipv4(PROTO_TCP as u8, aip.get_ip4_value(), bip.get_ip4_value());
+
+    // sp == 0 gate (cc :299)
+    let mut pkt = Packet::new(vec![0u8; 0], 0);
+    unsafe { pkt.ptrs.ip_api.set_ip4(&hdr) };
+    pkt.ptrs.sp = 0;
+    pkt.ptrs.dp = 80;
+    pkt.packet_flags = PKT_FROM_CLIENT;
+    assert!(!df.is_port_excluded(&pkt));
+
+    // dp == 0 gate (cc :299)
+    pkt.ptrs.sp = 1234;
+    pkt.ptrs.dp = 0;
+    assert!(!df.is_port_excluded(&pkt));
+
+    // non-TCP/UDP proto gate (cc :298): no ip header -> proto() == 0
+    let mut pkt2 = Packet::new(vec![0u8; 0], 0);
+    pkt2.ptrs.ip_api.set_addresses(&aip, &bip);
+    pkt2.ptrs.sp = 1234;
+    pkt2.ptrs.dp = 80;
+    pkt2.packet_flags = PKT_FROM_CLIENT;
+    assert!(!df.is_port_excluded(&pkt2));
+
+    // both-lists-empty gate (cc :295-:296): even a would-match packet
+    let empty = DiscoveryFilter::default();
+    assert!(!empty.is_port_excluded(&pkt));
+}
+
+// ===========================================================================
+// (9) landing identity — FINALIZED LAST (house chicken-and-egg law): the
 //     production file's size + md5, pinned via CARGO_MANIFEST_DIR (the
 //     wave-4/U86 precedent — challenge_response_auth_parity_test.rs:716-737).
 // ===========================================================================
@@ -527,12 +1258,12 @@ fn landing_identity() {
     let bytes = fs::read(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
     assert_eq!(
         bytes.len(),
-        16339,
+        44072,
         "discovery_filter.rs byte count drifted — re-measure and re-pin"
     );
     assert_eq!(
         md5_hex(&bytes),
-        "dd2e76c3c88cb4a91f402bbe483d2e6c",
+        "753925e15d349bc9c732c6cb4925185d",
         "discovery_filter.rs md5 drifted — re-measure and re-pin"
     );
 }
