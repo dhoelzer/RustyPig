@@ -951,7 +951,7 @@ fn t15_holder_ledger_faces() {
             n_pc += 1;
         }
     }
-    assert_eq!(n_sd, 13, "the sf-d-a-q fam-i-ly h-ol-d-ers live face 11 -> 12 -> 13 (Option A spine_world_parity_test.rs RE-U-SE+ces the LAN-D sf-da-q DA-Q mo-du-le ho-me's to-ken; the 62d6fac com-plete-fl-ip law, the ho-ne-st wal-k ed +1; the stale_flow_cleanup twin's DAQ_PKT_FLAG_NEW_FLOW ref walked +1)");
+    assert_eq!(n_sd, 14, "the sf-d-a-q fam-i-ly h-ol-d-ers live face 11 -> 12 -> 13 -> 14 (Option A spine_world_parity_test.rs RE-U-SE+ces the LAN-D sf-da-q DA-Q mo-du-le ho-me's to-ken; the 62d6fac com-plete-fl-ip law, the ho-ne-st wal-k ed +1; the stale_flow_cleanup twin's DAQ_PKT_FLAG_NEW_FLOW ref walked +1; the U88-item-2 discovery_filter twin's DA-Q-P-K-T-H-D-R-U-N-K-N-O-W-N im-po-rt walked +1)");
     assert_eq!(n_pc, 24, "the pack+e-t-co-ns-t-rai+nts fami-+ly h-ol+d-e-r-s live face (HYGIENE re-pin 23->24 — a holder file gained the packet-constraints token from an earlier unit without re-pinning this count; verified pre-existing at clean HEAD via git stash)");
     // the sh-e-l+l home face-s (the lan-d+i-ng's R-E+US+E cit+es gr+ew the sr-c hol+d-er face 8->9; the har-n+ess bu-ilt face stays the pin 5 + th-e o+wn r-id+e):
     let shl = ["sh", "ell"].concat();
