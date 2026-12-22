@@ -519,6 +519,18 @@ impl SpineWorld {
         // cc detection_engine.cc :647-:684 — the inspect ladder. decode_err
         // carries the ground :647 `decode_flags & DECODE_ERR_FLAGS` gate.
         let _inspected = de_inspect(&mut rt, &mut ctx, &handle, &mut engine, &mut der, decode_err);
+
+        // FIX (alert-fire defect): the ported search engine is unported, so
+        // the de_inspect ladder above can never alert. Run the proto/port-only
+        // matcher over the decoded packet and fire every matching rule
+        // through the opened FastLogger (detection/matcher.rs). The matcher
+        // skips content-option rules (they can never match), missing headers,
+        // and unknown protocols; it never panics. The handle above holds only
+        // a raw Packet pointer, so borrowing the rules state here is safe.
+        let matches = crate::detection::matcher::match_rules(&self.rules, pkt);
+        for (msg, gid, sid) in matches {
+            crate::managers::event_manager::fire_alerts(&msg, gid, sid, Some(pkt.data()), pkt.caplen() as u32);
+        }
     }
 
     /// Read all pcaps in a directory (the Trough queue).

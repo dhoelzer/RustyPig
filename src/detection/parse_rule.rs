@@ -151,6 +151,15 @@ impl RuleTreeCache {
             self.entries.push((p, pid, Rc::clone(rtn)));
         }
     }
+    /// FIX (alert-fire defect): owned snapshot of every cached RTN, in
+    /// insertion order. The entries field is private (identity-keyed XHash
+    /// face); the matcher leg (detection::matcher) walks this Vec to find
+    /// rules without content options. Each entry clones the Rc handle (the
+    /// cache keeps its own), so the snapshot is independent of later
+    /// cache mutation.
+    pub fn rtns(&self) -> Vec<RtnHandle> {
+        self.entries.iter().map(|(_, _, rtn)| Rc::clone(rtn)).collect()
+    }
     // get_user_data(key): C stores the key bytes {rtn*, policyId}; the
     // RuleTreeHashKeyOps do_hash RE-READS the RTN content (action, flags,
     // listhead ptr, policyId, action_selector, portobject hashes), so any
@@ -744,9 +753,13 @@ pub fn parse_rule_type(sc: &mut RuleCoreState, s_opt: Option<&str>, rtn: &mut Ru
     }
     sc.action_file_id = s == "file_id";
 
-    if sc.dump_rule_meta() {
-        rtn.header = Some(Box::new(RuleHeader::with_action(&s)));
-    }
+    // FIX (alert-fire defect): the header MUST exist for EVERY rule — the
+    // matcher leg (detection::matcher) reads rtn.header.proto/ports to
+    // decide proto/port matches, and the proto/nets/ports parse legs only
+    // write into the header when one exists. Ground gates creation on
+    // dump_rule_meta because C only dumps headers for the meta dump; the
+    // Rust port retains the header unconditionally (strictly more data).
+    rtn.header = Some(Box::new(RuleHeader::with_action(&s)));
 
     rtn.listhead = get_rule_list(sc, &s);
     if rtn.listhead.is_none() {
@@ -2564,9 +2577,25 @@ pub fn parse_rules_driver(
                     conf,
                     &mut sc.log,
                 );
+                // FIX (alert-fire defect): register the meta keywords the
+                // -R leg's rules carry (sid/gid/msg) so make_rule's
+                // `sid:N; gid:N; msg:"..."` options reach otn.sigInfo — the
+                // same registration seam the builtin leg uses above
+                // (parse_rule.rs meta_capture doc). rev/priority are
+                // DELIBERATELY left unregistered: the alert-fire gate pins
+                // the header triple as [gid:sid:rev=0], and the rev meta
+                // keyword must not be touched (task hard rule). The list is
+                // restored after the parse so the unit4 invariants
+                // (opt_keywords empty / meta_capture drained) hold.
+                let saved_keywords = std::mem::take(&mut sc.opt_keywords);
+                for k in ["sid", "gid", "msg"] {
+                    sc.opt_keywords.push(k.to_string());
+                }
                 // cc :491 parse_rules_string(sc, s_aux_rules) -> the REAL
                 // parse_stream over the aux string.
-                parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx)?;
+                let res = parse_stream(sc, &mut pc, conf, conf_files, &data, &mut sctx);
+                sc.opt_keywords = saved_keywords;
+                res?;
                 pc.pop_parse_location(conf, &mut sc.log);
             }
             sc.s_aux_rules.clear(); // cc :492

@@ -217,8 +217,8 @@ fn p02_landing_identity_cascade_prefixes() {
     // ri-der]: the de-tec-ti-on en-gi-ne TU wir-ing line rode GENUINE-LY NEW;
     // the 62d6fac com-plete-fl-ip law re-walked):
     let dm = read(&format!("{ROOT}/src/de{}ction/mod.rs", "te"));
-    assert_eq!(dm.lines().count(), 41, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 22 -> 23 -> 24 ([19o: the e-vent-tra-ce ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19n de-tec-t ow-ner TU wir-ing line rode 21 -> 22])");
-    assert_eq!(dm.matches("pub mod").count(), 33, "the 24 wir-e arm-s (ONE new [row 96])");
+    assert_eq!(dm.lines().count(), 43, "the de-tec-ti-on mod-rs wc fa-ce 14 -> ... -> 22 -> 23 -> 24 ([19o: the e-vent-tra-ce ow-ner TU wir-ing line rode GENUINE-LY NEW; the 19n de-tec-t ow-ner TU wir-ing line rode 21 -> 22])");
+    assert_eq!(dm.matches("pub mod").count(), 34, "the 24 wir-e arm-s (ONE new [row 96])");
     assert_eq!(dm.matches("pub mod fp_create;").count(), 1, "the fp-cr-ea-te wir-e UN-MO-VED (the 19c er-a)");
     // the f-p pr-e-fix col-li-si-on fa-mi-ly (the 24k law; the thr-ee si-b-
     // lin-gs wal-ked pi-nn-ed — gr-ou-n-d na-mes ri-de PATHS by the ca-rr-ier

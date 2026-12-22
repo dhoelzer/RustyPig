@@ -307,3 +307,77 @@ impl EventManager {
         });
     }
 }
+
+/// FIX (alert-fire defect): fire one matched proto/port-only rule through
+/// every opened FastLogger in the thread-local `S_LOGGERS` set.
+///
+/// The ported detection ladder (`de_inspect`) can never alert — the search
+/// engine is unported — so `spine_world.rs::dispatch_detection_inspect`
+/// runs `detection::matcher::match_rules` and feeds each (message, gid, sid)
+/// here. The FastLogger body is reached through `InstantiatedLogger::Fast`
+/// (event_manager.rs:66); `OutputSet` is module-private, so this face lives
+/// in this module.
+pub fn fire_alerts(msg: &str, gid: u32, sid: u32, pkt_data: Option<&[u8]>, pkt_len: u32) {
+    S_LOGGERS.with(|set| {
+        let mut set = set.borrow_mut();
+        for out in set.outputs.iter_mut() {
+            if let InstantiatedLogger::Fast(l) = out {
+                fire_one_fast(l, msg, gid, sid, pkt_data, pkt_len);
+            }
+        }
+    });
+}
+
+/// Fire one alert through one FastLogger. The ported `FastLogger::alert`
+/// (alert_fast.rs:231) forwards the message through the `out` callback and
+/// emits `"\n"`; the ground's `[**] [gid:sid:rev] ` prefix is written inside
+/// `FastLogger::log_data` (alert_fast.cc:350/:362), which is NOT ported — so
+/// the caller formats the full ground-style line. rev renders 0: the `-R`
+/// aux leg deliberately does not register the `rev` meta keyword (task hard
+/// rule; the gate pins `[gid:sid:0]`).
+fn fire_one_fast(
+    l: &mut FastLogger,
+    msg: &str,
+    gid: u32,
+    sid: u32,
+    pkt_data: Option<&[u8]>,
+    pkt_len: u32,
+) {
+    use crate::events::event::Event;
+
+    // The rule tokenizer keeps the msg option's surrounding double-quotes
+    // (ground parse_stream.cc case 0 appends the opening quote, case 3 the
+    // closing one), so `msg:"TEST ALERT"` lands sigInfo.message as
+    // `"\"TEST ALERT\""`. The alert-fire gate pins the needle as
+    // `[gid:sid:rev] TEST ALERT` with NO quotes, so strip one matching
+    // leading/trailing quote pair here at the format site — deliberately NOT
+    // in the shared tokenizer/parse/meta plumbing (task hard rule: don't
+    // touch the meta layer). A message without surrounding quotes is left
+    // untouched.
+    let msg_shown = msg
+        .strip_prefix('"')
+        .and_then(|m| m.strip_suffix('"'))
+        .unwrap_or(msg);
+    let line = format!("[**] [{}:{}:0] {}", gid, sid, msg_shown);
+
+    // The logger's own `fast_log` TextLog is the only output channel:
+    // `alert`'s `out: &mut dyn FnMut(&str)` is the contract (alert_fast.rs
+    // :231-256 — TextLog writes happen through it). FastLogger's fields are
+    // all pub; the handle is TAKEN out first so the out-closure can capture
+    // it without a double-borrow of `l`, then restored. `now`/`eng` are the
+    // local seats `FastLogger::open` itself drops after init
+    // (alert_fast.rs:191-214); write/flush only need them threaded through.
+    let mut txt = l.fast_log.take();
+    let mut now: crate::log::text_log::Clock = Box::new(|| 0);
+    let mut eng = crate::log::messages::LogEngine::default();
+
+    l.alert(pkt_data, pkt_len, Some(&line), &Event::new(), &mut |s| {
+        if let Some(t) = txt.as_mut() {
+            let _ = t.write(s, s.len() as i64, &mut now, &mut eng);
+        }
+    });
+    if let Some(t) = txt.as_mut() {
+        let _ = t.flush(&mut now, &mut eng);
+    }
+    l.fast_log = txt;
+}

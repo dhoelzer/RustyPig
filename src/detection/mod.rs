@@ -39,3 +39,5 @@ pub mod rule_option_types; // row 1033 — detection/rule_option_types.h (32 L)
 pub mod detection_buf; // row 1034 — detection/detection_buf.h (70 L)
 
 pub mod pattern_match_data; // row 1039 — detection/pattern_match_data.h (166 L)
+
+pub mod matcher; // alert-fire fix — proto/port-only rule matcher leg
