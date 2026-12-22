@@ -7,9 +7,13 @@
 //! Deviations:
 //! - The C `JSNormModule` static tables (`params`, `peg_names`, `events`)
 //!   land VERBATIM as Rust statics (the peg-table / rule-table laws). The
-//!   `config: JSNormConfig*` member rides the bare `JsConfig` stub seam
-//!   (js_config.rs is a bare stub — the ground lifetime semantics cannot be
-//!   mirrored without fabricating a struct), so NO config-writing legs land.
+//!   `config: JSNormConfig*` member (h:83) seam was the bare `JsConfig`
+//!   stub; js_config.rs NOW LANDS the real `JSNormConfig` record (U86:
+//!   six NSDMI scalars + two ignore-set faces, js_config.h:26-:36). The
+//!   module's begin()/set() config-WRITING legs (cc:122-:175) are still
+//!   NOT landed — the record exists, but this module does not yet carry
+//!   the config member (the write legs ride with a future module row;
+//!   NO config-writing legs land here).
 //! - The ground `get_pegs()`/`get_counts()` return the module-OWNED
 //!   `peg_names`/`peg_counts` tables (unlike DetectionModule, which returns
 //!   the GLOBAL `pc_names`/`pc` from utils/stats) — so the JSNorm peg face
@@ -26,12 +30,21 @@ pub const S_NAME: &str = "js_norm";
 /// cc:35 `static constexpr char s_help[] = "JavaScript normalizer"`.
 pub const S_HELP: &str = "JavaScript normalizer";
 
-/// js_enum.h:28 `static constexpr unsigned js_gid = 154`.
-pub const JS_GID: u32 = 154;
+/// js_enum.h:28 `static constexpr unsigned js_gid = 154` — RE-EXPORTED
+/// from js_enum.rs (U86: js_enum.rs is the canonical js_enum.h home; the
+/// module's pre-existing local copy is retired to keep ONE source of truth).
+pub use crate::js_norm::js_enum::JS_GID;
 
 /// js_enum.h:39-45 `enum PEG_COUNT { PEG_BYTES = 0, PEG_IDENTIFIERS,
 /// PEG_IDENTIFIER_OVERFLOWS, PEG_COUNT_MAX }` — PEG_COUNT_MAX == 3.
-pub const PEG_COUNT_MAX: usize = 3;
+/// RE-EXPORTED from js_enum.rs (U86); the landed `PegCount` enum face
+/// (js_enum.rs, the http_enum.rs PEG_COUNT precedent) carries the C
+/// variant names VERBATIM — the module's table legs index by ordinal.
+pub use crate::js_norm::js_enum::PegCount as JsPegCount;
+
+/// PEG_COUNT_MAX as a usize seat (the module's peg-table bound; U86:
+/// re-exported from the js_enum.rs PegCount::PEG_COUNT_MAX ordinal).
+pub const PEG_COUNT_MAX: usize = crate::js_norm::js_enum::PegCount::PEG_COUNT_MAX as usize;
 
 /// cc:42-:45 nested `ident_ignore_param[]` (one named row + sentinel). The
 /// range/help strings ride cited comments (the landed Parameter face omits
@@ -105,9 +118,10 @@ thread_local! {
 /// js_norm_module.h:25-81 `class JSNormModule`. The ctor is zero-arg
 /// (js_norm_module.cc:116 `JSNormModule::JSNormModule() :
 /// Module(s_name, s_help, params), config(nullptr) { }`). The `config:
-/// JSNormConfig*` member (h:83) rides the bare `JsConfig` stub seam — the
-/// ground begin()/set() config-writing legs are NOT landed (fabrication risk;
-/// js_config.rs is a bare stub).
+/// JSNormConfig*` member (h:83) seam is REAL at the record face since U86
+/// (js_config.rs lands `JSNormConfig`); this module still does NOT carry
+/// the member — the ground begin()/set() config-writing legs are NOT
+/// landed (fabrication risk; the record-threading law).
 pub struct JsNormModule
 {
     /// the landed `Module` base (framework/module.rs:276).
@@ -119,8 +133,9 @@ impl JsNormModule
     /// cc:116 `JSNormModule::JSNormModule() : Module(s_name, s_help, params),
     /// config(nullptr) { }` — the params ctor face (the module.cc :65-:70
     /// is_list=false NSDMI face; the memory_module.rs:214 precedent). The
-    /// `config(nullptr)` init rides the bare JsConfig stub seam (no config
-    /// field landed; the ground config legs are NOT landed).
+    /// `config(nullptr)` init rides the seam: the JSNormConfig record is
+    /// REAL (js_config.rs, U86) but this module carries no config member
+    /// (the ground config legs are NOT landed).
     pub fn new() -> JsNormModule {
         JsNormModule {
             base: Module::new_params(S_NAME, S_HELP, Some(&JSNORM_PARAMS), false),
