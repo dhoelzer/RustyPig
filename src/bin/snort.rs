@@ -159,6 +159,32 @@ fn main() -> ExitCode {
                     spine.sc = Some(sc);
                 }
             }
+            // Replay -l log_dir from mirror to spine (the CLI parse stores it
+            // on the mirror because the parse leg runs against NullWorld).
+            if let Some(ref mut sc) = spine.sc {
+                if !r.mirror.log_dir.is_empty() {
+                    sc.set_log_dir(Some(&r.mirror.log_dir));
+                }
+            }
+            // Logger pipeline startup (ground snort.cc:173 + analyzer.cc:686):
+            // load logger APIs → instantiate the configured output → open it
+            // (creates the alert_fast.txt file in log_dir for -A fast -l <dir>).
+            {
+                snort3::loggers::loggers::load_loggers();
+                let (out_name, out_flags, log_dir) = spine.sc.as_ref()
+                    .map(|sc| (sc.output.clone(), sc.output_flags, sc.log_dir.clone()))
+                    .unwrap_or_default();
+                if !out_name.is_empty() {
+                    snort3::managers::event_manager::EventManager::instantiate(&out_name, out_flags);
+                }
+                // open_outputs needs ThreadState + NamingConfig from the spine
+                let ts = snort3::main::thread::ThreadState::default();
+                let conf = snort3::main::thread::NamingConfig {
+                    log_dir: log_dir.clone(),
+                    ..Default::default()
+                };
+                snort3::managers::event_manager::EventManager::open_outputs(&ts, &conf);
+            }
             // DEV-033 layer 8 + Phase 0 ordering fix: stream the envelope legs
             // (banner / DAQ-config / Retry queue / ++ [0] / -- [0]) STRAIGHT to
             // stdout so they interleave with the packet dumps in real time —
