@@ -1,4 +1,4 @@
-//! tests/base_tracker_parity_test.rs — row 509 parity twin for
+//! tests/base_tracker_parity_test.rs — row 512 parity twin for
 //! base_tracker.{h,cc} (the base perf tracker, U83).
 //! Reads the ground at runtime (row-61 law); NEVER include_str! the ground.
 //!
