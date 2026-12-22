@@ -30,12 +30,21 @@ pub const S_NAME: &str = "js_norm";
 /// cc:35 `static constexpr char s_help[] = "JavaScript normalizer"`.
 pub const S_HELP: &str = "JavaScript normalizer";
 
-/// js_enum.h:28 `static constexpr unsigned js_gid = 154`.
-pub const JS_GID: u32 = 154;
+/// js_enum.h:28 `static constexpr unsigned js_gid = 154` — RE-EXPORTED
+/// from js_enum.rs (U86: js_enum.rs is the canonical js_enum.h home; the
+/// module's pre-existing local copy is retired to keep ONE source of truth).
+pub use crate::js_norm::js_enum::JS_GID;
 
 /// js_enum.h:39-45 `enum PEG_COUNT { PEG_BYTES = 0, PEG_IDENTIFIERS,
 /// PEG_IDENTIFIER_OVERFLOWS, PEG_COUNT_MAX }` — PEG_COUNT_MAX == 3.
-pub const PEG_COUNT_MAX: usize = 3;
+/// RE-EXPORTED from js_enum.rs (U86); the landed `PegCount` enum face
+/// (js_enum.rs, the http_enum.rs PEG_COUNT precedent) carries the C
+/// variant names VERBATIM — the module's table legs index by ordinal.
+pub use crate::js_norm::js_enum::PegCount as JsPegCount;
+
+/// PEG_COUNT_MAX as a usize seat (the module's peg-table bound; U86:
+/// re-exported from the js_enum.rs PegCount::PEG_COUNT_MAX ordinal).
+pub const PEG_COUNT_MAX: usize = crate::js_norm::js_enum::PegCount::PEG_COUNT_MAX as usize;
 
 /// cc:42-:45 nested `ident_ignore_param[]` (one named row + sentinel). The
 /// range/help strings ride cited comments (the landed Parameter face omits
