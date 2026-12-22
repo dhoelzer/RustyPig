@@ -297,6 +297,25 @@ impl<R: Read> ClassicPcapReader<R> {
 // pcapng reader (added: the reader now auto-detects pcapng via the SHB magic)
 // ===========================================================================
 
+/// Decode a u16 in the section byte order (per the SHB's BOM): pcapng
+/// blocks after the BOM are encoded in the order the BOM indicates.
+fn rd_u16(le: bool, b: &[u8; 2]) -> u16 {
+    if le {
+        u16::from_le_bytes(*b)
+    } else {
+        u16::from_be_bytes(*b)
+    }
+}
+
+/// Decode a u32 in the section byte order (per the SHB's BOM).
+fn rd_u32(le: bool, b: &[u8; 4]) -> u32 {
+    if le {
+        u32::from_le_bytes(*b)
+    } else {
+        u32::from_be_bytes(*b)
+    }
+}
+
 /// A forward-only reader over pcapng files.
 ///
 /// Parses the block-based structure per the pcapng spec: Section Header Block
@@ -311,6 +330,11 @@ pub struct PcapNgReader<R: Read> {
     /// True once the first packet block has been consumed (distinguishes a
     /// clean EOF at a block boundary from a truncated stream).
     first_pkt: bool,
+    /// Section byte order from the SHB's BOM: true = little-endian,
+    /// false = big-endian (Wireshark-authored files are big-endian).
+    /// Per the pcapng spec, ALL fields after the BOM (block types, block
+    /// total lengths, IDB/EPB fields, option headers) use this order.
+    le: bool,
     /// The linktype of the current section, taken from the IDB(s).
     linktype: u16,
     /// Timestamp resolution in seconds: 10^-6 for µs (the pcapng default),
@@ -338,10 +362,10 @@ impl<R: Read> PcapNgReader<R> {
 
         let mut blen_buf = [0u8; 4];
         read_exact(&mut r, &mut blen_buf)?;
-        let blen = u32::from_le_bytes(blen_buf);
-        if blen < 28 || (blen as usize) % 4 != 0 {
-            return Err(PcapError::BadBlockLength(blen));
-        }
+        // NOTE: block_total_length is in the byte order indicated by the
+        // BOM, which sits INSIDE this SHB — so it is re-decoded below once
+        // the BOM is known (an LE-decoded 28 reads as 0x1c000000 for a
+        // big-endian file).
 
         // Read byte-order magic to determine endianness.
         let mut bom_buf = [0u8; 4];
@@ -354,6 +378,11 @@ impl<R: Read> PcapNgReader<R> {
         } else {
             return Err(PcapError::BadBlockLength(bom));
         };
+
+        let blen = rd_u32(le, &blen_buf);
+        if blen < 28 || (blen as usize) % 4 != 0 {
+            return Err(PcapError::BadBlockLength(blen));
+        }
 
         // Read major/minor version.
         let mut maj_buf = [0u8; 2];
@@ -396,10 +425,10 @@ impl<R: Read> PcapNgReader<R> {
                 }
                 return Err(PcapError::UnexpectedEof);
             }
-            let btype = u32::from_le_bytes(btype_buf);
+            let btype = rd_u32(le, &btype_buf);
             let mut blen_buf = [0u8; 4];
             read_exact(&mut r, &mut blen_buf)?;
-            let blen = u32::from_le_bytes(blen_buf);
+            let blen = rd_u32(le, &blen_buf);
             if blen < 12 || (blen as usize) % 4 != 0 {
                 return Err(PcapError::BadBlockLength(blen));
             }
@@ -412,8 +441,8 @@ impl<R: Read> PcapNgReader<R> {
                 read_exact(&mut r, &mut lt_buf)?;
                 read_exact(&mut r, &mut res_buf)?;
                 read_exact(&mut r, &mut snap_buf)?;
-                linktype = u16::from_le_bytes(lt_buf);
-                snaplen = u32::from_le_bytes(snap_buf);
+                linktype = rd_u16(le, &lt_buf);
+                snaplen = rd_u32(le, &snap_buf);
 
                 // Parse options for if_tsresol (code 9).
                 // Consumed so far: btype(4)+blen(4)+linktype(2)+reserved(2)+snaplen(4) = 16.
@@ -429,8 +458,8 @@ impl<R: Read> PcapNgReader<R> {
                         let mut len_buf = [0u8; 2];
                         code_buf.copy_from_slice(&opts[i..i + 2]);
                         len_buf.copy_from_slice(&opts[i + 2..i + 4]);
-                        let code = u16::from_le_bytes(code_buf);
-                        let len = u16::from_le_bytes(len_buf) as usize;
+                        let code = rd_u16(le, &code_buf);
+                        let len = rd_u16(le, &len_buf) as usize;
                         if code == 9 && len == 1 {
                             tsresol = opts[i + 4];
                             break;
@@ -456,6 +485,7 @@ impl<R: Read> PcapNgReader<R> {
         Ok(Self {
             r,
             first_pkt: false,
+            le,
             linktype,
             tsresol,
             snaplen,
@@ -491,10 +521,10 @@ impl<R: Read> PcapNgReader<R> {
                 }
                 return Err(PcapError::UnexpectedEof);
             }
-            let btype = u32::from_le_bytes(btype_buf);
+            let btype = rd_u32(self.le, &btype_buf);
             let mut blen_buf = [0u8; 4];
             read_exact(&mut self.r, &mut blen_buf)?;
-            let blen = u32::from_le_bytes(blen_buf);
+            let blen = rd_u32(self.le, &blen_buf);
             if blen < 12 || (blen as usize) % 4 != 0 {
                 return Err(PcapError::BadBlockLength(blen));
             }
@@ -513,10 +543,10 @@ impl<R: Read> PcapNgReader<R> {
                 read_exact(&mut self.r, &mut ts_low_buf)?;
                 read_exact(&mut self.r, &mut caplen_buf)?;
                 read_exact(&mut self.r, &mut wirelen_buf)?;
-                let ts_high = u32::from_le_bytes(ts_high_buf) as u64;
-                let ts_low = u32::from_le_bytes(ts_low_buf) as u64;
-                let caplen = u32::from_le_bytes(caplen_buf);
-                let wirelen = u32::from_le_bytes(wirelen_buf);
+                let ts_high = rd_u32(self.le, &ts_high_buf) as u64;
+                let ts_low = rd_u32(self.le, &ts_low_buf) as u64;
+                let caplen = rd_u32(self.le, &caplen_buf);
+                let wirelen = rd_u32(self.le, &wirelen_buf);
 
                 // Sanity walls: caplen beyond snaplen or hard ceiling.
                 const MAX_CAPLEN: u32 = 256 * 1024;
