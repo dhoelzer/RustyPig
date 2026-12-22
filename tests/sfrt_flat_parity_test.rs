@@ -22,8 +22,8 @@ use snort3::sfip::sf_ip::SfIp;
 use snort3::sfip::sf_returns::{AF_INET, AF_INET6, SfIpRet};
 use snort3::sfrt::sfrt::{return_codes, types, tuple_t, Generic, MemOffset, Word, RT_FAVOR_ALL};
 use snort3::sfrt::sfrt_flat::{
-    self, table_flat_t, tuple_flat_t, DirBackend, RtTable, SaveDest, UpdateEntryInfoFunc,
-    MINIMUM_TABLE_MEMORY,
+    self, table_flat_t, tuple_flat_t, DirBackend, DirSeg, RtTable, SaveDest,
+    UpdateEntryInfoFunc, MINIMUM_TABLE_MEMORY,
 };
 
 // ---------------------------------------------------------------------------
@@ -290,6 +290,7 @@ fn ground_identity_pins() {
         ("sfrt_flat.h", 4840, "89f6eb29a0feaf0ee6b70e0c8369ff06"),
         ("sfrt_flat.cc", 14040, "7bd35b93a7244b2e8af4a536287960bc"),
         ("sfrt_flat_dir.h", 2611, "12539623f8d6e479ce8802d34eacdab2"),
+        ("sfrt_flat_dir.cc", 18752, "78ce22edc97d26336f57422d767269a0"),
     ];
     for (name, size, md5) in pins {
         let bytes = ground_bytes(name);
@@ -297,7 +298,13 @@ fn ground_identity_pins() {
         assert_eq!(md5_hex(&bytes), *md5, "ground {} md5 drift", name);
     }
     // The ground sfrt files carry NO CppUTest spec bodies.
-    for name in ["sfrt.h", "sfrt_flat.h", "sfrt_flat.cc", "sfrt_flat_dir.h"] {
+    for name in [
+        "sfrt.h",
+        "sfrt_flat.h",
+        "sfrt_flat.cc",
+        "sfrt_flat_dir.h",
+        "sfrt_flat_dir.cc",
+    ] {
         assert!(
             !ground_text(name).contains("TEST_CASE"),
             "unexpected TEST_CASE in ground {}",
@@ -502,9 +509,9 @@ fn sfrt_flat_h_table_flat_struct() {
 }
 
 // ===========================================================================
-// 4. MECHANICAL RE-PARSE of sfrt_flat_dir.h layout seats (cite-only seam).
-//    The DIR-n-m implementation is OUT OF SCOPE; the twin only re-parses the
-//    three layout structs that sfrt_flat_dir8x_lookup (cc:337-416) walks.
+// 4. MECHANICAL RE-PARSE of sfrt_flat_dir.h layout seats. The twin
+//    re-parses the three layout structs that sfrt_flat_dir8x_lookup
+//    (cc:337-416) AND the U89-item-2 DIR-n-m backend walk.
 // ===========================================================================
 #[test]
 fn sfrt_flat_dir_h_layout_seats() {
@@ -565,7 +572,7 @@ impl StubBackend {
 }
 
 impl DirBackend for StubBackend {
-    fn dir_flat_new(&mut self, mem_cap: u32, counts: &[u32]) -> u32 {
+    fn dir_flat_new(&mut self, mem_cap: u32, counts: &[u32], _seg: &mut DirSeg<'_>) -> u32 {
         self.new_calls
             .lock()
             .unwrap()
@@ -574,7 +581,7 @@ impl DirBackend for StubBackend {
         self.next_seat += 4;
         seat
     }
-    fn dir_flat_lookup(&mut self, _addr: &[u32], _n: i32, _tp: u32) -> tuple_flat_t {
+    fn dir_flat_lookup(&mut self, _addr: &[u32], _n: i32, _tp: u32, _seg: &[u8]) -> tuple_flat_t {
         tuple_flat_t { index: 0, length: 0 }
     }
     #[allow(clippy::too_many_arguments)]
@@ -589,10 +596,11 @@ impl DirBackend for StubBackend {
         _cb: UpdateEntryInfoFunc,
         _data: *mut std::ffi::c_void,
         _cells: &mut [u32],
+        _seg: &mut DirSeg<'_>,
     ) -> return_codes {
         return_codes::RT_SUCCESS
     }
-    fn dir_flat_usage(&self, _tp: u32) -> u32 {
+    fn dir_flat_usage(&self, _tp: u32, _seg: &[u8]) -> u32 {
         self.usage
     }
 }
@@ -735,10 +743,10 @@ struct CannedTupleBackend {
     tuple: tuple_flat_t,
 }
 impl DirBackend for CannedTupleBackend {
-    fn dir_flat_new(&mut self, _mem_cap: u32, _counts: &[u32]) -> u32 {
+    fn dir_flat_new(&mut self, _mem_cap: u32, _counts: &[u32], _seg: &mut DirSeg<'_>) -> u32 {
         100
     }
-    fn dir_flat_lookup(&mut self, _addr: &[u32], _n: i32, _tp: u32) -> tuple_flat_t {
+    fn dir_flat_lookup(&mut self, _addr: &[u32], _n: i32, _tp: u32, _seg: &[u8]) -> tuple_flat_t {
         self.tuple
     }
     #[allow(clippy::too_many_arguments)]
@@ -753,10 +761,11 @@ impl DirBackend for CannedTupleBackend {
         _cb: UpdateEntryInfoFunc,
         _data: *mut std::ffi::c_void,
         _cells: &mut [u32],
+        _seg: &mut DirSeg<'_>,
     ) -> return_codes {
         return_codes::RT_SUCCESS
     }
-    fn dir_flat_usage(&self, _tp: u32) -> u32 {
+    fn dir_flat_usage(&self, _tp: u32, _seg: &[u8]) -> u32 {
         0
     }
 }
@@ -812,7 +821,12 @@ fn sfrt_flat_lookup_returns_data_seat() {
 // ===========================================================================
 // 8. BEHAVIORAL REPLAY — sfrt_flat_insert (cc:203-298).
 // ===========================================================================
-fn cb_touch(_e: &mut u32, _n: u32, _s: SaveDest, _b: &mut [u8], _d: *mut std::ffi::c_void) -> i64 {
+/// The save callback: cc:269-276 hands the cell seat + the new info; the
+/// twin callback stores it (the SAVE_TO_CURRENT save semantics) so the
+/// cc:194-199 `data[tuple.index]` guard can see the seat. Returns 0 bytes
+/// allocated (the allocated accounting rides the table seat, cc:278).
+fn cb_touch(e: &mut u32, n: u32, _s: SaveDest, _b: &mut [u8], _d: *mut std::ffi::c_void) -> i64 {
+    *e = n;
     0
 }
 fn cb_fail(_e: &mut u32, _n: u32, _s: SaveDest, _b: &mut [u8], _d: *mut std::ffi::c_void) -> i64 {
@@ -1044,6 +1058,328 @@ fn dir8x_lookup_v6_first_level_hit() {
 }
 
 // ===========================================================================
+// 4b. MECHANICAL RE-PARSE of sfrt_flat_dir.cc faces (U89-item-2) — every
+//     expected value below is re-parsed from the ground text, NEVER
+//     hand-computed (TWIN-FROM-GROUND law).
+// ===========================================================================
+
+/// cc:31-35: `#if SIZEOF_UNSIGNED_LONG_INT == 8` -> ARCH_WIDTH 64,
+/// `#else` -> 32, `#endif`. Re-parsed from the ground.
+#[test]
+fn dir_cc_arch_width_from_ground() {
+    let t = ground_text("sfrt_flat_dir.cc");
+    assert!(t.contains("SIZEOF_UNSIGNED_LONG_INT"), "ground guard drift");
+    // the LP64 leg value (the #else 32 leg is the dead x86 branch)
+    let sixty4 = t.find("64").expect("ground ARCH_WIDTH 64 drift");
+    assert!(t.contains("#define ARCH_WIDTH 64"), "ground ARCH_WIDTH 64 drift");
+    assert!(t.contains("ARCH_WIDTH 32"), "ground ARCH_WIDTH 32 drift");
+    assert!(sixty4 > 0);
+}
+
+/// cc:37-41 `struct IPLOOKUP { const uint32_t* addr; int bits; };`
+/// (declaration pinned verbatim — parse_struct_fields is the 2-token
+/// .h-struct parser; the `const uint32_t*` token breaks its split)
+#[test]
+fn dir_cc_iplookup_fields() {
+    let t = ground_text("sfrt_flat_dir.cc");
+    let body = brace_body(&t, "struct IPLOOKUP");
+    assert!(body.contains("const uint32_t* addr;"), "IPLOOKUP addr drift");
+    assert!(body.contains("int bits;"), "IPLOOKUP bits drift");
+}
+
+/// The eight ground implementations all exist with the ground signatures
+/// (mechanical declaration census — no hand-written list).
+#[test]
+fn dir_cc_impls_all_present() {
+    let t = strip_if0(&ground_text("sfrt_flat_dir.cc"));
+    let decls = [
+        "RtTable::_sub_table_flat_new(",
+        "RtTable::sfrt_dir_flat_new(",
+        "RtTable::_dir_update_info(",
+        "RtTable::_dir_sub_insert(",
+        "RtTable::sfrt_dir_flat_insert(",
+        "RtTable::_dir_sub_flat_lookup(",
+        "RtTable::sfrt_dir_flat_lookup(",
+        "RtTable::sfrt_dir_flat_usage(",
+    ];
+    for d in decls {
+        assert!(t.contains(d), "ground impl {:?} missing", d);
+    }
+}
+
+/// cc:56-62 cap guard: `if ( root->mem_cap < ( root->allocated +
+/// sizeof(dir_sub_table_flat_t) + sizeof(DIR_Entry) * len ) ||
+/// bit_length > 128) return 0;` — re-parsed from the ground text.
+#[test]
+fn dir_cc_cap_guard_from_ground() {
+    let t = ground_text("sfrt_flat_dir.cc");
+    let body = brace_body(&t, "RtTable::_sub_table_flat_new");
+    assert!(body.contains("root->mem_cap < ( root->allocated +"), "cap guard drift");
+    assert!(body.contains("sizeof(dir_sub_table_flat_t)"), "cap guard size drift");
+    assert!(body.contains("sizeof(DIR_Entry) * len"), "cap guard entry drift");
+    assert!(body.contains("bit_length > 128"), "cap guard bit_length drift");
+    assert!(body.contains("return 0;"), "cap guard return drift");
+}
+
+// ===========================================================================
+// 12. BEHAVIORAL REPLAY — the real DIR-n-m backend (sfrt_flat_dir.cc all 8
+//     implementations) through the DirBackend seam. The backend is driven
+//     ONLY through the production faces (RtTable::new / sfrt_flat_new /
+//     sfrt_flat_insert / sfrt_flat_lookup / sfrt_flat_usage); segment seat
+//     reads go through segment_view() (the C base_ptr mirror).
+// ===========================================================================
+
+/// The DIR seat offsets the backend writes (h:29-67 layout, the same seats
+/// the section-4 twin re-parses from the ground header).
+const DIR_TABLE_DIMENSIONS_OFF: usize = 0;
+const DIR_TABLE_DIM_SIZE_OFF: usize = 80;
+const DIR_TABLE_MEM_CAP_OFF: usize = 84;
+const DIR_TABLE_CUR_NUM_OFF: usize = 88;
+const DIR_TABLE_ALLOCATED_OFF: usize = 92;
+const DIR_TABLE_SUB_TABLE_OFF: usize = 96;
+const DIR_SUB_NUM_ENTRIES_OFF: usize = 0;
+const DIR_SUB_WIDTH_OFF: usize = 4;
+const DIR_SUB_CUR_NUM_OFF: usize = 8;
+const DIR_SUB_ENTRIES_OFF: usize = 12;
+const DIR_ENTRY_VALUE_OFF: usize = 0;
+const DIR_ENTRY_LENGTH_OFF: usize = 4;
+const DIR_ENTRY_STRIDE: usize = 8;
+
+fn rd32(seg: &[u8], off: usize) -> u32 {
+    u32::from_ne_bytes(seg[off..off + 4].try_into().expect("seat"))
+}
+fn wr32(seg: &mut [u8], off: usize, v: u32) {
+    seg[off..off + 4].copy_from_slice(&v.to_ne_bytes());
+}
+fn wr8(seg: &mut [u8], off: usize, v: u8) {
+    seg[off] = v;
+}
+
+/// A fully-wired table on the REAL backend with plenty of segment room.
+fn dir_fixture(seg_len: usize) -> RtTable {
+    let mut rt = RtTable::new(Box::new(snort3::sfrt::sfrt_flat_dir::SfrtFlatDir::new()));
+    rt.segment_meminit(vec![0u8; seg_len], seg_len);
+    // sfrt_flat.cc:143-145 (DIR_8x16 leg): v4 [16,8,4,4], v6 [8;16]
+    rt.sfrt_flat_new(types::DIR_8x16 as libc::c_char, 1, 1000, 4);
+    rt
+}
+
+/// cc:120-158 sfrt_dir_flat_new through sfrt_flat_new: the v4 root seat
+/// carries dim_size = 4, dimensions[0..4] = 16,8,4,4, mem_cap = 4 MB, and
+/// the root sub table (dimensions[0] = 16 -> 65536 entries) was created.
+#[test]
+fn dir_real_backend_new_seats() {
+    let rt = dir_fixture(2 * 1024 * 1024);
+    let seg = rt.segment_view();
+    let t = rt.get_table().expect("table wired");
+    assert_ne!(t.rt, 0, "v4 root must be allocated");
+    assert_ne!(t.rt6, 0, "v6 root must be allocated");
+
+    // cc:130-146: the root seat fields
+    let dim_size = rd32(seg, t.rt as usize + DIR_TABLE_DIM_SIZE_OFF) as i32;
+    assert_eq!(dim_size, 4, "dim_size = count (sfrt_flat.cc:143 lists 4)");
+    for (i, w) in [16u32, 8, 4, 4].iter().enumerate() {
+        let d = rd32(seg, t.rt as usize + DIR_TABLE_DIMENSIONS_OFF + i * 4) as u32;
+        assert_eq!(d, *w, "dimensions[{}] drift", i);
+    }
+    assert_eq!(
+        rd32(seg, t.rt as usize + DIR_TABLE_MEM_CAP_OFF),
+        4 * 1024 * 1024,
+        "mem_cap = 4 MB (sfrt_flat_new mem_cap leg)"
+    );
+    assert_eq!(rd32(seg, t.rt as usize + DIR_TABLE_CUR_NUM_OFF), 1, "root cur_num = 1");
+
+    // cc:148 + cc:65-108: the root sub table (width = dimensions[0] = 16)
+    let sub = rd32(seg, t.rt as usize + DIR_TABLE_SUB_TABLE_OFF) as usize;
+    assert_ne!(sub, 0, "root sub_table must exist");
+    assert_eq!(rd32(seg, sub + DIR_SUB_WIDTH_OFF) as i32, 16, "sub width");
+    assert_eq!(
+        rd32(seg, sub + DIR_SUB_NUM_ENTRIES_OFF) as i32,
+        1 << 16,
+        "sub num_entries = 2^16"
+    );
+    let entries = rd32(seg, sub + DIR_SUB_ENTRIES_OFF) as usize;
+    assert_ne!(entries, 0, "sub entries seat must exist");
+    // cc:96-100: prefilled entries (prefill = 0, bit_length = 0)
+    assert_eq!(rd32(seg, entries + DIR_ENTRY_VALUE_OFF), 0, "prefill value");
+    assert_eq!(
+        seg[entries + DIR_ENTRY_LENGTH_OFF], 0,
+        "prefill length byte"
+    );
+
+    // cc:156: allocated = sizeof(table) + sizeof(int)*count + sub-table leg
+    let alloc = rd32(seg, t.rt as usize + DIR_TABLE_ALLOCATED_OFF);
+    assert_eq!(
+        alloc,
+        (100 + 4 * 4 + 16 + 8 * (1 << 16)) as u32,
+        "cc:156 accounting drift"
+    );
+}
+
+/// cc:56-62: mem_cap too small for the root sub table -> _sub_table_flat_new
+/// returns 0 -> cc:150-154 sfrt_dir_flat_new returns 0 -> the cc:149-150
+/// asserts fire (the twin pins the panic, verbatim ground behavior).
+#[test]
+#[should_panic(expected = "assert(table->rt)")]
+fn dir_real_backend_new_cap_too_small() {
+    let mut rt = RtTable::new(Box::new(snort3::sfrt::sfrt_flat_dir::SfrtFlatDir::new()));
+    rt.segment_meminit(vec![0u8; 4096], 4096);
+    // mem_cap = 128 bytes < 100 + 16 + 8*65536 -> cap guard refuses
+    rt.sfrt_flat_new(types::DIR_8x16 as libc::c_char, 1, 10, 128);
+}
+
+/// cc:280-283 + cc:415-448: insert a v4 CIDR (len 120 -> cc:232: len-96 =
+/// 24 bits of address) through sfrt_flat_insert. The ground descent: the
+/// root (width 16) entry carries the child seat (cc:430-436), the terminal
+/// entry (value = the cell index, cc:502-504; length = the FULL length
+/// parameter, cc:314-315) lives in the width-8 child. The usage face
+/// (cc:586-597) reports the grown allocated bytes.
+#[test]
+fn dir_real_backend_insert_v4_fills_entries() {
+    let mut rt = dir_fixture(4 * 1024 * 1024);
+    let t0 = rt.get_table().unwrap();
+    let alloc0 = rd32(rt.segment_view(), t0.rt as usize + DIR_TABLE_ALLOCATED_OFF);
+    let usage0 = rt.sfrt_flat_usage();
+
+    // v4 10.0.0.0/24 -> the insert rides len 96 + 24 = 120
+    let cidr = cidr_v4(10, 0, 0, 0);
+    let res = rt.sfrt_flat_insert(Some(&cidr), 120, 7, 0, cb_touch, std::ptr::null_mut());
+    assert_eq!(res, return_codes::RT_SUCCESS, "insert must succeed");
+
+    // the segment grew: root allocated advanced and usage tracks it
+    let seg = rt.segment_view();
+    let t1 = rt.get_table().unwrap();
+    let alloc1 = rd32(seg, t1.rt as usize + DIR_TABLE_ALLOCATED_OFF);
+    assert!(alloc1 > alloc0, "root allocated must grow");
+    let usage1 = rt.sfrt_flat_usage();
+    assert!(usage1 > usage0, "usage must grow");
+
+    // The ground walk (cc:536-537, ARCH_WIDTH 64 re-parsed in section 4b):
+    // the v4 addr rides get_ip6_ptr()[3]; the backend ntohl's the words
+    // (swap_bytes). Root sub width 16 -> the x86 masked shift (64-16) & 31
+    // = 16.
+    let ip = v4_ip(10, 0, 0, 0);
+    let h = ip.get_ip6_ptr()[3].swap_bytes();
+    let sub = rd32(seg, t1.rt as usize + DIR_TABLE_SUB_TABLE_OFF) as usize;
+    let entries = rd32(seg, sub + DIR_SUB_ENTRIES_OFF) as usize;
+    let root_index = (h >> 16) as usize;
+    let root_at = entries + root_index * DIR_ENTRY_STRIDE;
+    // cc:430-436: the descent stores the child seat in the root entry and
+    // keeps length 0; the terminal entry is in the child.
+    let child = rd32(seg, root_at + DIR_ENTRY_VALUE_OFF) as usize;
+    assert_ne!(child, 0, "descent created the child sub-table (cc:430-436)");
+    assert_eq!(seg[root_at + DIR_ENTRY_LENGTH_OFF], 0, "root entry length stays 0 (cc:435)");
+    let child_width = rd32(seg, child + DIR_SUB_WIDTH_OFF) as i32;
+    assert_eq!(child_width, 8, "child width = dimensions[1] = 8 (cc:143)");
+    let child_entries = rd32(seg, child + DIR_SUB_ENTRIES_OFF) as usize;
+    // cc:536-537 at bits = 16 (cc:446: ip->bits += sub_table->width):
+    // local = h << 16, index = local >> (64 - 8) = local >> 24.
+    let child_index = ((h << 16) >> 24) as usize;
+    let at = child_entries + child_index * DIR_ENTRY_STRIDE;
+    // cc:259: the fresh cell index = the pre-insert num_ent; cc:502-504
+    // passes it as the insert ptr -> the terminal entry carries it.
+    assert_eq!(
+        rd32(seg, at + DIR_ENTRY_VALUE_OFF) as usize,
+        t0.num_ent as usize,
+        "terminal entry carries the cell index (cc:259/cc:502-504)"
+    );
+    // cc:314-315: entry[index].length = the FULL length parameter
+    // (cc:232: 120 - 96 = 24), NOT a per-level remainder.
+    assert_eq!(
+        seg[at + DIR_ENTRY_LENGTH_OFF], 24,
+        "entry length = len - 96 (cc:232 -> cc:315)"
+    );
+}
+
+/// cc:509-551 + cc:554-584: after the insert above, sfrt_flat_lookup for
+/// the same v4 walks the real DIR table and returns the data seat (7).
+#[test]
+fn dir_real_backend_lookup_roundtrip() {
+    let mut rt = dir_fixture(4 * 1024 * 1024);
+    let cidr = cidr_v4(10, 0, 0, 0);
+    let res = rt.sfrt_flat_insert(Some(&cidr), 120, 7, 0, cb_touch, std::ptr::null_mut());
+    assert_eq!(res, return_codes::RT_SUCCESS);
+
+    // the data mirror now holds the value at the allocated index
+    let t = rt.get_table().unwrap();
+    let ip = v4_ip(10, 0, 0, 0);
+    let got = rt.sfrt_flat_lookup(Some(&ip));
+    assert!(got.is_some(), "DIR lookup must find the inserted seat");
+    assert_eq!(got.unwrap(), 7, "data seat value drift");
+    let _ = t;
+}
+
+/// cc:541-547: a lookup for an UNINSERTED address must not match (the
+/// prefilled entry carries value 0 -> the walk falls through to {0,0},
+/// and cc:190-193 tuple.index >= num_ent -> None... index 0 < num_ent, so
+/// the data seat 0 -> None via the cc:194-199 `data[tuple.index]` guard).
+#[test]
+fn dir_real_backend_lookup_miss() {
+    let mut rt = dir_fixture(4 * 1024 * 1024);
+    let ip = v4_ip(192, 168, 1, 1);
+    assert!(
+        rt.sfrt_flat_lookup(Some(&ip)).is_none(),
+        "uninserted address must miss"
+    );
+}
+
+/// cc:415-448 + cc:425-428: a v6 insert (the v6 root is 16 levels x 8
+/// bits = 128 bits of depth, so /65 fits) walks the real backend, creates
+/// the first sub table (cc:430-436) and bumps the root cur_num (cc:434).
+#[test]
+fn dir_real_backend_insert_v6_fits_and_bumps_cur_num() {
+    let mut rt = dir_fixture(64 * 1024 * 1024);
+    let v6 = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+    let mut cidr = SfCidr::new();
+    assert_eq!(cidr.set_raw(&v6, AF_INET6), SfIpRet::Success);
+    let r1 = rt.sfrt_flat_insert(Some(&cidr), 65, 3, 0, cb_touch, std::ptr::null_mut());
+    assert_eq!(r1, return_codes::RT_SUCCESS, "v6 /65 must fit the 16x8 table");
+    let seg = rt.segment_view();
+    let t = rt.get_table().unwrap();
+    let cur_num = rd32(seg, t.rt6 as usize + DIR_TABLE_CUR_NUM_OFF) as i32;
+    // Mechanical descent count from the ground recursion: cc:415 the
+    // terminal condition `sub_table->width >= cur_len`, cc:446-447
+    // `cur_len -= sub_table->width` per descent (all v6 levels are width
+    // 8 — the width is re-parsed from the root seat below).
+    let sub = rd32(seg, t.rt6 as usize + DIR_TABLE_SUB_TABLE_OFF) as usize;
+    let width = rd32(seg, sub + DIR_SUB_WIDTH_OFF) as i32;
+    let mut cur_len: i32 = 65;
+    let mut expect_subs: i32 = 0;
+    while width < cur_len {
+        cur_len -= width;
+        expect_subs += 1;
+    }
+    assert_eq!(
+        cur_num,
+        1 + expect_subs,
+        "root cur_num = 1 + the created subs (cc:106 root->cur_num++)"
+    );
+}
+
+/// cc:434 sub_table->cur_num growth + cc:104/106 accounting through the
+/// real backend: two v4 inserts at different /24 seats.
+#[test]
+fn dir_real_backend_insert_two_entries() {
+    let mut rt = dir_fixture(4 * 1024 * 1024);
+    let a = cidr_v4(10, 0, 0, 0);
+    let b = cidr_v4(10, 1, 0, 0);
+    assert_eq!(
+        rt.sfrt_flat_insert(Some(&a), 120, 1, 0, cb_touch, std::ptr::null_mut()),
+        return_codes::RT_SUCCESS
+    );
+    assert_eq!(
+        rt.sfrt_flat_insert(Some(&b), 120, 2, 0, cb_touch, std::ptr::null_mut()),
+        return_codes::RT_SUCCESS
+    );
+    assert_eq!(rt.sfrt_flat_num_entries(), 2, "two entries + root accounting");
+    // both lookups hit
+    let ia = v4_ip(10, 0, 0, 0);
+    let ib = v4_ip(10, 1, 0, 0);
+    assert_eq!(rt.sfrt_flat_lookup(Some(&ia)).unwrap(), 1);
+    assert_eq!(rt.sfrt_flat_lookup(Some(&ib)).unwrap(), 2);
+}
+
+// ===========================================================================
 // 11. LANDING IDENTITY PINS — POST-EDIT production metrics (TWIN PIN LAW,
 //     finalized LAST). These pin the landed sfrt family.
 // ===========================================================================
@@ -1053,9 +1389,9 @@ fn landing_identity_pins() {
     let pins: &[(&str, usize, &str)] = &[
         // (path-relative, size, md5) — post-edit, measured 2026-12-22
         ("src/sfrt/sfrt.rs", 4403, "ca01eabfa0b5fc06a33963e952dc6d56"),
-        ("src/sfrt/sfrt_flat.rs", 49284, "864e22cfef09a8375e9d0d46332fbfd1"),
+        ("src/sfrt/sfrt_flat.rs", 53119, "b670bab1d5f4c1b4754fd1e001f2e74f"),
         ("src/sfrt/mod.rs", 56, "172c9356fbe1e15177f47adeca99027c"),
-        ("src/sfrt/sfrt_flat_dir.rs", 1131, "e5dc8e8990768085bd76a6df165efd7c"),
+        ("src/sfrt/sfrt_flat_dir.rs", 47636, "12cf1344863ebb023f0906efb77077fc"),
     ];
     for (rel, size, md5) in pins {
         let p = manifest.join(rel);

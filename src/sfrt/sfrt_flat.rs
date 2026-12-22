@@ -258,14 +258,72 @@ pub struct table_flat_t {
 }
 
 // ---------------------------------------------------------------------------
-// cite-only seam: DIR-n-m protected faces (h:94-:105) ride DirBackend
+// U89-item-2: DIR-n-m segment context (the backend rides the RtTable
+// segment; the context is a per-call borrow of the disjoint RtTable fields)
 // ---------------------------------------------------------------------------
 
-/// The cite-only seam for the protected DIR-n-m methods declared at
-/// sfrt_flat.h:94-:105, implemented in the OUT-OF-SCOPE
-/// `sfrt/sfrt_flat_dir.cc` (597 L). The stub src/sfrt/sfrt_flat_dir.rs is
-/// left as-is (cite-only). A caller-supplied backend drives the four faces
-/// the in-scope cc calls:
+/// U89-item-2: the segment access context for DIR-n-m backend calls.
+///
+/// The ground DIR-n-m faces (sfrt_flat_dir.cc) are RtTable members that
+/// reach the segment through `segment_basePtr()` (h:113) and allocate
+/// through `segment_snort_alloc()` (h:107), which bump `unused_ptr`/
+/// `unused_mem` (h:117-118). The port boxes the backend INTO RtTable, so
+/// the backend cannot hold a reference to its owner; instead each backend
+/// call receives a `DirSeg` — a borrowed context over the disjoint RtTable
+/// fields `segment`/`unused_ptr`/`unused_mem`. This mirrors the C's direct
+/// segment access without aliasing the whole RtTable (deviation (p),
+/// structurally forced by the Box<dyn DirBackend> seam).
+pub struct DirSeg<'a> {
+    /// the segment bytes (C `base_ptr` seat, h:119; deviation (h): the
+    /// port owns the segment as a `Vec<u8>`, all access rides this slice)
+    pub segment: &'a mut [u8],
+    /// C `unused_ptr` (h:117) — the allocator bump pointer
+    pub unused_ptr: &'a mut MemOffset,
+    /// C `unused_mem` (h:118) — the allocator remaining bytes
+    pub unused_mem: &'a mut usize,
+}
+
+impl<'a> DirSeg<'a> {
+    /// h:113-114 `void* segment_basePtr() const { return base_ptr; }` —
+    /// the parity seat (deviation (h): the port NEVER dereferences a raw
+    /// base pointer; observation rides the owned segment slice).
+    #[allow(dead_code)]
+    fn base_ptr_parity(&self) -> *mut c_void {
+        // (raw-pointer cast is safe; the parity seat mirrors the C base_ptr)
+        self.segment.as_ptr() as *mut c_void
+    }
+
+    /// h:107 / cc:426-437 `MEM_OFFSET segment_snort_alloc(size_t size)` —
+    /// returns the CURRENT unused_ptr offset; 0 = failure (the C's dual-use
+    /// sentinel: the first allocation of a fresh segment succeeds AT OFFSET
+    /// 0 and returns 0, the failure sentinel — reproduced verbatim).
+    pub fn segment_snort_alloc(&mut self, size: usize) -> MemOffset {
+        // cc:428: MEM_OFFSET current_ptr = unused_ptr;
+        let current_ptr = *self.unused_ptr;
+        // cc:430-431: if (unused_mem < size) return 0;
+        if *self.unused_mem < size {
+            return 0;
+        }
+        // cc:433-434: unused_ptr += size; unused_mem -= size;
+        *self.unused_ptr = current_ptr.wrapping_add(size as MemOffset);
+        *self.unused_mem -= size;
+        // cc:436: return current_ptr;
+        current_ptr
+    }
+
+    /// h:108-109 `void segment_free(MEM_OFFSET) { }` — no-op (the C never
+    /// reuses freed memory; cc:420-421 todo comment).
+    pub fn segment_free(&mut self, _offset: MemOffset) {}
+}
+
+// ---------------------------------------------------------------------------
+// DIR-n-m protected faces (h:94-:105) ride DirBackend
+// ---------------------------------------------------------------------------
+
+/// The seam for the protected DIR-n-m methods declared at
+/// sfrt_flat.h:94-:105, implemented by the real DIR-n-m backend in
+/// `sfrt/sfrt_flat_dir.rs` (ground sfrt/sfrt_flat_dir.cc, 597 L). A
+/// caller-supplied backend drives the four faces the in-scope cc calls:
 /// - h:94 `TABLE_PTR sfrt_dir_flat_new(uint32_t mem_cap, int count, ...)`
 ///   (cc:143-145 the DIR_8x16 leg; the C variadic dimension list rides
 ///   `counts: &[u32]` — the slice length IS the C `count` seat)
@@ -276,12 +334,15 @@ pub struct table_flat_t {
 ///   updateEntryInfoFunc updateEntry, void* update_entry_info_data, INFO
 ///   *data)` (cc:282-283)
 /// - h:98 `uint32_t sfrt_dir_flat_usage(TABLE_PTR) const` (cc:324, cc:328)
+///
+/// U89-item-2: the new/insert/usage faces carry a `DirSeg` segment context
+/// (deviation (p)); the lookup face carries a read-only segment slice.
 pub trait DirBackend {
     /// h:94 / cc:143-145: allocate the DIR-n-m table; returns the table
     /// seat (0 = failure, tripping the cc:149-150 asserts).
-    fn dir_flat_new(&mut self, mem_cap: u32, counts: &[u32]) -> TABLE_PTR;
+    fn dir_flat_new(&mut self, mem_cap: u32, counts: &[u32], seg: &mut DirSeg<'_>) -> TABLE_PTR;
     /// h:95 / cc:188, cc:246: walk the DIR-n-m table for `addr`.
-    fn dir_flat_lookup(&mut self, addr: &[u32], num_addr_dwords: i32, table_ptr: TABLE_PTR) -> tuple_flat_t;
+    fn dir_flat_lookup(&mut self, addr: &[u32], num_addr_dwords: i32, table_ptr: TABLE_PTR, seg: &[u8]) -> tuple_flat_t;
     /// h:96-97 / cc:282-283: insert into the DIR-n-m table.
     #[allow(clippy::too_many_arguments)]
     fn dir_flat_insert(
@@ -295,9 +356,10 @@ pub trait DirBackend {
         update_entry: UpdateEntryInfoFunc,
         update_entry_info_data: *mut c_void,
         data: &mut [INFO],
+        seg: &mut DirSeg<'_>,
     ) -> return_codes;
     /// h:98 / cc:324, cc:328: bytes used by the DIR-n-m table.
-    fn dir_flat_usage(&self, table_ptr: TABLE_PTR) -> u32;
+    fn dir_flat_usage(&self, table_ptr: TABLE_PTR, seg: &[u8]) -> u32;
 }
 
 // ---------------------------------------------------------------------------
@@ -683,10 +745,17 @@ impl RtTable {
         // (deviation (g): the C variadic dimension list rides the slice).
         if table_flat_type as i32 == types::DIR_8x16 as i32 {
             // cc:143: table->rt = sfrt_dir_flat_new(mem_cap, 4, 16,8,4,4);
-            t.rt = self.backend.dir_flat_new(mem_cap, &[16, 8, 4, 4]);
+            // (U89-item-2: the real SfrtFlatDir backend rides the DirSeg
+            // segment context — deviation (p))
+            let mut dir_seg = DirSeg {
+                segment: &mut self.segment,
+                unused_ptr: &mut self.unused_ptr,
+                unused_mem: &mut self.unused_mem,
+            };
+            t.rt = self.backend.dir_flat_new(mem_cap, &[16, 8, 4, 4], &mut dir_seg);
             // cc:144-145: table->rt6 = sfrt_dir_flat_new(mem_cap, 16,
             // 8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8);
-            t.rt6 = self.backend.dir_flat_new(mem_cap, &[8; 16]);
+            t.rt6 = self.backend.dir_flat_new(mem_cap, &[8; 16], &mut dir_seg);
         }
 
         // cc:149-150: assert(table->rt); assert(table->rt6);
@@ -739,7 +808,7 @@ impl RtTable {
 
         // cc:188: tuple = sfrt_dir_flat_lookup(addr, numAddrDwords, rt);
         // (cite-only DirBackend seam)
-        let tuple = self.backend.dir_flat_lookup(&addr, num_addr_dwords, rt);
+        let tuple = self.backend.dir_flat_lookup(&addr, num_addr_dwords, rt, &self.segment);
 
         // cc:190-193: if (tuple.index >= table->num_ent) return nullptr;
         if tuple.index >= num_ent {
@@ -823,9 +892,12 @@ impl RtTable {
         // cc:246: tuple_flat_t tuple = sfrt_dir_flat_lookup(addr,
         // numAddrDwords, table->rt);  (GROUND QUIRK reproduced verbatim:
         // table->rt for BOTH families — deviation (l))
-        let tuple = self
-            .backend
-            .dir_flat_lookup(&addr, num_addr_dwords, self.table_seat.as_ref().expect("table seat").rt);
+        let tuple = self.backend.dir_flat_lookup(
+            &addr,
+            num_addr_dwords,
+            self.table_seat.as_ref().expect("table seat").rt,
+            &self.segment,
+        );
 
         // cc:248-249: base = segment_basePtr(); data =
         // &base[table->data];  (deviation (h): the data cells ride the
@@ -892,6 +964,13 @@ impl RtTable {
         // numAddrDwords, len, index, behavior, rt, updateEntry,
         // update_entry_info_data, data);  (cite-only DirBackend seam;
         // deviation (g): the C INFO* data seat rides the data-mirror slice)
+        // (U89-item-2: the real SfrtFlatDir backend rides the DirSeg
+        // segment context — deviation (p))
+        let mut dir_seg = DirSeg {
+            segment: &mut self.segment,
+            unused_ptr: &mut self.unused_ptr,
+            unused_mem: &mut self.unused_mem,
+        };
         let res = self.backend.dir_flat_insert(
             &addr,
             num_addr_dwords,
@@ -902,6 +981,7 @@ impl RtTable {
             update_entry,
             update_entry_info_data,
             &mut self.data_cells,
+            &mut dir_seg,
         );
 
         // cc:285-295: Check if we ran out of memory. If so, need to
@@ -951,11 +1031,11 @@ impl RtTable {
         };
 
         // cc:324: usage = table->allocated + sfrt_dir_flat_usage(table->rt);
-        let mut usage = allocated.wrapping_add(self.backend.dir_flat_usage(rt));
+        let mut usage = allocated.wrapping_add(self.backend.dir_flat_usage(rt, &self.segment));
 
         // cc:326-329: if (table->rt6) usage += sfrt_dir_flat_usage(table->rt6);
         if rt6 != 0 {
-            usage = usage.wrapping_add(self.backend.dir_flat_usage(rt6));
+            usage = usage.wrapping_add(self.backend.dir_flat_usage(rt6, &self.segment));
         }
 
         // cc:331: return usage;
