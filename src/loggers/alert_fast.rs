@@ -160,6 +160,10 @@ pub struct FastLogger {
 
     /// ground: buffers_inspector (alert_fast.cc:282: bool buffers_inspector)
     pub buffers_inspector: bool,
+
+    /// Landed TextLog handle (alert_fast.cc:276: TextLog* fast_log).
+    /// None until open() succeeds.
+    pub fast_log: Option<crate::log::text_log::TextLog>,
 }
 
 impl FastLogger {
@@ -176,15 +180,37 @@ impl FastLogger {
             packet: m.packet,
             buffers_rule: m.buffers_rule,
             buffers_inspector: m.buffers_inspector,
+            fast_log: None,
         }
     }
 
     /// ground: void FastLogger::open() (alert_fast.cc:293-297)
     ///   fast_log = TextLog_Init(file.c_str(), FAST_BUF, limit);
-    /// Rust: TextLog threading deferred; records intent.
-    pub fn open(&mut self) {
+    /// Landed: resolves the file name through NamingConfig (log_dir prepended
+    /// for non-"stdout" names) and opens the file via text_log_init.
+    pub fn open(&mut self, ts: &crate::main::thread::ThreadState, conf: &crate::main::thread::NamingConfig) {
         // ground :295: fast_log = TextLog_Init(file.c_str(), FAST_BUF, limit);
-        // Rust: TextLog_Init deferred to world shim
+        // FAST_BUF = 8192 (ground alert_fast.cc:57 #define FAST_BUF 8192)
+        let max_buf: usize = 8192;
+        // Ground limit=0 means unlimited; text_log_init treats 0 as no limit.
+        let max_file = self.limit;
+
+        let mut log_engine = crate::log::messages::LogEngine::default();
+        let mut clock: crate::log::text_log::Clock = Box::new(|| 0);
+        let sink: crate::log::text_log::StdoutSink =
+            std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+
+        self.fast_log = crate::log::text_log::text_log_init(
+            &self.file,
+            max_buf,
+            max_file,
+            true, // is_critical: ground TextLog_Init is_critical for alert_fast
+            ts,
+            conf,
+            &mut log_engine,
+            &mut clock,
+            &sink,
+        );
     }
 
     /// ground: void FastLogger::close() (alert_fast.cc:299-302)
