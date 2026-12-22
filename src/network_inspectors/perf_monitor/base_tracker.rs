@@ -813,7 +813,10 @@ impl<'a> BaseFormatterIo<'a> {
 
 impl<'a> PerfFormatterIo for BaseFormatterIo<'a> {
     fn init_output(&mut self, out: Option<&mut std::fs::File>) {
-        self.fmt.init_output(out.map(|f| &*f));
+        // The base PerfFormatter::init_output face is the ground's mutable
+        // FILE* seat (h :87; U85-prep gap-2), so the handle passes straight
+        // through (no reborrow).
+        self.fmt.init_output(out);
         self.collect_keys();
     }
 

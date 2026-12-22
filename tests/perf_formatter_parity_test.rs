@@ -156,12 +156,16 @@ fn base_faces() {
 }
 
 /// Test 6: the pure-virtual seat — PerfFormatterVirt is object-safe.
+/// U85-prep gap 2: the write face is the ground's MUTABLE FILE* seat
+/// (perf_formatter.h :88 `virtual void write(FILE*, time_t) = 0`), aligned
+/// to the perf_tracker.rs `PerfFormatterIo::write(Option<&mut File>, i64)`
+/// seam — one mutable write handle across the formatter seam.
 #[test]
 fn virt_trait_object_safe() {
     use snort3::network_inspectors::perf_monitor::perf_formatter::PerfFormatterVirt;
     struct Dummy;
     impl PerfFormatterVirt for Dummy {
-        fn write(&mut self, _out: Option<&std::fs::File>, _when: i64) {}
+        fn write(&mut self, _out: Option<&mut std::fs::File>, _when: i64) {}
     }
     let mut d = Dummy;
     d.write(None, 0);

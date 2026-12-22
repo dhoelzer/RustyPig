@@ -66,10 +66,12 @@ pub enum FormatterType {
 /// h :88 the PURE virtual `virtual void write(FILE*, time_t) = 0` —
 /// the house abstract-base posture (framework/module.rs:138 ModuleVirt
 /// law; framework/tracer.rs:108 TraceLogPlugVirt law). The C base is
-/// NOT instantiable; the trait makes that structural. The FILE*/time_t
-/// faces ride read-face shapes (the C stdio/POSIX faces are platform).
+/// NOT instantiable; the trait makes that structural. The FILE* face is a
+/// MUTABLE write handle (h :88 writes through it; the U85-prep gap-2 seam
+/// aligns this to the ground mutability AND the perf_tracker.rs
+/// `PerfFormatterIo::write(Option<&mut File>, i64)` seam).
 pub trait PerfFormatterVirt {
-    fn write(&mut self, out: Option<&std::fs::File>, when: i64);
+    fn write(&mut self, out: Option<&mut std::fs::File>, when: i64);
 }
 
 /// h :66-:102 `class PerfFormatter` — the performance-monitor
@@ -198,10 +200,11 @@ impl PerfFormatter {
     /// h :86 `virtual void finalize_fields() {}` — the C empty body.
     pub fn finalize_fields(&mut self) {}
 
-    /// h :87 `virtual void init_output(FILE*) {}` — the C empty body.
-    pub fn init_output(&mut self, _out: Option<&std::fs::File>) {}
+    /// h :87 `virtual void init_output(FILE*) {}` — the C empty body;
+    /// the FILE* face is a mutable write handle (gap-2, matches h :87).
+    pub fn init_output(&mut self, _out: Option<&mut std::fs::File>) {}
 
     /// h :89 `virtual void finalize_output(FILE*) {}` — the C empty
-    /// body.
-    pub fn finalize_output(&mut self, _out: Option<&std::fs::File>) {}
+    /// body; mutable FILE* face (gap-2, matches h :89).
+    pub fn finalize_output(&mut self, _out: Option<&mut std::fs::File>) {}
 }

@@ -124,6 +124,20 @@ impl PerfTracker {
         }
     }
 
+    /// h :56 `virtual void reset() { }` — the base reset seat (the ground
+    /// class comment, h :30, reads "reset() - perform initialization after
+    /// the output handle has been opened"). The C base body is EMPTY; the
+    /// subclass overrides ride as inherent faces on the composing trackers
+    /// (e.g. `CpuTracker::reset`, cpu_tracker.rs :293, which re-arms the
+    /// get_times deltas). Ground call sites (the TEST_CASE reset legs +
+    /// the tinit loop): perf_monitor.cc :308 `tracker->reset()`,
+    /// base_tracker.cc :265/:298, cpu_tracker.cc :184, flow_tracker.cc
+    /// :175/:221/:270/:324. The port has no virtual dispatch across the
+    /// tracker family (the trackers compose `pub base: PerfTracker`, they
+    /// do not inherit), so this lands as an inherent no-op seat the
+    /// composing trackers call after init, exactly like the ground base.
+    pub fn reset(&mut self) {}
+
     /// cc :40-:103 `void PerfTracker::init_tracker(const std::string&
     /// tn)` — name swap + log_dir + instance-file naming + extension +
     /// append/open + init_output. The C `PerfConfig* config` param drops
