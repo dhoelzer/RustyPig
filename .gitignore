@@ -616,3 +616,6 @@ tools/link4_harness/stageables.txt
 tools/link4_harness/backbone10.txt
 tools/link4_harness/.e4_hold_*
 tools/link4_harness/*.log
+
+# Orchestrator worktree convenience symlink (never committed)
+snort3-src
