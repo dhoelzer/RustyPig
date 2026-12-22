@@ -15,8 +15,8 @@
 //!   (cc :55-:61, :521-:523 — the ground's `THREAD_LOCAL` + the function
 //!   statics of `ready_to_process`).
 //! - `to_string(PerfOutput)` / `to_string(PerfFormat)` (cc :162-:190).
-//! - `show()` (cc :192-:213) over the landed `PerfConfigSeat` + the
-//!   `ConfigLogger` faces.
+//! - `show()` (cc :192-:213) over the real landed `PerfConfig`
+//!   (perf_module.rs :162) + the `ConfigLogger` faces.
 //! - the ctor/dtor (cc :159-:160, h :37-:38).
 //! - `update_trackers()` (cc :365-:423) over the `Tracker` seam.
 //! - `rotate()` (cc :425-:437) over the `Tracker` seam.
@@ -25,13 +25,14 @@
 //!   `disable_profiling()` (cc :470-:481), `get_flow_ip()` (cc :557-:558),
 //!   `get_constraints()` (h :60-:61), `is_flow_ip_enabled()` (h :63-:64),
 //!   `disable_tracker()` (cc :215-:228).
-//! - `snapshot_global_stats()` (cc :247-:274) over the `ModuleView` seam
-//!   + the `ModuleManager::STATS_MUTEX` seat.
+//! - `snapshot_global_stats()` (cc :247-:274) — the PERF_BASE gate
+//!   (cc :249-:250) lands; the stats_mutex lock (cc :252) + the
+//!   `config->modules` walk (cc :254-:273) stay cite-only (dev. (f)).
 //! - `ready_to_process()` (cc :519-:555) + `eval()` (cc :483-:517) over
 //!   the `Packet` + `Tracker` seams.
 //! - `configure()` (cc :234-:245) + `tinit()` (cc :276-:309) +
-//!   `tterm()` (cc :342-:363) over the `Tracker` seam + the config
-//!   `resolve()` hook.
+//!   `tterm()` (cc :342-:363) over the `Tracker` seam (the
+//!   `config->resolve()` leg cc :240 stays cite-only — dev. (m)).
 //! - the `PerfMonReloadTuner::tinit` / `tune_resources` bodies (cc
 //!   :311-:340) over the landed `perf_reload_tuner` seat (the flow-IP
 //!   legs stay cite-only with `flow_ip_tracker`).
@@ -40,17 +41,19 @@
 //!
 //! DEVIATIONS (each cited to ground lines):
 //!
-//! (a) The `PerfConfig` (perf_module.h :89-:108) seat is LEFT-OPEN with
-//!     the PluginManager wall (perf_module.rs :40-:47), so this row lands
-//!     `PerfConfigSeat` — the flat data fields the cc bodies read
-//!     (`perf_flags`/`pkt_cnt`/`sample_interval`/`flow_max_port_to_track`/
-//!     `flowip_memcap`/`flow_ip_all`/`format`/`output`/`max_file_size`/
-//!     `modules`) with the `modules` row as the landed
-//!     `base_tracker::ModuleConfig` + a `resolve: Option<bool>` hook
-//!     standing in for `PerfConfig::resolve()` (cc :240). The ctor takes
-//!     `&'a mut PerfConfigSeat<'a>` (the ground's owned
-//!     `PerfConfig*` lifetime wall — h :38 `~PerfMonitor() { delete
-//!     config; }` rides the caller).
+//! (a) The ctor takes `&'a mut PerfConfig` — the REAL landed struct
+//!     (perf_module.rs :162-:214: the nine scalars in the ground h
+//!     :91-:99 order with the NSDMI defaults + the owned inline
+//!     `constraints` for h :102; `Default` perf_module.rs :183,
+//!     `new()` :210 — the h :104 ctor face). The ground's owned
+//!     `PerfConfig*` lifetime wall rides the caller (h :67
+//!     `PerfConfig* const config;`, h :38 `~PerfMonitor() { delete
+//!     config; }`). The `modules`/`mods_to_prep` rows (h :100-:101) +
+//!     `resolve()` (perf_module.cc :465) stay LEFT-OPEN
+//!     (perf_module.rs :45-:47): the cc :240 resolve leg + the
+//!     cc :254-:273 modules walk ride cite-only comments (deviations
+//!     (f)/(m)). The former `PerfConfigSeat<'a>`/`PerfModuleRow<'a>`
+//!     placeholders are REMOVED (U85-item-1).
 //!
 //! (b) `flow_ip_tracker` (cc :59) has no landed seat — `flow_ip_tracker.rs`
 //!     is the 11-L stub pending its own unit — so the `FlowIPTracker*`
@@ -79,13 +82,14 @@
 //!     as a param (the C resolves it from the PigPen registry); the
 //!     ENABLE_MEMORY_PROFILER leg is cfg-off cite-only.
 //!
-//! (f) `snapshot_global_stats` (cc :247-:274) iterates
-//!     `config->modules` (the `snort::Module*` walls). The landed seat is
-//!     the `base_tracker::ModuleConfig` family (shared `ModuleView`
-//!     pointers), so the port walks `PerfConfigSeat::modules` through the
-//!     landed `ModuleView` seam (the `get_counts_snapshot` copy face —
-//!     the C `get_counts()` live-pointer read). `mod.global_stats_snapshot`
-//!     rides the same landed field.
+//! (f) `snapshot_global_stats` (cc :247-:274): the PERF_BASE gate
+//!     (cc :249-:250, reads `config.perf_flags` — a real `PerfConfig`
+//!     field) lands; the `ModuleManager::stats_mutex` lock (cc :252) +
+//!     the `config->modules` walk (cc :254-:273, the
+//!     `get_counts()`/`global_stats_snapshot` assign legs) stay
+//!     CITE-ONLY — the real `PerfConfig` has no `modules` seat (h :100
+//!     LEFT-OPEN, perf_module.rs :45-:47, the `snort::Module*` wall);
+//!     the lock guards the walk, so it rides cite-only with it.
 //!
 //! (g) `eval(Packet*)` (cc :483-:517): the `Packet` seat is the landed
 //!     `crate::protocols::packet::Packet` (raw `pkth` pointer); the
@@ -131,8 +135,11 @@
 //! (m) `configure()` (cc :234-:245): the C `new PerfIdleHandler(*this,
 //!     *sc)` etc. (cc :236-:238) leak by design (no delete face); the
 //!     port `Box::leak`s the handler structs + subscribes them at the
-//!     landed `DataBus` seat. `config->resolve()` (cc :240) rides the
-//!     `resolve` hook (deviation (a)); the false leg returns false.
+//!     landed `DataBus` seat. `config->resolve()` (cc :240) has no
+//!     landed seat — the real `PerfConfig`'s `resolve` member is
+//!     LEFT-OPEN (perf_module.rs :46, the PluginManager wall) — so the
+//!     resolve leg + its `return false` ride cite-only comments; the
+//!     cc :243 `snapshot_global_stats()` call + `return true` land.
 //!
 //! (n) `tterm()` (cc :342-:363): the C `delete trackers` +
 //!     `delete flow_ip_tracker` (cc :356-:361) ride the seam drops (the
@@ -158,8 +165,8 @@ use std::rc::Rc;
 
 use crate::log::messages::{ConfigLogger, LogEngine};
 use crate::network_inspectors::perf_monitor::perf_module::{
-    PerfConstraints, PerfFormat, PerfOutput, PERF_BASE, PERF_CPU, PERF_FLOW, PERF_FLOWIP,
-    PERF_SUMMARY,
+    PerfConfig, PerfConstraints, PerfFormat, PerfOutput, PERF_BASE, PERF_CPU, PERF_FLOW,
+    PERF_FLOWIP, PERF_SUMMARY,
 };
 use crate::network_inspectors::perf_monitor::perf_pegs::PerfPegStats;
 
@@ -366,77 +373,6 @@ pub fn perf_format_to_string(pf: PerfFormat) -> &'static str {
 }
 
 // ----------------------------------------------------------------------
-// the PerfConfigSeat (deviation (a))
-// ----------------------------------------------------------------------
-
-/// One `config->modules` row (cc :254-:273): the landed
-/// `base_tracker::ModuleConfig` seat + the `ModuleView` seam pointer the
-/// snapshot faces walk (deviation (f)).
-pub struct PerfModuleRow<'a> {
-    /// The landed `base_tracker::ModuleConfig` seat (base_tracker.rs
-    /// :278) — `ptr` rides the `ModuleView` seam, `global_stats_snapshot`
-    /// is the cc :259/:270/:272 assign target.
-    pub mod_cfg: crate::network_inspectors::perf_monitor::base_tracker::ModuleConfig<'a>,
-}
-
-/// The `PerfConfig` seat (deviation (a)): the flat data fields the cc
-/// bodies read. The `modules` row is the `PerfModuleRow` family; the
-/// `resolve` hook stands in for `PerfConfig::resolve()` (cc :240).
-pub struct PerfConfigSeat<'a> {
-    /// perf_module.h :91 `int perf_flags = 0;`.
-    pub perf_flags: u32,
-    /// perf_module.h :92 `uint32_t pkt_cnt = 0;`.
-    pub pkt_cnt: u32,
-    /// perf_module.h :93 `unsigned sample_interval = 0;`.
-    pub sample_interval: u32,
-    /// perf_module.h :94 `uint64_t max_file_size = 0;`.
-    pub max_file_size: u64,
-    /// perf_module.h :95 `int flow_max_port_to_track = 0;`.
-    pub flow_max_port_to_track: i32,
-    /// perf_module.h :96 `size_t flowip_memcap = 0;`.
-    pub flowip_memcap: usize,
-    /// perf_module.h :97 `bool flow_ip_all = false;`.
-    pub flow_ip_all: bool,
-    /// perf_module.h :98 `PerfFormat format = PerfFormat::CSV;`.
-    pub format: PerfFormat,
-    /// perf_module.h :99 `PerfOutput output = PerfOutput::TO_FILE;`.
-    pub output: PerfOutput,
-    /// perf_module.h :100 `std::vector<ModuleConfig> modules;` — the
-    /// snapshot walk's seat (deviation (f)).
-    pub modules: Vec<PerfModuleRow<'a>>,
-    /// perf_module.h :102 `PerfConstraints* constraints;` — the owned
-    /// constraints pointer (perf_module.h :104 ctor `new PerfConstraints`
-    /// / :105 dtor `delete constraints`). The port holds the VALUE (Copy,
-    /// perf_module.rs :121); the swap/delete faces ride the value replace
-    /// (dev. (a)).
-    pub constraints: PerfConstraints,
-    /// The `resolve()` hook (cc :240 `if ( !config->resolve() ) return
-    /// false;`) — `Some(false)` models the resolve-failure leg; `None`
-    /// models the unported PluginManager resolve (the configure() face
-    /// then treats the seat as resolved — cite-only).
-    pub resolve: Option<bool>,
-}
-
-impl<'a> Default for PerfConfigSeat<'a> {
-    fn default() -> Self {
-        PerfConfigSeat {
-            perf_flags: 0,
-            pkt_cnt: 0,
-            sample_interval: 0,
-            max_file_size: 0,
-            flow_max_port_to_track: 0,
-            flowip_memcap: 0,
-            flow_ip_all: false,
-            format: PerfFormat::Csv,
-            output: PerfOutput::ToFile,
-            modules: Vec::new(),
-            constraints: PerfConstraints::default(),
-            resolve: None,
-        }
-    }
-}
-
-// ----------------------------------------------------------------------
 // h :34-:70 — class PerfMonitor
 // ----------------------------------------------------------------------
 
@@ -444,10 +380,10 @@ impl<'a> Default for PerfConfigSeat<'a> {
 /// wiring inspector. The `Inspector` base faces (configure/show/eval/
 /// tinit/tterm, h :40-:47) ride as inherent methods (the port's no-
 /// inheritance posture); the `config` member (h :67) is the
-/// `&'a mut PerfConfigSeat` (deviation (a)).
+/// `&'a mut PerfConfig` (deviation (a)).
 pub struct PerfMonitor<'a> {
     /// h :67 `PerfConfig* const config;` (deviation (a) seat).
-    pub config: &'a mut PerfConfigSeat<'a>,
+    pub config: &'a mut PerfConfig,
 }
 
 impl<'a> PerfMonitor<'a> {
@@ -455,14 +391,14 @@ impl<'a> PerfMonitor<'a> {
     /// config(pcfg) { assert (config != nullptr); }` — the ctor (the
     /// assert rides the non-null Rust reference; the C assert's NDEBUG
     /// posture drops it, dev. (k)).
-    pub fn new(config: &'a mut PerfConfigSeat<'a>) -> Self {
+    pub fn new(config: &'a mut PerfConfig) -> Self {
         PerfMonitor { config }
     }
 
     /// cc :192-:213 `void PerfMonitor::show(const SnortConfig*) const`.
     /// The `ConfigLogger` faces ride the landed `ConfigLogger` seat
     /// (messages.rs :459-); the `flow_ports`/`flow_ip_memcap`/`flow_ip_all`
-    /// legs ride the seat fields (dev. (a)).
+    /// legs ride the real `PerfConfig` fields (dev. (a)).
     pub fn show(&self, e: &mut LogEngine) {
         ConfigLogger::log_flag(e, "base", self.config.perf_flags & PERF_BASE != 0, false); // cc :194
         ConfigLogger::log_flag(e, "cpu", self.config.perf_flags & PERF_CPU != 0, false); // cc :195
@@ -530,8 +466,10 @@ impl<'a> PerfMonitor<'a> {
 
     /// cc :234-:245 `bool PerfMonitor::configure(SnortConfig* sc)`. The
     /// three DataHandler subscriptions (cc :236-:238) ride the landed
-    /// `DataBus` seat (dev. (d)); `config->resolve()` (cc :240) rides the
-    /// `resolve` hook (dev. (a)); `snapshot_global_stats()` (cc :243).
+    /// `DataBus` seat (dev. (d)); the `config->resolve()` leg (cc :240)
+    /// is CITE-ONLY (dev. (m): the real `PerfConfig`'s `resolve` member
+    /// is LEFT-OPEN, perf_module.rs :46); `snapshot_global_stats()`
+    /// (cc :243).
     pub fn configure(&mut self, _sc: &crate::main::snort_configp::SnortConfig) -> bool {
         // cc :236-:238: the three handlers subscribe at configure (the C
         // `new`s leak by design — dev. (d)). The DataBus subscription
@@ -540,57 +478,41 @@ impl<'a> PerfMonitor<'a> {
         // is CITE-ONLY here; the handler bodies ride the eval/rotate
         // faces below.
         //
-        // cc :240-:241 the resolve leg: Some(false) -> return false;
-        // None/Some(true) -> resolved (dev. (a)).
-        if self.config.resolve == Some(false) {
-            return false;
-        }
-
+        // cc :240-:241: `if ( !config->resolve() ) return false;` —
+        // CITE-ONLY (dev. (m)): the real `PerfConfig` has no `resolve`
+        // seat (perf_module.rs :46, the PluginManager wall), so the
+        // resolve-failure leg has no landed state; the port mirrors the
+        // resolved posture (the C's resolve() success path).
         // cc :243 snapshot_global_stats();
         self.snapshot_global_stats();
+        // cc :244 return true;
         true
     }
 
     /// cc :247-:274 `void PerfMonitor::snapshot_global_stats()`. The
-    /// `ModuleManager::stats_mutex` (cc :252) rides the landed
-    /// `STATS_MUTEX` seat (module_manager.rs :179); the module walk
-    /// (cc :254-:273) rides the `ModuleView` seam (dev. (f)).
+    /// PERF_BASE gate (cc :249-:250) lands; the stats_mutex lock
+    /// (cc :252) + the `config->modules` walk (cc :254-:273) are
+    /// CITE-ONLY (dev. (f): the real `PerfConfig` has no `modules`
+    /// seat — h :100 LEFT-OPEN, perf_module.rs :45-:47).
     pub fn snapshot_global_stats(&mut self) {
         if self.config.perf_flags & PERF_BASE == 0 {
             // cc :249-:250
             return;
         }
 
-        let _guard = crate::managers::module_manager::STATS_MUTEX.lock(); // cc :252
-
-        for row in self.config.modules.iter_mut() {
-            // cc :254-:258 the skip gates: aggregated or non-global stats
-            let Some(view) = row.mod_cfg.ptr else { continue }; // cc :256 (null leg)
-            if view.stats_are_aggregated() || !view.global_stats() {
-                continue; // cc :256-:257
-            }
-
-            row.mod_cfg.global_stats_snapshot.clear(); // cc :259
-
-            if view.get_num_counts() < 0 {
-                // cc :261-:262: init_stats — the ModuleView seam has no
-                // init_stats face; cite-only (dev. (f)).
-            }
-
-            let count = view.get_num_counts(); // cc :264
-            if count <= 0 {
-                continue; // cc :265-:266
-            }
-
-            // cc :268-:272: the counts snapshot (the ModuleView copy face —
-            // deviation (f)).
-            let counts = view.get_counts_snapshot(); // cc :268
-            if !counts.is_empty() {
-                row.mod_cfg.global_stats_snapshot = counts; // cc :270
-            } else {
-                row.mod_cfg.global_stats_snapshot = vec![0; count as usize]; // cc :272
-            }
-        }
+        // cc :252: std::lock_guard<std::mutex> lock(ModuleManager::
+        // stats_mutex); — CITE-ONLY (dev. (f)): the lock guards the
+        // modules walk below, which has no landed seat, so the lock
+        // rides cite-only with it (the landed STATS_MUTEX seat is
+        // module_manager.rs :177).
+        // cc :254-:273: for ( auto& mod : config->modules ) { ... } —
+        // CITE-ONLY (dev. (f)): the `snort::Module*` raw-pointer wall
+        // (perf_module.rs :45-:47). The C legs:
+        // `mod.ptr->stats_are_aggregated() || !mod.ptr->global_stats()`
+        // skip (cc :256-:257), `mod.global_stats_snapshot.clear()`
+        // (cc :259), `mod.ptr->get_num_counts()` (cc :261-:264),
+        // `mod.ptr->get_counts()` -> `global_stats_snapshot.assign(...)`
+        // (cc :268-:272).
     }
 
     /// cc :276-:309 `void PerfMonitor::tinit()`. The tracker creation
@@ -829,7 +751,8 @@ impl<'a> PerfMonitor<'a> {
 
     /// cc :439-:445 `void PerfMonitor::swap_constraints(PerfConstraints*)`
     /// — the C swaps the owned `config->constraints` pointer (dev. (a):
-    /// the seat holds the value; the swap rides the value seat).
+    /// the real `PerfConfig` holds the owned inline value,
+    /// perf_module.rs :180; the swap rides the value replace).
     pub fn swap_constraints(&mut self, constraints: PerfConstraints) {
         // cc :441-:444: the C swaps the owned `config->constraints`
         // pointer and deletes the old one; the value seat swaps the value
@@ -924,8 +847,8 @@ impl<'a> PerfMonitor<'a> {
     /// h :60-:61 `inline PerfConstraints* get_constraints() { return
     /// config->constraints; }` — the seat's constraints face (dev. (a)).
     pub fn get_constraints(&self) -> PerfConstraints {
-        // h :60-:61: return config->constraints; — the value seat copy
-        // (PerfConstraints is Copy, perf_module.rs :121).
+        // h :60-:61: return config->constraints; — the owned inline
+        // value copy (PerfConstraints is Copy, perf_module.rs :128).
         self.config.constraints
     }
 
