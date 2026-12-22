@@ -29,6 +29,6 @@ pub mod hyper_scratch_allocator;
 pub mod hyper_search;
 pub mod literal_search;
 pub mod primed_allocator;
-pub mod sigsafe;
+pub mod sigsafe;  // row 279 — helpers/sigsafe.cc (473 L) + .h (49 L), md5 cf229b12281cf73accd8c450dbb52fa0 / fde3245aa3a1b1e88d4cb2e3205ad3cb
 
 pub mod ring_logic; // row 1037 — helpers/ring_logic.h (105 L)
