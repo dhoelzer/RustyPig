@@ -35,6 +35,10 @@ use snort3::network_inspectors::appid::appid_inspector::{
 };
 use snort3::network_inspectors::packet_capture::capture_module::CAPTURE_NAME;
 use snort3::network_inspectors::packet_capture::packet_capture::PC_API;
+use snort3::network_inspectors::port_scan::ps_module::PS_NAME;
+use snort3::network_inspectors::port_scan::port_scan::{
+    inspector_record_to_base_api as ps_inspector_record_to_base_api, nin_port_scan_api_refs, SP_API,
+};
 use snort3::network_inspectors::network_inspectors::load_network_inspectors;
 use snort3::managers::plugin_manager::PluginManager;
 use snort3::framework::base_api::PlugType;
@@ -598,5 +602,58 @@ fn test_nin_packet_capture_registration() {
         assert_eq!((*api).name, Some(CAPTURE_NAME), "stored api name must be CAPTURE_NAME");
         assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:359)");
         assert_eq!((*api).help, Some(PC_API.help), "stored api help must ride CAPTURE_HELP (cc:366)");
+    }
+}
+
+// ---------------------------------------------------------------------
+// Class A campaign task 2 — the nin_port_scan[] registration proof
+// (network_inspectors.cc:64 `PluginManager::load_plugins(nin_port_scan);`;
+// ground port_scan.cc:515-:520 `const BaseApi* nin_port_scan[] =
+// { &sp_api.base, nullptr };`).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_nin_port_scan_registration() {
+    // The load face: ONE real head (the port_scan.cc:518 &sp_api.base
+    // entry); the cc:519 nullptr rides the slice length (the 19p posture).
+    let refs = nin_port_scan_api_refs();
+    assert_eq!(refs.len(), 1, "the load face carries the ONE real head (cc:518)");
+    assert_eq!(refs[0].name, Some(PS_NAME), "load head must be the sp_api base name (cc:518)");
+    // Const-eval parity: the bridge of SP_API equals the storage head.
+    let head = ps_inspector_record_to_base_api(&SP_API);
+    assert_eq!(head.plugin_type, PlugType::PtInspector, "head must be PtInspector (cc:487)");
+    assert_eq!(head.size, 152, "head size must be the 152 probe pin (cc:488)");
+    assert_eq!(head.api_version, SP_API.api_version, "api_version must ride the record (cc:489)");
+    assert_eq!(head.features, SP_API.features, "features must ride the record (cc:491)");
+    assert_eq!(head.options, None, "options seat maps API_OPTIONS=0 to None (cc:492)");
+    assert_eq!(head.name, Some(PS_NAME), "name must be PS_NAME (cc:493)");
+    assert_eq!(head.help, Some(SP_API.help), "help must ride the record (cc:494)");
+
+    // The end-to-end proof: after load_network_inspectors walks the
+    // nin_port_scan heads, the single cc:518 `&sp_api.base,` entry
+    // resolves under its PS_NAME key (ps_module.rs:29). The load_set must
+    // exist for the walk to land (register_plugin null-guards the plug
+    // map, plugin_manager.rs:932-:935); PluginManager::init() creates the
+    // thread-local PlugSet (the same posture as the appid/packet_capture
+    // twins above).
+    PluginManager::init();
+    load_network_inspectors();
+
+    // cc:518 `&sp_api.base,` — the port_scan head registered.
+    let ps = PluginManager::get_plugin(PS_NAME);
+    assert!(
+        !ps.is_null(),
+        "get_plugin(PS_NAME) must resolve non-null after load_network_inspectors (cc:518 / network_inspectors.cc:64)"
+    );
+
+    // The stored api pointer round-trips to the exported head: the bridge
+    // copied the sp_api base prefix (base_api.h:74-:86; cc:484-:497), so the
+    // stored seat carries PtInspector + the PS_NAME/PS_HELP slots.
+    let api = PluginManager::get_api(PS_NAME);
+    assert!(!api.is_null(), "the stored port_scan api seat must round-trip");
+    unsafe {
+        assert_eq!((*api).name, Some(PS_NAME), "stored api name must be PS_NAME");
+        assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:487)");
+        assert_eq!((*api).help, Some(SP_API.help), "stored api help must ride PS_HELP (cc:494)");
     }
 }

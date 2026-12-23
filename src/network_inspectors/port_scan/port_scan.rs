@@ -23,7 +23,7 @@ use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PT_INSPECTOR, PROBE_SIZEOF_INSPECT_API,
     InspectApiRecord,
 };
-use crate::framework::base_api::{PLUGIN_SO_RELOAD, BASE_API_VERSION};
+use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD, BASE_API_VERSION};
 use crate::framework::decode_data::PROTO_BIT__ANY_IP;
 use crate::network_inspectors::port_scan::ps_module::{PS_HELP, PS_NAME};
 
@@ -118,6 +118,55 @@ pub mod nin_port_scan {
     pub fn names() -> [Option<&'static str>; 2] {
         [Some(SP_API.name), None]
     }
+}
+
+// ============================================================================
+// record->BaseApi bridge + 'static nin storage + load face
+// (Class A inspector campaign task 2; ground port_scan.cc:484-:520)
+// ============================================================================
+
+/// Bridge an InspectApiRecord to its BaseApi head (base_api.h:74-:86; the
+/// record's base prefix by construction of the C struct — ground sp_api
+/// base seat, cc:484-:497). Slot map: plugin_type=PT_INSPECTOR (cc:487),
+/// size=the 152 probe pin (cc:488, never Rust size_of), api_version=
+/// INSAPI_VERSION (cc:489), version (cc:490), features=PLUGIN_SO_RELOAD
+/// (cc:491), name=PS_NAME (cc:493), help=PS_HELP (cc:494). options: the
+/// ground seat `const char* options` (base_api.h:81) fed from
+/// API_OPTIONS (cc:492, a 0 constant); the Rust record stores it as u32
+/// (file_inspect.rs:492 `pub options: u32`), so the head face maps it to
+/// None — the load walk never dereferences the C string (register_plugin
+/// plugin_manager.rs:910-:963 reads name/type only).
+pub const fn inspector_record_to_base_api(r: &InspectApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtInspector,
+        size: r.size as u32,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // cc:492 API_OPTIONS=0 -> None (see doc above)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+/// cc:515-:519 `const BaseApi* nin_port_scan[] = { &sp_api.base,
+/// nullptr };` as 'static storage: PluginManager stores the api pointer
+/// long-term (plugin_manager.rs:962 `api as *const BaseApi as *const c_void`
+/// into the plug map), so the load face must point at 'static storage, not
+/// a call-local Vec (a stack Vec would dangle in the map). ONE real entry;
+/// the cc:518 nullptr rides the slice length (the 19p posture).
+static NIN_PORT_SCAN_STORAGE: [BaseApi; 1] = [inspector_record_to_base_api(&SP_API)];
+
+/// The load face: `&[&BaseApi]` — the single cc:518 `&sp_api.base,` head.
+static NIN_PORT_SCAN_REFS: [&'static BaseApi; 1] = [&NIN_PORT_SCAN_STORAGE[0]];
+
+/// cc:515-:519 nin_port_scan[] as the loader consumes it —
+/// network_inspectors.cc:64 `PluginManager::load_plugins(nin_port_scan);`.
+/// ONE real head; the cc:518 nullptr terminator is implicit in the slice
+/// length (the 19p posture). The InspectApiRecord-shape walk above
+/// (pub mod nin_port_scan) stays as the record-level twin.
+pub fn nin_port_scan_api_refs() -> &'static [&'static BaseApi] {
+    &NIN_PORT_SCAN_REFS
 }
 
 /// The version constants the record's base carries, re-pinned for the
