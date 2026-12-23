@@ -23,12 +23,13 @@
 //   - arp_config_show               arp_spoof.cc :114-:130 (as Option<String>)
 //
 // DEFERRED (no Rust seat) — documented in wiki Deviations:
-//   - ArpSpoof::eval (arp_spoof.cc :165-:265): needs Packet/layer getters
-//     (get_eth_layer/get_wifi_layer/get_arp_layer), DetectionEngine::queue_event,
-//     asstats thread_local, Profile/arpPerfStats, WLAN_FLAG_* constants.
 //   - ArpSpoof::show (arp_spoof.cc :159-:162) calls arp_config_show, which
 //     needs ConfigLogger::log_option/log_list — no global LogEngine seat.
-//   - asstats/arpPerfStats thread_local stats (arp_module.cc :38, arp_spoof.cc :92).
+//   - arpPerfStats thread_local ProfileStats (arp_spoof.cc :92) — no Rust
+//     ProfileStats type; the eval's `Profile profile(arpPerfStats)` scope
+//     (cc :167) is dropped (DEVIATION (1) at eval). NOTE: the asstats
+//     thread_local SimpleStats seat (arp_module.cc :38) LANDED this row —
+//     the eval increments it (cc :219); see the ASSTATS seat below.
 //   - ArpSpoofModule as Module subclass + get_pegs/get_counts/get_profile
 //     faces (arp_module.cc :77-:87, :128-:132) — Module vtable unported here.
 //   - Parameter PT_LIST/PT_IP4/PT_MAC sub-table range seat: Rust Parameter
@@ -287,19 +288,43 @@ use crate::file_api::file_inspect::{
 use crate::framework::base_api::PLUGIN_SO_RELOAD;
 use crate::framework::codec::PROTO_BIT__ARP;
 use crate::framework::inspector::InspectorType;
-use crate::network_inspectors::arp_spoof::arp_module::{ARP_MODULE_STATS, ArpSpoofModule};
+use crate::framework::counts::SimpleStats;
+use crate::network_inspectors::arp_spoof::arp_module::ArpSpoofModule;
+use crate::protocols::arp::{ARPOP_REQUEST, ARPOP_REPLY};
 use crate::protocols::eth::eth_types;
 use crate::protocols::packet::{Packet, PROTO_BIT__ETH};
 use crate::protocols::wlan::{WLAN_FLAG_FROMDS, WLAN_FLAG_TODS};
 
-/// DEVIATION (documented at eval): the ground `++asstats.total_packets`
-/// (arp_spoof.cc :219) rides a THREAD_LOCAL SimpleStats (arp_module.cc
-/// :38) with no landed Rust owner (the 18a data-free posture; the U74
-/// capture_module.rs :20/:271-:274 zero-value precedent). The Rust twin
-/// rides the module-level ARP_MODULE_STATS seat (arp_module.rs) — a
-/// single zero-value SimpleStats, NEVER incremented (the ground's
-/// per-thread increment has no Rust peer). The eval body below cites the
-/// ground line; the counter is a documented no-op.
+// ground: arp_module.cc :38 `THREAD_LOCAL SimpleStats asstats;` — the
+// per-thread stats seat. The ground `++asstats.total_packets` (arp_spoof.cc
+// :219) increments it and `ArpSpoofModule::get_counts()` (arp_module.cc
+// :131-:132) exposes it via `reinterpret_cast<PegCount*>(&asstats)`. The
+// ground file-static has no crate-level home, so the Rust twin lands it
+// here as a thread_local seat (the data_bus.rs :39-:43 precedent);
+// SimpleStats is Copy+Default (counts.rs), so the seat clones out. The
+// ModuleVirt get_counts() seat stays None (DEVIATION (c) at arp_module.rs);
+// asstats_total_packets() below is the read twin of the reinterpret_cast.
+thread_local! {
+    static ASSTATS: std::cell::Cell<SimpleStats> = std::cell::Cell::new(SimpleStats::default());
+}
+
+/// ground: arp_spoof.cc :219 `++asstats.total_packets;` — the per-thread
+/// counter increment the eval rides after the hrd/pro gate.
+fn asstats_increment() {
+    ASSTATS.with(|seat| {
+        let mut v = seat.get();
+        v.total_packets += 1;
+        seat.set(v);
+    });
+}
+
+/// The read twin of the ground `get_counts()` reinterpret_cast (arp_module.cc
+/// :131-:132): this thread's `asstats.total_packets`. Free seat so the twin
+/// test can observe the increment (the ModuleVirt get_counts() seat stays
+/// None per DEVIATION (c) at arp_module.rs).
+pub fn asstats_total_packets() -> u64 {
+    ASSTATS.with(|seat| seat.get().total_packets)
+}
 
 /// Read a little-endian u16 from a raw byte slice (the ntohs face — the
 /// eval's `ntohs(ah->ea_hdr.ar_hrd)` etc. ride this; the ground reads the
@@ -391,9 +416,9 @@ impl ArpSpoof {
     ///     `der: &mut DetectionEngineRuntime` (the ps_alert.rs U71
     ///     precedent, ps_alert.rs :115/:138).
     ///
-    /// (5) `++asstats.total_packets` (cc :219) — DEVIATION (c) at
-    ///     arp_module.rs: the ARP_MODULE_STATS zero-value seat is a
-    ///     documented no-op (no thread-local owner).
+    /// (5) `++asstats.total_packets` (cc :219) — LANDED: the eval
+    ///     increments the ASSTATS thread_local seat (arp_module.cc :38
+    ///     `THREAD_LOCAL SimpleStats asstats;`) via asstats_increment().
     pub fn eval(&self, p: &Packet, der: &mut DetectionEngineRuntime) {
         // cc :167 `Profile profile(arpPerfStats);` — DEVIATION (1): dropped.
         // cc :170 `assert(p->proto_bits & PROTO_BIT__ARP);` — DEVIATION (2):
@@ -482,12 +507,16 @@ impl ArpSpoof {
             return;
         }
 
-        // cc :219 `++asstats.total_packets;` — DEVIATION (5): no-op.
-        // (The ground increments the THREAD_LOCAL SimpleStats; the Rust
-        // ARP_MODULE_STATS seat is a documented zero-value no-op.)
+        // cc :219 `++asstats.total_packets;` — the ground increments the
+        // THREAD_LOCAL SimpleStats (arp_module.cc :38); the Rust twin rides
+        // the ASSTATS thread_local seat (asstats_increment()).
+        asstats_increment();
 
         // cc :221-:250: the switch on ntohs(ar_op).
-        let ar_op = be_u16(&ah[8..10]); // arp.h :29 (ar_op)
+        // arp.h :29 (ar_op): the packed EA header is ar_hrd[0..2] +
+        // ar_pro[2..4] + ar_hln[4] + ar_pln[5] + ar_op[6..8], so ar_op
+        // rides bytes 6..8 (the 8-byte ea_hdr ends at 8).
+        let ar_op = be_u16(&ah[6..8]);
         match ar_op {
             ARPOP_REQUEST => {
                 // cc :222-:232
@@ -522,7 +551,10 @@ impl ArpSpoof {
         }
 
         // cc :255-:264: the cache-overwrite lookup + alert.
-        let arp_spa32 = be_u32(&ah[10..14]); // arp.h :38 (arp_spa32)
+        // arp.h :38 (arp_spa32): the packed EtherARP is ea_hdr[0..8] +
+        // arp_sha[8..14] + arp_spa/arp_spa32[14..18] + arp_tha[18..24] +
+        // arp_tpa[24..28], so the sender protocol address rides bytes 14..18.
+        let arp_spa32 = be_u32(&ah[14..18]);
         if let Some(ipme) = lookup_ip_mac_entry_by_ip(&cfg.ipmel, arp_spa32) {
             // cc :256-:257
             let cmp_ether_src = src_mac_addr != ipme.mac_addr; // cc :258
@@ -536,22 +568,23 @@ impl ArpSpoof {
 }
 
 /// Overlay helper: the 6-byte `arp_sha` (sender hardware address) off the
-/// 28-byte EtherARP bytes (arp.h :35, offset 10..16 — after the 8-byte
-/// ea_hdr). DEVIATION (3): the raw-bytes overlay.
+/// 28-byte EtherARP bytes (arp.h :40, packed offset 8..14 — right after the
+/// 8-byte ea_hdr). DEVIATION (3): the raw-bytes overlay.
 #[inline]
 fn arp_sha(arp_bytes: &[u8]) -> [u8; 6] {
     let mut a = [0u8; 6];
-    a.copy_from_slice(&arp_bytes[10..16]);
+    a.copy_from_slice(&arp_bytes[8..14]);
     a
 }
 
 /// Overlay helper: the 6-byte `arp_tha` (target hardware address) off the
-/// 28-byte EtherARP bytes (arp.h :41, offset 20..26 — after arp_sha[6] +
-/// arp_spa[4]). DEVIATION (3): the raw-bytes overlay.
+/// 28-byte EtherARP bytes (arp.h :46, packed offset 18..24 — after the
+/// 8-byte ea_hdr + arp_sha[6] + arp_spa[4]). DEVIATION (3): the raw-bytes
+/// overlay.
 #[inline]
 fn arp_tha(arp_bytes: &[u8]) -> [u8; 6] {
     let mut a = [0u8; 6];
-    a.copy_from_slice(&arp_bytes[20..26]);
+    a.copy_from_slice(&arp_bytes[18..24]);
     a
 }
 
