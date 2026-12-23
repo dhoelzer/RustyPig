@@ -9,8 +9,8 @@
 // DEVIATIONS (row 927):
 //   - SIGILL, SIGABRT, SIGBUS, SIGFPE, SIGSEGV (cc :33-:53) folded to i32 constants —
 //     the C face uses POSIX signal numbers which are not yet landed.
-//   - SigSafePrinter (cc :55) not landed — the C face uses SigSafePrinter which is not yet ported;
-//     the Rust face is a no-op placeholder.
+//   - SigSafePrinter (cc :55) IS landed (src/helpers/sigsafe.rs, row 521: new_fd/printf);
+//     the C face's stderr print is NOT yet wired into print_mitigation_info — still a no-op stub.
 //   - print_backtrace (cc :72) not landed — the C face calls print_backtrace which is not yet ported;
 //     the Rust face is a no-op placeholder.
 //   - OopsHandler::handle_crash (cc :76) not landed — the C face calls OopsHandler::handle_crash
