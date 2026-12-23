@@ -33,6 +33,8 @@ use snort3::network_inspectors::appid::appid_inspector::{
     inspector_record_to_base_api, ips_record_to_base_api, nin_appid_api_refs, nin_appid_base_apis,
     APPID_INSPECTOR_API, NIN_APPID_INSPECTOR, NIN_APPID_OPTION,
 };
+use snort3::network_inspectors::packet_capture::capture_module::CAPTURE_NAME;
+use snort3::network_inspectors::packet_capture::packet_capture::PC_API;
 use snort3::network_inspectors::network_inspectors::load_network_inspectors;
 use snort3::managers::plugin_manager::PluginManager;
 use snort3::framework::base_api::PlugType;
@@ -558,5 +560,43 @@ fn test_nin_appid_registration() {
         assert_eq!((*api1).name, Some(APPID_S_NAME), "stored option api name must be \"appids\"");
         assert_eq!((*api0).plugin_type, PlugType::PtInspector, "stored inspector api type must be PtInspector");
         assert_eq!((*api1).plugin_type, PlugType::PtIpsOption, "stored option api type must be PtIpsOption");
+    }
+}
+
+// ---------------------------------------------------------------------
+// Class A campaign task 1 — the nin_packet_capture[] registration proof
+// (network_inspectors.cc:74 `PluginManager::load_plugins(nin_packet_capture);`
+// under #ifdef STATIC_INSPECTORS; ground packet_capture.cc:384-:392
+// `const BaseApi* nin_packet_capture[] = { &pc_api.base, nullptr };`).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_nin_packet_capture_registration() {
+    // The end-to-end proof: after load_network_inspectors walks the
+    // nin_packet_capture heads, the single cc:390 `&pc_api.base,` entry
+    // resolves under its CAPTURE_NAME key ("packet_capture", the cc:365
+    // name seat; capture_module.rs:50). The load_set must exist for the
+    // walk to land (register_plugin null-guards the plug map,
+    // plugin_manager.rs:932-:935); PluginManager::init() creates the
+    // thread-local PlugSet (the same posture as test_nin_appid_registration).
+    PluginManager::init();
+    load_network_inspectors();
+
+    // cc:390 `&pc_api.base,` — the packet_capture head registered.
+    let pc = PluginManager::get_plugin(CAPTURE_NAME);
+    assert!(
+        !pc.is_null(),
+        "get_plugin(\"packet_capture\") must resolve non-null after load_network_inspectors (cc:390 / network_inspectors.cc:74)"
+    );
+
+    // The stored api pointer round-trips to the exported head: the bridge
+    // copied the pc_api base prefix (base_api.h:74-:86; cc:356-:369), so the
+    // stored seat carries PtInspector + the CAPTURE_NAME/CAPTURE_HELP slots.
+    let api = PluginManager::get_api(CAPTURE_NAME);
+    assert!(!api.is_null(), "the stored packet_capture api seat must round-trip");
+    unsafe {
+        assert_eq!((*api).name, Some(CAPTURE_NAME), "stored api name must be CAPTURE_NAME");
+        assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:359)");
+        assert_eq!((*api).help, Some(PC_API.help), "stored api help must ride CAPTURE_HELP (cc:366)");
     }
 }
