@@ -52,6 +52,10 @@ use snort3::network_inspectors::binder::bind_module::BIND_NAME;
 use snort3::network_inspectors::binder::binder::{
     inspector_record_to_base_api as binder_inspector_record_to_base_api, nin_binder_api_refs, BIND_API,
 };
+use snort3::network_inspectors::normalize::norm_module_impls::NORM_NAME;
+use snort3::network_inspectors::normalize::normalize_impls::{
+    inspector_record_to_base_api as norm_inspector_record_to_base_api, nin_normalize_api_refs, NO_API,
+};
 use snort3::network_inspectors::network_inspectors::load_network_inspectors;
 use snort3::managers::plugin_manager::PluginManager;
 use snort3::framework::base_api::PlugType;
@@ -834,5 +838,63 @@ fn test_nin_binder_registration() {
         assert_eq!((*api).name, Some(BIND_NAME), "stored api name must be BIND_NAME");
         assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:1142)");
         assert_eq!((*api).help, Some(BIND_API.help), "stored api help must ride BIND_HELP (cc:1149)");
+    }
+}
+
+// ---------------------------------------------------------------------
+// Class A campaign task 6 — the nin_normalize registration proof
+// (network_inspectors.cc:49-:55 the network_inspectors[] array's second
+// head cc:52 `nin_normalize,`, fed by cc:59
+// `PluginManager::load_plugins(network_inspectors);`; ground
+// normalize.cc:323-:351 `static const InspectApi no_api = {...};` +
+// cc:351 `const BaseApi* nin_normalize = &no_api.base;`).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_nin_normalize_registration() {
+    // The load face: ONE real head (the normalize.cc:351 &no_api.base
+    // entry); the ground nin_normalize is a BARE POINTER, but the port's
+    // load_plugins takes a slice, so the cc:54 nullptr terminator rides
+    // the slice length (the 19p posture).
+    let refs = nin_normalize_api_refs();
+    assert_eq!(refs.len(), 1, "the load face carries the ONE real head (cc:351)");
+    assert_eq!(refs[0].name, Some(NORM_NAME), "load head must be the no_api base name (cc:351)");
+    // Const-eval parity: the bridge of NO_API equals the storage head.
+    let head = norm_inspector_record_to_base_api(&NO_API);
+    assert_eq!(head.plugin_type, PlugType::PtInspector, "head must be PtInspector (cc:326)");
+    assert_eq!(head.size, 152, "head size must be the 152 probe pin (cc:327)");
+    assert_eq!(head.api_version, NO_API.api_version, "api_version must ride the record (cc:328)");
+    assert_eq!(head.features, NO_API.features, "features must ride the record (cc:330)");
+    assert_eq!(head.options, None, "options seat maps API_OPTIONS=0 to None (cc:331)");
+    assert_eq!(head.name, Some(NORM_NAME), "name must be NORM_NAME (cc:332)");
+    assert_eq!(head.help, Some(NO_API.help), "help must ride the record (cc:333)");
+
+    // The end-to-end proof: after load_network_inspectors walks the
+    // nin_normalize head, the single cc:351 `&no_api.base` entry resolves
+    // under its NORM_NAME key (norm_module_impls.rs:34; the constant is
+    // imported, not hardcoded). The load_set must exist for the walk to
+    // land (register_plugin null-guards the plug map,
+    // plugin_manager.rs:932-:935); PluginManager::init() creates the
+    // thread-local PlugSet (the same posture as the appid/packet_capture/
+    // port_scan/arp_spoof/perf_monitor/binder twins above).
+    PluginManager::init();
+    load_network_inspectors();
+
+    // cc:351 `&no_api.base` — the normalize head registered.
+    let norm = PluginManager::get_plugin(NORM_NAME);
+    assert!(
+        !norm.is_null(),
+        "get_plugin(NORM_NAME) must resolve non-null after load_network_inspectors (cc:351 / network_inspectors.cc:52)"
+    );
+
+    // The stored api pointer round-trips to the exported head: the bridge
+    // copied the no_api base prefix (base_api.h:74-:86; cc:325-:336), so the
+    // stored seat carries PtInspector + the NORM_NAME/NORM_HELP slots.
+    let api = PluginManager::get_api(NORM_NAME);
+    assert!(!api.is_null(), "the stored normalize api seat must round-trip");
+    unsafe {
+        assert_eq!((*api).name, Some(NORM_NAME), "stored api name must be NORM_NAME");
+        assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:326)");
+        assert_eq!((*api).help, Some(NO_API.help), "stored api help must ride NORM_HELP (cc:333)");
     }
 }

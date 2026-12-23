@@ -349,6 +349,103 @@ pub fn normalize_get_mode_with(
     NormMode::Test
 }
 
+// ============================================================================
+// Class A inspector campaign task 6 — the no_api registration record
+// + record->BaseApi bridge + 'static nin storage + load face
+// (ground normalize.cc:323-:351; the binder.rs:615-:705 template)
+// ============================================================================
+
+// Imports for the registration record (binder.rs:41-:47 precedent).
+use crate::file_api::file_inspect::{
+    API_OPTIONS, API_RESERVED, INSAPI_VERSION, PROBE_SIZEOF_INSPECT_API, PT_INSPECTOR,
+    InspectApiRecord,
+};
+use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::decode_data::PROTO_BIT__ANY_IP;
+use crate::framework::inspector::InspectorType;
+// NORM_NAME/NORM_HELP ride the sibling norm_module_impls.rs:34/:37
+// (norm_module.h:27-:28) — imported, never redefined.
+use super::norm_module_impls::{NORM_HELP, NORM_NAME};
+
+/// cc:323-:349 — `static const InspectApi no_api = { ... };` as the
+/// landed 20-field data record: fn-pointer slots become presence bools,
+/// `sizeof(InspectApi)` stays the 152 probe pin, the null faces ride
+/// None/""/false (the registration-only law). NOTE the features seat is
+/// API_RESERVED (cc:330, 0). The wrinkle vs the binder/perf_monitor
+/// records: no_api carries NON-NULL no_tinit (cc:343), no_ctor (cc:345)
+/// and no_dtor (cc:346) — so tinit/ctor/dtor ride true, the rest false.
+/// The `mod_ctor`/`mod_dtor` module slots (cc:334-:335) carry no Rust
+/// counterpart (R3) — documented, absent (the file_inspect.rs:484 law).
+pub const NO_API: InspectApiRecord = InspectApiRecord {
+    ptype: PT_INSPECTOR, // cc:326
+    size: PROBE_SIZEOF_INSPECT_API, // cc:327 sizeof(InspectApi) -> 152 probe pin
+    api_version: INSAPI_VERSION, // cc:328
+    version: 0, // cc:329
+    features: API_RESERVED, // cc:330 (API_RESERVED = 0)
+    options: API_OPTIONS, // cc:331
+    name: NORM_NAME, // cc:332 ("normalizer", norm_module.h:27)
+    help: NORM_HELP, // cc:333 (norm_module.h:28)
+    itype: InspectorType::Packet as u32, // cc:337 IT_PACKET (inspector.h:248)
+    proto_bits: PROTO_BIT__ANY_IP, // cc:338 (decode_data.rs:76)
+    buffers: None, // cc:339 nullptr
+    service: "", // cc:340 nullptr -> ""
+    pinit: false, // cc:341 nullptr
+    pterm: false, // cc:342 nullptr
+    tinit: true, // cc:343 no_tinit (NON-NULL fn pointer)
+    tterm: false, // cc:344 nullptr
+    ctor: true, // cc:345 no_ctor
+    dtor: true, // cc:346 no_dtor
+    ssn: false, // cc:347 nullptr
+    reset: false, // cc:348 nullptr
+};
+
+/// Bridge an InspectApiRecord to its BaseApi head (base_api.h:74-:86; the
+/// record's base prefix by construction of the C struct — ground no_api
+/// base seat, cc:325-:336). Slot map: plugin_type=PT_INSPECTOR (cc:326),
+/// size=the 152 probe pin (cc:327, never Rust size_of),
+/// api_version=INSAPI_VERSION (cc:328), version (cc:329),
+/// features=API_RESERVED (cc:330), name=NORM_NAME (cc:332),
+/// help=NORM_HELP (cc:333). options: the ground seat
+/// `const char* options` (base_api.h:81) fed from API_OPTIONS (cc:331, a
+/// 0 constant); the Rust record stores it as u32 (file_inspect.rs:492
+/// `pub options: u32`), so the head face maps it to None — the load walk
+/// never dereferences the C string (register_plugin plugin_manager.rs
+/// reads name/type only).
+pub const fn inspector_record_to_base_api(r: &InspectApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtInspector,
+        size: r.size as u32,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // cc:331 API_OPTIONS=0 -> None (see doc above)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+/// cc:351 `const BaseApi* nin_normalize = &no_api.base;` as 'static
+/// storage: PluginManager stores the api pointer long-term
+/// (plugin_manager.rs:962 `api as *const BaseApi as *const c_void` into
+/// the plug map), so the load face must point at 'static storage, not a
+/// call-local Vec (a stack Vec would dangle in the map). ONE real entry;
+/// the ground bare pointer carries no terminator (the 19p posture).
+static NIN_NORMALIZE_STORAGE: [BaseApi; 1] = [inspector_record_to_base_api(&NO_API)];
+
+/// The load face: `&[&BaseApi]` — the single cc:351 `&no_api.base`
+/// head. The ground nin_normalize is a BARE POINTER (cc:351), but the
+/// port's load_plugins takes a slice, so this rides a 1-element slice.
+static NIN_NORMALIZE_REFS: [&'static BaseApi; 1] = [&NIN_NORMALIZE_STORAGE[0]];
+
+/// cc:351 nin_normalize as the loader consumes it —
+/// network_inspectors.cc:49-:55 the network_inspectors[] array's second
+/// head (cc:52 `nin_normalize,`), fed by cc:59
+/// `PluginManager::load_plugins(network_inspectors);`. ONE real head; the
+/// cc:54 nullptr terminator rides the slice length (the 19p posture).
+pub fn nin_normalize_api_refs() -> &'static [&'static BaseApi] {
+    &NIN_NORMALIZE_REFS
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
