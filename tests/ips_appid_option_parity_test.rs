@@ -27,6 +27,8 @@ use snort3::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use snort3::network_inspectors::appid::appid_session_api::{AppIdSessionApi, APP_ID_HTTP2};
 use snort3::network_inspectors::appid::application_ids::ApplicationIds;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
+use snort3::network_inspectors::appid::appid_inspector::nin_appid;
+use snort3::network_inspectors::appid::appid_inspector::APPID_INSPECTOR_NAME;
 
 fn ground_base() -> String {
     std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
@@ -435,4 +437,33 @@ fn test_ips_ctor() {
     appid_mod_dtor(m3);
     let _opt4 = appid_ips_ctor(&m, &info).expect("ctor must produce an option");
     appid_ips_dtor(_opt4);
+}
+
+// ---------------------------------------------------------------------
+// nin_appid[] plugin-array walk (appid_inspector.cc cc:375-:382).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_nin_appid_walk() {
+    // cc:375-:382 `const BaseApi* nin_appid[] = { &appid_inspector_api.base,
+    // ips_appid, nullptr };` — TWO real entries + the nullptr terminator.
+    assert_eq!(
+        nin_appid::count(),
+        3,
+        "nin_appid list length must be 2 real entries + 1 nullptr terminator (cc:375-:382)"
+    );
+    let n = nin_appid::names();
+    assert_eq!(
+        n,
+        [Some(APPID_INSPECTOR_NAME), Some("appids"), None],
+        "the walk must pin [inspector, ips_appid, nullptr] (cc:378-:380)"
+    );
+    // The second entry's name is the ips_appid option's s_name (the record
+    // this file landed in Unit A): APPID_S_NAME "appids"
+    // (ips_appid_option.rs :46; cc:379 `ips_appid,`).
+    assert_eq!(
+        n[1],
+        Some(APPID_S_NAME),
+        "the second entry must be the ips_appid option name (cc:379)"
+    );
 }
