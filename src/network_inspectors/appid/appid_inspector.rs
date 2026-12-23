@@ -19,9 +19,11 @@ impl AppidInspector {
 use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PT_INSPECTOR, PROBE_SIZEOF_INSPECT_API, InspectApiRecord,
 };
-use crate::framework::base_api::PLUGIN_SO_RELOAD;
+use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD};
 use crate::framework::decode_data::PROTO_BIT__ANY_IP;
+use crate::framework::ips_option::IpsApiRecord;
 use crate::framework::inspector::InspectorType;
+use crate::ips_options::ips_appid_option::APPID_API;
 
 /// appid_module.h:47 `#define MOD_NAME "appid"` — the cc:351 name slot of
 /// the appid_inspector_api BaseApi head (cc:342-:368) and the nin_appid[0]
@@ -70,6 +72,108 @@ pub const APPID_INSPECTOR_API: InspectApiRecord = InspectApiRecord {
     ssn: false,                               // cc:366 `nullptr, // ssn`
     reset: false,                             // cc:367 `nullptr  // reset`
 };
+
+// ============================================================================
+// Record -> BaseApi bridges (Unit C). The ground walks the nin_* arrays as
+// `const BaseApi*` heads — BaseApi is the prefix of every plugin api
+// (base_api.h:72-:73 "so BaseApi must be the prefix (ie 1st member) of all
+// plugin api"; struct body base_api.h:74-:86) — so each landed record needs
+// a head face for PluginManager::load_plugins (plugin_manager.rs:311, which
+// walks each api into register_plugin :910 and keys the plug map on
+// api.name). The bridges copy the base-prefix slots only (base_api.h:76-:83:
+// type/size/api_version/version/features/options/name/help); the record-
+// specific seats (itype/proto_bits/fn-presence bools) stay on the record.
+// ============================================================================
+
+/// Bridge an InspectApiRecord to its BaseApi head (base_api.h:74-:86; the
+/// record's base prefix per file_inspect.rs:510-:514 — "BaseApi is the
+/// record's prefix by construction of the C struct"). Slot map (the
+/// appid_inspector_api base head, cc:345-:352): plugin_type=PT_INSPECTOR
+/// (cc:345), size=the 152 probe pin (cc:346, never Rust size_of),
+/// api_version=INSAPI_VERSION (cc:347), version (cc:348), features
+/// (cc:349 PLUGIN_SO_RELOAD), name=MOD_NAME (cc:351), help=MOD_HELP
+/// (cc:352). options: the ground seat is `const char* options`
+/// (base_api.h:81) fed from API_OPTIONS (cc:350, a 0 constant); the Rust
+/// record stores it as u32 (file_inspect.rs:492 `pub options: u32`), so the
+/// head face maps it to None — the load walk never dereferences the C
+/// string (register_plugin plugin_manager.rs:910-:963 reads name/type only).
+pub const fn inspector_record_to_base_api(r: &InspectApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtInspector,
+        size: r.size as u32,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // cc:350 API_OPTIONS=0 -> None (see doc above)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+/// Bridge an IpsApiRecord to its BaseApi head (base_api.h:74-:86; the
+/// IpsApi record's base prefix, ips_option.rs:653-:658 — "The IpsApi record
+/// (ips_option.h :179-:195 over BaseApi base_api.h :74-:87)"). Slot map
+/// (the appid_option_api base head, ips_appid_option.cc:255-:262):
+/// plugin_type=PT_IPS_OPTION (cc:255), size=the 136 probe pin (cc:256),
+/// api_version=IPSAPI_VERSION (cc:257), version (cc:258), features
+/// (cc:259 API_RESERVED=0), name=s_name (cc:261), help=s_help (cc:262).
+/// options: the ground seat `const char* options` (base_api.h:81) fed from
+/// API_OPTIONS=0 (ips_appid_option.cc:260); the Rust record stores u32
+/// (ips_option.rs:666), so the head face maps it to None (same cite as the
+/// inspector bridge).
+pub const fn ips_record_to_base_api(r: &IpsApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtIpsOption,
+        size: r.size,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // cc:260 API_OPTIONS=0 -> None (see doc above)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+// ============================================================================
+// cc:375-:381 the nin_appid[] array as BaseApi faces. NIN_APPID_INSPECTOR
+// is the cc:378 `&appid_inspector_api.base,` entry (the bridge of the
+// landed APPID_INSPECTOR_API const, file above); NIN_APPID_OPTION is the
+// cc:379 `ips_appid,` entry (extern const BaseApi*, cc:370 — landed as
+// APPID_API, ips_appid_option.rs:454). Both are const-evaluated bridges
+// (const fn field reads + `as u32` are const-legal on rustc 1.100; verified
+// by probe). The cc:380 nullptr terminator rides the face lengths (the 19p
+// IpsApiTable posture, ips_option.rs:683-:687).
+// ============================================================================
+
+/// cc:378 `&appid_inspector_api.base,` — the inspector head entry.
+pub const NIN_APPID_INSPECTOR: BaseApi = inspector_record_to_base_api(&APPID_INSPECTOR_API);
+
+/// cc:379 `ips_appid,` — the appids option head entry (APPID_API).
+pub const NIN_APPID_OPTION: BaseApi = ips_record_to_base_api(&APPID_API);
+
+/// 'static storage for the two heads: PluginManager stores the api pointer
+/// long-term (plugin_manager.rs:962 `api as *const BaseApi as *const c_void`
+/// into the plug map), so the load face must point at 'static storage, not
+/// a call-local Vec (a stack Vec would dangle in the map).
+static NIN_APPID_STORAGE: [BaseApi; 2] = [NIN_APPID_INSPECTOR, NIN_APPID_OPTION];
+
+/// The load face: `&[&BaseApi]` in ground order (cc:378 inspector first,
+/// cc:379 ips_appid second).
+static NIN_APPID_REFS: [&'static BaseApi; 2] = [&NIN_APPID_STORAGE[0], &NIN_APPID_STORAGE[1]];
+
+/// cc:375-:381 nin_appid[] as the loader consumes it — network_inspectors.cc:61
+/// `PluginManager::load_plugins(nin_appid);`. Two real heads; the cc:380
+/// nullptr terminator is implicit in the slice length (the 19p posture).
+pub fn nin_appid_api_refs() -> &'static [&'static BaseApi] {
+    &NIN_APPID_REFS
+}
+
+/// The value face of the cc:375-:381 array (the two heads by value, ground
+/// order) — parity companion to the nin_appid count()/names() walk; the
+/// loader rides nin_appid_api_refs() (the &'static face above).
+pub fn nin_appid_base_apis() -> Vec<BaseApi> {
+    vec![NIN_APPID_INSPECTOR, NIN_APPID_OPTION]
+}
 
 // ============================================================================
 // cc:370-:382 the nin_appid[] plugin array + the ips_appid extern. cc:370
