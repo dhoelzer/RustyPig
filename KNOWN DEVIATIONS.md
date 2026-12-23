@@ -10042,6 +10042,13 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** 2631/0/0 (278 ok). **clippy:** 0/0.
 
+**Sub-item (no dedicated row; rides this ips_options module-family heading): `network_inspectors/appid/ips_appid_option.cc` - LANDED (NEW, 412 L, commit f9c8b725).**
+
+- **Ground:** `network_inspectors/appid/ips_appid_option.cc` (282 L / 8289 B, md5 `88d6998529135e4b06e6d42e4b285af3`). The C TU is the appid rule-option seat (the `appid` keyword option body).
+- **Landing:** `src/ips_options/ips_appid_option.rs` - NEW 412 L (commit f9c8b725) + the ONE `pub mod ips_appid_option;` wiring line in `src/ips_options/mod.rs`; twin tests/ips_appid_option_parity_test.rs 337 L / 10 tests.
+- **Deviations:** (a) The eval leg rides the row-scoped AppIdEvalReadFace - the Packet/Flow/AppIdSession owners are NOT landed, so the C TU's session/packet walks fold to the read face. (b) The C-api registration faces (mod_ctor/ips_ctor/IpsApi) are DEFERRED as cite-comments until the ips_options registration substrate lands.
+- **Suite:** 578 suites / 5,314 passed. **clippy:** not run (orchestrator gate: cargo check --release clean).
+
 ## ips_options/ips_vba_data.h (row 292, the ips vba data header seat)
 
 **Ground:** `ips_options/ips_vba_data.h` (69 L / 2470 B, md5 `6275797d13db24917624e01135a778e1` @ fe29cbe7403a). The C header declares the ips vba data interfaces for Snort.
@@ -10702,15 +10709,15 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** TBD. **clippy:** TBD.
 
-## network_inspectors/appid/app_info_table.h (row 358, the app info table header seat)
+## network_inspectors/appid/app_info_table.h (row 358, the app info table header seat) - LANDED (stub 11 L -> 512 L, commit bbd28fd1)
 
 **Ground:** `network_inspectors/appid/app_info_table.h` (205 L / 7822 B, md5 `126513f69cdda37c08e50570a475320c` @ fe29cbe7403a). The C header declares the app info table interfaces for Snort.
 
-**Landing:** `src/network_inspectors/appid/app_info_table.rs` - NEW LANDING (12 L - the app info table interfaces integrated into this module).
+**Landing:** `src/network_inspectors/appid/app_info_table.rs` - LANDED, stub 11 L -> 512 L (commit bbd28fd1) - the app info table interfaces integrated into this module; twin tests/app_info_table_parity_test.rs 350 L / 11 tests.
 
 **Deviations:** (a) The C app info table interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
-**Suite:** TBD. **clippy:** TBD.
+**Suite:** 575 suites / 5,287 passed. **clippy:** not run (orchestrator gate: cargo check --release clean).
 
 ## network_inspectors/appid/appid_api.h (row 359, the appid api header seat)
 
@@ -10742,15 +10749,15 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** TBD. **clippy:** TBD.
 
-## network_inspectors/appid/appid_config.h (row 362, the appid config header seat)
+## network_inspectors/appid/appid_config.h (row 362, the appid config header seat) - LANDED (stub 11 L -> 304 L, commit 9750168f)
 
 **Ground:** `network_inspectors/appid/appid_config.h` (457 L / 14089 B, md5 `d3f655f8affbea00c162fca3ecc53eb2` @ fe29cbe7403a). The C header declares the appid config interfaces for Snort.
 
-**Landing:** `src/network_inspectors/appid/appid_config.rs` - NEW LANDING (12 L - the appid config interfaces integrated into this module).
+**Landing:** `src/network_inspectors/appid/appid_config.rs` - LANDED, stub 11 L -> 304 L (commit 9750168f) - the appid config interfaces integrated into this module; twin tests/appid_config_parity_test.rs 235 L / 7 tests. The OdpContext version stamp rides a per-thread Cell<u32> (version = next_version++ fold).
 
 **Deviations:** (a) The C appid config interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
 
-**Suite:** TBD. **clippy:** TBD.
+**Suite:** 577 suites / 5,304 passed. **clippy:** not run (orchestrator gate: cargo check --release clean).
 
 ## network_inspectors/appid/appid_cpu_profile_table.h (row 363, the appid cpu profile table header seat)
 
@@ -10972,15 +10979,15 @@ sections 63->64, test 63->64, content 66->67, pcre 67->68) + their
 
 **Suite:** TBD. **clippy:** TBD.
 
-## network_inspectors/appid/appid_session_api.h (row 385, the appid session api header seat)
+## network_inspectors/appid/appid_session_api.h (row 385, the appid session api header seat) - LANDED (stub 11 L -> 445 L, commit 59d6eb87)
 
 **Ground:** `network_inspectors/appid/appid_session_api.h` (257 L / 10517 B, md5 `f3913613268b4b87dc97ee42dbc945af` @ fe29cbe7403a). The C header declares the appid session api interfaces for Snort.
 
-**Landing:** `src/network_inspectors/appid/appid_session_api.rs` - NEW LANDING (12 L - the appid session api interfaces integrated into this module).
+**Landing:** `src/network_inspectors/appid/appid_session_api.rs` - LANDED, stub 11 L -> 445 L (commit 59d6eb87) - the appid session api interfaces integrated into this module; twin tests/appid_session_api_parity_test.rs 371 L / 10 tests. The HttpSessionIds/AppIdDescriptor stand-ins cite the ground; 12 deferred session-deep faces remain.
 
-**Deviations:** (a) The C appid session api interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections.
+**Deviations:** (a) The C appid session api interfaces - the Rust landing integrates these into this module. (b) `SnortConfig`, `Packet` - folded as raw pointers or omitted per the KD sections. (c) The 12 deferred session-deep faces stay cite-only until the session owners land.
 
-**Suite:** TBD. **clippy:** TBD.
+**Suite:** 576 suites / 5,297 passed. **clippy:** not run (orchestrator gate: cargo check --release clean).
 
 ## network_inspectors/appid/appid_ssh_event_handler.h (row 386, the appid ssh event handler header seat)
 
