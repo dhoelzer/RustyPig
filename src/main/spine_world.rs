@@ -987,12 +987,68 @@ impl SnortWorld for SpineWorld {
         // through this seam (the bin driver still calls the free function).
         CliConf::default()
     }
+    /// cc :150/:506 seat — the ground face is `get_snort_conf()`
+    /// (config_file.cc :40-:42: the file-static `lua_conf` set by
+    /// config_conf, snort_module.cc :764-:765 `-c`). In the port the `-c`
+    /// value lands on the CLI PARSE MIRROR bag (SnortConfigMirror.conf_files,
+    /// snort_module.rs :729 — the -c leg at snort_module.rs :1221), and the
+    /// bin driver does NOT yet replay it onto this world: CliConf carries no
+    /// conf path field and the world has no ConfFiles seat. Within this
+    /// unit's allowed files there is genuinely no path source reachable from
+    /// `&self`, so the honest posture is the empty string — the ground's
+    /// empty-fname arm (parser.cc :355: `if (*fname)` skips the file), which
+    /// parse_snort_conf mirrors. Wiring the mirror's conf_files.lua_conf
+    /// onto the spine world is a FOLLOW-UP (needs a SnortWorld field / bin
+    /// replay leg, outside this unit's allowed files).
     fn get_snort_conf(&self) -> String {
-        String::new() // cc :150/:506 seat
+        String::new() // cc :150/:506 seat (see comment: no path source yet)
     }
     fn parser_init(&mut self) {} // cc :149/:503 seat
-    fn parse_snort_conf(&mut self, _main_conf: &CliConf, _fname: &str) -> CliConf {
-        CliConf::default() // cc :150/:508 seat
+    /// cc :150/:508 — ParseSnortConf (parser.cc :327). The ground copies the
+    /// cmd_line fields into a new SnortConfig, then `if (*fname)` (parser.cc
+    /// :355) `sh->set_file(fname)` (shell.cc :603) — the actual eval rides
+    /// Shell::configure (shell.cc :620+) -> load_config (shell.cc :527).
+    /// THIS leg lands that essence via managers::lua_config::eval_lua_config
+    /// (mlua/LuaJIT — the ground's Lua dependency): the snort.lua file is
+    /// LOADED and EVALUATED and load/eval errors surface as ParseError legs.
+    /// The empty-fname arm returns the cmd_line conf untouched (parser.cc
+    /// :355). The FULL SnortConfig population from the evaluated lua globals
+    /// is a FOLLOW-UP unit; here the world hands back the cmd_line conf.
+    fn parse_snort_conf(&mut self, main_conf: &CliConf, fname: &str) -> CliConf {
+        // parser.cc :355 `if (*fname)` — empty fname skips the file leg.
+        if fname.is_empty() {
+            return main_conf.clone();
+        }
+        match crate::managers::lua_config::eval_lua_config(fname) {
+            Ok(lua) => {
+                // The snort.lua HAS been loaded + evaluated (the ground
+                // Shell::configure essence, shell.cc :620+) and the state is
+                // returned ALIVE by eval_lua_config (the lua_config.rs
+                // contract — never dropped inside the eval fn). The
+                // config-key consumer (lua globals -> CliConf/SnortConfig
+                // population) is a FOLLOW-UP unit that will add the world
+                // seat for this state (or re-run the eval — the ground
+                // re-runs the config file on EVERY reload: Shell::configure
+                // calls load_config each time, shell.cc :620+), so this leg
+                // releases it rather than leaking or exceeding its stub-only
+                // scope with a new world field.
+                drop(lua);
+                // parser.cc :352-:354 copy the cmd_line fields; the Rust
+                // CliConf has no lua-populated fields yet (follow-up unit),
+                // so the conf rides through unchanged.
+                main_conf.clone()
+            }
+            Err(e) => {
+                // shell.cc :534/:542/:554 ParseError legs — the landed
+                // LogEngine parse_error face (messages.rs :234) carries the
+                // ground's exact texts ("bytecode is not allowed %s\n",
+                // "can't load %s: %s\n", "can't init %s: %s\n").
+                self.log.parse_error("%s", &[crate::utils::cfmt::Arg::S(Some(
+                    std::borrow::Cow::Owned(e.message()),
+                ))]);
+                main_conf.clone()
+            }
+        }
     }
     fn parser_term(&mut self, _reload: bool) {} // cc :245/:380/:597 seat
     fn reset_parse_errors(&mut self) {} // cc :501 seat

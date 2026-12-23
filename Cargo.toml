@@ -16,3 +16,10 @@ reg_test = []
 # get_protocol_name -> typed-header Log* cluster (DEV-027). libc provides
 # getprotobynumber (ground log.cc:115 InitProtoNames). Vendored 0.2.191.
 libc = "0.2.191"
+# 2026-12-23: user directive — land the Lua config-eval leg. mlua with the
+# `luajit` feature is the Rust binding of the SAME external LuaJIT dependency
+# the C++ ground uses (ground cmake/FindLuaJIT.cmake; ground src/lua/lua.h
+# includes <lua.hpp>). Links the system /lib/x86_64-linux-gnu/libluajit-5.1
+# (pkg-config luajit, headers /usr/include/luajit-2.1) — NOT the `vendored`
+# feature.
+mlua = { version = "0.12", features = ["luajit"] }

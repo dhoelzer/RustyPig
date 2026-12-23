@@ -5,6 +5,7 @@ pub mod event_manager;
 pub mod inspector_manager;
 pub mod ips_manager;
 pub mod lua_plugin_defs;
+pub mod lua_config; // 2026-12-23 — the snort.lua load+eval leg (Shell::load_config essence)
 pub mod mp_transport_manager;
 pub mod mpse_manager;
 pub mod plug_interface;
