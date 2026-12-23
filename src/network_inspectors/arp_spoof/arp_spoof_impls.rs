@@ -285,7 +285,7 @@ use crate::detection::detection_engine::{DetectionEngineRuntime, de_queue_event_
 use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PROBE_SIZEOF_INSPECT_API, PT_INSPECTOR, InspectApiRecord,
 };
-use crate::framework::base_api::PLUGIN_SO_RELOAD;
+use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD};
 use crate::framework::codec::PROTO_BIT__ARP;
 use crate::framework::inspector::InspectorType;
 use crate::framework::counts::SimpleStats;
@@ -649,3 +649,52 @@ pub const ARP_SPOOF_API: InspectApiRecord = InspectApiRecord {
 /// `SO_PUBLIC const BaseApi* snort_plugins[]` — cc:314-317.)
 /// The registration entry: the as_api base pointer + the null sentinel.
 pub const NIN_ARP_SPOOF: [Option<&InspectApiRecord>; 2] = [Some(&ARP_SPOOF_API), None];
+
+// ============================================================================
+// record->BaseApi bridge + 'static nin storage + load face
+// (Class A inspector campaign task 3; ground arp_spoof.cc:285-:321)
+// ============================================================================
+
+/// Bridge an InspectApiRecord to its BaseApi head (base_api.h:74-:86; the
+/// record's base prefix by construction of the C struct — ground as_api
+/// base seat, cc:285-:298). Slot map: plugin_type=PT_INSPECTOR (cc:288),
+/// size=the 152 probe pin (cc:289, never Rust size_of), api_version=
+/// INSAPI_VERSION (cc:290), version (cc:291), features=PLUGIN_SO_RELOAD
+/// (cc:292), name=MOD_NAME (cc:294), help=MOD_HELP (cc:295). options: the
+/// ground seat `const char* options` (base_api.h:81) fed from
+/// API_OPTIONS (cc:293, a 0 constant); the Rust record stores it as u32
+/// (file_inspect.rs:492 `pub options: u32`), so the head face maps it to
+/// None — the load walk never dereferences the C string (register_plugin
+/// plugin_manager.rs:910-:963 reads name/type only).
+pub const fn inspector_record_to_base_api(r: &InspectApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtInspector,
+        size: r.size as u32,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // cc:293 API_OPTIONS=0 -> None (see doc above)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+/// cc:316-:320 `const BaseApi* nin_arp_spoof[] = { &as_api.base,
+/// nullptr };` as 'static storage: PluginManager stores the api pointer
+/// long-term (plugin_manager.rs:962 `api as *const BaseApi as *const c_void`
+/// into the plug map), so the load face must point at 'static storage, not
+/// a call-local Vec (a stack Vec would dangle in the map). ONE real entry;
+/// the cc:320 nullptr rides the slice length (the 19p posture).
+static NIN_ARP_SPOOF_STORAGE: [BaseApi; 1] = [inspector_record_to_base_api(&ARP_SPOOF_API)];
+
+/// The load face: `&[&BaseApi]` — the single cc:319 `&as_api.base,` head.
+static NIN_ARP_SPOOF_REFS: [&'static BaseApi; 1] = [&NIN_ARP_SPOOF_STORAGE[0]];
+
+/// cc:314-:321 nin_arp_spoof[] as the loader consumes it —
+/// network_inspectors.cc:73 `PluginManager::load_plugins(nin_arp_spoof);`.
+/// ONE real head; the cc:320 nullptr terminator is implicit in the slice
+/// length (the 19p posture). The record-level walk above (NIN_ARP_SPOOF)
+/// stays as the InspectApiRecord-shape twin.
+pub fn nin_arp_spoof_api_refs() -> &'static [&'static BaseApi] {
+    &NIN_ARP_SPOOF_REFS
+}
