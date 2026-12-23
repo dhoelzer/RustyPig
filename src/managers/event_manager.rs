@@ -254,6 +254,16 @@ impl EventManager {
         });
     }
 
+    /// true iff a critical logger open recorded a pending Fatal::Quitting
+    /// (log/text_log.rs open_log_file). The production bin checks this
+    /// right after `open_outputs` — ground's FatalError is [[noreturn]] +
+    /// _exit(1) (messages.cc:294-304), and a critical logger open failure
+    /// (e.g. `-l <file>` resolving to <file>/alert_fast.txt, ENOTDIR) must
+    /// terminate the process loudly, not run to completion silently.
+    pub fn critical_log_open_fatal() -> bool {
+        crate::log::text_log::critical_log_open_fatal()
+    }
+
     /// `close_outputs` (event_manager.h:56).
     /// Ground: event_manager.cc:196-200.
     pub fn close_outputs() {

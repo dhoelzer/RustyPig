@@ -19,7 +19,7 @@ use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::rc::Rc;
 
-use crate::log::messages::LogEngine;
+use crate::log::messages::{Fatal, LogEngine};
 use crate::main::thread::{NamingConfig, ThreadState, get_instance_file, get_main_file, in_main_thread};
 use crate::utils::cfmt::{Arg, cfmt};
 use crate::utils::util::get_error;
@@ -43,6 +43,34 @@ pub type Clock = Box<dyn FnMut() -> u64>;
 /// stdout+stderr into one stream; the test drives markers and this sink
 /// into the same Vec so ordering reproduces fwrite placement exactly.
 pub type StdoutSink = Rc<RefCell<Vec<u8>>>;
+
+thread_local! {
+    /// Pending critical log-open fatal: the exact stderr bytes ground's
+    /// FatalError would write for a critical `open_log_file` failure that
+    /// returned Fatal::Quitting. Ground's FatalError is [[noreturn]] and
+    /// _exit(1)s (messages.cc:294-304); the port cannot exit from
+    /// open_log_file because TextLog_Init's Option contract hands None back
+    /// to the caller (and the textlog twin pins that None return for the
+    /// rolled / non-critical paths). So the fatal is recorded here and the
+    /// production bin (src/bin/snort.rs) acts on it after
+    /// EventManager::open_outputs — printing the FATAL (the logger's local
+    /// LogEngine, e.g. alert_fast.rs:198, is dropped unread) and exiting 1,
+    /// mirroring ground. None = no pending fatal.
+    static CRITICAL_LOG_OPEN_FATAL: RefCell<Option<String>> = RefCell::new(None);
+}
+
+/// true iff a critical log-open fatal (Fatal::Quitting) is pending on this
+/// thread. The production bin checks this after open_outputs to mirror
+/// ground's FatalError _exit(EXIT_FAILURE) discipline.
+pub fn critical_log_open_fatal() -> bool {
+    CRITICAL_LOG_OPEN_FATAL.with(|c| c.borrow().is_some())
+}
+
+/// Take (and clear) the pending critical log-open fatal text, if any. The
+/// bin prints these bytes to stderr, then exits 1.
+pub fn take_critical_log_open_fatal() -> Option<String> {
+    CRITICAL_LOG_OPEN_FATAL.with(|c| c.borrow_mut().take())
+}
 
 #[derive(Debug)]
 enum Handle {
@@ -111,7 +139,29 @@ fn open_log_file(filename: &str, is_critical: bool, log: &mut LogEngine) -> Opti
                 Arg::S(Some(get_error(errno).into())),
             ];
             if is_critical {
-                log.fatal_error("can't open log file %s: %s\n", &args);
+                // Ground: FatalError is [[noreturn]] and _exit(1)s
+                // (messages.cc:294-304). The port's FatalError returns
+                // Fatal ("caller should exit(1)", messages.rs:74), and this
+                // function must keep handing None back (TextLog_Init's
+                // Option contract; the textlog twin pins the None return
+                // for the rolled / non-critical paths). So record the
+                // pending fatal for the embedding bin: capture the exact
+                // stderr bytes fatal_error just emitted — the logger's
+                // local LogEngine (e.g. alert_fast.rs:198) is dropped
+                // unread — and let the bin print + exit(1) after
+                // EventManager::open_outputs.
+                let out_before = log.out.len();
+                let f = log.fatal_error("can't open log file %s: %s\n", &args);
+                if f == Fatal::Quitting || f == Fatal::Reentrant {
+                    // Both variants mean ground's process is gone:
+                    // Quitting emitted the FATAL lines then _exit(1);
+                    // Reentrant already_fatal _exit(1)s with no message.
+                    let text: String = log.out[out_before..]
+                        .iter()
+                        .map(|ev| ev.text.as_str())
+                        .collect();
+                    CRITICAL_LOG_OPEN_FATAL.with(|c| *c.borrow_mut() = Some(text));
+                }
             } else {
                 log.error_message("can't open log file %s: %s\n", &args);
             }

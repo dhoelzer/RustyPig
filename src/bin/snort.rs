@@ -184,6 +184,23 @@ fn main() -> ExitCode {
                     ..Default::default()
                 };
                 snort3::managers::event_manager::EventManager::open_outputs(&ts, &conf);
+                // Ground: a critical logger open failure is FatalError —
+                // [[noreturn]] + _exit(EXIT_FAILURE) (messages.cc:294-304;
+                // e.g. `-l <file>` resolves the log path to <file>/
+                // alert_fast.txt, the open fails ENOTDIR, ground dies
+                // loudly). The port's open_log_file records the pending
+                // fatal (text_log.rs) because the logger's local LogEngine
+                // (alert_fast.rs:198) is dropped unread — so print the
+                // emitted FATAL bytes here (stderr, like FatalError) and
+                // exit 1. `-l <dir>` success never sets the flag (exit 0).
+                if snort3::managers::event_manager::EventManager::critical_log_open_fatal() {
+                    use std::io::Write;
+                    if let Some(text) = snort3::log::text_log::take_critical_log_open_fatal() {
+                        let _ = std::io::stderr().write_all(text.as_bytes());
+                        let _ = std::io::stderr().flush();
+                    }
+                    std::process::exit(1);
+                }
             }
             // DEV-033 layer 8 + Phase 0 ordering fix: stream the envelope legs
             // (banner / DAQ-config / Retry queue / ++ [0] / -- [0]) STRAIGHT to
