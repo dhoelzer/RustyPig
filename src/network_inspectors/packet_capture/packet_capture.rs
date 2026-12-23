@@ -84,7 +84,7 @@ use crate::detection::ips_context::DAQ_PktHdr_t;
 use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PROBE_SIZEOF_INSPECT_API, PT_INSPECTOR, InspectApiRecord,
 };
-use crate::framework::base_api::PLUGIN_SO_RELOAD;
+use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD};
 use crate::framework::inspector::InspectorType;
 use crate::log::messages::{ConfigLogger, LogEngine};
 use crate::loggers::log_pcap::PcapPktHdr;
@@ -810,6 +810,62 @@ pub const PC_API: InspectApiRecord = InspectApiRecord {
 /// `SO_PUBLIC const BaseApi* snort_plugins[]` — cc:384-388.)
 /// The registration entry: the pc_api base pointer + the null sentinel.
 pub const NIN_PACKET_CAPTURE: [Option<&InspectApiRecord>; 2] = [Some(&PC_API), None];
+
+// ============================================================================
+// Record -> BaseApi bridge + nin_packet_capture[] load face (Class A wiring,
+// mirroring the appid precedent appid_inspector.rs:76-:176). The ground walks
+// nin_packet_capture as `const BaseApi*` heads — BaseApi is the prefix of
+// every plugin api (base_api.h:72-:73 "so BaseApi must be the prefix (ie 1st
+// member) of all plugin api"; struct body base_api.h:74-:86) — so the pc_api
+// record needs a head face for PluginManager::load_plugins (plugin_manager.rs
+// :311, which walks each api into register_plugin :910 and keys the plug map
+// on api.name).
+// ============================================================================
+
+/// Bridge an InspectApiRecord to its BaseApi head (base_api.h:74-:86; the
+/// record's base prefix by construction of the C struct). Slot map (the
+/// pc_api base head, ground cc:356-:369): plugin_type=PT_INSPECTOR
+/// (cc:359), size=the 152 probe pin (cc:360, never Rust size_of),
+/// api_version=INSAPI_VERSION (cc:361), version (cc:362), features
+/// (cc:363 PLUGIN_SO_RELOAD), name=CAPTURE_NAME (cc:365), help=CAPTURE_HELP
+/// (cc:366). options: the ground seat `const char* options` (base_api.h:81)
+/// fed from API_OPTIONS (cc:364, a 0 constant); the Rust record stores it as
+/// u32 (file_inspect.rs:492 `pub options: u32`), so the head face maps it to
+/// None — the load walk never dereferences the C string (register_plugin
+/// plugin_manager.rs:910-:963 reads name/type only).
+pub const fn inspector_record_to_base_api(r: &InspectApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtInspector,
+        size: r.size as u32,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // cc:364 API_OPTIONS=0 -> None (see doc above)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+/// cc:384-:392 `const BaseApi* nin_packet_capture[] = { &pc_api.base,
+/// nullptr };` as 'static storage: PluginManager stores the api pointer
+/// long-term (plugin_manager.rs:962 `api as *const BaseApi as *const c_void`
+/// into the plug map), so the load face must point at 'static storage, not
+/// a call-local Vec (a stack Vec would dangle in the map). ONE real entry;
+/// the cc:391 nullptr rides the slice length (the 19p posture).
+static NIN_PACKET_CAPTURE_STORAGE: [BaseApi; 1] = [inspector_record_to_base_api(&PC_API)];
+
+/// The load face: `&[&BaseApi]` — the single cc:390 `&pc_api.base,` head.
+static NIN_PACKET_CAPTURE_REFS: [&'static BaseApi; 1] = [&NIN_PACKET_CAPTURE_STORAGE[0]];
+
+/// cc:384-:392 nin_packet_capture[] as the loader consumes it —
+/// network_inspectors.cc:74 `PluginManager::load_plugins(nin_packet_capture);`
+/// (under #ifdef STATIC_INSPECTORS). ONE real head; the cc:391 nullptr
+/// terminator is implicit in the slice length (the 19p posture). The
+/// InspectApiRecord-shape face above (NIN_PACKET_CAPTURE) stays as the
+/// record-level twin.
+pub fn nin_packet_capture_api_refs() -> &'static [&'static BaseApi] {
+    &NIN_PACKET_CAPTURE_REFS
+}
 
 // ============================================================================
 // Ground identity pins (house law: the suite asserts the on-disk ground
