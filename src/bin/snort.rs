@@ -129,6 +129,20 @@ fn main() -> ExitCode {
             // mirror flag onto the spine rules seat so the parse_rules_driver
             // stdin leg (parse_rule.rs, cc parser.cc :494-501) fires.
             spine.rules.stdin_rules = r.mirror.stdin_rules;
+            // The `-c` config path replay (same precedent as the -R rules
+            // replay above): the CLI `-c` leg stored the value on the mirror
+            // (SnortConfigMirror.conf_files, snort_module.rs :729; the -c arm
+            // at snort_module.rs :1221 rides ConfFiles::config_conf — the
+            // ground's config_conf, config_file.cc :167-:170; the -c option
+            // face itself: snort_module.cc :249). Copy it onto the world's
+            // conf_files seat so SpineWorld::get_snort_conf hands the path to
+            // parse_snort_conf (snort_.rs :407-:408), making the landed
+            // snort.lua eval leg (managers::lua_config::eval_lua_config, the
+            // sh-ell.cc :620+ Shell::configure essence) reachable from the
+            // real `-c` flow. Only lua_conf carries the CLI state here
+            // (snort_conf_dir is not replayed — no consumer on this unit's
+            // path needs it; keep the unit minimal).
+            spine.conf_files.lua_conf = std::mem::take(&mut r.mirror.conf_files.lua_conf);
             // DEV-033 layer 5: replay the -L value onto the spine's real
             // SnortConfig (SnortConfig::set_log_mode, snort_configp.rs :2340).
             // The parse leg stored the raw string on the mirror (the mirror

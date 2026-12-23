@@ -127,6 +127,14 @@ pub struct SpineWorld {
     pub trough: Trough,
     /// the parsed CLI record the ladder handed back (cc :124).
     pub cmd: CliConf,
+    /// The `-c` config seat (cc config_file.cc :37-:42: the file-static
+    /// `lua_conf` read back by `get_snort_conf`). The CLI `-c` leg stores the
+    /// value on the parse mirror (SnortConfigMirror.conf_files,
+    /// snort_module.rs :729 — the -c leg at :1221) and bin/snort.rs replays it
+    /// onto this world, so `get_snort_conf` / `parse_snort_conf` see the real
+    /// path. Default empty == "no `-c` given" (the ground's empty-`lua_conf`
+    /// face; config_file.cc :40-:42 returns `lua_conf.c_str()` == "").
+    pub conf_files: crate::parser::config_file::ConfFiles,
     /// true once `open_logger` has run (cc :430).
     pub logger_open: bool,
     /// the SnortConfig the spine drives (cc :189 `sc->setup()` / :518).
@@ -204,6 +212,10 @@ impl Default for SpineWorld {
             daq_config: SFDAQConfig::default(),
             trough: Trough::default(),
             cmd: CliConf::default(),
+            // The `-c` seat (config_file.cc :37-:42). Default = empty
+            // lua_conf == "no `-c` given"; bin/snort.rs replays the mirror's
+            // -c value onto this seat so get_snort_conf sees the real path.
+            conf_files: crate::parser::config_file::ConfFiles::default(),
             logger_open: false,
             sc: Some(SnortConfig::default()),
             policy_map: None,
@@ -988,20 +1000,20 @@ impl SnortWorld for SpineWorld {
         CliConf::default()
     }
     /// cc :150/:506 seat — the ground face is `get_snort_conf()`
-    /// (config_file.cc :40-:42: the file-static `lua_conf` set by
-    /// config_conf, snort_module.cc :764-:765 `-c`). In the port the `-c`
-    /// value lands on the CLI PARSE MIRROR bag (SnortConfigMirror.conf_files,
-    /// snort_module.rs :729 — the -c leg at snort_module.rs :1221), and the
-    /// bin driver does NOT yet replay it onto this world: CliConf carries no
-    /// conf path field and the world has no ConfFiles seat. Within this
-    /// unit's allowed files there is genuinely no path source reachable from
-    /// `&self`, so the honest posture is the empty string — the ground's
-    /// empty-fname arm (parser.cc :355: `if (*fname)` skips the file), which
-    /// parse_snort_conf mirrors. Wiring the mirror's conf_files.lua_conf
-    /// onto the spine world is a FOLLOW-UP (needs a SnortWorld field / bin
-    /// replay leg, outside this unit's allowed files).
+    /// (config_file.cc :40-:42: the file-static `lua_conf` read back by
+    /// `get_snort_conf() { return lua_conf.c_str(); }`, set by `config_conf`,
+    /// snort_module.cc :249 `-c`). In the port the `-c` value lands on the CLI
+    /// PARSE MIRROR bag (SnortConfigMirror.conf_files, snort_module.rs :729 —
+    /// the -c leg at :1221) and bin/snort.rs REPLAYS it onto this world's
+    /// `conf_files` seat (the mirror->world replay block, alongside the `-R`
+    /// rules replay). So an empty string here now means exactly the ground's
+    /// empty-`lua_conf` posture: NO `-c` GIVEN. The empty-fname arm
+    /// (parser.cc :355 `if (*fname)` skips the file) is what parse_snort_conf
+    /// mirrors; a non-empty seat value routes the real snort.lua path into
+    /// `eval_lua_config` (the Shell::configure essence, sh-ell.cc :620+).
     fn get_snort_conf(&self) -> String {
-        String::new() // cc :150/:506 seat (see comment: no path source yet)
+        // config_file.cc :40-:42 — return the seat's lua_conf ("" when no -c).
+        self.conf_files.get_snort_conf().to_string()
     }
     fn parser_init(&mut self) {} // cc :149/:503 seat
     /// cc :150/:508 — ParseSnortConf (parser.cc :327). The ground copies the
