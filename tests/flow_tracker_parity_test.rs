@@ -1,4 +1,4 @@
-//! tests/flow_tracker_parity_test.rs — row 529 parity twin for
+//! tests/flow_tracker_parity_test.rs — row 530 parity twin for
 //! flow_tracker.{h,cc} (the per-protocol byte/port perf tracker, U82).
 //! Reads the ground at runtime (row-61 law); NEVER include_str! the ground.
 //!

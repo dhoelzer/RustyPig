@@ -1,4 +1,4 @@
-//! tests/cpu_tracker_parity_test.rs — row 529 parity twin for
+//! tests/cpu_tracker_parity_test.rs — row 530 parity twin for
 //! cpu_tracker.{h,cc} (the CPU/thread-usage perf tracker, U81). Reads
 //! the ground at runtime (row-61 law); NEVER include_str! the ground.
 
