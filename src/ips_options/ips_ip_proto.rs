@@ -267,10 +267,9 @@ impl IpProtoOption {
 /// || (ip_proto >= NUM_IP_PROTOS)` gate rides the landed ERANGE posture
 /// (parse_ports.rs :208 `val = u64::MAX; // ERANGE: strtoul returns ULONG_MAX`
 /// — the saturating-model face). The cc:188 `getprotobyname(data)` name
-/// resolution rides the row-scoped proto-name face (the ground protoent
-/// p_proto seat; the port has NO getprotobyname owner, the cd_user.rs :274
-/// witness-mirror precedent). Both ParseError legs (cc:179-:181 + cc:196-:197)
-/// ride as presence cites.
+/// resolution rides the landed libc proto-name face (the ground protoent
+/// p_proto seat; the provider resolves through libc::getprotobyname). Both
+/// ParseError legs (cc:179-:181 + cc:196-:197) ride as presence cites.
 pub fn ip_proto_parse(data: &str, ds_ptr: &mut IpProtoData) {
     // cc:147-:148 `while (isspace((int)*data)) data++;` — the leading-space skip.
     let mut bytes = data.as_bytes();
@@ -336,9 +335,9 @@ pub fn ip_proto_parse(data: &str, ds_ptr: &mut IpProtoData) {
     } else {
         // cc:186-:199 `else { const struct protoent* pt = getprotobyname(data);
         // ... }` — the name resolution. The ground protoent p_proto seat rides
-        // the row-scoped proto-name face (the cd_user.rs :274 witness-mirror
-        // precedent; the port has NO getprotobyname owner). The ParseError leg
-        // (cc:196-:197) rides as a presence cite.
+        // the landed libc proto-name face (the provider resolves through
+        // libc::getprotobyname). The ParseError leg (cc:196-:197) rides as a
+        // presence cite.
         let name = String::from_utf8_lossy(rest).into_owned();
         match getprotobyname(&name) {
             Some(p_proto) if p_proto < NUM_IP_PROTOS as u32 => {
@@ -348,32 +347,49 @@ pub fn ip_proto_parse(data: &str, ds_ptr: &mut IpProtoData) {
                 // cc:196-:197 `ParseError("invalid protocol name for \"ip_proto\"
                 // rule option: '%s'.", data); return;` — the ParseError face
                 // un-landed (only the private NullParseError file_config.rs :138);
-                // the ground's early-return is a no-op here (the provider never
-                // resolves, so this arm is the terminal fall-through).
+                // the ground's early-return is a no-op here (protocol stays at
+                // its current value — the unparseable-name fall-through).
             }
         }
     }
 }
 
 // ============================================================================
-// The row-scoped proto-name face: the cc:188 `getprotobyname(data)` seat. The
-// ground protoent p_proto is a u32 (netdb.h); the port has NO getprotobyname
-// owner (the cd_user.rs :274 witness-mirror precedent — the provider face
-// stays LEFT-OPEN to the codec layer). The landed face models the OBSERVABLE
-// body (Some(p_proto) on a resolvable name, None otherwise).
+// The cc:188 `getprotobyname(data)` seat: the provider now rides the REAL
+// libc face — `libc::getprotobyname` resolves the protocol name through the
+// system resolver (the ground protoent p_proto is an int, netdb.h). The
+// landed face models the OBSERVABLE body (Some(p_proto) on a resolvable
+// name, None otherwise).
 // ============================================================================
 
-/// The row-scoped proto-name face the cc:188 `getprotobyname(data)` seat rides.
-/// The ground protoent p_proto is a u32 (netdb.h `struct protoent { char
-/// *p_name; char **p_aliases; int p_proto; }`). The port has NO getprotobyname
-/// owner (the cd_user.rs :274 witness-mirror precedent — the provider face
-/// stays LEFT-OPEN); the landed face models the OBSERVABLE body (Some(p_proto)
-/// on a resolvable name, None otherwise).
-pub fn getprotobyname(_name: &str) -> Option<u32> {
-    // The witness-mirror posture: the ground protoent p_proto face is
-    // NOT landed; the provider stays LEFT-OPEN. The twin pins the
-    // Some(p_proto) / None faces (the cd_user.rs :274 precedent).
-    None // the provider is NOT landed; the name never resolves (the cite posture)
+/// The cc:188 `getprotobyname(data)` name-resolution seat. The ground reads
+/// `pt->p_proto` from the C-library protoent (`struct protoent { char
+/// *p_name; char **p_aliases; int p_proto; }`; netdb.h) and gates on
+/// `p_proto < NUM_IP_PROTOS` (cc:190). The provider now rides the REAL libc
+/// face: `libc::getprotobyname(name)` resolves the protocol name to its
+/// number via the system resolver (netdb). The landed face models the
+/// OBSERVABLE body: Some(p_proto) on a resolvable name with a non-negative
+/// p_proto, None on a null result, an interior-NUL name, or a negative
+/// p_proto (never a valid protocol). The cc:190 NUM_IP_PROTOS gate rides in
+/// ip_proto_parse, mirroring the ground.
+pub fn getprotobyname(name: &str) -> Option<u32> {
+    // cc:188 `const protoent* pt = getprotobyname(data);` — the name seat.
+    // CString::new fails on an interior NUL; the ground would resolve up to
+    // the NUL, the port declines the input (None = the ParseError arm).
+    let cstr = std::ffi::CString::new(name).ok()?;
+    // cc:188-:190: the libc resolver call + the p_proto read. A null
+    // result or a negative p_proto is not a valid protocol.
+    let p_proto = unsafe {
+        let pt = libc::getprotobyname(cstr.as_ptr());
+        if pt.is_null() {
+            return None;
+        }
+        (*pt).p_proto
+    };
+    if p_proto < 0 {
+        return None;
+    }
+    Some(p_proto as u32) // cc:192 `ds_ptr->protocol = (IpProtocol)pt->p_proto;`
 }
 
 // ============================================================================

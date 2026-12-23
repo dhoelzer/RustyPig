@@ -27,11 +27,11 @@
 //!       loop (cc :179-:192);
 //!   (7) drives the ctor config parsing through temp files and replays the
 //!       five ground TEST_CASEs (cc :402-:629) against the landed faces —
-//!       including the `getprotobyname` seam pin (deviation (e): the landed
-//!       proto-name provider never resolves, so the config-driven
-//!       portexclusion leg takes the invalid-protocol continue arm; the
-//!       behavioral port-exclusion replay rides the post-resolution
-//!       `add_ip_port` seat instead);
+//!       including the `getprotobyname` seam pin (the landed proto-name
+//!       provider now rides the REAL libc face — `libc::getprotobyname` —
+//!       so the config-driven portexclusion leg resolves "tcp" -> 6 and
+//!       creates the SERVER port list; the behavioral port-exclusion replay
+//!       rides the post-resolution `add_ip_port` seat);
 //!   (8) drives the Packet-walk faces (is_app/is_host/is_user_monitored,
 //!       the flag-cache overload, `is_port_excluded`) through constructed
 //!       Packets (raw pkth/flow pointers per the house `as_ref` guard
@@ -987,21 +987,30 @@ fn twin_replay_ground_df_problem_config() {
 #[test]
 fn twin_portexclusion_config_leg_and_proto_seam() {
     // cc :131-:176 via from_config. The ground resolves
-    // getprotobyname("tcp") -> 6; the landed proto-name provider is
-    // LEFT-OPEN (deviation (e), ips_ip_proto.rs:372-:377 — never resolves),
-    // so the name leg takes the invalid-protocol continue arm (cc :147-:152)
-    // and NO port list is created. Pin the seam, then pin that the config
-    // leg is inert through it.
-    assert!(
-        getprotobyname("tcp").is_none(),
-        "proto-name provider seam must stay left-open"
+    // getprotobyname("tcp") -> 6 and the landed proto-name provider now
+    // rides the REAL libc face (libc::getprotobyname), so the name leg
+    // resolves and the config line takes the dst arm (cc :158-:159):
+    // add_ip(Direction::SERVER, 6, 80, "10.0.0.2") — the SERVER port list
+    // keyed proto_port_key(6, 80) IS created (the landed add_ip_port twin,
+    // cc :365-:386). Pin the seam, then pin the config leg through it.
+    assert_eq!(
+        getprotobyname("tcp"),
+        Some(6),
+        "proto-name provider now resolves through libc::getprotobyname"
     );
     let p = temp_conf("portexclusion_cfg", "portexclusion dst tcp 80 10.0.0.2\n");
     let df = DiscoveryFilter::from_config(p.to_str().unwrap());
-    assert!(df.port_ip_list[Direction::Client as usize].is_empty());
-    assert!(df.port_ip_list[Direction::Server as usize].is_empty());
-    // The vartable IS allocated (the file opened) — only the name leg rejects.
+    // The vartable IS allocated (the file opened) and the name leg resolves:
+    // the dst arm creates the SERVER port list for (proto 6, port 80) with
+    // the one configured ip (cc :158-:159); the CLIENT cache stays empty.
     assert!(df.vartable.is_some());
+    assert!(df.port_ip_list[Direction::Client as usize].is_empty());
+    let key = DiscoveryFilter::proto_port_key(6, 80);
+    let server_list = df
+        .get_port_list(Direction::Server, key)
+        .expect("dst tcp 80 -> SERVER port list");
+    assert_eq!(server_list.head.len(), 1, "the single configured ip");
+    assert_eq!(server_list.name.as_deref(), Some("1_6_80"));
     remove_conf(&p);
 }
 
@@ -1155,10 +1164,9 @@ fn twin_monitored_flowdir_override_legs() {
 fn twin_replay_ground_portexclusion() {
     // ground TEST_CASE "[portexclusion]" (cc :527-:608). The ground config
     // leg resolves getprotobyname("tcp") -> 6 and calls
-    // add_ip(Direction::SERVER, 6, 80, "10.0.0.2") (cc :160); the landed
-    // proto-name seam never resolves (deviation (e)), so the twin rides the
-    // POST-resolution seat with the same arguments — the behavioral replay
-    // of the four ground CHECK vectors.
+    // add_ip(Direction::SERVER, 6, 80, "10.0.0.2") (cc :160); the twin rides
+    // the post-resolution `add_ip_port` seat with the same arguments — the
+    // behavioral replay of the four ground CHECK vectors.
     let a_ip_str = "10.0.0.1";
     let b_ip_str = "10.0.0.2";
     let aip = mk_ip(a_ip_str);

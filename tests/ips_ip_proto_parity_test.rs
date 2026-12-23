@@ -244,20 +244,36 @@ fn r10_parse_numeric() {
 }
 
 // ----------------------------------------------------------------------------
-// r11: ip_proto_parse — the name resolution (cc:186-:199). The port has NO
-// getprotobyname owner (the cd_user.rs :274 witness-mirror precedent), so the
-// name arm rides the provider face (None = never resolves).
+// r11: ip_proto_parse — the name resolution (cc:186-:199). The proto-name
+// provider now rides the REAL libc face (libc::getprotobyname), so a
+// resolvable name ("tcp" -> 6) resolves and an unresolvable name falls to
+// the ParseError arm (protocol stays at its current value).
 // ----------------------------------------------------------------------------
 #[test]
 fn r11_parse_name() {
     let g = ground();
     assert!(g.contains("getprotobyname(data)"), "getprotobyname call cc:188");
     assert!(g.contains("pt->p_proto"), "p_proto gate cc:190");
-    // the provider face is LEFT-OPEN (None = never resolves).
-    assert!(getprotobyname("tcp").is_none());
-    // a name that does not resolve -> protocol stays 0 (the ParseError leg).
+    // the provider resolves through libc::getprotobyname (tcp -> 6).
+    assert_eq!(getprotobyname("tcp"), Some(6));
+    // a resolvable name -> protocol 6 (cc:192 `ds_ptr->protocol =
+    // (IpProtocol)pt->p_proto;`).
     let mut d = IpProtoData::default();
     ip_proto_parse("tcp", &mut d);
+    assert_eq!(d.protocol, 6);
+}
+
+// ----------------------------------------------------------------------------
+// r11b: an unresolvable name -> None + the ParseError arm (protocol stays 0).
+// ----------------------------------------------------------------------------
+#[test]
+fn r11b_parse_name_unresolvable() {
+    assert!(
+        getprotobyname("zzz_bogus_proto_xyz").is_none(),
+        "a name absent from /etc/protocols must not resolve"
+    );
+    let mut d = IpProtoData::default();
+    ip_proto_parse("zzz_bogus_proto_xyz", &mut d);
     assert_eq!(d.protocol, 0);
 }
 
