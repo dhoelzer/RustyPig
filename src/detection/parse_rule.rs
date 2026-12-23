@@ -197,6 +197,22 @@ impl Default for RuleTreeCache {
     }
 }
 
+/// Interim literal-content capture (alert-fire leg): one entry per `content`
+/// pattern witness the parse_stream FSM delivers for the rule being parsed.
+/// The interim matcher (detection/matcher.rs) reads
+/// `RuleCoreState::literal_contents`; an entry with `feasible == false` keeps
+/// its rule a no-match (the honest posture for anything the minimal extractor
+/// cannot represent as a plain literal).
+#[derive(Clone)]
+pub struct LiteralContent {
+    pub pattern: Vec<u8>,
+    pub nocase: bool,
+    pub negate: bool,
+    pub depth: usize,
+    pub depth_set: bool,
+    pub feasible: bool,
+}
+
 /// Everything the C file statics + the conf surface hold for this layer.
 /// One instance == one parse "process" (the harness probe has exactly one;
 /// SnortConfig statics live here as fields mirroring get_ips_policy()).
@@ -266,6 +282,16 @@ pub struct RuleCoreState {
     // leg populates the meta keys so make_rule's gid/sid/msg/rev/priority
     // options reach sigInfo (module_manager.cc:1260-1271 make_rule output).
     pub meta_capture: Option<(String, String, String)>,
+    /// Interim literal-content side table (alert-fire leg). Populated at
+    /// parse_rule_opt_set for key=="content" witnesses, cleared per rule at
+    /// parse_rule_open; read by detection/matcher.rs. Empty by default.
+    pub literal_contents: Vec<LiteralContent>,
+    /// Match-time keyed table: (gid, sid) -> the rule's captured literals.
+    /// parse_rule_close persists `literal_contents` here when the OTN is
+    /// actually inserted; detection/matcher.rs reads THIS (the staging table
+    /// above is parse-time only — it is cleared at every rule open, so it
+    /// cannot attribute literals per-rule at match time).
+    pub literal_contents_by_rule: HashMap<(u32, u32), Vec<LiteralContent>>,
     pub log: LogEngine,
     // parse_stream.cc file-static `rules` counter (every FSM_EOB).
     pub stats_rules: u32,
@@ -326,6 +352,8 @@ impl RuleCoreState {
             opt_keywords: Vec::new(),
             opt_keyword_hit: false,
             meta_capture: None,
+            literal_contents: Vec::new(),
+            literal_contents_by_rule: HashMap::new(),
             log: LogEngine::default(),
             stats_rules: 0,
         }
@@ -967,6 +995,104 @@ pub fn parse_rule_opt_set(sc: &mut RuleCoreState, key: &str, opt: &str, val: &st
     if sc.opt_keyword_hit {
         sc.meta_capture = Some((key.to_string(), opt.to_string(), val.to_string()));
     }
+    // Interim literal-content capture (alert-fire leg): the content option's
+    // witnesses arrive through this same seam (the parse_stream FSM_OPT/
+    // FSM_SET/FSM_END legs call parse_rule_opt_set per option segment). NOT
+    // gated on opt_keyword_hit: the production path registers no keywords
+    // (opt_keywords stays empty), so a registration gate would make the
+    // whole leg dead on arrival; the meta_capture gate above exists for the
+    // closed registration list / locked-transcript reason only.
+    if key == "content" {
+        capture_content_witness(sc, opt, val);
+    }
+}
+
+/// One content witness folded into the per-rule side table
+/// (`RuleCoreState::literal_contents`).
+///
+/// Witness shapes the parse_stream FSM delivers for key=="content"
+/// (parse_stream.rs fsm rows 10/11/12 + exec FSM_OPT/FSM_SET/FSM_END):
+/// - pattern: opt = quoted TT_STRING (`"..."`, quotes INCLUDED — get_token
+///   state 0 pushes the opening quote, state 3 the closing one; escapes are
+///   already resolved by the tokenizer);
+/// - modifiers: opt = param name with the value in val (`depth` -> "3") or
+///   empty (`nocase`). NOTE the `depth:N` colon form is a syntax error in
+///   this FSM (no `:` row at states 10/11/12); the real wire form is the
+///   comma-separated `depth 3`.
+///
+/// Feasibility is CONSERVATIVE (the settled design): feasible=true ONLY for
+/// a plain literal — ASCII printable bytes, no pipe (hex/pipe transforms),
+/// no regex metacharacters. offset/within/distance witnesses flip the
+/// pending entry to feasible=false (the interim matcher ignores them and the
+/// design forbids firing on them). When in doubt, feasible=false — the
+/// honest no-match posture.
+fn capture_content_witness(sc: &mut RuleCoreState, opt: &str, val: &str) {
+    if opt.starts_with('"') {
+        // Pattern witness: strip the surrounding quotes. Unbalanced or
+        // empty -> a feasible=false entry (cannot be parsed -> never fires).
+        let inner = if opt.len() >= 2 && opt.ends_with('"') {
+            &opt[1..opt.len() - 1]
+        } else {
+            sc.literal_contents.push(LiteralContent {
+                pattern: Vec::new(),
+                nocase: false,
+                negate: false,
+                depth: 0,
+                depth_set: false,
+                feasible: false,
+            });
+            return;
+        };
+        let pattern = inner.as_bytes().to_vec();
+        let feasible = !pattern.is_empty() && literal_bytes_feasible(&pattern);
+        sc.literal_contents.push(LiteralContent {
+            pattern,
+            nocase: false,
+            negate: false,
+            depth: 0,
+            depth_set: false,
+            feasible,
+        });
+        return;
+    }
+    // Modifier witness: fold into the most recent entry. No pending entry
+    // (pattern witness missing or unparseable) -> ignore; the rule stays
+    // content-skipped.
+    let Some(last) = sc.literal_contents.last_mut() else {
+        return;
+    };
+    match opt {
+        "nocase" => last.nocase = true,
+        // Defensive: this port has no `negate` content param witness (the
+        // ground negates via the `!` prefix, which changes the KEY token);
+        // the flag exists so a future witness leg can fold in.
+        "negate" => last.negate = true,
+        "depth" => match val.parse::<usize>() {
+            Ok(n) => {
+                last.depth = n;
+                last.depth_set = true;
+            }
+            Err(_) => last.feasible = false, // malformed depth -> no-match
+        },
+        // offset/within/distance: the interim matcher ignores these and the
+        // settled design forbids firing on them -> honest no-match.
+        "offset" | "within" | "distance" => last.feasible = false,
+        // fast_pattern and friends do not change the literal's meaning.
+        _ => {}
+    }
+}
+
+/// Regex metacharacters that make a "literal" unrepresentable for the
+/// interim BM matcher (the design's non-ASCII/metachar infeasibility set).
+const CONTENT_REGEX_METACHARS: &[u8] = b".*+?()[]{}|^$\\\\";
+
+/// Conservative literal feasibility: printable ASCII (space + graphic) only
+/// and no regex metacharacter. Pipes (hex/pipe transforms), control bytes,
+/// non-ASCII and metachars all fail -> feasible=false.
+fn literal_bytes_feasible(pattern: &[u8]) -> bool {
+    pattern.iter().all(|b| {
+        (*b == b' ' || b.is_ascii_graphic()) && !CONTENT_REGEX_METACHARS.contains(b)
+    })
 }
 
 /// select_section (file static; also re-read by parse_rule_close repair).
@@ -1524,6 +1650,10 @@ pub fn parse_rule_open(sc: &mut RuleCoreState, rtn: &mut RuleTreeNode, stub: boo
     sc.s_body = "(".to_string();
     sc.buf_is_set = false;
     sc.buffer_setters.clear();
+    // Interim literal-content side table: per-rule reset at the rule-open
+    // boundary (the same seat that resets s_body/buf_is_set/buffer_setters),
+    // so the table only ever holds the rule being parsed.
+    sc.literal_contents.clear();
     Some(Rc::new(RefCell::new(otn)))
 }
 
@@ -1838,7 +1968,19 @@ pub fn parse_rule_close(sc: &mut RuleCoreState, rtn: &mut RuleTreeNode, otn_opt:
     }
     // C: OtnLookupAdd emits the duplicate ParseError itself on HASH_INTABLE
     // and (HASH_INTABLE branch in close) continues the parse; no early out.
-    otn_lookup_add(&mut sc.log, &mut sc.otn_map, &otn);
+    let otn_inserted = otn_lookup_add(&mut sc.log, &mut sc.otn_map, &otn);
+    // Interim literal-content leg: persist the per-rule staging table under
+    // the rule's (gid, sid) identity for the matcher (the staging table is
+    // cleared at the next rule open, so it cannot serve match time). Only on
+    // an actual insert: a kept-old duplicate already carries its own entry,
+    // and a failed insert never reaches the matcher.
+    if otn_inserted && !sc.literal_contents.is_empty() {
+        let key = {
+            let b = otn.borrow();
+            (b.sigInfo.gid, b.sigInfo.sid)
+        };
+        sc.literal_contents_by_rule.insert(key, sc.literal_contents.clone());
+    }
 
     if sc.s_capture {
         sc.s_body.push_str(" )");

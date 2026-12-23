@@ -34,9 +34,10 @@
 //!
 //! Ground: `/opt/data/snort3-src/src/detection/`.
 
-use crate::detection::parse_rule::RuleCoreState;
+use crate::detection::parse_rule::{LiteralContent, RuleCoreState};
 use crate::detection::treenodes::{OptTreeNode, RtnHandle, get_rtn_from_otn};
 use crate::framework::ips_option::OptionType;
+use crate::helpers::boyer_moore_search::{self, LiteralSearch};
 use crate::protocols::packet::Packet;
 
 /// Protocol numbers the matcher compares against `Packet::ip_proto_next`
@@ -196,26 +197,33 @@ fn pkt_proto(pkt: &Packet) -> Option<u8> {
     }
 }
 
-/// Match every proto/port-only rule against the packet.
+/// Match every rule against the packet: proto/port-only rules on the header
+/// gates alone, content-bearing rules additionally on their captured literal
+/// contents (interim alert-fire leg — see the side table below).
 ///
 /// Returns (message, gid, sid) for each matching rule, in OTN insertion
-/// order. Rules with content options, missing headers, or missing RTNs are
-/// skipped (they can never match with the search engine unported).
+/// order. Rules with content options but no captured literal contents,
+/// missing headers, or missing RTNs are skipped.
 pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
     let mut out = Vec::new();
     let pp = pkt_proto(pkt);
 
-
-
     for otn in rules.otn_map.entries.iter() {
         let ob = otn.borrow();
 
-        // Content options → can never match (search engine unported).
-        if has_content_options(&ob) {
-            continue;
-        }
+        // Interim literal-content leg: the per-rule captured contents the
+        // parse path stashed keyed by (gid, sid) (parse_rule.rs close). The
+        // parse-time staging table (RuleCoreState::literal_contents) is
+        // cleared at every rule open, so it cannot attribute literals per-rule
+        // at match time; the keyed table can.
+        let lcs: Option<&Vec<LiteralContent>> =
+            rules.literal_contents_by_rule.get(&(ob.sigInfo.gid, ob.sigInfo.sid));
+        // A rule is content-bearing when the opt_func chain says so (hand-built
+        // fixtures) OR literals were captured for it (parsed rules).
+        let content_bearing = has_content_options(&ob) || lcs.is_some();
 
-        // Header lives on the RTN; pair through proto_nodes[policy].
+        // Header lives on the RTN; pair through proto_nodes[policy]. Both the
+        // proto/port-only and the content paths gate on it.
         let rtn: RtnHandle = match get_rtn_from_otn(&otn, ob.proto_node_num.saturating_sub(1))
             .or_else(|| first_rtn(&ob))
         {
@@ -248,9 +256,67 @@ pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
             continue;
         }
 
+        // Content leg: a content-bearing rule must ALSO satisfy its captured
+        // literals. A rule with content options but nothing captured (regex-only
+        // or unparsed) stays skipped — unchanged behavior.
+        if content_bearing {
+            let Some(lcs) = lcs else {
+                continue; // content options, nothing captured -> no-match
+            };
+            if lcs.is_empty() {
+                continue;
+            }
+            // ANY infeasible entry -> the rule stays no-match (honest posture).
+            if lcs.iter().any(|lc| !lc.feasible) {
+                continue;
+            }
+            // The rule fires iff EVERY feasible entry matches the payload.
+            if !content_matches(lcs, pkt) {
+                continue;
+            }
+        }
+
         out.push((ob.sigInfo.message.clone(), ob.sigInfo.gid, ob.sigInfo.sid));
     }
     out
+}
+
+/// Does the packet payload satisfy every captured literal-content entry?
+///
+/// Per entry: search the payload for the pattern via the BM engine
+/// (`boyer_moore_search::instantiate`), honoring nocase (case-insensitive —
+/// the pattern is pre-uppercased because the NoCase backend expects the
+/// caller to do so) and negate (entry matches iff the pattern is NOT found);
+/// `depth_set` bounds the search to `payload[..min(depth, len)]`. The rule
+/// fires iff ALL entries match. Empty patterns never reach here (capture marks
+/// them infeasible); guarded defensively anyway. Never panics.
+fn content_matches(lcs: &[LiteralContent], pkt: &Packet) -> bool {
+    let data = pkt.data();
+    for lc in lcs {
+        if lc.pattern.is_empty() {
+            return false; // defensive: feasible entries are non-empty
+        }
+        // Search window: depth limits to payload[..min(depth, len)].
+        let window: &[u8] = if lc.depth_set {
+            let end = lc.depth.min(data.len());
+            &data[..end]
+        } else {
+            data
+        };
+        // NoCase backend requires the pattern ALREADY uppercased by the caller
+        // (boyer_moore_search.rs); Case uses the bytes as-is.
+        let pat: Vec<u8> = if lc.nocase {
+            lc.pattern.iter().map(|b| b.to_ascii_uppercase()).collect()
+        } else {
+            lc.pattern.clone()
+        };
+        let found = boyer_moore_search::instantiate(&pat, lc.nocase).search(window) >= 0;
+        let entry_matches = if lc.negate { !found } else { found };
+        if !entry_matches {
+            return false;
+        }
+    }
+    true
 }
 
 /// Fallback RTN pick when the policy-indexed slot is empty (defensive; the
