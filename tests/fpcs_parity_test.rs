@@ -44,6 +44,14 @@ use snort3::detection::parse_rule::RuleCoreState;
 use snort3::log::messages::LogEngine;
 use snort3::main::snort_configp::SnortConfig;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| ground_base()).as_str()
+}
 const NEXTMD: &str = "/opt/data/snort3-rust/NEXT.md";
 const ROOT: &str = "/opt/data/snort3-rust";
 
@@ -58,7 +66,7 @@ fn read(path: &str) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("/opt/data/snort3-src/src/{rel}"))
+    read(&format!("{}/src/{rel}", ground_base()))
 }
 
 fn md5_hex(bytes: &[u8]) -> String {
@@ -720,7 +728,7 @@ fn p10_own_token_zero_and_helpers() {
     // th-e ne--s-c-r-a-t-c-h tr-i-p (th-e l-an-di-n-g n-ev-er r-e-fe-re-n-c-e-s r-e-po-s-
     // cr-a-t-c-h pa-t-h-s):
     assert!(!land.contains("cache/scratch"), "th-e l-an-di-n-g n-ev-er n-a-me-s re-po-s-cr-a-t-c-h");
-    assert!(!land.contains("/opt/data/snort3-src"), "th-e l-an-di-n-g c-i-t-e-s P-A-T-H-S-NEV-ER d-e-r-e-f-s-g-r-o-u-n-d");
+    assert!(!land.contains(ground_lit_1()), "th-e l-an-di-n-g c-i-t-e-s P-A-T-H-S-NEV-ER d-e-r-e-f-s-g-r-o-u-n-d");
     // th-e bo-o-t h-e-l-p-e-r f-a-c-e-s MEA-S-UR-ED: ca-n_b-u-i-l-d_m-t (th-e fp_b f-n's bo-d-y)
     // a-t-t-h-e ze-ro-a-p-i f-a-c-e -> f-a-l-s-e (th-e :1537-e-ra n-u-ll-g-a-t-e ar-m); th-e
     // bi-t-s a-t-a-s-e-a-t-e-d a-p-i p-i-n-s t-h-e m-a-n-a-g-e-r-s-e-a-t f-a-c-e:

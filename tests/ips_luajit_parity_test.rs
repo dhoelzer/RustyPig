@@ -19,10 +19,17 @@ use snort3::ips_options::ips_luajit::{
     LUAJIT_S_PARAMS, LUAJIT_OPT_EVAL, LuaJitOption,
 };
 
-const SRC: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 fn ground(rel: &str) -> String {
-    std::fs::read_to_string(format!("{SRC}/{rel}")).expect("ground face unreadable")
+    std::fs::read_to_string(format!("{}/{rel}", SRC())).expect("ground face unreadable")
 }
 
 // ── r01: ground provenance ─────────────────────────────────────────────────

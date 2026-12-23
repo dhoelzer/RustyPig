@@ -4,9 +4,17 @@
 use std::fs;
 use std::path::Path;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/appid/application_ids.h", ground_base())).as_str()
+}
 #[test]
 fn test_ground_header_identity() {
-    let ground_path = "/opt/data/snort3-src/src/network_inspectors/appid/application_ids.h";
+    let ground_path = ground_lit_1();
     let content = fs::read(ground_path).expect("Failed to read ground header");
     
     // Verify file size

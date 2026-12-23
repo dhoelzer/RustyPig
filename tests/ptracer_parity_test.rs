@@ -33,6 +33,9 @@ use snort3::utils::cfmt::Arg;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const VECTORS: &str = include_str!("../tools/ptracer_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/ptracer_harness/vectors_faceA.txt");
 const NEXTMD: &str = include_str!("../NEXT.md");
@@ -42,7 +45,7 @@ const NEXTMD: &str = include_str!("../NEXT.md");
 const PT_NAME: &str = concat!("packet_tra", "cer");
 
 fn g(rel: &str) -> String {
-    std::fs::read_to_string(format!("/opt/data/snort3-src/src/{rel}")).expect("READ-ONLY ground")
+    std::fs::read_to_string(format!("{}/src/{rel}", ground_base())).expect("READ-ONLY ground")
 }
 fn ground_cc() -> String {
     g(&format!("packet_io/{PT_NAME}.cc"))

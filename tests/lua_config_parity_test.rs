@@ -24,6 +24,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/mitigator_exception_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -104,11 +107,15 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 #[test]
 fn ground_shell_cc_identity() {
-    let path = format!("{}/main/shell.cc", GROUND_DIR);
+    let path = format!("{}/main/shell.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "cb7f74e836c4e91542f89fdf0f8d9c10", "shell.cc md5");
     let text = String::from_utf8_lossy(&bytes);
@@ -117,7 +124,7 @@ fn ground_shell_cc_identity() {
 
 #[test]
 fn ground_parser_cc_identity() {
-    let path = format!("{}/parser/parser.cc", GROUND_DIR);
+    let path = format!("{}/parser/parser.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "a5971227f684eb2217792851a96a46f3", "parser.cc md5");
     let text = String::from_utf8_lossy(&bytes);
@@ -126,7 +133,7 @@ fn ground_parser_cc_identity() {
 
 #[test]
 fn ground_config_file_cc_identity() {
-    let path = format!("{}/parser/config_file.cc", GROUND_DIR);
+    let path = format!("{}/parser/config_file.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "27d793536e8d4973e906a66e924e4022", "config_file.cc md5");
 }

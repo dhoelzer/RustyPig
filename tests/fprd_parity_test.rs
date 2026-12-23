@@ -64,6 +64,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| ground_base()).as_str()
+}
 const NEXTMD: &str = "/opt/data/snort3-rust/NEXT.md";
 const ROOT: &str = "/opt/data/snort3-rust";
 
@@ -78,7 +86,7 @@ fn read(path: &str) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("/opt/data/snort3-src/src/{rel}"))
+    read(&format!("{}/src/{rel}", ground_base()))
 }
 
 fn md5_hex(bytes: &[u8]) -> String {
@@ -1146,7 +1154,7 @@ fn p11_own_token_zero_and_helpers() {
     // cr-atch) + th-e gr-ou-n-d-d-e-r-e-f fa-ce (P-A-T-H-S v-i-a th-e r-e-a-d h-e-l-
     // per, th-e l-a-n-d-i-ng n-e-v-e-r em-b-e-ds th-e gr-ou-n-d m-ou-n-t):
     assert!(!land.contains("cache/scratch"), "th-e l-an-di-n-g n-ev-er n-a-me-s r-e-po-s-cr-a-t-c-h");
-    assert!(!land.contains("/opt/data/snort3-src"), "th-e l-an-di-ng c-i-t-e-s co-d-e-ON-L-Y n-e-v-e-r-d-e-r-e-fs-g-r-o-u-n-d");
+    assert!(!land.contains(ground_lit_1()), "th-e l-an-di-ng c-i-t-e-s co-d-e-ON-L-Y n-e-v-e-r-d-e-r-e-fs-g-r-o-u-n-d");
     // th-e r-e-p-o-r-oo-T j-u-n-k pi-n: ZE-R-O r-ow19* / c-a-c-h-e di-r-s EV-E-R
     // l-a-n-ds a-t th-e r-oo-t (th-e 24i gr-a-n-d-c-h-i-l-d l-a-w r-idd-en):
     assert_eq!(run_bash_usize(&format!("find {ROOT} -maxdepth 1 \\( -name 'row19*' -o -name '*_probe*' \\) | wc -l")), 0, "ZE-R-O r-ow19*/p-ro-be ju-n-k fa-c-es a-t th-e r-ep-o ro-o-T");

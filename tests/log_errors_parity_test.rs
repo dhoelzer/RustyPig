@@ -4,6 +4,14 @@
 use std::fs;
 use std::path::Path;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/log/log_errors.h", ground_base())).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -91,7 +99,7 @@ mod tests {
 
     #[test]
     fn ground_header_identity() {
-        let ground_path = Path::new("/opt/data/snort3-src/src/log/log_errors.h");
+        let ground_path = Path::new(ground_lit_1());
         assert!(ground_path.exists(), "ground header missing");
 
         let bytes = read(ground_path);

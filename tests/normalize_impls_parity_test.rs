@@ -11,9 +11,19 @@
 
 use std::fs;
 
-const GROUND_CC: &str =
-    "/opt/data/snort3-src/src/network_inspectors/normalize/normalize.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/network_inspectors/normalize/normalize.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/normalize/normalize.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/normalize/normalize.h", ground_base())).as_str()
+}
 
 fn read_str(p: &str) -> String {
     fs::read_to_string(p).unwrap_or_else(|e| panic!("read {p}: {e}"))
@@ -305,7 +315,7 @@ mod tests {
 
     #[test]
     fn ground_identity_cc() {
-        let b = read_bytes(GROUND_CC);
+        let b = read_bytes(GROUND_CC());
         let md5 = md5_hex(&b);
         assert_eq!(md5, "6917601763e37eb63e572fc43cd92fdd", "cc md5");
         assert_eq!(b.len(), 10044, "cc bytes");
@@ -314,7 +324,7 @@ mod tests {
 
     #[test]
     fn ground_identity_h() {
-        let b = read_bytes(GROUND_H);
+        let b = read_bytes(GROUND_H());
         let md5 = md5_hex(&b);
         assert_eq!(md5, "ccf0767bd47b4ecfb76de9f3103198fa", "h md5");
         assert_eq!(b.len(), 3270, "h bytes");
@@ -323,7 +333,7 @@ mod tests {
 
     #[test]
     fn any_macros_match_ground() {
-        let h = read_str(GROUND_H);
+        let h = read_str(GROUND_H());
         let ground = ground_any_macros(&h);
         assert_eq!(ground.len(), 4, "four ANY macros h:70-:74");
         let rust = [
@@ -343,7 +353,7 @@ mod tests {
 
     #[test]
     fn t_flags_seat_exists() {
-        let cc = read_str(GROUND_CC);
+        let cc = read_str(GROUND_CC());
         let line = ground_t_flags_line(&cc).expect("t_flags decl");
         assert!(line.contains("static THREAD_LOCAL uint32_t t_flags = 0;"));
         // rust seat drives the same zero-init posture
@@ -358,7 +368,7 @@ mod tests {
 
     #[test]
     fn to_str_literals_match() {
-        let cc = read_str(GROUND_CC);
+        let cc = read_str(GROUND_CC());
         let (t, f) = ground_to_str(&cc);
         assert_eq!(t, "enabled");
         assert_eq!(f, "disabled");
@@ -366,7 +376,7 @@ mod tests {
 
     #[test]
     fn allowed_names_code_map_matches() {
-        let cc = read_str(GROUND_CC);
+        let cc = read_str(GROUND_CC());
         let ground = ground_allowed_names(&cc);
         // ground branches: sack(4,5) echo(6,7) partial_order(9,10)
         // conn_count(11,12,13) alt_checksum(14,15) md5(19)
@@ -401,7 +411,7 @@ mod tests {
 
     #[test]
     fn allowed_codes_set_and_bounds_match() {
-        let cc = read_str(GROUND_CC);
+        let cc = read_str(GROUND_CC());
         let named = ground_named_codes(&cc);
         assert_eq!(named, vec![4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 19]);
         let (lo, hi) = ground_codes_bounds(&cc);

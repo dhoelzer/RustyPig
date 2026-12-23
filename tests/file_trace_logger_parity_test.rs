@@ -42,15 +42,27 @@ use snort3::utils::util::TimeCfg;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/tracer/file_trace_logger.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/tracer/file_trace_logger.h", ground_base())).as_str()
+}
 /// The ground `.cc` text (runtime read, the row-61 law).
 fn ground_cc() -> String {
-    std::fs::read_to_string("/opt/data/snort3-src/src/tracer/file_trace_logger.cc")
+    std::fs::read_to_string(ground_lit_1())
         .expect("ground cc unreadable")
 }
 
 /// The ground `.h` text (runtime read, the row-61 law).
 fn ground_h() -> String {
-    std::fs::read_to_string("/opt/data/snort3-src/src/tracer/file_trace_logger.h")
+    std::fs::read_to_string(ground_lit_2())
         .expect("ground h unreadable")
 }
 

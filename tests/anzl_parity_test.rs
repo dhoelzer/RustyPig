@@ -37,6 +37,18 @@ use snort3::main::analyzer::*;
 
 use std::io::Write;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main.h", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!(concat!("../tools/anz", "l_harness/vectors.txt"));
 const VECTORS_FACE_A: &str = include_str!(concat!("../tools/anz", "l_harness/vectors_faceA.txt"));
 const NEXTMD: &str = include_str!(concat!("../NE", "XT.md"));
@@ -778,7 +790,7 @@ fn t14_docs_seed_token_tripwires() {
 // ======================================================================
 #[test]
 fn t15_ground_ledger_zero_gate_walk() {
-    let g = "/opt/data/snort3-src/src/main";
+    let g = ground_lit_1();
     let cc = std::fs::read(format!("{g}/analyzer.cc")).unwrap();
     let h = std::fs::read(format!("{g}/analyzer.h")).unwrap();
     let cc = String::from_utf8_lossy(&cc).to_string();
@@ -803,7 +815,7 @@ fn t15_ground_ledger_zero_gate_walk() {
     );
     assert_eq!(cc.matches("THREAD_LOCAL").count(), 2);
     // the THIRD face cite-ONLY (the main.h seat NEVER lands THIS row):
-    let mh = std::fs::read("/opt/data/snort3-src/src/main.h").unwrap();
+    let mh = std::fs::read(ground_lit_2()).unwrap();
     let mh = String::from_utf8_lossy(&mh).to_string();
     assert_eq!(mh.lines().count(), 67);
     assert!(mh.contains("extern bool exit_requested"));

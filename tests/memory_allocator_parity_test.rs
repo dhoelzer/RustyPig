@@ -20,8 +20,19 @@
 
 use std::ffi::c_void;
 
-const GROUND_H: &str = "/opt/data/snort3-src/src/memory/memory_allocator.h";
-const GROUND_CC: &str = "/opt/data/snort3-src/src/memory/memory_allocator.cc";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/memory/memory_allocator.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/memory/memory_allocator.cc", ground_base())).as_str()
+}
 
 fn ground(path: &str) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"))
@@ -90,8 +101,8 @@ fn md5_rust(input: &[u8]) -> String {
 
 #[test]
 fn ground_pair_identity() {
-    let h = ground(GROUND_H);
-    let cc = ground(GROUND_CC);
+    let h = ground(GROUND_H());
+    let cc = ground(GROUND_CC());
     assert_eq!(
         md5_hex(cc.as_bytes()),
         "59670516425f3ce6fbb3fa91154a3f3d",
@@ -106,8 +117,8 @@ fn ground_pair_identity() {
 
 #[test]
 fn ground_source_pins() {
-    let h = ground(GROUND_H);
-    let cc = ground(GROUND_CC);
+    let h = ground(GROUND_H());
+    let cc = ground(GROUND_CC());
     assert!(h.contains("struct MemoryAllocator"), "h: struct decl");
     assert!(h.contains("static void* allocate(size_t);"), "h:31 allocate decl");
     assert!(h.contains("static void deallocate(void*);"), "h:32 deallocate decl");

@@ -43,6 +43,9 @@ use snort3::packet_io::sfdaq::{
 }; // the 23a landing (use-path cite)
 use snort3::packet_io::sfdaq_instance::DAQStats; // the 23b landing (use-path cite)
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const VECTORS: &str = include_str!(concat!("../tools/ac", "t_harness/vectors.txt"));
 const VECTORS_FACE_A: &str = include_str!(concat!("../tools/ac", "t_harness/vectors_faceA.txt"));
 const NEXTMD: &str = include_str!(concat!("../NE", "XT.md"));
@@ -62,7 +65,7 @@ fn md5(bytes: &[u8]) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    std::fs::read_to_string(format!("/opt/data/snort3-src/src/{rel}")).unwrap()
+    std::fs::read_to_string(format!("{}/src/{rel}", ground_base())).unwrap()
 }
 
 fn port_rs() -> String {

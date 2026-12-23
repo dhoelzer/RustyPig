@@ -6,6 +6,9 @@
 //! pins the ground md5, the landing md5, the five-row + END-sentinel
 //! peg table VERBATIM, the PerfPegStats field order, and the peg-table
 //! sequence law (counts.h :24-:26).
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -89,11 +92,15 @@ fn md5_hex(bytes: &[u8]) -> String {
 use std::fs;
 use std::path::Path;
 
-const GROUND: &str = "/opt/data/snort3-src/src/network_inspectors/perf_monitor/perf_pegs.h";
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor/perf_pegs.h", ground_base())).as_str()
+}
 /// Test 1: ground identity — perf_pegs.h md5 + size (48 L / 1962 B).
 #[test]
 fn ground_identity() {
-    let h = read(Path::new(GROUND));
+    let h = read(Path::new(GROUND()));
     // 48 L / 1962 B / md5 500336f384966c2a2785f168f1f2a9e1
     assert_eq!(h.len(), 1962);
     assert_eq!(md5_hex(&h), "500336f384966c2a2785f168f1f2a9e1");

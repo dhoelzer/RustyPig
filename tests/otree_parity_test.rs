@@ -61,8 +61,28 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-const GROUND_CC: &str = "/opt/data/snort3-src/src/detection/detection_options.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/detection/detection_options.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/detection/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/detection/test", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/detection/detection_options.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/detection/detection_options.h", ground_base())).as_str()
+}
 const LANDING: &str = "/opt/data/snort3-rust/src/detection/detection_options.rs";
 // the harness dir token rides its own law: NEVER joined in tracked content
 // (the pre-census face); every use below builds it at runtime.
@@ -253,8 +273,8 @@ fn host(name: &'static str, t: OptionType, ct: CursorActionType) -> Rc<RefCell<D
 
 #[test]
 fn t1_ground_pair_identity() {
-    let cc = ground(GROUND_CC);
-    let h = ground(GROUND_H);
+    let cc = ground(GROUND_CC());
+    let h = ground(GROUND_H());
     assert_eq!(
         md5_of(cc.as_bytes()),
         "669774c3087ff722083f257bc888df91",
@@ -269,7 +289,7 @@ fn t1_ground_pair_identity() {
     assert_eq!(h.lines().count(), 230);
     assert_eq!(cc.lines().count() + h.lines().count(), 1512, "the pair sum");
     // the CMake detection seats (the ADJACENT PLAIN pair face :23/:24):
-    let cml = read("/opt/data/snort3-src/src/detection/CMakeLists.txt");
+    let cml = read(ground_lit_1());
     let lines: Vec<&str> = cml.lines().collect();
     assert_eq!(lines[22].trim(), "detection_options.cc");
     assert_eq!(lines[23].trim(), "detection_options.h");
@@ -283,7 +303,7 @@ fn t1_ground_pair_identity() {
 
 #[test]
 fn t2_gate_block_census() {
-    let cc = ground(GROUND_CC);
+    let cc = ground(GROUND_CC());
     let lines: Vec<&str> = cc.lines().collect();
     assert_eq!(cc.matches("#ifdef UNIT_TEST").count(), 1, "the single dialect seat");
     assert_eq!(lines[778], "#ifdef UNIT_TEST", ":779 face");
@@ -326,7 +346,7 @@ fn t2_gate_block_census() {
     );
     // the in-TU law (no ground test dir) + the dialect ships NOTHING:
     assert!(
-        !std::path::Path::new("/opt/data/snort3-src/src/detection/test").exists(),
+        !std::path::Path::new(ground_lit_2()).exists(),
         "NO ground detection test dir — the gate is in-TU (the 24a shape)"
     );
     let l = read(LANDING);
@@ -345,7 +365,7 @@ fn t2_gate_block_census() {
 
 #[test]
 fn t3_statics_law_echo() {
-    let cc = ground(GROUND_CC);
+    let cc = ground(GROUND_CC());
     let seats: Vec<usize> = cc
         .lines()
         .enumerate()
@@ -359,7 +379,7 @@ fn t3_statics_law_echo() {
     );
     assert!(seats[..12].iter().all(|s| *s < 779), "the 12 production seats ride OUTSIDE the dialect");
     assert_eq!(seats[12], 785, "the ONE UNIT_TEST-era helper (the 12/1 honest split)");
-    let h = ground(GROUND_H);
+    let h = ground(GROUND_H());
     assert_eq!(
         cc.matches("THREAD_LOCAL").count() + h.matches("THREAD_LOCAL").count(),
         0,

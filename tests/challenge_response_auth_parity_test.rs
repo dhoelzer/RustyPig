@@ -33,6 +33,10 @@ use std::path::{Path, PathBuf};
 // crate exposes only `Md5Ctx`, no free md5 function, so every twin carries
 // its own std-only block per the house-md5 law)
 // ---------------------------------------------------------------------------
+#[allow(dead_code)] // ground referenced only in documentation, never in code
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn md5_hex(bytes: &[u8]) -> String {
     // house std-only MD5 (no md5 crate; the house-md5 law)
     fn md5_rust(input: &[u8]) -> [u8; 16] {

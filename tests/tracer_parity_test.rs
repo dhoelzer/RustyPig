@@ -37,6 +37,26 @@ use snort3::sfip::sf_ip::SfIp;
 use snort3::sfip::sf_returns::{AF_INET, AF_INET6, SfIpRet};
 use snort3::utils::util::TimeCfg;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/tracer.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/tracer.h", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/test/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_4() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/CMakeLists.txt", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!("../tools/tracer_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/tracer_harness/vectors_faceA.txt");
 const RS: &str = include_str!("../src/framework/tracer.rs");
@@ -319,8 +339,8 @@ fn tracer_thread_type_map_tripwire() {
 #[test]
 fn tracer_ground_identity_tripwires() {
     // the pair re-grounded at the row (the 21b 8-char bank CONFIRMED).
-    let cc = std::fs::read_to_string("/opt/data/snort3-src/src/framework/tracer.cc").expect("ground cc");
-    let h = std::fs::read_to_string("/opt/data/snort3-src/src/framework/tracer.h").expect("ground h");
+    let cc = std::fs::read_to_string(ground_lit_1()).expect("ground cc");
+    let h = std::fs::read_to_string(ground_lit_2()).expect("ground h");
     let ccl: Vec<&str> = cc.lines().collect();
     let hl: Vec<&str> = h.lines().collect();
     assert_eq!(ccl.len(), 73);
@@ -340,10 +360,10 @@ fn tracer_ground_identity_tripwires() {
     // the ZERO-gate ride faces (the measured walk, NEVER faked):
     assert!(!cc.contains("UNIT_TEST") && !cc.contains("TEST_CASE") && !h.contains("TEST("),
         "ZERO test material EVER on the pair (the 22a gate does NOT re-arm)");
-    let cmake = std::fs::read_to_string("/opt/data/snort3-src/src/framework/test/CMakeLists.txt").expect("framework test cmake");
+    let cmake = std::fs::read_to_string(ground_lit_3()).expect("framework test cmake");
     assert_eq!(cmake.matches("add_cpputest").count(), 3, "the EXACTLY-3 face (data_bus/mp/rsubs — no tracer EVER)");
     assert!(!cmake.contains("tracer"), "find-0 tracer ride");
-    let fcmake = std::fs::read_to_string("/opt/data/snort3-src/src/framework/CMakeLists.txt").expect("framework cmake");
+    let fcmake = std::fs::read_to_string(ground_lit_4()).expect("framework cmake");
     assert!(fcmake.contains("tracer.cc") && fcmake.contains("tracer.h"), "the :28/:53 OBJECT-lib ride faces");
     // direct `daq` grep face: the wall rides the pkth TYPE ONLY (never a daq include):
     assert!(!cc.to_lowercase().contains("daq") && !h.to_lowercase().contains("daq"),

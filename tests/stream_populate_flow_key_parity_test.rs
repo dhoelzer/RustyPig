@@ -24,6 +24,9 @@ use snort3::protocols::packet::Packet;
 use snort3::sfip::sf_ip::SfIp;
 use snort3::stream::stream_impl::stream_populate_flow_key;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -106,11 +109,15 @@ fn md5_hex(bytes: &[u8]) -> String {
 
 
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/stream";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/stream", ground_base())).as_str()
+}
 
 #[test]
 fn ground_cc_identity() {
-    let path = format!("{}/stream.cc", GROUND_DIR);
+    let path = format!("{}/stream.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "eab3ca3c4af37f23c3c6bcc81dd4a294", "stream.cc md5");
     let text = String::from_utf8_lossy(&bytes);

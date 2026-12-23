@@ -39,10 +39,22 @@ use snort3::ips_options::ips_ip_proto::{
     NUM_IP_PROTOS, IpProtoData, IpProtoEvalReadFace, IpProtoModule, IpProtoOption,
 };
 
-const GROUND: &str = "/opt/data/snort3-src/src/ips_options/ips_ip_proto.cc";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/protocols/packet.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_ip_proto.cc", ground_base())).as_str()
+}
 
 fn ground() -> String {
-    std::fs::read_to_string(GROUND).expect("ground ips_ip_proto.cc readable")
+    std::fs::read_to_string(GROUND()).expect("ground ips_ip_proto.cc readable")
 }
 
 // ----------------------------------------------------------------------------
@@ -109,7 +121,7 @@ fn r03_struct_config_seat() {
 #[test]
 fn r04_num_ip_protos() {
     // the ground packet.h pins NUM_IP_PROTOS = 256.
-    let ph = std::fs::read_to_string("/opt/data/snort3-src/src/protocols/packet.h")
+    let ph = std::fs::read_to_string(ground_lit_1())
         .expect("ground packet.h readable");
     assert!(ph.contains("NUM_IP_PROTOS = 256"), "packet.h :120 NUM_IP_PROTOS=256");
     assert_eq!(NUM_IP_PROTOS, 256);

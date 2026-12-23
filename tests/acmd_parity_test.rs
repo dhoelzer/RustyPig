@@ -38,6 +38,42 @@ use snort3::main::analyzer_command::{
 use std::cell::RefCell;
 use std::sync::Arc;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/analyzer_command.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/analyzer_command.h", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_4() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/test/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_5() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/analyzer_command.cc", ground_base())).as_str()
+}
+fn ground_lit_6() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/analyzer_command.h", ground_base())).as_str()
+}
+fn ground_lit_7() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/module.cc", ground_base())).as_str()
+}
+fn ground_lit_8() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/analyzer_command.cc", ground_base())).as_str()
+}
 const NEXTMD: &str = "/opt/data/snort3-rust/NEXT.md";
 
 fn read(p: &str) -> String {
@@ -130,8 +166,8 @@ fn lines_of(p: &str) -> usize {
 // ==========================================================================
 #[test]
 fn p01_ground_pair_identity() {
-    let cc = "/opt/data/snort3-src/src/main/analyzer_command.cc";
-    let h = "/opt/data/snort3-src/src/main/analyzer_command.h";
+    let cc = ground_lit_1();
+    let h = ground_lit_2();
     assert_eq!(lines_of(cc), 583, "the cc wc face");
     assert_eq!(lines_of(h), 267, "the h wc face");
     assert_eq!(583 + 267, 850, "the pair ledger");
@@ -163,7 +199,7 @@ fn p01_ground_pair_identity() {
         "the raw dial-ect to-ken wal-k face MEA-S-URED ZERO BOT-H files (the 23i MEA-S-URED-OFF l-aw — nev-er in-ven-t-ed)"
     );
     // the CM-ak-e sea-ts (PLA-IN, the :3/:34 wal-k):
-    let cm = read("/opt/data/snort3-src/src/main/CMakeLists.txt");
+    let cm = read(ground_lit_3());
     let hseats: Vec<usize> = cm
         .lines()
         .enumerate()
@@ -179,7 +215,7 @@ fn p01_ground_pair_identity() {
         .collect();
     assert_eq!(cseats, vec![34], "the cc SOURCES seat :34 EXACTLY-1");
     // the te-s-t-di-r fa-ce: EXA-CT-LY-2 le-gs, NEI-TH-ER naming the row TU:
-    let tc = read("/opt/data/snort3-src/src/main/test/CMakeLists.txt");
+    let tc = read(ground_lit_4());
     assert_eq!(
         tc.matches(&["add_cp", "putest("].concat()).count(),
         2,
@@ -214,8 +250,8 @@ fn p02_landing_identity() {
 // ==========================================================================
 #[test]
 fn p03_statics_census_walk() {
-    let cc = read("/opt/data/snort3-src/src/main/analyzer_command.cc");
-    let h = read("/opt/data/snort3-src/src/main/analyzer_command.h");
+    let cc = read(ground_lit_5());
+    let h = read(ground_lit_6());
     let s: Vec<usize> = cc
         .lines()
         .enumerate()
@@ -345,7 +381,7 @@ fn p06_aggregate_counts_table() {
     assert!(aggregate_dump_stats_counts(&[], 4, &th).is_empty());
     assert!(aggregate_dump_stats_counts(&pegs, 0, &th).is_empty());
     // the ground body ci-te (the ar-ms the tab-le repl-ay-s):
-    let gm = read("/opt/data/snort3-src/src/framework/module.cc");
+    let gm = read(ground_lit_7());
     assert!(gm.contains("case CountType::MAX"), "the MAX arm rides the ground body");
     assert!(gm.contains("case CountType::END"), "the END sk-ip ri-des the grou-nd bod-y");
 }
@@ -386,7 +422,7 @@ fn p07_command_ladder_stringify() {
     );
     // the need-up-date-re-load-i-d DE-FA-U-L-T-FA-L-S-E la-w (h :54-:55;
     // the gre-p-0 over-rid-e face MEA-S-U-R-E-D on the pair .cc):
-    let pair_cc = read("/opt/data/snort3-src/src/main/analyzer_command.cc");
+    let pair_cc = read(ground_lit_8());
     assert_eq!(
         pair_cc.matches("need_update_reload_id").count(),
         0,

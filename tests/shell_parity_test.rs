@@ -14,12 +14,44 @@ use std::collections::BTreeSet;
 
 use snort3::main::shellp as sh;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main.h", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/test/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_4() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/lua_bootstrap.h", ground_base())).as_str()
+}
+fn ground_lit_5() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/lua_finalize.h", ground_base())).as_str()
+}
+fn ground_lit_6() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/bootstrap.lua", ground_base())).as_str()
+}
+fn ground_lit_7() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/finalize.lua", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!(concat!("../tools/sh", "ell_harness/vectors.txt"));
 const VECTORS_FACE_A: &str = include_str!(concat!("../tools/sh", "ell_harness/vectors_faceA.txt"));
 
 fn ground(main_rel: &str) -> String {
     // the ground tree READ-ONLY (the pair face @ fe29cbe)
-    std::fs::read_to_string(format!("/opt/data/snort3-src/src/{main_rel}")).unwrap()
+    std::fs::read_to_string(format!("{}/src/{main_rel}", ground_base())).unwrap()
 }
 
 fn repo_path() -> std::path::PathBuf {
@@ -111,7 +143,7 @@ fn t1_ground_pair_identity() {
     assert_eq!(cc.lines().count(), 944);
     assert_eq!(h.lines().count(), 161);
     // the THIRD ground face (CITES-ONLY NEVER lands, the 24a law):
-    let third = std::fs::read_to_string("/opt/data/snort3-src/src/main.h").unwrap();
+    let third = std::fs::read_to_string(ground_lit_1()).unwrap();
     assert_eq!(third.lines().count(), 67);
     assert_eq!(md5_hex(third.as_bytes()), "2b487dd0065bb9ba48e3eeeca21128ee");
 }
@@ -133,7 +165,7 @@ fn t2_gate_dialect_faces() {
         "Sh", "ell"
     );   // the tag face RUNTIME-built (never typed joined here)
     assert_eq!(l928.trim_end(), want, ":928 the tag face (RUNTIME-built)");
-    let cm = std::fs::read_to_string("/opt/data/snort3-src/src/main/CMakeLists.txt").unwrap();
+    let cm = std::fs::read_to_string(ground_lit_2()).unwrap();
     assert_eq!(
         cm.lines().filter(|l| l.trim() == "shell.h").count(),
         1,
@@ -156,7 +188,7 @@ fn t2_gate_dialect_faces() {
         2,
         "the generated-pair COMMAND faces :67/:73"
     );
-    let tc = std::fs::read_to_string("/opt/data/snort3-src/src/main/test/CMakeLists.txt").unwrap();
+    let tc = std::fs::read_to_string(ground_lit_3()).unwrap();
     assert_eq!(
         tc.matches(&format!("{}{}", "add_cppu", "test")).count(),
         2,
@@ -169,11 +201,11 @@ fn t2_gate_dialect_faces() {
     );
     // the generated heads NEVER exist on disk (the honesty face):
     assert!(
-        !std::path::Path::new("/opt/data/snort3-src/src/main/lua_bootstrap.h").exists(),
+        !std::path::Path::new(ground_lit_4()).exists(),
         "the generated product NEVER exists at a fixed path"
     );
     assert!(
-        !std::path::Path::new("/opt/data/snort3-src/src/main/lua_finalize.h").exists(),
+        !std::path::Path::new(ground_lit_5()).exists(),
         "the generated product NEVER exists at a fixed path"
     );
 }
@@ -530,8 +562,8 @@ fn t12_ground_arith() {
         "the leading-static census face"
     );
     // the harness REPLAY legs ride the REAL .lua bodies (the RE-CITE law):
-    let b = std::fs::read("/opt/data/snort3-src/src/main/bootstrap.lua").unwrap();
-    let f = std::fs::read("/opt/data/snort3-src/src/main/finalize.lua").unwrap();
+    let b = std::fs::read(ground_lit_6()).unwrap();
+    let f = std::fs::read(ground_lit_7()).unwrap();
     assert_eq!(b.len(), 5019, "the ground bootstrap.lua face MOVED");
     assert_eq!(f.len(), 3785, "the ground finalize.lua face MOVED");
     // the replay wrapper arithmetic MEASURED by the harness (bytes):

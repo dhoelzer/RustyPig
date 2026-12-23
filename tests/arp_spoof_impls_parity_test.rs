@@ -13,6 +13,9 @@
 use std::fs;
 use std::path::Path;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read_bytes(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -91,9 +94,21 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_H: &str = "/opt/data/snort3-src/src/network_inspectors/arp_spoof/arp_module.h";
-const GROUND_CC: &str = "/opt/data/snort3-src/src/network_inspectors/arp_spoof/arp_module.cc";
-const GROUND_SC: &str = "/opt/data/snort3-src/src/network_inspectors/arp_spoof/arp_spoof.cc";
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/arp_spoof/arp_module.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/arp_spoof/arp_module.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_SC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/arp_spoof/arp_spoof.cc", ground_base())).as_str()
+}
 
 fn ground_lines(p: &str) -> Vec<String> {
     fs::read_to_string(p)
@@ -115,7 +130,7 @@ mod tests {
 
     #[test]
     fn ground_identity_h() {
-        let p = Path::new(GROUND_H);
+        let p = Path::new(GROUND_H());
         let bytes = read_bytes(p);
         assert_eq!(bytes.len(), 2512, "arp_module.h bytes");
         assert_eq!(fs::read_to_string(p).unwrap().lines().count(), 84, "arp_module.h lines");
@@ -124,7 +139,7 @@ mod tests {
 
     #[test]
     fn ground_identity_cc() {
-        let p = Path::new(GROUND_CC);
+        let p = Path::new(GROUND_CC());
         let bytes = read_bytes(p);
         assert_eq!(bytes.len(), 4029, "arp_module.cc bytes");
         assert_eq!(fs::read_to_string(p).unwrap().lines().count(), 132, "arp_module.cc lines");
@@ -133,7 +148,7 @@ mod tests {
 
     #[test]
     fn ground_identity_sc() {
-        let p = Path::new(GROUND_SC);
+        let p = Path::new(GROUND_SC());
         let bytes = read_bytes(p);
         assert_eq!(bytes.len(), 9615, "arp_spoof.cc bytes");
         assert_eq!(fs::read_to_string(p).unwrap().lines().count(), 321, "arp_spoof.cc lines");
@@ -146,7 +161,7 @@ mod tests {
 
     #[test]
     fn mod_name_help_match_ground() {
-        let lines = ground_lines(GROUND_H);
+        let lines = ground_lines(GROUND_H());
         let name_line = lines.iter().find(|l| l.starts_with("#define MOD_NAME")).expect("MOD_NAME");
         let help_line = lines.iter().find(|l| l.starts_with("#define MOD_HELP")).expect("MOD_HELP");
         assert_eq!(MOD_NAME, name_line.split('"').nth(1).unwrap());
@@ -159,7 +174,7 @@ mod tests {
 
     #[test]
     fn gid_and_event_ids_match_ground() {
-        let lines = ground_lines(GROUND_H);
+        let lines = ground_lines(GROUND_H());
         let gid = lines.iter().find(|l| l.starts_with("#define GID_ARP_SPOOF")).expect("GID");
         assert_eq!(GID_ARP_SPOOF, gid.split_whitespace().last().unwrap().parse::<u32>().unwrap());
 
@@ -184,7 +199,7 @@ mod tests {
 
     #[test]
     fn rule_str_macros_match_ground() {
-        let lines = ground_lines(GROUND_CC);
+        let lines = ground_lines(GROUND_CC());
         // join continuation lines (backslash-continued #defines)
         let mut joined: Vec<String> = Vec::new();
         let mut i = 0;
@@ -218,7 +233,7 @@ mod tests {
 
     #[test]
     fn bcast_matches_ground() {
-        let lines = ground_lines(GROUND_SC);
+        let lines = ground_lines(GROUND_SC());
         let l = lines.iter().find(|l| l.contains("static const uint8_t bcast")).expect("bcast");
         // parse the six hex bytes between { and }
         let body = l.split('{').nth(1).unwrap().split('}').next().unwrap();
@@ -247,7 +262,7 @@ mod tests {
 
     #[test]
     fn hosts_param_table_matches_ground() {
-        let lines = ground_lines(GROUND_CC);
+        let lines = ground_lines(GROUND_CC());
         // ground rows: ip -> PT_IP4, mac -> PT_MAC, then PT_MAX terminator
         let ip_row = lines.iter().find(|l| l.contains("\"ip\", Parameter::PT_IP4")).expect("ip row");
         let mac_row = lines.iter().find(|l| l.contains("\"mac\", Parameter::PT_MAC")).expect("mac row");
@@ -265,7 +280,7 @@ mod tests {
 
     #[test]
     fn s_param_table_matches_ground() {
-        let lines = ground_lines(GROUND_CC);
+        let lines = ground_lines(GROUND_CC());
         let hosts_row = lines
             .iter()
             .find(|l| l.contains("\"hosts\", Parameter::PT_LIST"))
@@ -284,7 +299,7 @@ mod tests {
 
     #[test]
     fn rule_table_matches_ground() {
-        let lines = ground_lines(GROUND_CC);
+        let lines = ground_lines(GROUND_CC());
         // find the s_rules[] block
         let start = lines
             .iter()
@@ -299,7 +314,7 @@ mod tests {
                 let id_name = l.split('{').nth(1).unwrap().split(',').next().unwrap().trim();
                 let msg_name = l.split(',').nth(1).unwrap().split('}').next().unwrap().trim();
                 // map macro name -> value from arp_module.h
-                let hlines = ground_lines(GROUND_H);
+                let hlines = ground_lines(GROUND_H());
                 let id_val = hlines
                     .iter()
                     .find(|h| h.starts_with(&format!("#define {} ", id_name)))
@@ -318,7 +333,7 @@ mod tests {
             assert_eq!(ARP_SPOOF_RULES[k].sid, *sid, "row {k} sid");
             let rust_msg = ARP_SPOOF_RULES[k].msg.unwrap();
             // resolve ground msg macro via the joined cc defines
-            let ccj = ground_lines(GROUND_CC);
+            let ccj = ground_lines(GROUND_CC());
             let mut joined: Vec<String> = Vec::new();
             let mut j = 0;
             while j < ccj.len() {

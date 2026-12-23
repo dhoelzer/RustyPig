@@ -5,9 +5,24 @@
 
 use std::fs;
 
-const GROUND_PSCC: &str = "/opt/data/snort3-src/src/network_inspectors/port_scan/port_scan.cc";
-const GROUND_INSH: &str = "/opt/data/snort3-src/src/framework/inspector.h";
-const GROUND_BASEH: &str = "/opt/data/snort3-src/src/framework/base_api.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_PSCC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/port_scan.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_INSH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/inspector.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_BASEH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/base_api.h", ground_base())).as_str()
+}
 
 fn ground(path: &str) -> String {
     fs::read_to_string(path).expect("ground header missing")
@@ -18,7 +33,7 @@ use snort3::network_inspectors::port_scan::port_scan::*;
 #[test]
 fn ground_identity() {
     // wc identity (read-only ground, never modified).
-    let cc = ground(GROUND_PSCC);
+    let cc = ground(GROUND_PSCC());
     assert_eq!(cc.lines().count(), 520, "port_scan.cc 520 L");
     assert_eq!(cc.len(), 13917, "port_scan.cc 13917 B");
 }
@@ -26,7 +41,7 @@ fn ground_identity() {
 #[test]
 fn registration_free_fns_present_in_ground() {
     // Re-parse the seven free fns (cc :463-:482).
-    let cc = ground(GROUND_PSCC);
+    let cc = ground(GROUND_PSCC());
     for sig in [
         "static void port_scan_tinit()",
         "static void port_scan_tterm()",
@@ -53,7 +68,7 @@ fn registration_free_fns_present_in_ground() {
 #[test]
 fn sp_api_base_fields_match_ground() {
     // Re-parse the sp_api base block (cc :484-:496).
-    let cc = ground(GROUND_PSCC);
+    let cc = ground(GROUND_PSCC());
     assert!(cc.contains("static const InspectApi sp_api ="), "sp_api decl");
     for tok in ["PT_INSPECTOR", "sizeof(InspectApi)", "INSAPI_VERSION", "PLUGIN_SO_RELOAD", "API_OPTIONS", "PS_NAME", "PS_HELP", "mod_ctor", "mod_dtor"] {
         let block = cc.split("static const InspectApi sp_api =").nth(1).unwrap();
@@ -73,7 +88,7 @@ fn sp_api_base_fields_match_ground() {
 #[test]
 fn sp_api_probe_fields_match_ground() {
     // Re-parse the sp_api probe block (cc :498-:509).
-    let cc = ground(GROUND_PSCC);
+    let cc = ground(GROUND_PSCC());
     let block = cc.split("static const InspectApi sp_api =").nth(1).unwrap();
     let block = &block[..block.find("};").unwrap()];
     for tok in ["IT_PROBE", "PROTO_BIT__ANY_IP", "nullptr, // buffers", "nullptr, // service",
@@ -84,7 +99,7 @@ fn sp_api_probe_fields_match_ground() {
     // The FIXIT-L note rides the ground reset seat.
     assert!(block.contains("FIXIT-L only inspector using this, eliminate?"), "FIXIT-L note");
     // IT_PROBE == 6 (inspector.h enum: IT_PASSIVE 0, ..., IT_PROBE 6).
-    let insh = ground(GROUND_INSH);
+    let insh = ground(GROUND_INSH());
     let enum_block = insh.split("enum InspectorType").nth(1).unwrap();
     let enum_block = &enum_block[..enum_block.find("};").unwrap()];
     let mut idx = 0;
@@ -117,7 +132,7 @@ fn sp_api_probe_fields_match_ground() {
 #[test]
 fn nin_port_scan_array_shape() {
     // Re-parse the array block (cc :511-:519).
-    let cc = ground(GROUND_PSCC);
+    let cc = ground(GROUND_PSCC());
     assert!(cc.contains("#ifdef BUILDING_SO"), "BUILDING_SO guard");
     assert!(cc.contains("SO_PUBLIC const BaseApi* snort_plugins[] ="), "BUILDING_SO export");
     assert!(cc.contains("const BaseApi* nin_port_scan[] ="), "nin_port_scan decl");
@@ -135,11 +150,11 @@ fn nin_port_scan_array_shape() {
 #[test]
 fn version_constants_match_ground_headers() {
     // Re-parse base_api.h :34 and inspector.h :52.
-    let baseh = ground(GROUND_BASEH);
+    let baseh = ground(GROUND_BASEH());
     let line = baseh.lines().find(|l| l.contains("#define BASE_API_VERSION ")).unwrap();
     let v: u32 = line.split_whitespace().nth(2).unwrap().parse().unwrap();
     assert_eq!(BASE_API_VERSION_REPIN, v);
-    let insh = ground(GROUND_INSH);
+    let insh = ground(GROUND_INSH());
     let line = insh.lines().find(|l| l.contains("#define INSAPI_VERSION ")).unwrap();
     // ((BASE_API_VERSION << 16) | 5)
     assert!(line.contains("(BASE_API_VERSION << 16) | 5"), "INSAPI_VERSION formula");

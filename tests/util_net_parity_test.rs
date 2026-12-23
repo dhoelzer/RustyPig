@@ -12,8 +12,19 @@ use snort3::sfip::sf_cidr::SfCidr;
 use snort3::sfip::sf_ip::{SfIp, INET6_ADDRSTRLEN};
 use snort3::utils::util_net::{obfuscate_ip_to_text, InetBuf};
 
-const GROUND_CC: &str = "/opt/data/snort3-src/src/utils/util_net.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/utils/util_net.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/utils/util_net.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/utils/util_net.h", ground_base())).as_str()
+}
 
 fn ground(path: &str) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("ground read {path}: {e}"))
@@ -159,8 +170,8 @@ fn inetbuf_width_pin() {
 /// and the `.h` md5 recorded at authoring time (row 69, 2026-12-08).
 #[test]
 fn ground_source_pins() {
-    let cc = ground(GROUND_CC);
-    let h = ground(GROUND_H);
+    let cc = ground(GROUND_CC());
+    let h = ground(GROUND_H());
 
     // h:30 typedef + h:32-:33 signature.
     assert!(h.contains("typedef char InetBuf[INET6_ADDRSTRLEN]"), "h:30");

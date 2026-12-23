@@ -10,6 +10,9 @@
 //! ordinal order, the PerfConstraints field order + both ctor faces, and
 //! the module_params[] + s_params[] param tables VERBATIM (names/defaults
 //! + the PT_MAX terminator).
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -93,17 +96,25 @@ fn md5_hex(bytes: &[u8]) -> String {
 use std::fs;
 use std::path::Path;
 
-const GROUND_H: &str = "/opt/data/snort3-src/src/network_inspectors/perf_monitor/perf_module.h";
-const GROUND_CC: &str = "/opt/data/snort3-src/src/network_inspectors/perf_monitor/perf_module.cc";
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor/perf_module.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor/perf_module.cc", ground_base())).as_str()
+}
 
 /// Test 1: ground identity — BOTH ground md5s + sizes.
 #[test]
 fn ground_identity() {
-    let h = read(Path::new(GROUND_H));
+    let h = read(Path::new(GROUND_H()));
     // 142 L / 4090 B / md5 c2381d2167da02db8d824f95cc59f637
     assert_eq!(h.len(), 4090);
     assert_eq!(md5_hex(&h), "c2381d2167da02db8d824f95cc59f637");
-    let cc = read(Path::new(GROUND_CC));
+    let cc = read(Path::new(GROUND_CC()));
     // 488 L / 13869 B / md5 79597b63b86c52f76653a82547ff0ba1
     assert_eq!(cc.len(), 13869);
     assert_eq!(md5_hex(&cc), "79597b63b86c52f76653a82547ff0ba1");

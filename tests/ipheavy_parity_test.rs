@@ -57,6 +57,22 @@ use snort3::codecs::cd_tcp as tcp;
 use snort3::codecs::codec_module as cm;
 use snort3::framework::codec as fw;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/codecs/ip/cd_ipv4.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/codecs/ip/cd_ipv6.cc", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/codecs/ip/cd_tcp.cc", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!("../tools/ipheavy_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/ipheavy_harness/vectors_faceA.txt");
 
@@ -1014,9 +1030,9 @@ fn stub_record_flip_audit() {
 #[test]
 fn zero_gate_census_26th() {
     for (src, name) in [
-        ("/opt/data/snort3-src/src/codecs/ip/cd_ipv4.cc", "cd_ipv4"),
-        ("/opt/data/snort3-src/src/codecs/ip/cd_ipv6.cc", "cd_ipv6"),
-        ("/opt/data/snort3-src/src/codecs/ip/cd_tcp.cc", "cd_tcp"),
+        (ground_lit_1(), "cd_ipv4"),
+        (ground_lit_2(), "cd_ipv6"),
+        (ground_lit_3(), "cd_tcp"),
     ] {
         // the ground face: TEST_CASE census 0 when the read-only ground
         // tree IS present (honest optional read — the row-18-era law).

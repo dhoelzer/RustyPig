@@ -38,6 +38,18 @@ use snort3::packet_io::seam::{
     expand_daq_static_modules,
 }; // the 23a landing home + THE 23i extension (the token-free seam hub law)
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| ground_base()).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("-DTPL_IN={}/src/packet_io/", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!(concat!("../tools/sd", "sm_harness/vectors.txt"));
 const VECTORS_FACE_A: &str = include_str!(concat!("../tools/sd", "sm_harness/vectors_faceA.txt"));
 const NEXTMD: &str = include_str!(concat!("../NE", "XT.md"));
@@ -62,7 +74,7 @@ fn read(p: &str) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("/opt/data/snort3-src/src/{rel}"))
+    read(&format!("{}/src/{rel}", ground_base()))
 }
 
 fn fnv1a64(s: &[u8]) -> u64 {
@@ -89,7 +101,7 @@ fn t1_template_identity_and_absent_product() {
     assert!(tpl.contains("static DAQ_Module_h static_daq_modules[]"));
     // THE generated product NEVER exists in the ground (the honesty face):
     let out = std::process::Command::new("find")
-        .args(["/opt/data/snort3-src", "-name"])
+        .args([ground_lit_1(), "-name"])
         .arg(format!("{}{}{}", "sf", "daq", "_static_modules.h"))
         .output()
         .unwrap();
@@ -111,7 +123,7 @@ fn t2_rust_expansion_matches_cmake_replay_byte_exact() {
     // (exp.cmake rides TRACKED; the template rides the READ-ONLY ground):
     let gface = std::env::temp_dir().join("r23i_gen_twin.h");
     let st = std::process::Command::new("cmake")
-        .arg("-DTPL_IN=/opt/data/snort3-src/src/packet_io/".to_string() + "sf" + "daq_static_modules.h.in")
+        .arg(ground_lit_2().to_string() + "sf" + "daq_static_modules.h.in")
         .arg("-DGEN_OUT=".to_string() + gface.to_str().unwrap())
         .arg("-DDAQ_STATIC_MODULES=pcap;nfq;dump")
         .arg("-P")

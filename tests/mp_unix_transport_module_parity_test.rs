@@ -23,6 +23,9 @@ use snort3::mp_transport::mp_unix_transport::mp_unix_transport_module::{
     MpUnixDomainTransportConfig, MpUnixTransportModule, UNIX_TRANSPORT_PARAMS,
 };
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     let mut f = std::fs::File::open(p).unwrap_or_else(|e| panic!("{}: {}", p.display(), e));
     let mut buf = Vec::new();
@@ -106,16 +109,22 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_MODULE_H: &str =
-    "/opt/data/snort3-src/src/mp_transport/mp_unix_transport/mp_unix_transport_module.h";
-const GROUND_MODULE_CC: &str =
-    "/opt/data/snort3-src/src/mp_transport/mp_unix_transport/mp_unix_transport_module.cc";
+#[expect(non_snake_case)]
+fn GROUND_MODULE_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/mp_transport/mp_unix_transport/mp_unix_transport_module.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_MODULE_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/mp_transport/mp_unix_transport/mp_unix_transport_module.cc", ground_base())).as_str()
+}
 const GROUND_MODULE_H_MD5: &str = "ab0d39edbe57f14c395e212cd752aafe";
 const GROUND_MODULE_CC_MD5: &str = "9bffcbc0ecb112ae8ffa8dbd7aacf7a0";
 
 #[test]
 fn ground_module_h_is_read_only() {
-    let bytes = read(Path::new(GROUND_MODULE_H));
+    let bytes = read(Path::new(GROUND_MODULE_H()));
     assert_eq!(
         md5_hex(&bytes),
         GROUND_MODULE_H_MD5,
@@ -126,7 +135,7 @@ fn ground_module_h_is_read_only() {
 
 #[test]
 fn ground_module_cc_is_read_only() {
-    let bytes = read(Path::new(GROUND_MODULE_CC));
+    let bytes = read(Path::new(GROUND_MODULE_CC()));
     assert_eq!(
         md5_hex(&bytes),
         GROUND_MODULE_CC_MD5,

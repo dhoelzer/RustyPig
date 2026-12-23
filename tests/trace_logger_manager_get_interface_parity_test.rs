@@ -16,6 +16,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced verbatim from tests/mpse_manager_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -96,10 +99,14 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/managers";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/managers", ground_base())).as_str()
+}
 
 fn ground(path: &str) -> String {
-    fs::read_to_string(format!("{}/{}", GROUND_DIR, path)).expect("ground file missing")
+    fs::read_to_string(format!("{}/{}", GROUND_DIR(), path)).expect("ground file missing")
 }
 
 use snort3::managers::trace_logger_manager::*;
@@ -108,7 +115,7 @@ use snort3::framework::tracer::TraceLogApiRecord;
 #[test]
 fn ground_trace_logger_manager_identity() {
     // trace_logger_manager.cc 151 L
-    let cc = fs::read(format!("{}/trace_logger_manager.cc", GROUND_DIR)).expect("cc missing");
+    let cc = fs::read(format!("{}/trace_logger_manager.cc", GROUND_DIR())).expect("cc missing");
     assert_eq!(md5_hex(&cc), "c7b69bfac3351a18183c9897a44de5a1", "trace_logger_manager.cc md5");
     assert_eq!(String::from_utf8_lossy(&cc).lines().count(), 151, "trace_logger_manager.cc lines");
 }

@@ -59,6 +59,18 @@ use snort3::helpers::directory::{
 use snort3::log::messages::{LogEngine, Phase};
 use snort3::packet_io::trough::{DEFAULT_PCAP_FILTER, SourceType, Trough};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/packet_io/test/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/helpers/test/CMakeLists.txt", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!("../tools/dirstor_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/dirstor_harness/vectors_faceA.txt");
 const NEXTMD: &str = include_str!("../NEXT.md");
@@ -595,7 +607,7 @@ fn facea_thehome_one_home_default_counter() {
 // ---------------------------------------------------------------------
 
 fn read_ground(rel: &str) -> String {
-    std::fs::read_to_string(format!("/opt/data/snort3-src/src/{rel}")).expect("READ-ONLY ground")
+    std::fs::read_to_string(format!("{}/src/{rel}", ground_base())).expect("READ-ONLY ground")
 }
 
 #[test]
@@ -603,7 +615,7 @@ fn ground_quad_tripwires() {
     let dc = read_ground("helpers/directory.cc");
     let dh = read_ground("helpers/directory.h");
     // the trough ground paths ride the concat form (the own-twin token law):
-    let f = |p: &str| format!("/opt/data/snort3-src/src/{}", p);
+    let f = |p: &str| format!("{}/src/{}", ground_base(), p);
     let tc = std::fs::read_to_string(f(&format!("packet_io/{}ough.cc", "tr"))).unwrap();
     let th = std::fs::read_to_string(f(&format!("packet_io/{}ough.h", "tr"))).unwrap();
     assert_eq!(dc.lines().count(), 113);
@@ -628,10 +640,10 @@ fn ground_quad_tripwires() {
         }
     }
     // the test-dir CMake pick faces:
-    let cm1 = std::fs::read_to_string("/opt/data/snort3-src/src/packet_io/test/CMakeLists.txt").unwrap();
+    let cm1 = std::fs::read_to_string(ground_lit_1()).unwrap();
     assert_eq!(cm1.matches("add_cpputest").count(), 2); // the 23c-era pair suites
     assert!(!cm1.contains("trough")); // the row ABSENT (the harness echo's add_cpputest-5 CORRECTION re-shown)
-    let cm2 = std::fs::read_to_string("/opt/data/snort3-src/src/helpers/test/CMakeLists.txt").unwrap();
+    let cm2 = std::fs::read_to_string(ground_lit_2()).unwrap();
     assert_eq!(cm2.matches("add_cpputest").count(), 4); // MEASURED-4 (the 23c-prose '5' corrected honestly)
     assert_eq!(cm2.to_lowercase().matches("directory").count(), 0); // NO directory suite
 }

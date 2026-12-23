@@ -3,7 +3,14 @@
 //! stats struct, wrapper traits and rule-latency state). Ground is
 //! read at RUNTIME from /opt/data/snort3-src (row-61 law).
 
-const GROUND: &str = "/opt/data/snort3-src/src/latency/latency_timer.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/latency/latency_timer.h", ground_base())).as_str()
+}
 const LANDING: &str = "/opt/data/snort3-rust/src/latency/latency_timer.rs";
 
 // 62 L / 2282 B / md5 2dfa741c77d967d61c00291130111c64
@@ -114,7 +121,7 @@ fn sread(p: &str) -> Vec<u8> {
 #[test]
 fn t1_ground_identity()
 {
-    let b = sread(GROUND);
+    let b = sread(GROUND());
     assert_eq!(md5_hex(&b), GROUND_MD5, "ground latency_timer.h md5");
     assert_eq!(b.len(), 1533, "ground latency_timer.h bytes");
 }
@@ -161,7 +168,7 @@ fn t4_timed_out_verbatim()
 #[test]
 fn t5_ground_faces_present()
 {
-    let g = String::from_utf8_lossy(&sread(GROUND)).to_string();
+    let g = String::from_utf8_lossy(&sread(GROUND())).to_string();
     assert!(g.contains("template<typename Clock>"), "ground template");
     assert!(g.contains("class LatencyTimer"), "ground class");
     assert!(g.contains("using duration = typename Clock::duration;"), "ground duration");

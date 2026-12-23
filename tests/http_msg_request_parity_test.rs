@@ -8,6 +8,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/ssl_flow_data_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -90,7 +93,11 @@ fn md5_hex(bytes: &[u8]) -> String {
 
 
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/service_inspectors/http_inspect";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/service_inspectors/http_inspect", ground_base())).as_str()
+}
 
 // ---------------------------------------------------------------------------
 // ground identity tests (md5 + line counts)
@@ -98,7 +105,7 @@ const GROUND_DIR: &str = "/opt/data/snort3-src/src/service_inspectors/http_inspe
 
 #[test]
 fn ground_header_identity() {
-    let path = format!("{}/http_msg_request.h", GROUND_DIR);
+    let path = format!("{}/http_msg_request.h", GROUND_DIR());
     let bytes = read(Path::new(&path));
     let md5 = md5_hex(&bytes);
     assert_eq!(md5, "bfe86a6a68206574c91399e9f2ac1d30", "http_msg_request.h md5 mismatch");
@@ -108,7 +115,7 @@ fn ground_header_identity() {
 
 #[test]
 fn ground_cc_identity() {
-    let path = format!("{}/http_msg_request.cc", GROUND_DIR);
+    let path = format!("{}/http_msg_request.cc", GROUND_DIR());
     let bytes = read(Path::new(&path));
     let md5 = md5_hex(&bytes);
     assert_eq!(md5, "7ec6d9040cc23da75fd1d9f95cfdf751", "http_msg_request.cc md5 mismatch");

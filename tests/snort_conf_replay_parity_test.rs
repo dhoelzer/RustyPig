@@ -28,6 +28,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/lua_config_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -108,11 +111,15 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 #[test]
 fn ground_config_file_cc_identity() {
-    let path = format!("{}/parser/config_file.cc", GROUND_DIR);
+    let path = format!("{}/parser/config_file.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(
         md5_hex(&bytes),
@@ -125,7 +132,7 @@ fn ground_config_file_cc_identity() {
 
 #[test]
 fn ground_snort_module_cc_identity() {
-    let path = format!("{}/main/snort_module.cc", GROUND_DIR);
+    let path = format!("{}/main/snort_module.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(
         md5_hex(&bytes),

@@ -1,6 +1,9 @@
 //! Row 86 twin — network_inspectors/extractor/extractor_flow_data.cc
 //! (27 L) + .h (58 L) parity. Ground pair identity + the flow-data id
 //! static + the size_of/get_type faces.
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(path: &str) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {path}: {e}"))
 }
@@ -68,7 +71,7 @@ fn md5_rust(input: &[u8]) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("/opt/data/snort3-src/src/{rel}"))
+    read(&format!("{}/src/{rel}", ground_base()))
 }
 
 

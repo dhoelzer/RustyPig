@@ -18,6 +18,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/ssl_flow_data_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -137,11 +140,15 @@ fn val_bool(name: &str, b: bool) -> Value {
 // ---------------------------------------------------------------------------
 // ground identity
 // ---------------------------------------------------------------------------
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/service_inspectors/http_inspect";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/service_inspectors/http_inspect", ground_base())).as_str()
+}
 
 #[test]
 fn ground_http_module_header_identity() {
-    let p = Path::new(GROUND_DIR).join("http_module.h");
+    let p = Path::new(GROUND_DIR()).join("http_module.h");
     assert_eq!(md5_hex(&read(&p)), "56f0e0d42508e919727e7732f71cc5c3");
     assert_eq!(read(&p).len(), 7773);
     assert_eq!(count_lines(&read(&p)), 240);
@@ -149,7 +156,7 @@ fn ground_http_module_header_identity() {
 
 #[test]
 fn ground_http_module_cc_identity() {
-    let p = Path::new(GROUND_DIR).join("http_module.cc");
+    let p = Path::new(GROUND_DIR()).join("http_module.cc");
     assert_eq!(md5_hex(&read(&p)), "e051191020891bd6a8f91e0ee48f4f7c");
     assert_eq!(read(&p).len(), 25099);
     assert_eq!(count_lines(&read(&p)), 657);

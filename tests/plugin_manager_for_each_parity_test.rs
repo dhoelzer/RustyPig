@@ -16,6 +16,9 @@ use std::fs;
 use std::path::Path;
 use std::os::raw::c_void;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -96,10 +99,14 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/managers";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/managers", ground_base())).as_str()
+}
 
 fn ground(path: &str) -> String {
-    let p = Path::new(GROUND_DIR).join(path);
+    let p = Path::new(GROUND_DIR()).join(path);
     fs::read_to_string(&p).unwrap_or_else(|e| panic!("cannot read ground {}: {}", p.display(), e))
 }
 

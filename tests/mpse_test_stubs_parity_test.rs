@@ -14,6 +14,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/ssl_flow_data_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -95,11 +98,15 @@ fn md5_hex(bytes: &[u8]) -> String {
 }
 
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/search_engines/test";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/search_engines/test", ground_base())).as_str()
+}
 
 #[test]
 fn ground_header_identity() {
-    let path = format!("{}/mpse_test_stubs.h", GROUND_DIR);
+    let path = format!("{}/mpse_test_stubs.h", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "b8c16ad7039c074c258e7c3f1ba03605", "mpse_test_stubs.h md5");
     let text = String::from_utf8_lossy(&bytes);
@@ -108,7 +115,7 @@ fn ground_header_identity() {
 
 #[test]
 fn ground_cc_identity() {
-    let path = format!("{}/mpse_test_stubs.cc", GROUND_DIR);
+    let path = format!("{}/mpse_test_stubs.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "de6cbbaf71755702498043d5d6d03d6e", "mpse_test_stubs.cc md5");
     let text = String::from_utf8_lossy(&bytes);

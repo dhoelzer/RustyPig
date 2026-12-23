@@ -46,12 +46,32 @@ use snort3::main::modules::{
 };
 use snort3::main::policy::IpsPolicy;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/test/CMakeLists.txt", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!(concat!("../tools/mod", "stor_harness/vectors.txt"));
 const VECTORS_FACE_A: &str = include_str!(concat!("../tools/mod", "stor_harness/vectors_faceA.txt"));
 const NEXTMD: &str = include_str!(concat!("../NE", "XT.md"));
 
-const CC: &str = concat!("/opt/data/snort3-src/src/mai", "n/modules.cc");
-const HH: &str = concat!("/opt/data/snort3-src/src/mai", "n/modules.h");
+#[expect(non_snake_case)]
+fn CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/modules.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn HH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/modules.h", ground_base())).as_str()
+}
 const RS: &str = concat!("/opt/data/snort3-rust/src/mai", "n/modu", "les.rs");
 
 fn read(p: &str) -> String {
@@ -110,8 +130,8 @@ impl ModulesWorld for GateWorld {
 // ==========================================================================
 #[test]
 fn t01_ground_pair_identity() {
-    let cc = read(CC);
-    let hh = read(HH);
+    let cc = read(CC());
+    let hh = read(HH());
     assert_eq!(cc.lines().count(), 2491, "modules.cc 2,491 L");
     assert_eq!(hh.lines().count(), 30, "modules.h 30 L");
     assert_eq!(
@@ -300,7 +320,7 @@ fn t09_parameter_table_chain() {
         VECTORS_FACE_A.lines().find(|l| l.starts_with("A2 ")).unwrap(),
         "A2 variables n=4: actions nets paths ports"
     );
-    let cc = read(CC);
+    let cc = read(CC());
     for table in ["ips_params", "variable_params", "action_vars_params", "action_var_params", "action_var_react_params", "var_params", "action_map_params"] {
         assert_eq!(
             cc.lines().filter(|l| l.contains(&format!("static const Parameter {table}"))).count(),
@@ -317,7 +337,7 @@ fn t09_parameter_table_chain() {
 // ==========================================================================
 #[test]
 fn t10_gate_arms_ground_vs_landing() {
-    let cc = read(CC);
+    let cc = read(CC());
     let lines: Vec<&str> = cc.lines().collect();
     assert_eq!(lines[2424], "#ifdef UNIT_TEST", "the single UNIT_TEST post :2425");
     assert_eq!(lines[2425], "#include \"catch/snort_catch.h\"", ":2426");
@@ -343,7 +363,7 @@ fn t10_gate_arms_ground_vs_landing() {
 // ==========================================================================
 #[test]
 fn t11_statics_dialect_cmake_censuses() {
-    let cc = read(CC);
+    let cc = read(CC());
     assert_eq!(
         cc.lines().filter(|l| l.trim_start().starts_with("static ")).count(),
         43,
@@ -352,11 +372,11 @@ fn t11_statics_dialect_cmake_censuses() {
     assert_eq!(cc.lines().filter(|l| l.contains("THREAD_LOCAL")).count(), 2, "THREAD_LOCAL x2");
     assert_eq!(cc.lines().filter(|l| l.contains("CRASH_MITIGATOR")).count(), 2, "CRASH_MITIGATOR x2 ifdef faces (:58 + :2420); the cmake define face OFF, NEVER invented (the 23i dialect law)");
     assert_eq!(cc.lines().filter(|l| l.contains("MitigatorModule")).count(), 1, "MitigatorModule EXACTLY-1 (the dialect boot)");
-    let cm = read("/opt/data/snort3-src/src/main/CMakeLists.txt");
+    let cm = read(ground_lit_1());
     let cml: Vec<&str> = cm.lines().collect();
     assert_eq!(cml[36].trim(), "modules.cc", "CMake :37 PLAIN seat");
     assert_eq!(cml[37].trim(), "modules.h", "CMake :38 PLAIN seat");
-    let tm = read("/opt/data/snort3-src/src/main/test/CMakeLists.txt");
+    let tm = read(ground_lit_2());
     assert_eq!(tm.matches(&["modu", "les"].concat()).count(), 0, "the row TU NEVER named in main/test CMake (the CppUTest dialect NEVER reached — MEASURED 0)");
 }
 

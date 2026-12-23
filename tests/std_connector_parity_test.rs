@@ -13,8 +13,19 @@ use snort3::connectors::std_connector::std_connector_impls::*;
 use snort3::framework::counts::CountType;
 use snort3::framework::parameter::Type as PtType;
 
-const GROUND_CC: &str = "/opt/data/snort3-src/src/connectors/std_connector/std_connector.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/connectors/std_connector/std_connector.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/connectors/std_connector/std_connector.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/connectors/std_connector/std_connector.h", ground_base())).as_str()
+}
 
 // ---- house std-only MD5 (verbatim from tests/normalize_impls_parity_test.rs) ----
 
@@ -92,7 +103,7 @@ fn ground_line(path: &str, n: usize) -> String {
 
 #[test]
 fn ground_identity_cc() {
-    let data = std::fs::read(GROUND_CC).unwrap();
+    let data = std::fs::read(GROUND_CC()).unwrap();
     let newlines = data.iter().filter(|&&b| b == b'\n').count();
     let lines = if data.last() == Some(&b'\n') { newlines } else { newlines + 1 };
     let md5 = md5_hex(&data);
@@ -103,7 +114,7 @@ fn ground_identity_cc() {
 
 #[test]
 fn ground_identity_h() {
-    let data = std::fs::read(GROUND_H).unwrap();
+    let data = std::fs::read(GROUND_H()).unwrap();
     let newlines = data.iter().filter(|&&b| b == b'\n').count();
     let lines = if data.last() == Some(&b'\n') { newlines } else { newlines + 1 };
     let md5 = md5_hex(&data);
@@ -117,8 +128,8 @@ fn ground_identity_h() {
 #[test]
 fn s_name_help_match_ground() {
     // Ground: sc_h :33-:34
-    let line33 = ground_line(GROUND_H, 33);
-    let line34 = ground_line(GROUND_H, 34);
+    let line33 = ground_line(GROUND_H(), 33);
+    let line34 = ground_line(GROUND_H(), 34);
     assert!(line33.contains("#define S_NAME \"std_connector\""), "sc_h :33 has S_NAME");
     assert!(line34.contains("#define S_HELP \"implement the stdout/stdin based connector\""), "sc_h :34 has S_HELP");
     assert_eq!(S_NAME, "std_connector");

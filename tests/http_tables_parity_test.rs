@@ -19,6 +19,14 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/ssl_flow_data_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -100,7 +108,7 @@ fn md5_hex(bytes: &[u8]) -> String {
 }
 
 fn ground(rel: &str) -> Vec<u8> {
-    let p = Path::new("/opt/data/snort3-src/src").join(rel);
+    let p = Path::new(ground_lit_1()).join(rel);
     read(&p)
 }
 

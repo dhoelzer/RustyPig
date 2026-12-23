@@ -11,6 +11,14 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main.cc", ground_base())).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -97,7 +105,7 @@ mod tests {
 
     #[test]
     fn ground_main_cc_identity() {
-        let p = Path::new("/opt/data/snort3-src/src/main.cc");
+        let p = Path::new(ground_lit_1());
         assert!(p.exists(), "ground main.cc missing");
         let bytes = read(p);
         assert_eq!(md5_hex(&bytes), "48b9e248938bb9ab9510c05a57d5464a");

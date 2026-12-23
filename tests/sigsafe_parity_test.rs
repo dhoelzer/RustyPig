@@ -47,6 +47,10 @@ use std::path::PathBuf;
 // house twin plumbing (flag_context_parity_test.rs:6-70 template)
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)] // ground referenced only in documentation, never in code
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(path: &PathBuf) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }

@@ -14,6 +14,9 @@ use snort3::utils::bits::CPortBitSet;
 use std::fs;
 
 // ---- house MD5 (the trace_parser_parity_test.rs block) ----
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn md5_hex(bytes: &[u8]) -> String {
     // house std-only MD5 (no md5 crate; the house-md5 law)
     fn md5_rust(input: &[u8]) -> [u8; 16] {
@@ -89,14 +92,22 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const MODULE_CC: &str = "/opt/data/snort3-src/src/side_channel/side_channel.cc";
-const MODULE_H: &str = "/opt/data/snort3-src/src/side_channel/side_channel.h";
+#[expect(non_snake_case)]
+fn MODULE_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/side_channel/side_channel.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn MODULE_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/side_channel/side_channel.h", ground_base())).as_str()
+}
 
 // ---- ground identity ----
 
 #[test]
 fn ground_side_channel_cc_is_read_only() {
-    let bytes = fs::read(MODULE_CC).expect("ground side_channel.cc must exist");
+    let bytes = fs::read(MODULE_CC()).expect("ground side_channel.cc must exist");
     assert_eq!(bytes.len(), 9246, "side_channel.cc byte size");
     assert_eq!(
         md5_hex(&bytes),
@@ -109,7 +120,7 @@ fn ground_side_channel_cc_is_read_only() {
 
 #[test]
 fn ground_side_channel_h_is_read_only() {
-    let bytes = fs::read(MODULE_H).expect("ground side_channel.h must exist");
+    let bytes = fs::read(MODULE_H()).expect("ground side_channel.h must exist");
     assert_eq!(
         md5_hex(&bytes),
         "5b85d16e8e120f9e5acffcc223b3d0e5",

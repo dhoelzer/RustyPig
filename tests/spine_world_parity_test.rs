@@ -19,6 +19,26 @@ use std::path::{Path, PathBuf};
 
 use snort3::main::snort_::SnortWorld;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/snort.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/snort.cc", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/snort.h", ground_base())).as_str()
+}
+fn ground_lit_4() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/snort.h", ground_base())).as_str()
+}
 fn md5_hex(bytes: &[u8]) -> String {
     // house std-only MD5 (no md5 crate; the house-md5 law)
     fn md5_rust(input: &[u8]) -> [u8; 16] {
@@ -114,21 +134,21 @@ fn line_count(rel: &str) -> usize {
 #[test]
 fn ground_snort_cc_identity() {
     assert_eq!(
-        md5_of("/opt/data/snort3-src/src/main/snort.cc"),
+        md5_of(ground_lit_1()),
         "35c362ece4845f9449c57144bbc35190",
         "ground snort.cc md5"
     );
-    assert_eq!(line_count("/opt/data/snort3-src/src/main/snort.cc"), 642, "ground snort.cc L");
+    assert_eq!(line_count(ground_lit_2()), 642, "ground snort.cc L");
 }
 
 #[test]
 fn ground_snort_h_identity() {
     assert_eq!(
-        md5_of("/opt/data/snort3-src/src/main/snort.h"),
+        md5_of(ground_lit_3()),
         "9121b5224f4f14e1659166a7a5e76e7b",
         "ground snort.h md5"
     );
-    assert_eq!(line_count("/opt/data/snort3-src/src/main/snort.h"), 77, "ground snort.h L");
+    assert_eq!(line_count(ground_lit_4()), 77, "ground snort.h L");
 }
 
 // ---- face 2: SpineWorld drives the real ladders without panic ----

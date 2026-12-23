@@ -4,12 +4,19 @@
 
 use std::path::Path;
 
-const SRC_DIR: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 const H_REL: &str = "network_inspectors/binder/binding.h";
 const CC_REL: &str = "network_inspectors/binder/binding.cc";
 
 fn read_ground(rel: &str) -> Vec<String> {
-    let p = Path::new(SRC_DIR).join(rel);
+    let p = Path::new(SRC_DIR()).join(rel);
     let s = std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {}", p.display(), e));
     s.lines().map(|l| l.to_string()).collect()
 }

@@ -30,6 +30,26 @@ use snort3::protocols::packet::{Packet, PKT_FROM_CLIENT, PKT_FROM_SERVER};
 use snort3::protocols::packet_manager::PacketManager;
 use snort3::protocols::protocol_id::ProtocolId;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/protocols/packet.h", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/protocols/packet.cc", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/protocols/layer.h", ground_base())).as_str()
+}
+fn ground_lit_4() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/protocols/packet_manager.h", ground_base())).as_str()
+}
 fn md5_hex(bytes: &[u8]) -> String {
     // house std-only MD5 (no md5 crate; the house-md5 law)
     fn md5_rust(input: &[u8]) -> [u8; 16] {
@@ -117,21 +137,21 @@ const PKT_MGR_H_MD5: &str = "d6774515fffd0e1a105df7e65b30ac22";
 
 #[test]
 fn p01_ground_packet_h_identity() {
-    let b = std::fs::read("/opt/data/snort3-src/src/protocols/packet.h").expect("read packet.h");
+    let b = std::fs::read(ground_lit_1()).expect("read packet.h");
     assert_eq!(md5_hex(&b), PKT_H_MD5, "packet.h md5 drift");
     assert_eq!(b.iter().filter(|&&x| x == b'\n').count(), 496, "packet.h line count");
 }
 
 #[test]
 fn p02_ground_packet_cc_identity() {
-    let b = std::fs::read("/opt/data/snort3-src/src/protocols/packet.cc").expect("read packet.cc");
+    let b = std::fs::read(ground_lit_2()).expect("read packet.cc");
     assert_eq!(md5_hex(&b), PKT_CC_MD5, "packet.cc md5 drift");
     assert_eq!(b.iter().filter(|&&x| x == b'\n').count(), 359, "packet.cc line count");
 }
 
 #[test]
 fn p03_ground_layer_h_identity() {
-    let b = std::fs::read("/opt/data/snort3-src/src/protocols/layer.h").expect("read layer.h");
+    let b = std::fs::read(ground_lit_3()).expect("read layer.h");
     assert_eq!(md5_hex(&b), LAYER_H_MD5, "layer.h md5 drift");
     assert_eq!(b.iter().filter(|&&x| x == b'\n').count(), 224, "layer.h line count");
 }
@@ -139,7 +159,7 @@ fn p03_ground_layer_h_identity() {
 #[test]
 fn p04_ground_packet_manager_h_identity() {
     let b =
-        std::fs::read("/opt/data/snort3-src/src/protocols/packet_manager.h").expect("read packet_manager.h");
+        std::fs::read(ground_lit_4()).expect("read packet_manager.h");
     assert_eq!(md5_hex(&b), PKT_MGR_H_MD5, "packet_manager.h md5 drift");
     assert_eq!(b.iter().filter(|&&x| x == b'\n').count(), 172, "packet_manager.h line count");
 }

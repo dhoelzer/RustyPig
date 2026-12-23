@@ -51,6 +51,18 @@ use snort3::framework::survivor_flow_data::*;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering as O};
 use std::sync::Mutex;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/survivor_flow_data.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/flow/test/survivor_flow_data_test.cc", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!("../tools/sfd_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/sfd_harness/vectors_faceA.txt");
 const SFD: &str = include_str!("../src/framework/survivor_flow_data.rs");
@@ -436,7 +448,7 @@ fn sfd_gadgetless_flow_pins_nothing_survives_only_at_rebind() {
 #[test]
 fn sfd_ground_cite_drift_tripwires() {
     let cc_lines: Vec<String> = std::fs::read_to_string(
-        "/opt/data/snort3-src/src/framework/survivor_flow_data.cc",
+        ground_lit_1(),
     )
     .expect("ground cc present")
     .lines()
@@ -473,7 +485,7 @@ fn sfd_ground_cite_drift_tripwires() {
     // THE rider suite (harness ground re-count, cite-never-carry): 268 L,
     // TEST_GROUP x1, `^TEST(` EXACTLY-4 (NEVER 5), the four names pinned:
     let rider: Vec<String> = std::fs::read_to_string(
-        "/opt/data/snort3-src/src/flow/test/survivor_flow_data_test.cc",
+        ground_lit_2(),
     )
     .expect("ground rider suite present")
     .lines()

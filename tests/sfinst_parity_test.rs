@@ -78,6 +78,9 @@ use snort3::packet_io::seam::{
 use snort3::sfip::sf_ip::SfIp;
 use snort3::sfip::sf_returns::{AF_INET, AF_INET6};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const VECTORS: &str = include_str!("../tools/sfinst_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/sfinst_harness/vectors_faceA.txt");
 const NEXTMD: &str = include_str!("../NEXT.md");
@@ -86,11 +89,11 @@ const NEXTMD: &str = include_str!("../NEXT.md");
 /// runtime (the concat path form the own twin EXCLUDED face; the
 /// state-aware census arm walks it, cited):
 fn ground_cc() -> String {
-    std::fs::read_to_string(format!("/opt/data/snort3-src/src/packet_io/{}instance.cc", concat!("sf", "daq_")))
+    std::fs::read_to_string(format!("{}/src/packet_io/{}instance.cc", ground_base(), concat!("sf", "daq_")))
         .expect("the ground pair .cc (READ-ONLY ground)")
 }
 fn ground_h() -> String {
-    std::fs::read_to_string(format!("/opt/data/snort3-src/src/packet_io/{}instance.h", concat!("sf", "daq_")))
+    std::fs::read_to_string(format!("{}/src/packet_io/{}instance.h", ground_base(), concat!("sf", "daq_")))
         .expect("the ground pair .h")
 }
 

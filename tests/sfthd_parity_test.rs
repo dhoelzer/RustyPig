@@ -16,7 +16,14 @@ use snort3::filters::sfthd::*;
 use snort3::parser::parse_ip::sfip_var_from_string;
 use snort3::sfip::sf_ip::SfIp;
 
-const GROUND: &str = "/opt/data/snort3-src/src/filters/sfthd_test.cc";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/filters/sfthd_test.cc", ground_base())).as_str()
+}
 
 // ---------------------------------------------------------------------------
 // IP macro table (sfthd_test.cc:37-51)
@@ -44,7 +51,7 @@ fn ip_macro(name: &str) -> Option<&'static str> {
 // ---------------------------------------------------------------------------
 
 fn ground() -> String {
-    std::fs::read_to_string(GROUND).expect("ground sfthd_test.cc readable")
+    std::fs::read_to_string(GROUND()).expect("ground sfthd_test.cc readable")
 }
 
 /// Extract the body between `static <Type> <name>[] =` and the closing `};`.

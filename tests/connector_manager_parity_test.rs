@@ -24,6 +24,18 @@ use snort3::managers::plugin_manager::PluginManager;
 // helpers — std-only md5 (house pattern from data_bus_parity_test)
 // ---------------------------------------------------------------------------
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/managers/connector_manager.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/managers/connector_manager.h", ground_base())).as_str()
+}
 const K: [u32; 64] = [
     0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
     0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
@@ -91,7 +103,7 @@ fn md5_hex(input: &[u8]) -> String {
 
 #[test]
 fn ground_cc_identity() {
-    let path = "/opt/data/snort3-src/src/managers/connector_manager.cc";
+    let path = ground_lit_1();
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {path}: {e}"));
     assert_eq!(
         md5_hex(&bytes),
@@ -104,7 +116,7 @@ fn ground_cc_identity() {
 
 #[test]
 fn ground_h_identity() {
-    let path = "/opt/data/snort3-src/src/managers/connector_manager.h";
+    let path = ground_lit_2();
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {path}: {e}"));
     assert_eq!(
         md5_hex(&bytes),

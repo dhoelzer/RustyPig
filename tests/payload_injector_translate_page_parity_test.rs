@@ -12,9 +12,19 @@
 
 use std::fs;
 
-const GROUND_CC: &str =
-    "/opt/data/snort3-src/src/payload_injector/payload_injector_translate_page.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/payload_injector/payload_injector.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/payload_injector/payload_injector_translate_page.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/payload_injector/payload_injector.h", ground_base())).as_str()
+}
 
 fn read_str(p: &str) -> String {
     fs::read_to_string(p).unwrap_or_else(|e| panic!("read {p}: {e}"))
@@ -105,7 +115,7 @@ fn md5_hex(data: &[u8]) -> String {
 /// Parse the InjectionReturnStatus enum from payload_injector.h :31-:48.
 /// Returns Vec<(name, i8 value)>.
 fn ground_injection_return_status() -> Vec<(String, i8)> {
-    let txt = read_str(GROUND_H);
+    let txt = read_str(GROUND_H());
     let lines: Vec<&str> = txt.lines().collect();
     let mut rows = Vec::new();
     let mut in_enum = false;
@@ -161,7 +171,7 @@ fn parse_braced_bytes(inner: &str) -> Vec<u8> {
 /// Parse the translation constants from translate_page.cc :41-:53.
 /// Returns Vec<(name, bytes)>.
 fn ground_translation_constants() -> Vec<(String, Vec<u8>)> {
-    let txt = read_str(GROUND_CC);
+    let txt = read_str(GROUND_CC());
     let lines: Vec<&str> = txt.lines().collect();
     let mut rows = Vec::new();
     for line in lines {
@@ -193,7 +203,7 @@ fn ground_translation_constants() -> Vec<(String, Vec<u8>)> {
 
 /// Parse max_hdr_size from translate_page.cc.
 fn ground_max_hdr_size() -> u32 {
-    let txt = read_str(GROUND_CC);
+    let txt = read_str(GROUND_CC());
     for line in txt.lines() {
         let t = line.trim();
         if t.starts_with("static const uint32_t max_hdr_size") {
@@ -207,7 +217,7 @@ fn ground_max_hdr_size() -> u32 {
 
 /// Parse goaway_frame_len from translate_page.cc.
 fn ground_goaway_frame_len() -> u8 {
-    let txt = read_str(GROUND_CC);
+    let txt = read_str(GROUND_CC());
     for line in txt.lines() {
         let t = line.trim();
         if t.starts_with("static const uint8_t goaway_frame_len") {
@@ -221,7 +231,7 @@ fn ground_goaway_frame_len() -> u8 {
 
 /// Parse the goaway_frame_header bytes from translate_page.cc.
 fn ground_goaway_frame_header() -> Vec<u8> {
-    let txt = read_str(GROUND_CC);
+    let txt = read_str(GROUND_CC());
     for line in txt.lines() {
         let t = line.trim();
         if t.starts_with("static const uint8_t goaway_frame_header") {
@@ -236,7 +246,7 @@ fn ground_goaway_frame_header() -> Vec<u8> {
 
 /// Parse empty_settings_frame from translate_page.cc.
 fn ground_empty_settings_frame() -> Vec<u8> {
-    let txt = read_str(GROUND_CC);
+    let txt = read_str(GROUND_CC());
     for line in txt.lines() {
         let t = line.trim();
         if t.starts_with("static const uint8_t empty_settings_frame") {
@@ -253,7 +263,7 @@ fn ground_empty_settings_frame() -> Vec<u8> {
 
 #[test]
 fn ground_identity_cc() {
-    let b = read_bytes(GROUND_CC);
+    let b = read_bytes(GROUND_CC());
     let lc = b.iter().filter(|&&c| c == b'\n').count() + if b.last() == Some(&b'\n') { 0 } else { 1 };
     assert_eq!(lc, 313, "ground translate_page.cc line count");
     assert_eq!(b.len(), 11355, "ground translate_page.cc byte count");
@@ -262,7 +272,7 @@ fn ground_identity_cc() {
 
 #[test]
 fn ground_identity_h() {
-    let b = read_bytes(GROUND_H);
+    let b = read_bytes(GROUND_H());
     let lc = b.iter().filter(|&&c| c == b'\n').count() + if b.last() == Some(&b'\n') { 0 } else { 1 };
     assert_eq!(lc, 83, "ground payload_injector.h line count");
     assert_eq!(b.len(), 2613, "ground payload_injector.h byte count");

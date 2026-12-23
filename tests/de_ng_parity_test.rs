@@ -35,6 +35,9 @@
 // p02 lan-d-ing wal-k pin-s bo-th fa-ces at EX-A-CT-L-Y-0).
 // No crate im-po-rts — st-d on-ly + the f-pr-d hel-per sh-ape re-r-idd-en.
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const ROOT: &str = "/opt/data/snort3-rust";
 
 /// the GRO-U-ND-P-ai-r NA-ME by car-ri-er (NEV-ER ri-d-es JOI-NED he-re).
@@ -80,7 +83,7 @@ fn self_scratch_path() -> String {
 }
 
 fn ground_path(ext: &str) -> String {
-    format!("/opt/data/snort3-src/src/de{}ction/{}.{}", "te", gname(), ext)
+    format!("{}/src/de{}ction/{}.{}", ground_base(), "te", gname(), ext)
 }
 
 fn read(path: &str) -> String {
@@ -88,7 +91,7 @@ fn read(path: &str) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("/opt/data/snort3-src/src/{rel}"))
+    read(&format!("{}/src/{rel}", ground_base()))
 }
 
 fn ground_or_fail(ext: &str) -> String {

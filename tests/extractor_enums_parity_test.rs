@@ -2,6 +2,14 @@
 //! / 3813 B / md5 64a2a7c11055a8ad4eaba17afaf44df0) parity: the ground
 //! identity + the three default NSDMI faces + every c_str mapping + the
 //! value() conversion faces + the row-86 placeholder consolidation.
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -93,7 +101,7 @@ const LANDING_MD5: &str = "ee2cd0e1625bcbdd4b779b1c7e950077";
 
 #[test]
 fn ground_identity() {
-    let b = read(&Path::new("/opt/data/snort3-src/src").join(GROUND_REL));
+    let b = read(&Path::new(ground_lit_1()).join(GROUND_REL));
     // ground re-measured 2026-12-08 @ fe29cbe7403a:
     //   168 L / 3813 B / md5 64a2a7c11055a8ad4eaba17afaf44df0 (nl-terminated)
     assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 168);

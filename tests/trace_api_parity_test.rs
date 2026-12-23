@@ -20,6 +20,9 @@ use std::path::Path;
 use snort3::trace::trace_api;
 use snort3::trace::trace_config::TraceConfig;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     let mut f = std::fs::File::open(p).unwrap_or_else(|e| panic!("{}: {}", p.display(), e));
     let mut buf = Vec::new();
@@ -103,14 +106,22 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_TRACE_API_H: &str = "/opt/data/snort3-src/src/trace/trace_api.h";
-const GROUND_TRACE_API_CC: &str = "/opt/data/snort3-src/src/trace/trace_api.cc";
+#[expect(non_snake_case)]
+fn GROUND_TRACE_API_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/trace/trace_api.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_TRACE_API_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/trace/trace_api.cc", ground_base())).as_str()
+}
 const GROUND_TRACE_API_H_MD5: &str = "0fb2f730fc21f8f230d2e9adf75c8ac2";
 const GROUND_TRACE_API_CC_MD5: &str = "630c893a7808236f9d273bb94cfdc41a";
 
 #[test]
 fn ground_trace_api_h_is_read_only() {
-    let bytes = read(Path::new(GROUND_TRACE_API_H));
+    let bytes = read(Path::new(GROUND_TRACE_API_H()));
     assert_eq!(
         md5_hex(&bytes),
         GROUND_TRACE_API_H_MD5,
@@ -121,7 +132,7 @@ fn ground_trace_api_h_is_read_only() {
 
 #[test]
 fn ground_trace_api_cc_is_read_only() {
-    let bytes = read(Path::new(GROUND_TRACE_API_CC));
+    let bytes = read(Path::new(GROUND_TRACE_API_CC()));
     assert_eq!(
         md5_hex(&bytes),
         GROUND_TRACE_API_CC_MD5,

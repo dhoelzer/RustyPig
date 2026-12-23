@@ -45,10 +45,17 @@ use snort3::ips_options::ips_ack::{
 // ---- the ground-text read face (the 21c/22 posture — runtime-read, never
 //      include_str! of the ground) ----
 
-const SRC: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 fn ground(rel: &str) -> String {
-    std::fs::read_to_string(format!("{SRC}/{rel}")).expect("ground face unreadable")
+    std::fs::read_to_string(format!("{}/{rel}", SRC())).expect("ground face unreadable")
 }
 
 /// cc:100 the `~range` Parameter (the cc:98 s_params row 0) — bound onto a
@@ -82,7 +89,7 @@ fn r01_ground_body_provenance() {
     assert!(ack.contains("#ifdef BUILDING_SO")); // cc:186 dialect gate
     assert!(ack.contains("#ifdef HAVE_CONFIG_H")); // cc:20 dialect gate
     // the self-contained face: NO separate .h header exists for ack.
-    assert!(!std::path::Path::new(&format!("{SRC}/ips_options/ips_ack.h")).exists());
+    assert!(!std::path::Path::new(&format!("{}/ips_options/ips_ack.h", SRC())).exists());
 }
 
 // ---- r02: the name/help identity (the 19p/20b posture) ----

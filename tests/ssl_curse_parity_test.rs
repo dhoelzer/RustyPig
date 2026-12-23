@@ -26,6 +26,9 @@ use std::path::Path;
 
 use snort3::service_inspectors::wizard::ssl_curse::{ssl_const, ssl_v2_curse, SslState, SslTracker};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -104,10 +107,14 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/service_inspectors/wizard";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/service_inspectors/wizard", ground_base())).as_str()
+}
 
 fn ground_bytes(name: &str) -> Vec<u8> {
-    read(Path::new(&format!("{GROUND_DIR}/{name}")))
+    read(Path::new(&format!("{}/{name}", GROUND_DIR())))
 }
 
 fn ground_text(name: &str) -> String {

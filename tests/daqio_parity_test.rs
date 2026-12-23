@@ -48,12 +48,41 @@ use snort3::packet_io::sfdaq_config::{
     SFDAQ_MODE_INLINE, SFDAQ_MODE_PASSIVE, SFDAQ_MODE_READ_FILE, SFDAQ_MODE_UNSET,
 };
 
-const GROUND_SFDAQ_H: &str = include_str!("/opt/data/snort3-src/src/packet_io/sfdaq.h");
-const GROUND_SFDAQ_CC: &str = include_str!("/opt/data/snort3-src/src/packet_io/sfdaq.cc");
-const GROUND_SFDAQ_CONFIG_H: &str =
-    include_str!("/opt/data/snort3-src/src/packet_io/sfdaq_config.h");
-const GROUND_SFDAQ_CONFIG_CC: &str =
-    include_str!("/opt/data/snort3-src/src/packet_io/sfdaq_config.cc");
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_SFDAQ_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        std::fs::read_to_string(format!("{}/src/packet_io/sfdaq.h", ground_base()))
+            .expect("ground/src/packet_io/sfdaq.h unreadable")
+    }).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_SFDAQ_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        std::fs::read_to_string(format!("{}/src/packet_io/sfdaq.cc", ground_base()))
+            .expect("ground/src/packet_io/sfdaq.cc unreadable")
+    }).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_SFDAQ_CONFIG_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        std::fs::read_to_string(format!("{}/src/packet_io/sfdaq_config.h", ground_base()))
+            .expect("ground/src/packet_io/sfdaq_config.h unreadable")
+    }).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_SFDAQ_CONFIG_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        std::fs::read_to_string(format!("{}/src/packet_io/sfdaq_config.cc", ground_base()))
+            .expect("ground/src/packet_io/sfdaq_config.cc unreadable")
+    }).as_str()
+}
 const REAL_DAQ_COMMON: &str = include_str!("/opt/data/libdaq/api/daq_common.h");
 const REAL_DAQ_H: &str = include_str!("/opt/data/libdaq/api/daq.h");
 const REAL_DAQ_BASE_C: &str = include_str!("/opt/data/libdaq/api/daq_base.c");
@@ -650,30 +679,30 @@ fn real_sdk_header_landscapes() {
 
 #[test]
 fn ground_line_faces_and_key_anchors() {
-    assert_eq!(GROUND_SFDAQ_H.lines().count(), 72);
-    assert_eq!(GROUND_SFDAQ_CC.lines().count(), 420);
-    assert_eq!(GROUND_SFDAQ_CONFIG_H.lines().count(), 85);
-    assert_eq!(GROUND_SFDAQ_CONFIG_CC.lines().count(), 131);
-    assert_eq!(GROUND_SFDAQ_CC.lines().nth(53).unwrap(), "static string daq_module_names;"); // :54
-    assert_eq!(GROUND_SFDAQ_CC.lines().nth(174).unwrap().trim(), "if (!module)"); // :175
+    assert_eq!(GROUND_SFDAQ_H().lines().count(), 72);
+    assert_eq!(GROUND_SFDAQ_CC().lines().count(), 420);
+    assert_eq!(GROUND_SFDAQ_CONFIG_H().lines().count(), 85);
+    assert_eq!(GROUND_SFDAQ_CONFIG_CC().lines().count(), 131);
+    assert_eq!(GROUND_SFDAQ_CC().lines().nth(53).unwrap(), "static string daq_module_names;"); // :54
+    assert_eq!(GROUND_SFDAQ_CC().lines().nth(174).unwrap().trim(), "if (!module)"); // :175
     assert_eq!(
-        GROUND_SFDAQ_CC.lines().nth(327).unwrap().trim(), // :328 THE read-face
+        GROUND_SFDAQ_CC().lines().nth(327).unwrap().trim(), // :328 THE read-face
         "return (default_daq_mode == DAQ_MODE_INLINE && !(h->flags & DAQ_PKT_FLAG_NOT_FORWARDING));"
     );
     assert_eq!(
-        GROUND_SFDAQ_H.lines().nth(49).unwrap().trim(), // :50 the two-arg getter
+        GROUND_SFDAQ_H().lines().nth(49).unwrap().trim(), // :50 the two-arg getter
         "static const char* get_input_spec(const SFDAQConfig*, unsigned instance_id);"
     );
     assert_eq!(
-        GROUND_SFDAQ_CONFIG_H.lines().nth(79).unwrap().trim(), // h :80
+        GROUND_SFDAQ_CONFIG_H().lines().nth(79).unwrap().trim(), // h :80
         "static constexpr uint32_t BATCH_SIZE_DEFAULT = 64;"
     );
     assert_eq!(
-        GROUND_SFDAQ_CONFIG_CC.lines().nth(36).unwrap().trim(), // cc :37
+        GROUND_SFDAQ_CONFIG_CC().lines().nth(36).unwrap().trim(), // cc :37
         "if ((pos = key.find_first_of('=')) != std::string::npos)"
     );
     assert_eq!(
-        GROUND_SFDAQ_CONFIG_CC.lines().nth(129).unwrap().trim(), // cc :130 THE unconditional face
+        GROUND_SFDAQ_CONFIG_CC().lines().nth(129).unwrap().trim(), // cc :130 THE unconditional face
         "timeout = other->timeout;"
     );
 }
@@ -684,16 +713,16 @@ fn ground_verdict_names_are_the_real_family_never_synthetic() {
     // verdict-name table at all — sfdaq.h :44 declares verdict_to_string
     // and cc :322 forwards to the SDK daq_verdict_string; the NAMES live
     // in daq_base.c :56-:63 (the harness links that REAL table):
-    assert!(GROUND_SFDAQ_H.contains("static const char* verdict_to_string(DAQ_Verdict verdict);"));
+    assert!(GROUND_SFDAQ_H().contains("static const char* verdict_to_string(DAQ_Verdict verdict);"));
     assert_eq!(
-        GROUND_SFDAQ_CC.lines().nth(321).unwrap().trim(), // cc :322
+        GROUND_SFDAQ_CC().lines().nth(321).unwrap().trim(), // cc :322
         "return daq_verdict_string(verdict);"
     );
     for n in ["pass", "block", "replace", "whitelist", "blacklist", "ignore"] {
         assert!(REAL_DAQ_BASE_C.contains(&format!("\"{n}\"")), "daq_base.c names {n}");
     }
-    assert!(!GROUND_SFDAQ_CC.contains("PAUSE"));
-    assert!(!GROUND_SFDAQ_CC.contains("WAITING"));
+    assert!(!GROUND_SFDAQ_CC().contains("PAUSE"));
+    assert!(!GROUND_SFDAQ_CC().contains("WAITING"));
     assert!(!REAL_DAQ_BASE_C.contains("PAUSE"));
     assert!(!REAL_DAQ_BASE_C.contains("WAITING"));
     // the vectors NEVER learned the synthetic names either:
@@ -709,10 +738,10 @@ fn ground_quad_carries_zero_test_faces() {
     // 28 on-disk / legacy 9 x 4826fc22 / 20 lineages / tracked-1 gre (row-23f flipped)
     // EVERY build); here the QUAD face is re-grepped:
     for f in [
-        GROUND_SFDAQ_H,
-        GROUND_SFDAQ_CC,
-        GROUND_SFDAQ_CONFIG_H,
-        GROUND_SFDAQ_CONFIG_CC,
+        GROUND_SFDAQ_H(),
+        GROUND_SFDAQ_CC(),
+        GROUND_SFDAQ_CONFIG_H(),
+        GROUND_SFDAQ_CONFIG_CC(),
     ] {
         assert!(!f.contains("TEST("));
         assert!(!f.contains("TEST_CASE"));

@@ -4,6 +4,14 @@
 
 use std::fs;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/connectors/tcp_connector/tcp_connector.h", ground_base())).as_str()
+}
 fn read(path: &str) -> String {
     fs::read_to_string(path).unwrap()
 }
@@ -38,7 +46,7 @@ fn landing_doc_cites_ground_identity() {
 #[test]
 fn ground_header_identity() {
     // Verify the ground header identity.
-    let ground = read("/opt/data/snort3-src/src/connectors/tcp_connector/tcp_connector.h");
+    let ground = read(ground_lit_1());
     assert!(ground.contains("#ifndef TCP_CONNECTOR_H"));
     assert!(ground.contains("class TcpConnector : public snort::Connector"));
     assert!(ground.contains("int sock_fd;"));

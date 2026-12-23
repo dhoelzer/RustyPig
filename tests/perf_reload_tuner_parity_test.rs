@@ -17,6 +17,18 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced verbatim from tests/mpse_manager_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor/perf_module.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor/perf_module.h", ground_base())).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -97,10 +109,14 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/network_inspectors/perf_monitor";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor", ground_base())).as_str()
+}
 
 fn ground(path: &str) -> String {
-    fs::read_to_string(format!("{}/{}", GROUND_DIR, path)).expect("ground header missing")
+    fs::read_to_string(format!("{}/{}", GROUND_DIR(), path)).expect("ground header missing")
 }
 
 use snort3::main::reload_tuner::{RELOAD_MAX_WORK_PER_PACKET, RELOAD_MAX_WORK_WHEN_IDLE};
@@ -108,7 +124,7 @@ use snort3::network_inspectors::perf_monitor::perf_reload_tuner::*;
 
 #[test]
 fn ground_header_identity() {
-    let path = format!("{}/perf_reload_tuner.h", GROUND_DIR);
+    let path = format!("{}/perf_reload_tuner.h", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(
         md5_hex(&bytes),
@@ -155,13 +171,13 @@ fn ground_tune_faces_delegate_to_tune_resources() {
 fn ground_registration_site_match() {
     // perf_module.cc:363-365 — the registration site
     let text = fs::read_to_string(
-        "/opt/data/snort3-src/src/network_inspectors/perf_monitor/perf_module.cc",
+        ground_lit_1(),
     ).expect("ground perf_module.cc missing");
     assert!(text.contains("sc->register_reload_handler(new PerfMonReloadTuner(config->flowip_memcap));"));
     assert!(text.contains("PigPen::snort_is_reloading() && strcmp(fqn, \"perf_monitor\") == 0"));
     // PERF_NAME (perf_module.h:31)
     let modh = fs::read_to_string(
-        "/opt/data/snort3-src/src/network_inspectors/perf_monitor/perf_module.h",
+        ground_lit_2(),
     ).expect("ground perf_module.h missing");
     assert!(modh.contains("#define PERF_NAME \"perf_monitor\""));
     assert_eq!(PERF_NAME, "perf_monitor");

@@ -49,6 +49,14 @@ use snort3::packet_io::seam::{
     SFDAQ_MODE_INLINE, SFDAQ_MODE_PASSIVE, SFDAQ_MODE_READ_FILE, SFDAQ_MODE_UNSET,
 };
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/packet_io/trough.h", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!("../tools/sfmod_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/sfmod_harness/vectors_faceA.txt");
 const NEXTMD: &str = include_str!("../NEXT.md");
@@ -58,20 +66,20 @@ const NEXTMD: &str = include_str!("../NEXT.md");
 /// state-aware census arm walks it, cited):
 fn ground_cc() -> String {
     std::fs::read_to_string(format!(
-        "/opt/data/snort3-src/src/packet_io/{}module.cc",
+        "{}/src/packet_io/{}module.cc", ground_base(),
         concat!("sf", "daq_")
     ))
     .expect("the ground pair .cc (READ-ONLY ground)")
 }
 fn ground_h() -> String {
     std::fs::read_to_string(format!(
-        "/opt/data/snort3-src/src/packet_io/{}module.h",
+        "{}/src/packet_io/{}module.h", ground_base(),
         concat!("sf", "daq_")
     ))
     .expect("the ground pair .h")
 }
 fn trough_h() -> String {
-    std::fs::read_to_string("/opt/data/snort3-src/src/packet_io/trough.h").expect("the rider face")
+    std::fs::read_to_string(ground_lit_1()).expect("the rider face")
 }
 
 /// the port source (runtime read):
@@ -704,8 +712,8 @@ fn quad_carries_zero_test_faces_and_landmines_stay() {
     const PT_ROW: &str = concat!("packet_", "trac", "er"); // 3-way concat: the
     // contiguous foreign-row token NEVER rides THIS twin (own-twin law)
     let pt = std::fs::read_to_string(format!(
-        "/opt/data/snort3-src/src/packet_io/{PT_ROW}.cc"
-    ))
+        "{}/src/packet_io/{PT_ROW}.cc"
+    , ground_base()))
     .expect("the rank-later gate candidate (READ-ONLY ground)");
     assert_eq!(pt.matches("TEST_CASE").count(), 10);
     // the misc9 landmine NAMING law (the family NEVER introduces):

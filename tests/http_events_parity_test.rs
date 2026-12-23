@@ -7,6 +7,14 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/http_msg_start_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/pub_sub/http_events.h", ground_base())).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -90,7 +98,7 @@ fn md5_hex(bytes: &[u8]) -> String {
 
 #[test]
 fn http_events_ground_identity() {
-    let h_path = Path::new("/opt/data/snort3-src/src/pub_sub/http_events.h");
+    let h_path = Path::new(ground_lit_1());
     let h_bytes = read(h_path);
     let h_md5 = md5_hex(&h_bytes);
     let h_lines = h_bytes.iter().filter(|&&b| b == b'\n').count();

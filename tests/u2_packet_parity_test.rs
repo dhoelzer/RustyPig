@@ -2,6 +2,9 @@
 //! md5 4c6ac6d74919e7395e92f34ecc36a636) + log/u2_packet.cc (205 L,
 //! md5 7811eedaadd0edb821c1e2f614753177).
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn md5(bytes: &[u8]) -> String {
     // the harness's OWN md5sum home (the act_parity_test.rs :50 precedent)
     let mut child = std::process::Command::new("md5sum")
@@ -27,7 +30,7 @@ const U2_PACKET_H_MD5: &str = "4c6ac6d74919e7395e92f34ecc36a636";
 const U2_PACKET_CC_MD5: &str = "7811eedaadd0edb821c1e2f614753177";
 
 fn ground(rel: &str) -> Vec<u8> {
-    std::fs::read(format!("/opt/data/snort3-src/src/log/{rel}")).expect("read ground file")
+    std::fs::read(format!("{}/src/log/{rel}", ground_base())).expect("read ground file")
 }
 
 // ---------------------------------------------------------------------------

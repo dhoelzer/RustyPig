@@ -50,6 +50,14 @@ use snort3::ips_options::ips_metadata::{
 };
 use snort3::main::snort_configp::SnortConfig;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_metadata.cc", ground_base())).as_str()
+}
 fn otn() -> OtnHandle {
     Rc::new(RefCell::new(OptTreeNode::new()))
 }
@@ -251,7 +259,7 @@ fn r12_landed_ground_source_faces() {
     // posture — pin the ground cite strings). The ground tree lives at
     // /opt/data/snort3-src (the authority @ fe29cbe7403a), read at RUNTIME
     // (the a-c-m-d parity twin's :43 posture).
-    let src = read("/opt/data/snort3-src/src/ips_options/ips_metadata.cc");
+    let src = read(ground_lit_1());
     // cc:40 the wildcard param (the FIRST "*" param of the fleet)
     assert!(src.contains(r#""*","#));
     // cc:73-:74 the config-read leg (the FIRST config-READ inside a set())

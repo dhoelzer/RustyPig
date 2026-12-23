@@ -50,6 +50,9 @@ use snort3::main::snort_configp::SnortConfig;
 use snort3::framework::value::Value;
 use snort3::log::messages::LogEngine;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const NEXTMD: &str = "/opt/data/snort3-rust/NEXT.md";
 const ROOT: &str = "/opt/data/snort3-rust";
 
@@ -126,7 +129,7 @@ fn md5_rust(input: &[u8]) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("/opt/data/snort3-src/src/{rel}"))
+    read(&format!("{}/src/{rel}", ground_base()))
 }
 
 // ==========================================================================

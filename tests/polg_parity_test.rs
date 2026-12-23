@@ -34,12 +34,32 @@ use snort3::main::policy::{
 };
 use snort3::main::policy::{CHECKSUM_FLAG__ALL, CHECKSUM_FLAG__DEF};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/test/CMakeLists.txt", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!(concat!("../tools/p", "lg_harness/vectors.txt"));
 const VECTORS_FACE_A: &str = include_str!(concat!("../tools/p", "lg_harness/vectors_faceA.txt"));
 const NEXTMD: &str = include_str!(concat!("../NE", "XT.md"));
 
-const CC: &str = concat!("/opt/data/snort3-src/src/mai", "n/poli", "cy.cc");
-const HH: &str = concat!("/opt/data/snort3-src/src/mai", "n/poli", "cy.h");
+#[expect(non_snake_case)]
+fn CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/policy.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn HH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/policy.h", ground_base())).as_str()
+}
 const RS: &str = concat!("/opt/data/snort3-rust/src/mai", "n/poli", "cy.rs");
 const HARNESS: &str = concat!("/opt/data/snort3-rust/tools/p", "lg_harness");
 
@@ -73,8 +93,8 @@ fn vline(prefix: &str) -> String {
 // ==========================================================================
 #[test]
 fn p01_ground_pair_identity() {
-    let cc = read(CC);
-    let hh = read(HH);
+    let cc = read(CC());
+    let hh = read(HH());
     assert_eq!(cc.lines().count(), 493, "the cc 493 L face NEVER drifts");
     assert_eq!(hh.lines().count(), 409, "the h 409 L face NEVER drifts");
     assert_eq!(493 + 409, 902, "the pair ledger the docs row cites");
@@ -89,12 +109,12 @@ fn p01_ground_pair_identity() {
         "the h md5 NEVER drifts"
     );
     // main/CMakeLists seats :4 (h) + :43 (cc) PLAIN, grep-count-1 each:
-    let cm = read(concat!("/opt/data/snort3-src/src/mai", "n/CMakeLists.txt"));
+    let cm = read(ground_lit_1());
     assert_eq!(cm.lines().filter(|l| l.trim() == "policy.h").count(), 1);
     assert_eq!(cm.lines().filter(|l| l.trim() == "policy.cc").count(), 1);
     // main/test EXACTLY-2 add-cppu-test dialect faces, the row TU named
     // EXACTLY-0 (the CppUTest dialect host NEVER reaches this pair):
-    let tc = read(concat!("/opt/data/snort3-src/src/mai", "n/te", "st/CMakeLists.txt"));
+    let tc = read(ground_lit_2());
     assert_eq!(tc.matches(&["add_cp", "putest"].concat()).count(), 2, "the EXACTLY-2 suites face");
     assert_eq!(tc.matches("policy").count(), 0, "the row TU named ZERO by the dialect dir");
 }
@@ -106,7 +126,7 @@ fn p01_ground_pair_identity() {
 // ==========================================================================
 #[test]
 fn p02_gate_arms_measured_at_ground() {
-    let cc = read(CC);
+    let cc = read(CC());
     let lines: Vec<&str> = cc.lines().collect();
     assert_eq!(
         cc.matches(&["#if", "def UNIT_TEST"].concat()).count(),
@@ -374,8 +394,8 @@ fn p08_census_flip_tripwire_walk() {
 // ==========================================================================
 #[test]
 fn p09_statics_census_and_self_law() {
-    let cc = read(CC);
-    let hh = read(HH);
+    let cc = read(CC());
+    let hh = read(HH());
     let rs = read(RS);
     assert_eq!(cc.lines().filter(|l| l.starts_with("static ")).count(), 4, "the cc ^static face EXACTLY-4");
     assert_eq!(hh.matches("THREAD_LOCAL").count(), 0, "the h THREAD_LOCAL face 0");
@@ -471,7 +491,7 @@ fn p12_token_zero_and_gate_transcript() {
 // ==========================================================================
 #[test]
 fn p13_nsdmi_pins_vs_ground() {
-    let hh = read(HH);
+    let hh = read(HH());
     assert_eq!(hh.matches("uint8_t min_ttl = 1;").count(), 1);
     assert_eq!(hh.matches("int hs_timeout = -1;").count(), 1);
     let np = NetworkPolicy::default();

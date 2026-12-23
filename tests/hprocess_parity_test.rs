@@ -23,6 +23,14 @@ use snort3::main::processp::*;
 
 use std::io::Write;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!(concat!("../tools/h", "process_harness/vectors.txt"));
 const VECTORS_FACE_A: &str =
     include_str!(concat!("../tools/h", "process_harness/vectors_faceA.txt"));
@@ -297,7 +305,7 @@ impl ProcessWorld for MockWorld {
 // ======================================================================
 #[test]
 fn t1_ground_pair_and_zero_gate_dialect() {
-    let src = "/opt/data/snort3-src/src";
+    let src = ground_lit_1();
     let cc = std::fs::read(format!("{src}/main/process.cc")).unwrap();
     let h = std::fs::read(format!("{src}/main/process.h")).unwrap();
     let mh = std::fs::read(format!("{src}/main.h")).unwrap();

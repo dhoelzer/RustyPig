@@ -5,6 +5,9 @@
 //! own `color_table` fixture (test/http_msg_head_shared_util_test.cc:51-:64)
 //! and the ground source's fall-through to `HttpCommon::STAT_OTHER`.
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(path: &str) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {path}: {e}"))
 }
@@ -72,7 +75,7 @@ fn md5_rust(input: &[u8]) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("/opt/data/snort3-src/src/{rel}"))
+    read(&format!("{}/src/{rel}", ground_base()))
 }
 
 

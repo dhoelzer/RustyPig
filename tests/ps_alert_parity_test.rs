@@ -17,12 +17,18 @@ use snort3::protocols::packet::Packet;
 use snort3::sfip::sf_cidr::SfCidr;
 use snort3::sfip::sf_ip::SfIp;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn ground(path: &str) -> String {
     std::fs::read_to_string(path).expect("read ground file")
 }
 
-const GROUND_PORT_SCAN_CC: &str =
-    "/opt/data/snort3-src/src/network_inspectors/port_scan/port_scan.cc";
+#[expect(non_snake_case)]
+fn GROUND_PORT_SCAN_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/port_scan.cc", ground_base())).as_str()
+}
 
 fn md5_of(txt: &str) -> String {
     use std::io::Write;
@@ -110,7 +116,7 @@ fn free_packet(p: &mut Packet) {
 fn u71_ground_identity() {
     // port_scan.cc identity (wc + md5). U71 pin: 520 L,
     // md5 1f2badf1ab730b178103b4a17b8d0562.
-    let txt = ground(GROUND_PORT_SCAN_CC);
+    let txt = ground(GROUND_PORT_SCAN_CC());
     assert_eq!(txt.lines().count(), 520, "port_scan.cc line count");
     assert_eq!(
         md5_of(&txt),

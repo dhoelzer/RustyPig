@@ -12,6 +12,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house std-only MD5 block (spliced from the prior mp_data_bus suite)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -92,7 +95,11 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/framework";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework", ground_base())).as_str()
+}
 
 use snort3::framework::data_bus::{DataEvent, DataHandler};
 use snort3::framework::mp_data_bus::{
@@ -105,7 +112,7 @@ use snort3::framework::mp_data_bus::{
 
 #[test]
 fn ground_header_identity() {
-    let path = format!("{}/mp_data_bus.h", GROUND_DIR);
+    let path = format!("{}/mp_data_bus.h", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "924b57040b11b89cd8d874d3a1ec9dee", "mp_data_bus.h md5");
     let text = String::from_utf8_lossy(&bytes);
@@ -114,7 +121,7 @@ fn ground_header_identity() {
 
 #[test]
 fn ground_cc_identity() {
-    let path = format!("{}/mp_data_bus.cc", GROUND_DIR);
+    let path = format!("{}/mp_data_bus.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "772b96ed01b4d4dc0d4d03ef2866f4c2", "mp_data_bus.cc md5");
     let text = String::from_utf8_lossy(&bytes);

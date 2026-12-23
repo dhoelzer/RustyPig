@@ -10,6 +10,14 @@
 
 use std::fs;
 use std::path::Path;
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| ground_base()).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -92,7 +100,7 @@ fn md5_hex(bytes: &[u8]) -> String {
 use snort3::latency::packet_latency::{force_enabled, set_force_enable};
 
 fn ground(rel: &str) -> String {
-    let p = Path::new("/opt/data/snort3-src").join(rel);
+    let p = Path::new(ground_lit_1()).join(rel);
     fs::read_to_string(&p).unwrap_or_else(|e| panic!("read {}: {e}", p.display()))
 }
 const H: &str = "src/latency/packet_latency.h";

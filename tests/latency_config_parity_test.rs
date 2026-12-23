@@ -3,9 +3,24 @@
 //! Ground is read at RUNTIME from /opt/data/snort3-src (row-61 law: NEVER
 //! include_str! the ground).
 
-const GROUND_CFG: &str = "/opt/data/snort3-src/src/latency/latency_config.h";
-const GROUND_PKT: &str = "/opt/data/snort3-src/src/latency/packet_latency_config.h";
-const GROUND_RULE: &str = "/opt/data/snort3-src/src/latency/rule_latency_config.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_CFG() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/latency/latency_config.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_PKT() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/latency/packet_latency_config.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_RULE() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/latency/rule_latency_config.h", ground_base())).as_str()
+}
 
 const LANDING: &str = "/opt/data/snort3-rust/src/latency/latency_config.rs";
 
@@ -108,15 +123,15 @@ fn sread(p: &str) -> Vec<u8> {
 fn t1_ground_identity()
 {
     // both ground headers @ fe29cbe7403a
-    assert_eq!(md5_hex(&sread(GROUND_CFG)), GROUND_CFG_MD5, "ground latency_config.h md5");
-    assert_eq!(md5_hex(&sread(GROUND_PKT)), GROUND_PKT_MD5, "ground packet_latency_config.h md5");
-    assert_eq!(md5_hex(&sread(GROUND_RULE)), GROUND_RULE_MD5, "ground rule_latency_config.h md5");
+    assert_eq!(md5_hex(&sread(GROUND_CFG())), GROUND_CFG_MD5, "ground latency_config.h md5");
+    assert_eq!(md5_hex(&sread(GROUND_PKT())), GROUND_PKT_MD5, "ground packet_latency_config.h md5");
+    assert_eq!(md5_hex(&sread(GROUND_RULE())), GROUND_RULE_MD5, "ground rule_latency_config.h md5");
 
-    let lb = sread(GROUND_CFG);
+    let lb = sread(GROUND_CFG());
     assert_eq!(lb.len(), 1385, "ground latency_config.h bytes");
-    let lb = sread(GROUND_PKT);
+    let lb = sread(GROUND_PKT());
     assert_eq!(lb.len(), 1511, "ground packet_latency_config.h bytes");
-    let lb = sread(GROUND_RULE);
+    let lb = sread(GROUND_RULE());
     assert_eq!(lb.len(), 1616, "ground rule_latency_config.h bytes");
 }
 
@@ -182,17 +197,17 @@ fn t5_latency_config_aggregate()
 fn t6_ground_faces_present()
 {
     // the ground headers carry the verbatim faces the twin pins
-    let cfg = String::from_utf8_lossy(&sread(GROUND_CFG)).to_string();
+    let cfg = String::from_utf8_lossy(&sread(GROUND_CFG())).to_string();
     assert!(cfg.contains("struct LatencyConfig"), "ground LatencyConfig");
     assert!(cfg.contains("PacketLatencyConfig packet_latency;"), "ground packet member");
     assert!(cfg.contains("RuleLatencyConfig rule_latency;"), "ground rule member");
     assert!(cfg.contains("extern THREAD_LOCAL const snort::Trace* latency_trace;"), "ground latency_trace seat");
 
-    let pkt = String::from_utf8_lossy(&sread(GROUND_PKT)).to_string();
+    let pkt = String::from_utf8_lossy(&sread(GROUND_PKT())).to_string();
     assert!(pkt.contains("hr_duration max_time = CLOCK_ZERO;"), "ground max_time NSDMI");
     assert!(pkt.contains("return max_time > CLOCK_ZERO;"), "ground enabled() body");
 
-    let rule = String::from_utf8_lossy(&sread(GROUND_RULE)).to_string();
+    let rule = String::from_utf8_lossy(&sread(GROUND_RULE())).to_string();
     assert!(rule.contains("hr_duration max_time = 0_ticks;"), "ground rule max_time NSDMI");
     assert!(rule.contains("bool allow_reenable() const { return max_suspend_time > 0_ticks; }"), "ground allow_reenable");
 }

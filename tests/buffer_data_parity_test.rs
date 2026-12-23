@@ -9,8 +9,19 @@
 
 use snort3::helpers::buffer_data::BufferData;
 
-const GROUND_CC: &str = "/opt/data/snort3-src/src/helpers/buffer_data.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/helpers/buffer_data.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/helpers/buffer_data.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/helpers/buffer_data.h", ground_base())).as_str()
+}
 
 fn md5_hex(bytes: &[u8]) -> String {
     // the era twin's std-only m-d-5 (the h-l-p/a-c-m-d pre-c-e-d-e-n-t face)
@@ -78,8 +89,8 @@ fn md5_rust(input: &[u8]) -> String {
 /// Test 1: the ground pair identity — md5s + the skeleton faces.
 #[test]
 fn ground_pair_identity() {
-    let cc = std::fs::read_to_string(GROUND_CC).expect("ground cc unreadable");
-    let h = std::fs::read_to_string(GROUND_H).expect("ground h unreadable");
+    let cc = std::fs::read_to_string(GROUND_CC()).expect("ground cc unreadable");
+    let h = std::fs::read_to_string(GROUND_H()).expect("ground h unreadable");
     assert_eq!(
         md5_hex(cc.as_bytes()),
         "1917968368a10ddca3feec67134490d2",

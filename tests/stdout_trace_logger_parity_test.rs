@@ -42,14 +42,25 @@ use snort3::tracer::stdout_trace_logger::{
 };
 use snort3::utils::util::TimeCfg;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 /// The runtime ground reader (the house law — ground lives OUTSIDE the cargo
 /// tree, read at RUNTIME, NEVER include_str!).
 fn read(p: &str) -> String {
     std::fs::read_to_string(p).expect(p)
 }
 
-const CC: &str = "/opt/data/snort3-src/src/tracer/stdout_trace_logger.cc";
-const H: &str = "/opt/data/snort3-src/src/tracer/stdout_trace_logger.h";
+#[expect(non_snake_case)]
+fn CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/tracer/stdout_trace_logger.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/tracer/stdout_trace_logger.h", ground_base())).as_str()
+}
 
 fn v4(s: &str) -> SfIp {
     let mut ip = SfIp::new();
@@ -82,7 +93,7 @@ fn full_v4_face(sip: &SfIp, dip: &SfIp) -> TracePacketReadFace {
 
 #[test]
 fn r01_s_name_s_help_match_ground() {
-    let h = read(H);
+    let h = read(H());
     // h :26 `#define S_NAME "stdout_trace"`
     assert!(h.contains(r#"#define S_NAME "stdout_trace""#), "h :26 S_NAME define");
     // h :27 `#define S_HELP "trace logger that prints to stdout"`
@@ -98,7 +109,7 @@ fn r01_s_name_s_help_match_ground() {
 
 #[test]
 fn r02_class_faces_match_ground() {
-    let h = read(H);
+    let h = read(H());
     // h :32 `class StdoutTrace : public TraceLoggerPlug`
     assert!(h.contains("class StdoutTrace : public TraceLoggerPlug"), "h :32 StdoutTrace class");
     // h :42 `FILE* file;`
@@ -114,7 +125,7 @@ fn r02_class_faces_match_ground() {
 
 #[test]
 fn r03_fprintf_format_string_verbatim() {
-    let cc = read(CC);
+    let cc = read(CC());
     // cc :51 `fprintf(file, "%s%c%u:%s%s:%s:%d: %s",`
     assert!(
         cc.contains(r#"fprintf(file, "%s%c%u:%s%s:%s:%d: %s","#),
@@ -136,7 +147,7 @@ fn r03_fprintf_format_string_verbatim() {
 
 #[test]
 fn r04_ctor_face() {
-    let cc = read(CC);
+    let cc = read(CC());
     // cc :44 `StdoutTrace::StdoutTrace() : TraceLoggerPlug(S_NAME), file(stdout)`
     assert!(
         cc.contains("StdoutTrace::StdoutTrace() : TraceLoggerPlug(S_NAME), file(stdout)"),
@@ -160,7 +171,7 @@ fn r04_ctor_face() {
 
 #[test]
 fn r05_module_ctor_face() {
-    let cc = read(CC);
+    let cc = read(CC());
     // cc :37 `StdoutTraceModule::StdoutTraceModule() : Module(S_NAME, S_HELP)`
     assert!(
         cc.contains("StdoutTraceModule::StdoutTraceModule() : Module(S_NAME, S_HELP)"),
@@ -175,7 +186,7 @@ fn r05_module_ctor_face() {
 
 #[test]
 fn r06_trace_api_record() {
-    let cc = read(CC);
+    let cc = read(CC());
     // cc :73 `static const TraceLogApi trace_api =`
     assert!(cc.contains("static const TraceLogApi trace_api ="), "cc :73 trace_api decl");
     // cc :76 PT_TRACE, cc :78 TRACE_LOGAPI_VERSION, cc :80 PLUGIN_SO_RELOAD,
@@ -211,7 +222,7 @@ fn r06_trace_api_record() {
 
 #[test]
 fn r07_exported_table() {
-    let cc = read(CC);
+    let cc = read(CC());
     // cc :95 `const BaseApi* stdout_trace_logger[] =`
     assert!(cc.contains("const BaseApi* stdout_trace_logger[] ="), "cc :95 table decl");
     // cc :98 `&trace_api.base,` + cc :99 `nullptr`
@@ -275,7 +286,7 @@ fn r08_log_format_face_contract() {
 
 #[test]
 fn r09_lifecycle_faces() {
-    let cc = read(CC);
+    let cc = read(CC());
     // cc :63 `static Module* mod_ctor() { return new StdoutTraceModule; }`
     assert!(cc.contains("static Module* mod_ctor() { return new StdoutTraceModule; }"), "cc :63 mod_ctor");
     // cc :64 `static void mod_dtor(Module* m) { delete m; }`

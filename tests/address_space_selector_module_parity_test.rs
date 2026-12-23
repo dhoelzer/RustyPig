@@ -8,8 +8,19 @@
 use snort3::policy_selectors::address_space_selector::address_space_selector_module_impls::*;
 use snort3::framework::counts::CountType;
 
-const GROUND_CC: &str = "/opt/data/snort3-src/src/policy_selectors/address_space_selector/address_space_selector_module.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/policy_selectors/address_space_selector/address_space_selector_module.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/policy_selectors/address_space_selector/address_space_selector_module.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/policy_selectors/address_space_selector/address_space_selector_module.h", ground_base())).as_str()
+}
 
 // ---------------------------------------------------------------------------
 // House MD5 helper (verbatim from tests/normalize_impls_parity_test.rs)
@@ -97,7 +108,7 @@ fn md5_hex(data: &[u8]) -> String {
 
 #[test]
 fn ground_identity_cc() {
-    let data = std::fs::read(GROUND_CC).expect("failed to read ground address_space_selector_module.cc");
+    let data = std::fs::read(GROUND_CC()).expect("failed to read ground address_space_selector_module.cc");
     let md5 = md5_hex(&data);
     let newlines = data.iter().filter(|&&b| b == b'\n').count();
     let lines = if data.last() == Some(&b'\n') { newlines } else { newlines + 1 };
@@ -110,7 +121,7 @@ fn ground_identity_cc() {
 
 #[test]
 fn ground_identity_h() {
-    let data = std::fs::read(GROUND_H).expect("failed to read ground address_space_selector_module.h");
+    let data = std::fs::read(GROUND_H()).expect("failed to read ground address_space_selector_module.h");
     let md5 = md5_hex(&data);
     let newlines = data.iter().filter(|&&b| b == b'\n').count();
     let lines = if data.last() == Some(&b'\n') { newlines } else { newlines + 1 };

@@ -10,8 +10,19 @@
 
 use std::path::Path;
 
-const GROUND: &str = "/opt/data/snort3-src/src/network_inspectors/normalize/norm_module.cc";
-const GROUND_H: &str = "/opt/data/snort3-src/src/network_inspectors/normalize/norm_module.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/normalize/norm_module.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/normalize/norm_module.h", ground_base())).as_str()
+}
 
 fn rd(p: &str) -> String {
     std::fs::read_to_string(p).unwrap_or_else(|e| panic!("cannot read {p}: {e}"))
@@ -160,9 +171,9 @@ fn ground_param_table(lines: &[String], table: &str) -> Vec<(String, String, Opt
 #[test]
 fn ground_header_identity() {
     // md5 0cd73e8800aee47d3c8a8c1502871533 / 65 L / 2307 B — twin header pin.
-    let bytes = read_bytes(Path::new(GROUND_H));
+    let bytes = read_bytes(Path::new(GROUND_H()));
     assert_eq!(bytes.len(), 2307, "norm_module.h byte count drifted");
-    let text = rd(GROUND_H);
+    let text = rd(GROUND_H());
     assert_eq!(text.lines().count(), 65, "norm_module.h line count drifted");
     let digest = md5_hex(&bytes);
     assert_eq!(digest, "0cd73e8800aee47d3c8a8c1502871533");
@@ -170,7 +181,7 @@ fn ground_header_identity() {
 
 #[test]
 fn ground_ip4_table() {
-    let lines: Vec<String> = rd(GROUND).lines().map(|l| l.to_string()).collect();
+    let lines: Vec<String> = rd(GROUND()).lines().map(|l| l.to_string()).collect();
     let entries = ground_param_table(&lines, "norm_ip4_params");
     let expected: Vec<(&str, &str, Option<&str>)> = vec![
         ("base", "PT_BOOL", Some("false")),
@@ -189,7 +200,7 @@ fn ground_ip4_table() {
 
 #[test]
 fn ground_tcp_table() {
-    let lines: Vec<String> = rd(GROUND).lines().map(|l| l.to_string()).collect();
+    let lines: Vec<String> = rd(GROUND()).lines().map(|l| l.to_string()).collect();
     let entries = ground_param_table(&lines, "norm_tcp_params");
     let names: Vec<&str> = entries.iter().map(|e| e.0.as_str()).collect();
     let expected_names = [
@@ -213,7 +224,7 @@ fn ground_tcp_table() {
 
 #[test]
 fn ground_s_table() {
-    let lines: Vec<String> = rd(GROUND).lines().map(|l| l.to_string()).collect();
+    let lines: Vec<String> = rd(GROUND()).lines().map(|l| l.to_string()).collect();
     let entries = ground_param_table(&lines, "s_params");
     let expected: Vec<(&str, &str, Option<&str>)> = vec![
         ("ip4", "PT_TABLE", None),
@@ -235,7 +246,7 @@ fn rust_tables_match_ground() {
     use snort3::framework::parameter::Type;
     use snort3::network_inspectors::normalize::norm_module_impls::*;
 
-    let lines: Vec<String> = rd(GROUND).lines().map(|l| l.to_string()).collect();
+    let lines: Vec<String> = rd(GROUND()).lines().map(|l| l.to_string()).collect();
 
     // ip4 table
     let g = ground_param_table(&lines, "norm_ip4_params");
@@ -285,7 +296,7 @@ fn rust_tables_match_ground() {
     assert_eq!(S_PARAMS.last().unwrap().ptype, Type::PtMax);
 
     // NORM_NAME / NORM_HELP from the header
-    let h = rd(GROUND_H);
+    let h = rd(GROUND_H());
     assert!(h.contains(r#"#define NORM_NAME "normalizer""#));
     assert!(h.contains(r#"#define NORM_HELP "packet scrubbing for inline mode""#));
     assert_eq!(NORM_NAME, "normalizer");

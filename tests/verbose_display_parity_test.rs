@@ -20,6 +20,10 @@ use snort3::main::snort_module::{NullWorld, LOGGING_FLAG__VERBOSE};
 use snort3::main::spine_world::SpineWorld;
 use snort3::parser::cmd_line::parse_cmd_line;
 
+#[allow(dead_code)] // ground referenced only in documentation, never in code
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 /// A minimal `SnortConfigWorld` recorder for the main-hook face.
 struct Rec {
     hook: Option<MainHook>,

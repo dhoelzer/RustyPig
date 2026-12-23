@@ -15,6 +15,18 @@
 use std::fs;
 use std::path::Path;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/parser/cmd_line.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/parser/cmd_line.h", ground_base())).as_str()
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -103,7 +115,7 @@ mod tests {
 
     #[test]
     fn ground_cc_identity() {
-        let p = Path::new("/opt/data/snort3-src/src/parser/cmd_line.cc");
+        let p = Path::new(ground_lit_1());
         assert!(p.exists(), "ground cmd_line.cc missing");
         let bytes = read(p);
         assert_eq!(md5_hex(&bytes), "921c7804db05a4f14cbae2cce5a4a11c");
@@ -115,7 +127,7 @@ mod tests {
 
     #[test]
     fn ground_h_identity() {
-        let p = Path::new("/opt/data/snort3-src/src/parser/cmd_line.h");
+        let p = Path::new(ground_lit_2());
         assert!(p.exists(), "ground cmd_line.h missing");
         let bytes = read(p);
         assert_eq!(md5_hex(&bytes), "f5948e7a0140f6ec6938d31beb2f0d98");

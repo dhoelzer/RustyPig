@@ -10,6 +10,9 @@ use std::path::Path;
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/flow_cache_parity_test.rs)
 // ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -90,23 +93,27 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_FLOW_DIR: &str = "/opt/data/snort3-src/src/flow";
+#[expect(non_snake_case)]
+fn GROUND_FLOW_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/flow", ground_base())).as_str()
+}
 
 #[test]
 fn ground_identity_flow_cache_cluster() {
-    let hc = read(Path::new(&format!("{}/flow_cache.h", GROUND_FLOW_DIR)));
+    let hc = read(Path::new(&format!("{}/flow_cache.h", GROUND_FLOW_DIR())));
     assert_eq!(md5_hex(&hc), "65116add620bb976cc83e5e7f5cd478a", "flow_cache.h md5");
     assert_eq!(String::from_utf8_lossy(&hc).lines().count(), 237, "flow_cache.h lines");
 
-    let cc = read(Path::new(&format!("{}/flow_cache.cc", GROUND_FLOW_DIR)));
+    let cc = read(Path::new(&format!("{}/flow_cache.cc", GROUND_FLOW_DIR())));
     assert_eq!(md5_hex(&cc), "a11ffe22e1e35c7db05306477b9d9202", "flow_cache.cc md5");
     assert_eq!(String::from_utf8_lossy(&cc).lines().count(), 984, "flow_cache.cc lines");
 
-    let fc = read(Path::new(&format!("{}/flow_config.h", GROUND_FLOW_DIR)));
+    let fc = read(Path::new(&format!("{}/flow_config.h", GROUND_FLOW_DIR())));
     assert_eq!(md5_hex(&fc), "2801413f229db5e296f61408d527e490", "flow_config.h md5");
     assert_eq!(String::from_utf8_lossy(&fc).lines().count(), 49, "flow_config.h lines");
 
-    let ha = read(Path::new(&format!("{}/ha.cc", GROUND_FLOW_DIR)));
+    let ha = read(Path::new(&format!("{}/ha.cc", GROUND_FLOW_DIR())));
     assert_eq!(md5_hex(&ha), "d6da7999066d1bbf5e6c824d0c357dfe", "ha.cc md5");
     assert_eq!(String::from_utf8_lossy(&ha).lines().count(), 999, "ha.cc lines");
 }

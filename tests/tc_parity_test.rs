@@ -61,6 +61,26 @@ use snort3::main::thread_config::*;
 
 use std::sync::Arc;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/thread_config.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/thread_config.h", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/snort.cc", ground_base())).as_str()
+}
+fn ground_lit_4() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/catch/unit_test.cc", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!("../tools/tc_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/tc_harness/vectors_faceA.txt");
 const RS: &str = include_str!("../src/main/thread_config.rs");
@@ -645,7 +665,7 @@ fn tc_gate_row_tripwires() {
     //     TEST_CASE( EXACTLY-14, the WITH-SPACE gre shape grep-0, the
     //     inner HAVE_NUMA hinge at :797, the include-arm :34-:35 drift
     //     face (PLAN banked :34 — disk :35 wins, the cite-drift law).
-    let cc = std::fs::read("/opt/data/snort3-src/src/main/thread_config.cc")
+    let cc = std::fs::read(ground_lit_1())
         .expect("ground cc present");
     let cc = String::from_utf8(cc).expect("ground cc utf8");
     let lines: Vec<&str> = cc.lines().collect();
@@ -661,7 +681,7 @@ fn tc_gate_row_tripwires() {
 
     // --- (c) THE h face: 95 L NOT the banked "86" token (the drift
     //     face the harness ground-identity greps re-prove EVERY build).
-    let h = std::fs::read("/opt/data/snort3-src/src/main/thread_config.h")
+    let h = std::fs::read(ground_lit_2())
         .expect("ground h present");
     let h = String::from_utf8(h).expect("ground h utf8");
     assert_eq!(h.lines().count(), 95, "ground h 95 L — NOT 86 (h-95-not-86 face)");
@@ -725,9 +745,9 @@ fn tc_gate_row_tripwires() {
     // --- (i) the init-ORDER proof faces (upstream cites, NEVER edited):
     //     snort.cc:109 boots init() and the upstream runner shape lives
     //     at unit_test.cc:26 — the E10 runner law's ground home.
-    let sn = std::fs::read_to_string("/opt/data/snort3-src/src/main/snort.cc").expect("ground snort.cc");
+    let sn = std::fs::read_to_string(ground_lit_3()).expect("ground snort.cc");
     assert_eq!(sn.lines().nth(108).map(str::to_string), Some("    ThreadConfig::init();".to_string()), "the snort.cc:109 init-order law face");
-    let ut = std::fs::read_to_string("/opt/data/snort3-src/src/catch/unit_test.cc").expect("ground unit_test.cc");
+    let ut = std::fs::read_to_string(ground_lit_4()).expect("ground unit_test.cc");
     assert!(ut.contains("#define CATCH_CONFIG_RUNNER"), "the upstream RUNNER shape (unit_test.cc) — the tc_gate_main.cc law it mirrors");
     assert!(std::fs::read_to_string("tools/tc_harness/tc_gate_main.cc").expect("tracked runner main present").contains("#define CATCH_CONFIG_RUNNER"), "the row's RUNNER TU rides the same shape (first-ever tracked main TU)");
 }

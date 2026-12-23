@@ -9,22 +9,29 @@ use snort3::network_inspectors::port_scan::ipobj::*;
 use snort3::sfip::sf_cidr::SfCidr;
 use snort3::sfip::sf_ip::SfIp;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn ground(path: &str) -> String {
     fs::read_to_string(path).expect("ground header missing")
 }
 
-const GROUND_IPOBJH: &str = "/opt/data/snort3-src/src/network_inspectors/port_scan/ipobj.h";
+#[expect(non_snake_case)]
+fn GROUND_IPOBJH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/ipobj.h", ground_base())).as_str()
+}
 
 #[test]
 fn ground_identity() {
-    let h = ground(GROUND_IPOBJH);
+    let h = ground(GROUND_IPOBJH());
     assert_eq!(h.lines().count(), 86, "ipobj.h 86 L");
     assert_eq!(h.len(), 2373, "ipobj.h 2373 B");
 }
 
 #[test]
 fn struct_fields_match_ground() {
-    let h = ground(GROUND_IPOBJH);
+    let h = ground(GROUND_IPOBJH());
     // PORTRANGE: port_lo, port_hi (h :39-:40)
     let pr = h.split("struct PORTRANGE").nth(1).unwrap();
     assert!(pr.contains("unsigned port_lo"), "PORTRANGE.port_lo");
@@ -137,16 +144,20 @@ fn ipset_contains_notflag_excludes() {
  * md5 b3437a9a0aafa368b3e465859a26fb45 (pinned in-test below).
  * ====================================================================== */
 
-const GROUND_IPOBJCC: &str = "/opt/data/snort3-src/src/network_inspectors/port_scan/ipobj.cc";
+#[expect(non_snake_case)]
+fn GROUND_IPOBJCC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/ipobj.cc", ground_base())).as_str()
+}
 
 #[test]
 fn u72_ground_identity() {
     // House law: shell out to md5sum; never a pure-Rust MD5 copy.
-    let cc = ground(GROUND_IPOBJCC);
+    let cc = ground(GROUND_IPOBJCC());
     assert_eq!(cc.lines().count(), 459, "ipobj.cc 459 L");
     assert_eq!(cc.len(), 10700, "ipobj.cc 10700 B");
     let out = std::process::Command::new("md5sum")
-        .arg(GROUND_IPOBJCC)
+        .arg(GROUND_IPOBJCC())
         .output()
         .expect("md5sum");
     let md5 = String::from_utf8_lossy(&out.stdout);

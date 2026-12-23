@@ -37,8 +37,15 @@
 // suf-fix; THIS row's har-ness IS tools/dtag-har-ness, and THIS twin's dir
 // to-ke-n car-ri-ers the _harn-ess suf-fix in the ru-n-ti-me conc-at).
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const ROOT: &str = "/opt/data/snort3-rust";
-const GROUND_ROOT: &str = "/opt/data/snort3-src/src";
+#[expect(non_snake_case)]
+fn GROUND_ROOT() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 /// the GRO-U-ND-P-ai-r NA-ME by car-ri-er (NEV-ER ri-d-es JOI-NED he-re).
 fn gname() -> String {
@@ -86,7 +93,7 @@ fn self_scratch_path() -> String {
 }
 
 fn ground_path(ext: &str) -> String {
-    format!("{GROUND_ROOT}/de{}ction/{}.{}", "te", gname(), ext)
+    format!("{}/de{}ction/{}.{}", GROUND_ROOT(), "te", gname(), ext)
 }
 
 fn read(path: &str) -> String {
@@ -94,7 +101,7 @@ fn read(path: &str) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("{GROUND_ROOT}/{rel}"))
+    read(&format!("{}/{rel}", GROUND_ROOT()))
 }
 
 fn ground_or_fail(ext: &str) -> String {

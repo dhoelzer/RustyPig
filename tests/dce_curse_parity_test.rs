@@ -34,8 +34,15 @@ use snort3::service_inspectors::wizard::dce_curse::{
 use std::fs;
 use std::path::Path;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 /// The ground's src/service_inspectors/wizard/ tree.
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/service_inspectors/wizard";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/service_inspectors/wizard", ground_base())).as_str()
+}
 
 fn md5_hex(bytes: &[u8]) -> String {
     // house std-only MD5 (no md5 crate; the house-md5 law)
@@ -117,7 +124,7 @@ fn md5_hex(bytes: &[u8]) -> String {
 
 #[test]
 fn ground_header_identity() {
-    let text = fs::read_to_string(format!("{GROUND_DIR}/dce_curse.h"))
+    let text = fs::read_to_string(format!("{}/dce_curse.h", GROUND_DIR()))
         .unwrap_or_else(|e| panic!("cannot read dce_curse.h: {e}"));
     assert_eq!(
         md5_hex(text.as_bytes()),
@@ -129,7 +136,7 @@ fn ground_header_identity() {
 
 #[test]
 fn ground_cc_identity() {
-    let text = fs::read_to_string(format!("{GROUND_DIR}/dce_curse.cc"))
+    let text = fs::read_to_string(format!("{}/dce_curse.cc", GROUND_DIR()))
         .unwrap_or_else(|e| panic!("cannot read dce_curse.cc: {e}"));
     assert_eq!(
         md5_hex(text.as_bytes()),
@@ -180,7 +187,7 @@ fn parse_enum_discriminants(text: &str, enum_name: &str) -> Vec<(String, u32)> {
 
 #[test]
 fn pdu_type_enum_reparse() {
-    let cc = fs::read_to_string(format!("{GROUND_DIR}/dce_curse.cc")).unwrap();
+    let cc = fs::read_to_string(format!("{}/dce_curse.cc", GROUND_DIR())).unwrap();
     let ground = parse_enum_discriminants(&cc, "DceRpcPduType");
     // ground cc:28-52 — twenty-two entries, sequential from 0
     assert_eq!(ground.len(), 22, "DceRpcPduType entry count (cc:28-52)");
@@ -228,7 +235,7 @@ fn pdu_type_enum_reparse() {
 
 #[test]
 fn protocol_version_enum_reparse() {
-    let cc = fs::read_to_string(format!("{GROUND_DIR}/dce_curse.cc")).unwrap();
+    let cc = fs::read_to_string(format!("{}/dce_curse.cc", GROUND_DIR())).unwrap();
     let major = parse_enum_discriminants(&cc, "DceRpcProtoMajorVers");
     assert_eq!(major.len(), 2, "DceRpcProtoMajorVers entry count (cc:56-60)");
     assert_eq!(major[0], ("DCERPC_PROTO_MAJOR_VERS__4".into(), 4), "cc:58");

@@ -5,12 +5,19 @@
 
 use std::fs;
 
-const SRC_DIR: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 const CC_REL: &str = "network_inspectors/binder/bind_module.cc";
 const H_REL: &str = "network_inspectors/binder/bind_module.h";
 
 fn read_ground(rel: &str) -> Vec<String> {
-    let path = format!("{SRC_DIR}/{rel}");
+    let path = format!("{}/{rel}", SRC_DIR());
     fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("ground read failed for {path}: {e}"))
         .lines()

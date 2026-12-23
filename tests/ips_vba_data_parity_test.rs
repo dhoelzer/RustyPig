@@ -44,10 +44,17 @@ use snort3::ips_options::ips_vba_data::{
 // ---- the ground-text read face (the 21c/22 posture — runtime-read, never
 //      include_str! of the ground) ----
 
-const SRC: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 fn ground(rel: &str) -> String {
-    std::fs::read_to_string(format!("{SRC}/{rel}")).expect("ground face unreadable")
+    std::fs::read_to_string(format!("{}/{rel}", SRC())).expect("ground face unreadable")
 }
 
 // ---- r01: the ground body provenance (the row-24 identity pin) ----

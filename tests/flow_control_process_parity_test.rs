@@ -18,6 +18,9 @@
 use std::fs;
 use std::path::Path;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -98,7 +101,11 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/flow";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/flow", ground_base())).as_str()
+}
 
 fn cfg() -> snort3::flow::flow_config::FlowCacheConfig {
     snort3::flow::flow_config::FlowCacheConfig {
@@ -116,7 +123,7 @@ fn cfg() -> snort3::flow::flow_config::FlowCacheConfig {
 /// home. Pin byte count, line count, and md5.
 #[test]
 fn ground_identity_flow_control_process() {
-    let path = format!("{}/flow_control.cc", GROUND_DIR);
+    let path = format!("{}/flow_control.cc", GROUND_DIR());
     let bytes = read(Path::new(&path));
     assert_eq!(bytes.len(), 24429, "flow_control.cc byte count");
     assert_eq!(
@@ -136,7 +143,7 @@ fn ground_identity_flow_control_process() {
 /// and md5.
 #[test]
 fn ground_identity_ha_import_seam() {
-    let path = format!("{}/ha.cc", GROUND_DIR);
+    let path = format!("{}/ha.cc", GROUND_DIR());
     let bytes = read(Path::new(&path));
     assert_eq!(bytes.len(), 28807, "ha.cc byte count");
     assert_eq!(

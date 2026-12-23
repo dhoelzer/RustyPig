@@ -25,10 +25,17 @@ use snort3::framework::value::Value;
 use snort3::ips_options::ips_byte_math::*;
 use snort3::log::messages::LogEngine;
 
-const GROUND: &str = "/opt/data/snort3-src/src/ips_options/ips_byte_math.cc";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_byte_math.cc", ground_base())).as_str()
+}
 
 fn ground() -> String {
-    std::fs::read_to_string(GROUND).expect("ground readable")
+    std::fs::read_to_string(GROUND()).expect("ground readable")
 }
 
 // ---------------------------------------------------------------------------

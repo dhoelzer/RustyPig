@@ -5,16 +5,28 @@
 use snort3::network_inspectors::port_scan::ps_detect::*;
 use snort3::protocols::packet::Packet;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/ps_detect.cc", ground_base())).as_str()
+}
 fn ground(path: &str) -> String {
     std::fs::read_to_string(path).expect("read ground file")
 }
 
-const GROUND_DETECT_H: &str = "/opt/data/snort3-src/src/network_inspectors/port_scan/ps_detect.h";
+#[expect(non_snake_case)]
+fn GROUND_DETECT_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/ps_detect.h", ground_base())).as_str()
+}
 
 #[test]
 fn ground_identity() {
     // ps_detect.h identity (wc + md5). U69 pin: 173 L, md5 8fa70238...
-    let txt = ground(GROUND_DETECT_H);
+    let txt = ground(GROUND_DETECT_H());
     let lines = txt.lines().count();
     assert_eq!(lines, 173, "ps_detect.h line count");
     // house md5sum shell (act_parity_test.rs :50 precedent)
@@ -48,7 +60,7 @@ fn define_value(txt: &str, name: &str) -> u32 {
 
 #[test]
 fn proto_type_sense_alert_defines() {
-    let txt = ground(GROUND_DETECT_H);
+    let txt = ground(GROUND_DETECT_H());
     assert_eq!(PS_OPEN_PORTS, define_value(&txt, "PS_OPEN_PORTS"));
     assert_eq!(PS_PROTO_NONE, define_value(&txt, "PS_PROTO_NONE"));
     assert_eq!(PS_PROTO_TCP, define_value(&txt, "PS_PROTO_TCP"));
@@ -79,7 +91,7 @@ fn proto_type_sense_alert_defines() {
 #[test]
 fn ps_alert_conf_fields() {
     // Ground PS_ALERT_CONF has exactly 4 short fields (ps_detect.h :69-:75).
-    let txt = ground(GROUND_DETECT_H);
+    let txt = ground(GROUND_DETECT_H());
     let mut in_struct = false;
     let mut body: Vec<String> = Vec::new();
     for line in txt.lines() {
@@ -260,7 +272,7 @@ fn set_ip4_addrs(pkt: &mut snort3::protocols::packet::Packet, src: [u8; 4], dst:
 fn u70_ground_identity() {
     // ps_detect.cc identity (wc + md5). U70 pin: 1312 L,
     // md5 8da3b5830621213b821d781de7d80937.
-    let path = "/opt/data/snort3-src/src/network_inspectors/port_scan/ps_detect.cc";
+    let path = ground_lit_1();
     let txt = std::fs::read_to_string(path).expect("read ground ps_detect.cc");
     assert_eq!(txt.lines().count(), 1312, "ps_detect.cc line count");
     // house md5sum shell (act_parity_test.rs :50 precedent)

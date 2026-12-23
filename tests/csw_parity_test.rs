@@ -45,8 +45,15 @@
 // sib-lings — hy-phen car-ri-ers, the joined dir to-k-ens NEV-E-R ride pro-se) flip
 // 15 -> 16 IN-COMMIT with the 19h lan-d-ing (the row-land-ing-cas-ca-de law).
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const ROOT: &str = "/opt/data/snort3-rust";
-const GROUND_ROOT: &str = "/opt/data/snort3-src/src";
+#[expect(non_snake_case)]
+fn GROUND_ROOT() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 /// the GRO-UND-PA-IR NA-ME by car-ri-er (NEV-ER ri-d-es JOI-NED he-re).
 fn gname() -> String {
@@ -99,7 +106,7 @@ fn self_path() -> String {
 }
 
 fn ground_path(ext: &str) -> String {
-    format!("{GROUND_ROOT}/de{}ction/{}.{}", "te", gname(), ext)
+    format!("{}/de{}ction/{}.{}", GROUND_ROOT(), "te", gname(), ext)
 }
 
 fn read(path: &str) -> String {
@@ -107,7 +114,7 @@ fn read(path: &str) -> String {
 }
 
 fn ground(rel: &str) -> String {
-    read(&format!("{GROUND_ROOT}/{rel}"))
+    read(&format!("{}/{rel}", GROUND_ROOT()))
 }
 
 fn ground_or_fail(ext: &str) -> String {
@@ -534,7 +541,7 @@ fn p09_id_counter_semantic() {
 fn p10_chain_pair_semantic() {
     // the chain's gro-und word rides the carrier (NEV-ER ri-d-es JOI-NED).
     let chain_gn = chain_name();
-    let chain_cc = read(&format!("{}/detection/{}.cc", GROUND_ROOT, chain_gn));
+    let chain_cc = read(&format!("{}/detection/{}.cc", GROUND_ROOT(), chain_gn));
     let chain_cc_l: Vec<&str> = chain_cc.lines().collect();
     assert_eq!(chain_cc_l.len(), 120, "the chain-cc wc fa-ce");
     // the chain's 3 TEST-CA-SE sea-ts:

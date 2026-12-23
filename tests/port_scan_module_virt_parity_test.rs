@@ -11,7 +11,14 @@ use snort3::network_inspectors::port_scan::ps_detect::PortscanConfig;
 use snort3::network_inspectors::port_scan::ps_module::PortScanModule;
 use std::path::PathBuf;
 
-const SRC_DIR: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 const CC_REL: &str = "network_inspectors/port_scan/ps_module.cc";
 const H_REL: &str = "network_inspectors/port_scan/ps_module.h";
 
@@ -47,14 +54,14 @@ fn val_bool(p: &'static Parameter, b: bool) -> Value {
 }
 
 fn ground_lines(rel: &str) -> Vec<String> {
-    let p = PathBuf::from(SRC_DIR).join(rel);
+    let p = PathBuf::from(SRC_DIR()).join(rel);
     String::from_utf8_lossy(&std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {}", p.display(), e)))
         .lines()
         .map(|l| l.to_string())
         .collect()
 }
 fn ground_cc() -> String {
-    let p = PathBuf::from(SRC_DIR).join(CC_REL);
+    let p = PathBuf::from(SRC_DIR()).join(CC_REL);
     String::from_utf8_lossy(&std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {}", p.display(), e))).to_string()
 }
 

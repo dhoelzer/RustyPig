@@ -47,6 +47,10 @@ use snort3::parser::parse_conf::{ParseConf, SnortConfig};
 // Rep: the rules_parity_test.rs probe mirror (sc + pc + conf + conf_files +
 // sctx), trimmed to what this twin needs.
 // ----------------------------------------------------------------------
+#[allow(dead_code)] // ground referenced only in documentation, never in code
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 struct Rep {
     sc: RuleCoreState,
     pc: ParseConf,

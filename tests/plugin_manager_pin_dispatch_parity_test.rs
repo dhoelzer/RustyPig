@@ -16,6 +16,22 @@ use snort3::framework::base_api::{BaseApi, PlugType, BASE_API_VERSION};
 use snort3::managers::plugin_manager::PluginManager;
 
 // House MD5 block (std-only, copied from tests/data_bus_parity_test.rs)
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/managers/plugin.h", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/managers/plug_interface.h", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/managers/plugin_manager.cc", ground_base())).as_str()
+}
 const K: [u32; 64] = [
     0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
     0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
@@ -88,7 +104,7 @@ fn read_bytes(path: &str) -> Vec<u8> {
 
 #[test]
 fn ground_plugin_h_identity() {
-    let path = "/opt/data/snort3-src/src/managers/plugin.h";
+    let path = ground_lit_1();
     let bytes = read_bytes(path);
     assert_eq!(bytes.len(), 1692, "plugin.h drifted — re-read before continuing");
     assert_eq!(md5_hex(&bytes), "4c2ea065852120a2144c06d5382c272b", "plugin.h drifted — re-read before continuing");
@@ -96,7 +112,7 @@ fn ground_plugin_h_identity() {
 
 #[test]
 fn ground_plug_interface_h_identity() {
-    let path = "/opt/data/snort3-src/src/managers/plug_interface.h";
+    let path = ground_lit_2();
     let bytes = read_bytes(path);
     assert_eq!(bytes.len(), 1764, "plug_interface.h drifted — re-read before continuing");
     assert_eq!(md5_hex(&bytes), "059152a00201e8ebb88dcdb37e8aeedb", "plug_interface.h drifted — re-read before continuing");
@@ -104,7 +120,7 @@ fn ground_plug_interface_h_identity() {
 
 #[test]
 fn ground_plugin_manager_cc_identity() {
-    let path = "/opt/data/snort3-src/src/managers/plugin_manager.cc";
+    let path = ground_lit_3();
     let bytes = read_bytes(path);
     assert_eq!(bytes.len(), 24629, "plugin_manager.cc drifted — re-read before continuing");
     assert_eq!(md5_hex(&bytes), "4efd8bbac506736690e7a755c2d08141", "plugin_manager.cc drifted — re-read before continuing");

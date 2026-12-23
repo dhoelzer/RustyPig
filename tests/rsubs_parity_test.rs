@@ -57,6 +57,18 @@ use snort3::framework::reload_survivor_subscriptions::{RssPeg, RSS_PEGS, RSS_STA
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/reload_survivor_subscriptions.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/reload_survivor_subscriptions_impl.h", ground_base())).as_str()
+}
 const VECTORS: &str = include_str!("../tools/rsubs_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/rsubs_harness/vectors_faceA.txt");
 const RS: &str = include_str!("../src/framework/reload_survivor_subscriptions.rs");
@@ -567,8 +579,8 @@ fn rsubs_two_leg_inflight_shape_documented() {
 // ==========================================================================
 #[test]
 fn rsubs_ground_tripwires() {
-    let cc_path = "/opt/data/snort3-src/src/framework/reload_survivor_subscriptions.cc";
-    let ih_path = "/opt/data/snort3-src/src/framework/reload_survivor_subscriptions_impl.h";
+    let cc_path = ground_lit_1();
+    let ih_path = ground_lit_2();
     if let (Ok(cc), Ok(ih)) = (std::fs::read_to_string(cc_path), std::fs::read_to_string(ih_path)) {
         // THE :625 clock-seam def cite face (the NEXT ':619-:624' DRIFT —
         // disk wins, build.sh sed-pins the same):

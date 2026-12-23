@@ -51,6 +51,18 @@ use snort3::ips_options::ips_detection_filter::{
 use snort3::main::modules::{THD_TRK_DST, THD_TRK_SRC, THD_TYPE_DETECT};
 use snort3::main::snort_configp::SnortConfig;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_detection_filter.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/framework/ips_option.cc", ground_base())).as_str()
+}
 fn otn() -> OtnHandle {
     Rc::new(RefCell::new(OptTreeNode::new()))
 }
@@ -283,7 +295,7 @@ fn r12_landed_ground_source_faces() {
     // twin posture — pin the ground cite strings). The ground tree lives at
     // /opt/data/snort3-src (the authority @ fe29cbe7403a), read at RUNTIME
     // (the a-c-m-d parity twin's :43 posture).
-    let src = read("/opt/data/snort3-src/src/ips_options/ips_detection_filter.cc");
+    let src = read(ground_lit_1());
     // cc:42 the named PT_ENUM param (the FIRST NAMED enum of the fleet)
     assert!(src.contains(r#""track", Parameter::PT_ENUM, "by_src | by_dst""#));
     // cc:76-:77 the named-enum read leg
@@ -304,7 +316,7 @@ fn r12_landed_ground_source_faces() {
     // cc:129 the ctor slot
     assert!(src.contains("detection_filter_ctor,"));
     // the ground static (ips_option.cc :99-:106) — the config-read + create
-    let stat = read("/opt/data/snort3-src/src/framework/ips_option.cc");
+    let stat = read(ground_lit_2());
     assert!(stat.contains("void IpsOption::set_detection_filter(IpsInfo& info, bool track_src, uint32_t count, uint32_t seconds)"));
     assert!(stat.contains("thdx.type = THD_TYPE_DETECT;"));
     assert!(stat.contains("thdx.tracking = (track_src ? THD_TRK_SRC : THD_TRK_DST);"));

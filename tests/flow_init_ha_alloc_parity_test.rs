@@ -18,6 +18,9 @@ use snort3::flow::flow::Flow;
 use snort3::flow::ha::{FlowHAState, HighAvailabilityManager};
 use snort3::framework::decode_data::PktType;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -98,11 +101,15 @@ fn md5_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-const GROUND_DIR: &str = "/opt/data/snort3-src/src/flow";
+#[expect(non_snake_case)]
+fn GROUND_DIR() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/flow", ground_base())).as_str()
+}
 
 #[test]
 fn ground_cc_identity() {
-    let path = format!("{}/flow.cc", GROUND_DIR);
+    let path = format!("{}/flow.cc", GROUND_DIR());
     let bytes = read(std::path::Path::new(&path));
     assert_eq!(md5_hex(&bytes), "483794f20a7d044a301a22059f3123eb", "flow.cc md5");
     let text = String::from_utf8_lossy(&bytes);

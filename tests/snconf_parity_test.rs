@@ -27,7 +27,31 @@
 //! OWN folds (the harn+ess dir to+ken + its DO+NE marker) are NEVER
 //! joi+ned HERE nor in AN+Y docs face.
 
-const GND: &str = "/opt/data/snort3-src/src/mai";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/cmake/create_options.cmake", ground_base())).as_str()
+}
+fn ground_lit_3() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_4() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/test/CMakeLists.txt", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/mai", ground_base())).as_str()
+}
 
 const THIS_TWIN: &str = "/opt/data/snort3-rust/tests/sncon";
 
@@ -40,7 +64,7 @@ fn read(p: &str) -> String {
 }
 
 fn ground(leaf: &str) -> String {
-    read(&format!("{}n/snort_con{}{}", GND, "fig", leaf))
+    read(&format!("{}n/snort_con{}{}", GND(), "fig", leaf))
 }
 
 fn landing() -> String {
@@ -147,7 +171,7 @@ fn t1_ground_pair_identity() {
     assert_eq!(1138 + 798, 1936, "the row ledger pair face (the biggest header pair)");
     // the PLAiN seats read BY LINE from the ground CMake (NEVER the
     // era's pre-hits assumed):
-    let cml = read("/opt/data/snort3-src/src/main/CMakeLists.txt");
+    let cml = read(ground_lit_1());
     let seats: Vec<&str> = cml.lines().map(|l| l.trim()).collect();
     assert_eq!(seats[6], ["snor", "t_config.h"].concat(), "CMake h seat :7 PLAIN");
     assert_eq!(seats[50], ["snor", "t_config.cc"].concat(), "CMake cc seat :51 PLAIN");
@@ -229,10 +253,10 @@ fn t3_dialect_posts_measured() {
     assert_eq!(lines_in(&hh), [83, 212, 534], "the h R+EG line-list EXACTLY-3");
     assert_eq!(lines_in(&cc), [1102], "the cc R+EG line-list EXACTLY-1 (the cl-ean-up blo+ck :1102-:1112 — the landing's cited comment face)");
     // the cmake posture faces (MEASURED, never a dial-ect INVENTION):
-    let opts = read("/opt/data/snort3-src/cmake/create_options.cmake");
+    let opts = read(ground_lit_2());
     let opt = ["option ( ENABLE_S", "HELL \"enable she", "ll support\" OFF )"].concat();
     assert_eq!(opts.matches(opt.as_str()).count(), 1, "the di-al-ect cmake opti-on EXACTLY-1 (the OFF post+ure)");
-    let root = read("/opt/data/snort3-src/CMakeLists.txt");
+    let root = read(ground_lit_3());
     assert_eq!(root.matches(reg.as_str()).count(), 0, "the R+EG dial-ect rides NO root-cmake face (it NEVER rides any post+ure)");
     // the landing: the 2 di-al-ect VAL+UES ride CITED prose ONLY:
     let rs = landing();
@@ -252,7 +276,7 @@ fn t3_dialect_posts_measured() {
 // ==========================================================================
 #[test]
 fn t4_main_test_cmake_dialect() {
-    let tm = read("/opt/data/snort3-src/src/main/test/CMakeLists.txt");
+    let tm = read(ground_lit_4());
     let leg = ["add_c", "pputest"].concat();
     assert_eq!(tm.matches(leg.as_str()).count(), 2, "EXACTLY-2 dial-e+ct l-eg faces");
     assert_eq!(tm.matches("thread_test").count(), 1, "the thr+e-ad l-eg (:1-:3, SOURCES ../thr+e-ad.cc :2)");

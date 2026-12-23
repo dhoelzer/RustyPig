@@ -22,6 +22,9 @@
 //! grep against /opt/data/snort3-src (READ-ONLY) before any pin is written;
 //! the call-site census rides as doc comments below (not a runtime pin, so
 //! the twin never reads the forbidden worktree paths).
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 fn read(p: &Path) -> Vec<u8> {
     fs::read(p).expect("read ground")
 }
@@ -105,17 +108,25 @@ fn md5_hex(bytes: &[u8]) -> String {
 use std::fs;
 use std::path::Path;
 
-const GROUND_H: &str = "/opt/data/snort3-src/src/network_inspectors/perf_monitor/perf_tracker.h";
-const GROUND_CC: &str = "/opt/data/snort3-src/src/network_inspectors/perf_monitor/perf_tracker.cc";
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor/perf_tracker.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/perf_monitor/perf_tracker.cc", ground_base())).as_str()
+}
 
 /// Test 1: ground identity — BOTH ground md5s + sizes.
 #[test]
 fn ground_identity() {
-    let h = read(Path::new(GROUND_H));
+    let h = read(Path::new(GROUND_H()));
     // 86 L / 2839 B / md5 78994aecb2b2d7a41b63d836994c2ca9
     assert_eq!(h.len(), 2839);
     assert_eq!(md5_hex(&h), "78994aecb2b2d7a41b63d836994c2ca9");
-    let cc = read(Path::new(GROUND_CC));
+    let cc = read(Path::new(GROUND_CC()));
     // 182 L / 5236 B / md5 a55634712f63e7864944a4adb020c56e
     assert_eq!(cc.len(), 5236);
     assert_eq!(md5_hex(&cc), "a55634712f63e7864944a4adb020c56e");
@@ -128,14 +139,14 @@ fn ground_identity() {
 /// re-measure that drops/renames reset() trips here.
 #[test]
 fn ground_reset_seat_and_call_sites() {
-    let h = read(Path::new(GROUND_H));
+    let h = read(Path::new(GROUND_H()));
     let ht = String::from_utf8_lossy(&h);
     // h :56 the base reset seat (empty virtual body).
     assert!(ht.contains("virtual void reset() { }"), "ground h :56 reset seat");
     // the class comment (h :30) names the reset leg.
     assert!(ht.contains("reset() - perform initialization after the output handle"), "ground h :30 comment");
 
-    let cc = read(Path::new(GROUND_CC));
+    let cc = read(Path::new(GROUND_CC()));
     let cc_text = String::from_utf8_lossy(&cc);
     // perf_tracker.cc itself does not call reset() (the callers live in the
     // subclass .cc files + perf_monitor.cc); assert the base .cc has no

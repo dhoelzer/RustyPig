@@ -47,10 +47,17 @@ use snort3::ips_options::ips_flags::{
 };
 use snort3::codecs::codec_module::C_USAGE_DETECT;
 
-const GROUND: &str = "/opt/data/snort3-src/src/ips_options/ips_flags.cc";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_flags.cc", ground_base())).as_str()
+}
 
 fn ground() -> String {
-    std::fs::read_to_string(GROUND).expect("ground ips_flags.cc readable")
+    std::fs::read_to_string(GROUND()).expect("ground ips_flags.cc readable")
 }
 
 // ----------------------------------------------------------------------------

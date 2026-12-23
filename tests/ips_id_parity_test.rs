@@ -44,10 +44,17 @@ use snort3::ips_options::ips_id::{
 // ---- the ground-text read face (the 21c/22 posture — runtime-read, never
 //      include_str! of the ground) ----
 
-const SRC: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 
 fn ground(rel: &str) -> String {
-    std::fs::read_to_string(format!("{SRC}/{rel}")).expect("ground face unreadable")
+    std::fs::read_to_string(format!("{}/{rel}", SRC())).expect("ground face unreadable")
 }
 
 /// cc:97 the `~range` Parameter (the s_params row 0) — bound onto a Value so
@@ -81,7 +88,7 @@ fn r01_ground_body_provenance() {
     assert!(id.contains("#ifdef BUILDING_SO")); // cc:190 dialect gate
     assert!(id.contains("#ifdef HAVE_CONFIG_H")); // cc:20 dialect gate
     // the self-contained face: NO separate .h header exists for id.
-    assert!(!std::path::Path::new(&format!("{SRC}/ips_options/ips_id.h")).exists());
+    assert!(!std::path::Path::new(&format!("{}/ips_options/ips_id.h", SRC())).exists());
     // the cc:35 thread-local face: `static THREAD_LOCAL ProfileStats
     // ipIdPerfStats;` — the profiler seat (no RuleProfile Rust owner).
     assert!(id.contains("static THREAD_LOCAL ProfileStats ipIdPerfStats;")); // cc:35

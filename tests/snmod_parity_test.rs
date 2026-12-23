@@ -36,8 +36,28 @@
 //! Token law at THIS twin (the 23f..24e precedent): every counted
 //! foreign face rides a RUNTIME-built pattern.
 
-const CC: &str = concat!("/opt/data/snort3-src/src/mai", "n/snort_", "module.cc");
-const HH: &str = concat!("/opt/data/snort3-src/src/mai", "n/snort_", "module.h");
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/CMakeLists.txt", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/test/CMakeLists.txt", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/snort_module.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn HH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/main/snort_module.h", ground_base())).as_str()
+}
 
 const THIS_TWIN: &str = concat!(
     "/opt/data/snort3-rust/tests/",
@@ -131,8 +151,8 @@ fn is_prose(l: &str) -> bool {
 // ==========================================================================
 #[test]
 fn t1_ground_pair_identity() {
-    let cc = read(CC);
-    let hh = read(HH);
+    let cc = read(CC());
+    let hh = read(HH());
     assert_eq!(cc.lines().count(), 1338, "the pair-cc 1,338 L face");
     assert_eq!(hh.lines().count(), 93, "the pair-h 93 L face");
     assert_eq!(
@@ -157,8 +177,8 @@ fn t1_ground_pair_identity() {
 // ==========================================================================
 #[test]
 fn t2_zero_gate_faces_both_files() {
-    let cc = read(CC);
-    let hh = read(HH);
+    let cc = read(CC());
+    let hh = read(HH());
     for (name, t) in [("cc", &cc), ("h", &hh)] {
         for pat in ["TEST_CASE", "TEST(", "CATCH"] {
             assert_eq!(t.matches(pat).count(), 0, "the ZERO {pat} face in the ground {name}");
@@ -180,7 +200,7 @@ fn t2_zero_gate_faces_both_files() {
 // ==========================================================================
 #[test]
 fn t3_main_cmake_plain_seats() {
-    let cm = read("/opt/data/snort3-src/src/main/CMakeLists.txt");
+    let cm = read(ground_lit_1());
     let cml: Vec<&str> = cm.lines().collect();
     let h_seat = ["snort_mod", "ule.h"].concat();
     let cc_seat = ["snort_mod", "ule.cc"].concat();
@@ -207,7 +227,7 @@ fn t3_main_cmake_plain_seats() {
 // ==========================================================================
 #[test]
 fn t4_main_test_cmake_dialect() {
-    let tm = read("/opt/data/snort3-src/src/main/test/CMakeLists.txt");
+    let tm = read(ground_lit_2());
     assert_eq!(
         tm.matches(&["add_cppu", "test"].concat()).count(),
         2,
@@ -229,8 +249,8 @@ fn t4_main_test_cmake_dialect() {
 // ==========================================================================
 #[test]
 fn t5_statics_thread_local_census() {
-    let cc = read(CC);
-    let hh = read(HH);
+    let cc = read(CC());
+    let hh = read(HH());
     let cc_static = cc.lines().filter(|l| l.starts_with("static ")).count();
     let h_static = hh.lines().filter(|l| l.starts_with("static ")).count();
     assert_eq!(cc_static + h_static, 11, "the ^static pair census EXACTLY-11");
@@ -253,8 +273,8 @@ fn t5_statics_thread_local_census() {
 // ==========================================================================
 #[test]
 fn t6_dialect_censuses() {
-    let cc = read(CC);
-    let hh = read(HH);
+    let cc = read(CC());
+    let hh = read(HH());
     assert_eq!(cc.matches("#ifdef SHELL").count(), 9, "'#ifdef SHELL' cc EXACTLY-9 (the SHELL-ON source face)");
     assert_eq!(hh.matches("#ifdef SHELL").count(), 1, "'#ifdef SHELL' h EXACTLY-1 (the :53 seat)");
     assert_eq!(cc.matches("UNIT_TEST").count(), 3, "the UNIT_TEST census EXACTLY-3 (posts ONLY, NEVER the include's lower face)");
@@ -275,7 +295,7 @@ fn t6_dialect_censuses() {
 // ==========================================================================
 #[test]
 fn t7_s_params_ground_rows() {
-    let cc = read(CC);
+    let cc = read(CC());
     let lines: Vec<&str> = cc.lines().collect();
     let start = lines
         .iter()
@@ -312,7 +332,7 @@ fn t8_modules_cite_drift() {
     let seat = mr.lines().nth(3604).unwrap();
     assert!(seat.contains(cite.as_str()), "the :3605 seat carries the cite");
     assert!(seat.contains("INDEPENDENT_MODULE_IDS[0]"), "the registry boot leg byte face");
-    let cc = read(CC);
+    let cc = read(CC());
     assert_eq!(
         cc.lines().nth(701).unwrap(),
         ["SnortModule::SnortModule() : Module(", "s_name, s_help, s_params)"].concat(),

@@ -24,7 +24,14 @@
 //! in-module `#[test]`s; the semantics ride the twin.
 use std::path::Path;
 
-const SRC: &str = "/opt/data/snort3-src/src";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn SRC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src", ground_base())).as_str()
+}
 const R: &str = "/opt/data/snort3-rust";
 
 // the runtime-concat needle faces (the 62d6fac law — the joined dir token
@@ -62,7 +69,7 @@ fn modrs_path() -> String {
 const HAR: &str = "/opt/data/snort3-rust/tools/dtn_harness";
 
 fn ground(rel: &str) -> String {
-    read(&format!("{SRC}/{rel}"))
+    read(&format!("{}/{rel}", SRC()))
 }
 fn read(p: &str) -> String {
     std::fs::read_to_string(p).expect("face unreadable")

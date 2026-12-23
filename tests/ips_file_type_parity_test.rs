@@ -35,10 +35,17 @@ use snort3::ips_options::ips_file_type::{
     FileTypeBitSet, FileTypeModule, FileTypeOption, file_type_ctor, mod_ctor, mod_dtor,
 };
 
-const GROUND: &str = "/opt/data/snort3-src/src/ips_options/ips_file_type.cc";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_file_type.cc", ground_base())).as_str()
+}
 
 fn ground() -> String {
-    std::fs::read_to_string(GROUND).expect("ground ips_file_type.cc must be readable")
+    std::fs::read_to_string(GROUND()).expect("ground ips_file_type.cc must be readable")
 }
 
 /// A no-op FileIdErrorSink for the twin's rule-arming (the file_config.rs

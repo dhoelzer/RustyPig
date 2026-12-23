@@ -19,12 +19,15 @@ use snort3::framework::codec::ip_protocol::{self, *};
 use snort3::packet_io::packet_constraints::{set_bits, new, ConstraintFlowFace, ConstraintPacketFace, PacketConstraints};
 use snort3::sfip::sf_ip::SfIp;
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
 const VECTORS: &str = include_str!("../tools/pcgate_harness/vectors.txt");
 const VECTORS_FACE_A: &str = include_str!("../tools/pcgate_harness/vectors_faceA.txt");
 const NEXTMD: &str = include_str!("../NEXT.md");
 
 fn g(rel: &str) -> String {
-    std::fs::read_to_string(format!("/opt/data/snort3-src/src/{rel}")).expect("READ-ONLY ground")
+    std::fs::read_to_string(format!("{}/src/{rel}", ground_base())).expect("READ-ONLY ground")
 }
 
 fn ip4(x: u32) -> SfIp {

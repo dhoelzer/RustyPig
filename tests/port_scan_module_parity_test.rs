@@ -6,9 +6,24 @@
 
 use std::fs;
 
-const GROUND_MODH: &str = "/opt/data/snort3-src/src/network_inspectors/port_scan/ps_module.h";
-const GROUND_MODCC: &str = "/opt/data/snort3-src/src/network_inspectors/port_scan/ps_module.cc";
-const GROUND_PEGSH: &str = "/opt/data/snort3-src/src/network_inspectors/port_scan/ps_pegs.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_MODH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/ps_module.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_MODCC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/ps_module.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_PEGSH() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/network_inspectors/port_scan/ps_pegs.h", ground_base())).as_str()
+}
 
 fn ground(path: &str) -> String {
     fs::read_to_string(path).expect("ground header missing")
@@ -19,7 +34,7 @@ use snort3::network_inspectors::port_scan::ps_module::*;
 #[test]
 fn ps_pegs_table_matches_ground() {
     // Re-parse the ground peg table rows (h:29-:34).
-    let g = ground(GROUND_PEGSH);
+    let g = ground(GROUND_PEGSH());
     let rows: Vec<(u8, String, String)> = g
         .lines()
         .filter(|l| l.contains("CountType::"))
@@ -53,7 +68,7 @@ fn ps_pegs_stats_struct_size() {
 
 #[test]
 fn ps_module_name_help_gid() {
-    let g = ground(GROUND_MODH);
+    let g = ground(GROUND_MODH());
     // h:34 PS_NAME
     let ps_name_line = g.lines().find(|l| l.starts_with("#define PS_NAME ")).unwrap();
     let expected_name = ps_name_line.split('"').nth(1).unwrap();
@@ -72,7 +87,7 @@ fn ps_module_name_help_gid() {
 
 #[test]
 fn psng_numeric_constants_match_ground() {
-    let g = ground(GROUND_MODH);
+    let g = ground(GROUND_MODH());
     // Re-parse all 27 PSNG_* numeric defines.
     let ground_defs: Vec<(String, u32)> = g
         .lines()
@@ -114,7 +129,7 @@ fn psng_numeric_constants_match_ground() {
 
 #[test]
 fn psng_strings_match_ground() {
-    let g = ground(GROUND_MODH);
+    let g = ground(GROUND_MODH());
     // Re-parse all 27 PSNG_*_STR defines (joined across continuations).
     let ground_strs: Vec<(String, String)> = g
         .lines()
@@ -153,7 +168,7 @@ fn psng_strings_match_ground() {
 
 #[test]
 fn port_scan_rules_match_ground() {
-    let cc = ground(GROUND_MODCC);
+    let cc = ground(GROUND_MODCC());
     // Re-parse the ground rule table (cc:148-:181).
     let ground_rules: Vec<String> = cc
         .lines()
@@ -181,8 +196,8 @@ fn port_scan_rules_match_ground() {
 #[test]
 fn ground_identity() {
     // wc identity (read-only ground, never modified).
-    let modh = ground(GROUND_MODH);
-    let pegsh = ground(GROUND_PEGSH);
+    let modh = ground(GROUND_MODH());
+    let pegsh = ground(GROUND_PEGSH());
     assert_eq!(modh.lines().count(), 202, "ps_module.h 202 L");
     assert_eq!(modh.len(), 6724, "ps_module.h 6724 B");
     assert_eq!(pegsh.lines().count(), 46, "ps_pegs.h 46 L");
@@ -290,7 +305,7 @@ fn parse_param_entry(joined: &str) -> (Option<String>, String, Option<String>) {
 
 #[test]
 fn ps_params_table_matches_ground() {
-    let cc = ground(GROUND_MODCC);
+    let cc = ground(GROUND_MODCC());
     // Re-parse the ground ps_params[] table (cc :63-:145).
     let entries: Vec<(Option<String>, String, Option<String>)> = join_entries(
         &cc, "ps_params[]",
@@ -319,7 +334,7 @@ fn ps_params_table_matches_ground() {
 
 #[test]
 fn scan_params_table_matches_ground() {
-    let cc = ground(GROUND_MODCC);
+    let cc = ground(GROUND_MODCC());
     // Re-parse the ground scan_params[] table (cc :46-:61).
     let entries: Vec<(Option<String>, String, Option<String>)> = join_entries(
         &cc, "scan_params[]",
@@ -342,7 +357,7 @@ fn scan_params_table_matches_ground() {
 #[test]
 fn protos_scan_types_ranges() {
     // cc :40-:44 the PT_MULTI range strings.
-    let cc = ground(GROUND_MODCC);
+    let cc = ground(GROUND_MODCC());
     assert!(cc.contains("tcp | udp | icmp | ip | all"), "ground protos range");
     assert!(cc.contains("portscan | portsweep | decoy_portscan | distributed_portscan | all"), "ground scan_types range");
     assert_eq!(PS_PROTOS_RANGE, "tcp | udp | icmp | ip | all");

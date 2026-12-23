@@ -52,6 +52,18 @@ use snort3::ips_options::ips_reference::{
 };
 use snort3::main::snort_configp::{OUTPUT_FLAG__ALERT_REFS, SnortConfig};
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_reference.cc", ground_base())).as_str()
+}
+fn ground_lit_2() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/detection/signature.cc", ground_base())).as_str()
+}
 fn otn() -> OtnHandle {
     Rc::new(RefCell::new(OptTreeNode::new()))
 }
@@ -290,7 +302,7 @@ fn r13_landed_ground_source_faces() {
     // the runtime ground-source faces (the runtime-read law — the ground
     // tree lives OUTSIDE the cargo tree; read at RUNTIME, the a-c-m-d
     // parity twin's :62 posture).
-    let g = read("/opt/data/snort3-src/src/ips_options/ips_reference.cc");
+    let g = read(ground_lit_1());
     let lines: Vec<&str> = g.lines().collect();
     assert_eq!(lines.len(), 141); // the ground body is 141 L
     // cc:31 the module name
@@ -333,7 +345,7 @@ fn r14_landed_census_and_default_face() {
     // the ground registry body lives in detection/signature.cc (NOT a
     // detection/reference.cc — the modules.rs :907 comment is a stale cite):
     // the :85-:86 early-out + the :94 push are the faces 20e lands.
-    let s = read("/opt/data/snort3-src/src/detection/signature.cc");
+    let s = read(ground_lit_2());
     assert!(s.contains("if ( !sc->alert_refs() )")); // signature.cc :85
     assert!(s.contains("otn->sigInfo.refs.push_back(node);")); // signature.cc :94
     assert!(s.contains("sc->references[sys->name] = sys;")); // signature.cc :60

@@ -28,6 +28,14 @@ use snort3::framework::value::Value;
 // r01 — the statics: s_name, s_opts, s_help.
 // ============================================================================
 
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_1() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/ips_options/ips_ipopts.cc", ground_base())).as_str()
+}
 #[test]
 fn r01_statics() {
     assert_eq!(IPOPTS_S_NAME, "ipopts", "cc:34 s_name");
@@ -45,7 +53,7 @@ fn r01_statics() {
 
 #[test]
 fn r02_ground_md5() {
-    let g = std::fs::read_to_string("/opt/data/snort3-src/src/ips_options/ips_ipopts.cc")
+    let g = std::fs::read_to_string(ground_lit_1())
         .expect("ground ips_ipopts.cc readable at runtime");
     assert_eq!(g.lines().count(), 282, "ground line count");
     assert!(g.contains("static const IpsApi ipopts_api"), "record seat present");

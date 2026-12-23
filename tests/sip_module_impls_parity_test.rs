@@ -13,9 +13,24 @@
 
 use std::fs;
 
-const GROUND_H: &str = "/opt/data/snort3-src/src/service_inspectors/sip/sip_module.h";
-const GROUND_CC: &str = "/opt/data/snort3-src/src/service_inspectors/sip/sip_module.cc";
-const GROUND_CFG: &str = "/opt/data/snort3-src/src/service_inspectors/sip/sip_config.h";
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+#[expect(non_snake_case)]
+fn GROUND_H() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/service_inspectors/sip/sip_module.h", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_CC() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/service_inspectors/sip/sip_module.cc", ground_base())).as_str()
+}
+#[expect(non_snake_case)]
+fn GROUND_CFG() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| format!("{}/src/service_inspectors/sip/sip_config.h", ground_base())).as_str()
+}
 
 fn read_str(p: &str) -> String {
     fs::read_to_string(p).unwrap_or_else(|e| panic!("read {p}: {e}"))
@@ -107,25 +122,25 @@ fn ground_file(p: &str) -> String {
 
 #[test]
 fn ground_identity_h() {
-    let b = read_bytes(GROUND_H);
+    let b = read_bytes(GROUND_H());
     assert_eq!(b.len(), 3385);
-    assert_eq!(read_str(GROUND_H).lines().count(), 101);
+    assert_eq!(read_str(GROUND_H()).lines().count(), 101);
     assert_eq!(md5_hex(&b), "981f52aef4a7812a309c8bf4b00066f7");
 }
 
 #[test]
 fn ground_identity_cc() {
-    let b = read_bytes(GROUND_CC);
+    let b = read_bytes(GROUND_CC());
     assert_eq!(b.len(), 11813);
-    assert_eq!(read_str(GROUND_CC).lines().count(), 310);
+    assert_eq!(read_str(GROUND_CC()).lines().count(), 310);
     assert_eq!(md5_hex(&b), "ee1f5d0b1ab5b5ce59616dd1c4ff4fec");
 }
 
 #[test]
 fn ground_identity_cfg() {
-    let b = read_bytes(GROUND_CFG);
+    let b = read_bytes(GROUND_CFG());
     assert_eq!(b.len(), 4332);
-    assert_eq!(read_str(GROUND_CFG).lines().count(), 132);
+    assert_eq!(read_str(GROUND_CFG()).lines().count(), 132);
     assert_eq!(md5_hex(&b), "0751daadf7897b73730d08140464acb0");
 }
 
@@ -150,7 +165,7 @@ fn ground_event_ids(h: &str) -> Vec<(String, u32)> {
 
 #[test]
 fn event_ids_match_ground() {
-    let h = ground_file(GROUND_H);
+    let h = ground_file(GROUND_H());
     let ids = ground_event_ids(&h);
     // h :32-:57 — 26 ids, 2..27 (id 1 deprecated/commented)
     assert_eq!(ids.len(), 26);
@@ -197,7 +212,7 @@ fn event_ids_match_ground() {
 
 #[test]
 fn name_and_help_match_ground() {
-    let h = ground_file(GROUND_H);
+    let h = ground_file(GROUND_H());
     use snort3::service_inspectors::sip::sip_module_impls::*;
     let mut name: Option<&str> = None;
     let mut help: Option<&str> = None;
@@ -235,7 +250,7 @@ fn ground_rule_msgs(cc: &str) -> Vec<(String, String)> {
 
 #[test]
 fn rule_msgs_match_ground() {
-    let cc = ground_file(GROUND_CC);
+    let cc = ground_file(GROUND_CC());
     let msgs = ground_rule_msgs(&cc);
     // cc :34-:59 — 26 *_STR defines
     assert_eq!(msgs.len(), 26);
@@ -280,7 +295,7 @@ fn rule_msgs_match_ground() {
 
 #[test]
 fn default_methods_matches_ground() {
-    let cc = ground_file(GROUND_CC);
+    let cc = ground_file(GROUND_CC());
     // cc :61 `#define default_methods "..."`
     let mut gm: Option<String> = None;
     for line in cc.lines() {
@@ -341,7 +356,7 @@ fn ground_params(cc: &str) -> Vec<(String, String, Option<String>)> {
 
 #[test]
 fn params_shape_matches_ground() {
-    let cc = ground_file(GROUND_CC);
+    let cc = ground_file(GROUND_CC());
     let rows = ground_params(&cc);
     // 17 real rows + terminator row { PT_MAX, ... } = 18
     assert_eq!(rows.len(), 18);
@@ -411,13 +426,13 @@ fn ground_rules(cc: &str) -> Vec<(String, String)> {
 
 #[test]
 fn rules_shape_matches_ground() {
-    let cc = ground_file(GROUND_CC);
+    let cc = ground_file(GROUND_CC());
     let rows = ground_rules(&cc);
     assert_eq!(rows.len(), 26);
     use snort3::service_inspectors::sip::sip_module_impls::*;
     for (i, (sid, msg)) in rows.iter().enumerate() {
         // sid name -> id via the event-id ladder
-        let h = ground_file(GROUND_H);
+        let h = ground_file(GROUND_H());
         let ids = ground_event_ids(&h);
         let expect_id = ids
             .iter()
@@ -474,7 +489,7 @@ fn ground_pegs(cc: &str) -> Vec<(String, String, String)> {
 
 #[test]
 fn pegs_shape_matches_ground() {
-    let cc = ground_file(GROUND_CC);
+    let cc = ground_file(GROUND_CC());
     let rows = ground_pegs(&cc);
     // 38 real rows + END terminator = 39
     assert_eq!(rows.len(), 39);
@@ -499,7 +514,7 @@ fn pegs_shape_matches_ground() {
 
 #[test]
 fn sip_proto_conf_struct_matches_ground() {
-    let cfg = ground_file(GROUND_CFG);
+    let cfg = ground_file(GROUND_CFG());
     // sip_config.h :96-:118 — count the struct members
     let mut inside = false;
     let mut members = Vec::new();
@@ -538,7 +553,7 @@ fn sip_proto_conf_struct_matches_ground() {
 
 #[test]
 fn set_timeout_division_matches_ground() {
-    let cc = ground_file(GROUND_CC);
+    let cc = ground_file(GROUND_CC());
     // cc :266-:276 — the four timeout rows each divide by 1000
     let divides = cc.matches("/1000").count();
     assert!(divides >= 4, "ground timeout /1000 rows: {divides}");
