@@ -20,8 +20,14 @@
 
 use std::collections::BTreeSet;
 
+use crate::detection::rtn_checks::{PROTO_BIT__TCP, PROTO_BIT__UDP};
+use crate::framework::codec::API_RESERVED;
 use crate::framework::cursor::Cursor;
-use crate::framework::ips_option::{EvalStatus, IpsOption, OptionType};
+use crate::framework::ips_info::IpsInfo;
+use crate::framework::ips_option::{
+    EvalStatus, IpsApiRecord, IpsApiTable, IpsOption, OptionType, IPSAPI_SIZEOF_IPS_API,
+    IPSAPI_VERSION, PT_IPS_OPTION, RuleOptType,
+};
 use crate::framework::parameter::{Parameter, Type as PtType};
 use crate::framework::value::Value;
 use crate::hash::{finalize, mix, mix_str};
@@ -325,14 +331,14 @@ impl AppIdIpsOption {
 // cc:173-:191 `class AppIdOptionModule : public Module` — the module face.
 // The ground ctor (cc:176) rides Module(s_name, s_help, s_params); the cc:190
 // `std::set<string> appid_table` member is the set() write seat / ctor read
-// seat. The C-api faces that wrap this module (mod_ctor/ips_ctor/IpsApi) are
-// DEFERRED (see the bottom of this file), so the Module base + ModuleVirt
-// trait do NOT ride here — the face is the bare set seat the task scopes.
+// seat. The Module base + ModuleVirt trait do NOT ride here (the face is the
+// bare set seat the task scopes); the C-api faces that wrap this module
+// (mod_ctor/mod_dtor/ips_ctor/ips_dtor) land at the bottom of this file.
 // ============================================================================
 
 pub struct AppIdOptionModule {
     /// cc:190 `std::set<string> appid_table;` — the begin()/set() write seat
-    /// the (deferred) appid_option_ips_ctor reads.
+    /// the appid_ips_ctor (bottom of this file) reads.
     pub appid_table: BTreeSet<String>,
 }
 
@@ -401,13 +407,79 @@ impl Default for AppIdOptionModule {
 }
 
 // ============================================================================
-// DEFERRED C-api faces (the task scopes these out; each needs the Module /
-// registration seam that is not landed here). NOT fabricated.
+// cc:228-:275 the appid option api methods + the IpsApi record. Base-head
+// slots ride the landed constants: PT_IPS_OPTION=*** (ips_option.rs), the
+// sizeof probe pin 136 (IPSAPI_SIZEOF_IPS_API, NEVER Rust size_of),
+// IPSAPI_VERSION=*** ((29<<16)|4), version 0, features API_RESERVED=0
+// (cc:259 — the ground spells the reserved-field name, NOT PLUGIN_SO_RELOAD;
+// base_api.h :48), options API_OPTIONS=*** (codec.rs :433 one-home).
 // ============================================================================
 
-// DEFERRED: appid_option_mod_ctor (ground cc:231-234) — `new AppIdOptionModule` behind the Module* registration seam.
-// DEFERRED: appid_option_mod_dtor (ground cc:236-239) — `delete m`.
-// DEFERRED: appid_option_ips_ctor (ground cc:241-245) — `new AppIdIpsOption(m->appid_table)`.
-// DEFERRED: appid_option_ips_dtor (ground cc:247-250) — `delete p`.
-// DEFERRED: appid_option_api IpsApi record (ground cc:252-275) — OPT_TYPE_DETECTION (cc:266), 0 + PROTO_BIT__TCP | PROTO_BIT__UDP (cc:267), API_RESERVED (cc:259), the four nullptr init/term faces (cc:268-271).
-// DEFERRED: ips_appid BaseApi export (ground cc:282) — `const BaseApi* ips_appid = &appid_option_api.base;`.
+/// cc:231-:234 `static Module* appid_option_mod_ctor() { return new
+/// AppIdOptionModule; }` — lands as a presence face per the 19p seam posture
+/// (nothing calls through a fn pointer in the Rust tree; the ctor face is the
+/// record's mod_ctor=true slot). The ground `new` rides the by-value Rust
+/// face (the ips_msg.rs :152 mod_ctor posture).
+pub fn appid_mod_ctor() -> AppIdOptionModule {
+    AppIdOptionModule::new() // cc:233 `return new AppIdOptionModule;`
+}
+
+/// cc:236-:239 `static void appid_option_mod_dtor(Module* m) { delete m; }` —
+/// the delete face; rides the record's mod_dtor=true presence slot (Rust
+/// drops the module on scope exit; the ips_msg.rs :158 posture).
+pub fn appid_mod_dtor(_m: AppIdOptionModule) {}
+
+/// cc:241-:245 `static IpsOption* appid_option_ips_ctor(Module* p,
+/// IpsInfo&)` — the option-constructing ctor. The ground casts p to
+/// AppIdOptionModule* (cc:243) and returns `new AppIdIpsOption(m->appid_table)`
+/// (cc:244) — the ctor COPIES the set into the new option (the cc:58 seat).
+/// The ground IGNORES the IpsInfo& (unnamed). The landed face returns
+/// Some(AppIdIpsOption) carrying a COPY of the module's table (the
+/// ips_window.rs :334 window_ctor posture — the concrete option type rides,
+/// there is no IpsOption upcast seam in the Rust tree).
+pub fn appid_ips_ctor(p: &AppIdOptionModule, _info: &IpsInfo) -> Option<AppIdIpsOption> {
+    Some(AppIdIpsOption::new(p.appid_table.clone())) // cc:244 `return new AppIdIpsOption(m->appid_table);`
+}
+
+/// cc:247-:250 `static void appid_option_ips_dtor(IpsOption* p) { delete p; }`
+/// — the delete face; rides the record's dtor=true presence slot (Rust drops
+/// the option on scope exit; the ips_window.rs :340 window_dtor posture).
+pub fn appid_ips_dtor(_o: AppIdIpsOption) {}
+
+/// cc:252-:275 the appid_option_api record. Diverges from the PLUGIN_SO_RELOAD
+/// fleet records at the features seat (cc:259 `API_RESERVED,` = 0) and rides
+/// the FIRST TCP|UDP combined protos seat with a REAL option ctor (max_per_rule
+/// 0, cc:267 `0, PROTO_BIT__TCP | PROTO_BIT__UDP,`). opt_type DETECTION
+/// (cc:266), ctor+dtor TRUE (cc:272-:273), verify nullptr (cc:274).
+pub static APPID_API: IpsApiRecord = IpsApiRecord {
+    ptype: PT_IPS_OPTION,              // cc:255 `PT_IPS_OPTION,` = 3
+    size: IPSAPI_SIZEOF_IPS_API,       // cc:256 `sizeof(IpsApi),` — probe pin 136
+    api_version: IPSAPI_VERSION,       // cc:257 `IPSAPI_VERSION,` — (29<<16)|4
+    version: 0,                        // cc:258 `0,`
+    features: API_RESERVED,            // cc:259 `API_RESERVED,` = 0 (base_api.h :48)
+    options: 0,                        // cc:260 `API_OPTIONS,` = 0 (codec.rs :433)
+    name: APPID_S_NAME,                // cc:261 `s_name,`
+    help: APPID_S_HELP,                // cc:262 `s_help,`
+    mod_ctor: true,                    // cc:263 `appid_option_mod_ctor,`
+    mod_dtor: true,                    // cc:264 `appid_option_mod_dtor`
+    opt_type: RuleOptType::OptTypeDetection as u32, // cc:266 `OPT_TYPE_DETECTION,` = 1
+    max_per_rule: 0,                   // cc:267 `0,`
+    protos: PROTO_BIT__TCP | PROTO_BIT__UDP, // cc:267 `PROTO_BIT__TCP | PROTO_BIT__UDP,`
+    pinit: false,                      // cc:268-:271 four nullptrs
+    pterm: false,
+    tinit: false,
+    tterm: false,
+    ctor: true,                        // cc:272 `appid_option_ips_ctor,`
+    dtor: true,                        // cc:273 `appid_option_ips_dtor,`
+    verify: false,                     // cc:274 `nullptr`
+};
+
+/// cc:277-:282 the export table — cc:282 `const BaseApi* ips_appid =
+/// &appid_option_api.base;` rides the 19p IpsApiTable deviation: the trailing
+/// nullptr terminator rides the slice length (the 18c CodecTable posture,
+/// codec.rs :470; the PluginManager walk is not in this row). The ground row
+/// is `&appid_option_api.base` (the BaseApi head); the Rust face carries the
+/// whole record (the seam flattened the head, 19p). Declared in the
+/// codec-instance shape (cd_default.rs :96); the IPS_MSG_API_TABLE posture
+/// (ips_msg.rs :227).
+pub const IPS_APPID_API_TABLE: IpsApiTable = &[&APPID_API];

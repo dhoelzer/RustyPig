@@ -6,14 +6,22 @@
 //! from tests/appid_config_parity_test.rs (the house-md5 law: no
 //! md5 crate, the twins carry their own helper).
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+use std::rc::Rc;
 
+use snort3::detection::rtn_checks::{PROTO_BIT__TCP, PROTO_BIT__UDP};
+use snort3::detection::treenodes::{OptTreeNode, OtnHandle};
 use snort3::framework::cursor::Cursor;
-use snort3::framework::ips_option::EvalStatus;
+use snort3::framework::ips_info::IpsInfo;
+use snort3::framework::ips_option::{
+    EvalStatus, IPSAPI_SIZEOF_IPS_API, IPSAPI_VERSION, PT_IPS_OPTION, RuleOptType,
+};
 use snort3::ips_options::ips_appid_option::{
-    AppIdEvalReadFace, AppIdIpsOption, AppIdOptionModule, APPID_S_HELP, APPID_S_NAME,
+    appid_ips_ctor, appid_mod_ctor, appid_mod_dtor, appid_ips_dtor, AppIdEvalReadFace,
+    AppIdIpsOption, AppIdOptionModule, APPID_API, APPID_S_HELP, APPID_S_NAME, IPS_APPID_API_TABLE,
 };
 use snort3::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use snort3::network_inspectors::appid::appid_session_api::{AppIdSessionApi, APP_ID_HTTP2};
@@ -335,4 +343,96 @@ fn test_eval_session_arms() {
         odp_ctxt: Some(&ctx),
     };
     assert_eq!(o.eval(&mut cursor, &face_b), EvalStatus::NoMatch);
+}
+
+// ---------------------------------------------------------------------
+// C-api registration faces (cc:228-:282).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_api_record() {
+    // cc:252-:275 the appid_option_api record — each slot matches the ground.
+    assert_eq!(APPID_API.ptype, PT_IPS_OPTION, "ptype must be PT_IPS_OPTION (cc:255)");
+    assert_eq!(
+        APPID_API.size, IPSAPI_SIZEOF_IPS_API,
+        "size must be the probe pin 136, never Rust size_of (cc:256)"
+    );
+    assert_eq!(APPID_API.api_version, IPSAPI_VERSION, "api_version must be (29<<16)|4 (cc:257)");
+    assert_eq!(APPID_API.version, 0, "version must be 0 (cc:258)");
+    // features API_RESERVED = 0 (cc:259 — NOT PLUGIN_SO_RELOAD like the fleet)
+    assert_eq!(APPID_API.features, 0, "features must be API_RESERVED=0 (cc:259)");
+    assert_eq!(APPID_API.options, 0, "options must be API_OPTIONS=0 (cc:260)");
+    assert_eq!(APPID_API.name, APPID_S_NAME, "name must be s_name (cc:261)");
+    assert_eq!(APPID_API.help, APPID_S_HELP, "help must be s_help (cc:262)");
+    assert!(APPID_API.mod_ctor, "mod_ctor must be true (cc:263)");
+    assert!(APPID_API.mod_dtor, "mod_dtor must be true (cc:264)");
+    assert_eq!(
+        APPID_API.opt_type,
+        RuleOptType::OptTypeDetection as u32,
+        "opt_type must be OPT_TYPE_DETECTION (cc:266)"
+    );
+    assert_eq!(APPID_API.max_per_rule, 0, "max_per_rule must be 0 (cc:267)");
+    assert_eq!(
+        APPID_API.protos,
+        PROTO_BIT__TCP | PROTO_BIT__UDP,
+        "protos must be TCP|UDP (cc:267)"
+    );
+    assert!(!APPID_API.pinit, "pinit must be nullptr (cc:268)");
+    assert!(!APPID_API.pterm, "pterm must be nullptr (cc:269)");
+    assert!(!APPID_API.tinit, "tinit must be nullptr (cc:270)");
+    assert!(!APPID_API.tterm, "tterm must be nullptr (cc:271)");
+    assert!(APPID_API.ctor, "ctor must be true (cc:272)");
+    assert!(APPID_API.dtor, "dtor must be true (cc:273)");
+    assert!(!APPID_API.verify, "verify must be nullptr (cc:274)");
+}
+
+#[test]
+fn test_api_table() {
+    // cc:282 `const BaseApi* ips_appid = &appid_option_api.base;` rides the
+    // 19p IpsApiTable: the export table is the single record.
+    assert_eq!(IPS_APPID_API_TABLE.len(), 1, "IPS_APPID_API_TABLE must have exactly 1 entry");
+    assert!(
+        std::ptr::eq(IPS_APPID_API_TABLE[0], &APPID_API),
+        "the table entry must be &APPID_API"
+    );
+}
+
+#[test]
+fn test_ips_ctor() {
+    // cc:241-:245 the option-constructing ctor: the ground casts p to
+    // AppIdOptionModule* and returns `new AppIdIpsOption(m->appid_table)` —
+    // the ctor COPIES the set into the new option (the cc:58 seat).
+    let mut m = AppIdOptionModule::new();
+    assert!(m.set("http,ssh,ftp"));
+    let want: BTreeSet<String> =
+        ["http".to_string(), "ssh".to_string(), "ftp".to_string()].iter().cloned().collect();
+
+    // The ground ignores IpsInfo (cc:241 unnamed); ride a never-read carrier.
+    let otn: OtnHandle = Rc::new(RefCell::new(OptTreeNode::new()));
+    let info = IpsInfo::new(otn, None);
+
+    let opt = appid_ips_ctor(&m, &info).expect("ctor must produce an option");
+    assert_eq!(opt.appid_table(), &want, "the ctor must copy the module table (cc:244)");
+    assert_eq!(opt.base().get_name(), APPID_S_NAME, "the option base name must be s_name");
+
+    // The copy must be independent: mutating the module table after the ctor
+    // must NOT change the option (the ground cc:58 seat-copy).
+    assert!(m.set("dns"));
+    assert_eq!(opt.appid_table(), &want, "the ctor table must be a COPY, not a borrow");
+
+    // hash/eq reflect the copied table: a FRESH module over the original
+    // table folds to the same hash and compares equal (cc:69-:90).
+    let mut m2 = AppIdOptionModule::new();
+    assert!(m2.set("http,ssh,ftp"));
+    let opt2 = appid_ips_ctor(&m2, &info).expect("ctor must produce an option");
+    assert_eq!(opt.hash(), opt2.hash(), "the copied tables must fold identically");
+    assert!(opt.option_eq(opt2.base(), opt2.appid_table()), "equal tables must be ==");
+    let opt3 = appid_ips_ctor(&m, &info).expect("ctor must produce an option");
+    assert!(!opt.option_eq(opt3.base(), opt3.appid_table()), "the mutated table must differ");
+
+    // The dtor faces are presence slots (Rust drops on scope exit).
+    let m3 = appid_mod_ctor();
+    appid_mod_dtor(m3);
+    let _opt4 = appid_ips_ctor(&m, &info).expect("ctor must produce an option");
+    appid_ips_dtor(_opt4);
 }
