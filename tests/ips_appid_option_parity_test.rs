@@ -43,6 +43,11 @@ use snort3::network_inspectors::arp_spoof::arp_spoof_impls::{
     inspector_record_to_base_api as as_inspector_record_to_base_api, nin_arp_spoof_api_refs,
     ARP_SPOOF_API, MOD_NAME,
 };
+use snort3::network_inspectors::perf_monitor::perf_module::PERF_NAME;
+use snort3::network_inspectors::perf_monitor::perf_monitor::{
+    inspector_record_to_base_api as pm_inspector_record_to_base_api, nin_perf_monitor_api_refs,
+    PM_API,
+};
 use snort3::network_inspectors::network_inspectors::load_network_inspectors;
 use snort3::managers::plugin_manager::PluginManager;
 use snort3::framework::base_api::PlugType;
@@ -713,5 +718,59 @@ fn test_nin_arp_spoof_registration() {
         assert_eq!((*api).name, Some(MOD_NAME), "stored api name must be MOD_NAME");
         assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:288)");
         assert_eq!((*api).help, Some(ARP_SPOOF_API.help), "stored api help must ride MOD_HELP (cc:295)");
+    }
+}
+
+// ---------------------------------------------------------------------
+// Class A campaign task 4 — the nin_perf_monitor[] registration proof
+// (network_inspectors.cc:63 `PluginManager::load_plugins(nin_perf_monitor);`;
+// ground perf_monitor.cc:604-:608 `const BaseApi* nin_perf_monitor[] =
+// { &pm_api.base, nullptr };`).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_nin_perf_monitor_registration() {
+    // The load face: ONE real head (the perf_monitor.cc:606 &pm_api.base
+    // entry); the cc:607 nullptr rides the slice length (the 19p posture).
+    let refs = nin_perf_monitor_api_refs();
+    assert_eq!(refs.len(), 1, "the load face carries the ONE real head (cc:606)");
+    assert_eq!(refs[0].name, Some(PERF_NAME), "load head must be the pm_api base name (cc:606)");
+    // Const-eval parity: the bridge of PM_API equals the storage head.
+    let head = pm_inspector_record_to_base_api(&PM_API);
+    assert_eq!(head.plugin_type, PlugType::PtInspector, "head must be PtInspector (cc:579)");
+    assert_eq!(head.size, 152, "head size must be the 152 probe pin (cc:580)");
+    assert_eq!(head.api_version, PM_API.api_version, "api_version must ride the record (cc:581)");
+    assert_eq!(head.features, PM_API.features, "features must ride the record (cc:583)");
+    assert_eq!(head.options, None, "options seat maps API_OPTIONS=0 to None (cc:584)");
+    assert_eq!(head.name, Some(PERF_NAME), "name must be PERF_NAME (cc:585)");
+    assert_eq!(head.help, Some(PM_API.help), "help must ride the record (cc:586)");
+
+    // The end-to-end proof: after load_network_inspectors walks the
+    // nin_perf_monitor heads, the single cc:606 `&pm_api.base,` entry
+    // resolves under its PERF_NAME key (perf_module.rs:70; the constant is
+    // imported, not hardcoded). The load_set must exist for the walk to
+    // land (register_plugin null-guards the plug map,
+    // plugin_manager.rs:932-:935); PluginManager::init() creates the
+    // thread-local PlugSet (the same posture as the appid/packet_capture/
+    // port_scan/arp_spoof twins above).
+    PluginManager::init();
+    load_network_inspectors();
+
+    // cc:606 `&pm_api.base,` — the perf_monitor head registered.
+    let pm = PluginManager::get_plugin(PERF_NAME);
+    assert!(
+        !pm.is_null(),
+        "get_plugin(PERF_NAME) must resolve non-null after load_network_inspectors (cc:606 / network_inspectors.cc:63)"
+    );
+
+    // The stored api pointer round-trips to the exported head: the bridge
+    // copied the pm_api base prefix (base_api.h:74-:86; cc:578-:589), so the
+    // stored seat carries PtInspector + the PERF_NAME/PERF_HELP slots.
+    let api = PluginManager::get_api(PERF_NAME);
+    assert!(!api.is_null(), "the stored perf_monitor api seat must round-trip");
+    unsafe {
+        assert_eq!((*api).name, Some(PERF_NAME), "stored api name must be PERF_NAME");
+        assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:579)");
+        assert_eq!((*api).help, Some(PM_API.help), "stored api help must ride PERF_HELP (cc:586)");
     }
 }

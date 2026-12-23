@@ -24,11 +24,14 @@
 //     exported from arp_spoof_impls.rs as a BaseApi head (the as_api
 //     bridge + NIN_ARP_SPOOF faces; cc:314-:321) and fed to
 //     PluginManager::load_plugins (cc :73, under #ifdef
-//     STATIC_INSPECTORS). The PluginManager is
+//     STATIC_INSPECTORS); nin_perf_monitor is exported from
+//     perf_monitor.rs as a BaseApi head (the pm_api bridge +
+//     NIN_PERF_MONITOR faces; cc:576-:608) and fed to
+//     PluginManager::load_plugins (cc :63). The PluginManager is
 //     landed as a live struct at managers/plugin_manager.rs:125 with a
 //     working load_plugins (:311) / register_plugin (:910). The other nin_*
 //     arrays (nin_binder, nin_normalize, nin_reputation, nin_extractor,
-//     nin_perf_monitor, nin_rna, nin_snort_ml_engine, nin_snort_ml) are NOT
+//     nin_rna, nin_snort_ml_engine, nin_snort_ml) are NOT
 //     yet exported from their Rust modules — their
 //     legs stay cite-comments below (the search_engines.rs row 940 /
 //     loggers.rs posture). port_scan now carries its BaseApi static
@@ -76,20 +79,24 @@ pub mod nin_registry {
 
 /// The network-inspector loader (h :23 `void load_network_inspectors();`)
 /// cc :57-:76 — the implementation. The appid + packet_capture + port_scan
-/// + arp_spoof legs are WIRED: nin_appid rides appid_inspector.rs's BaseApi
-/// faces (the cc:375-:381 array: NIN_APPID_INSPECTOR cc:378 + NIN_APPID_OPTION
-/// cc:379) and goes into PluginManager::load_plugins (network_inspectors.cc:61);
-/// nin_packet_capture rides packet_capture.rs's BaseApi face (the cc:384-:392
-/// array: the pc_api head cc:390) and goes into
-/// PluginManager::load_plugins (network_inspectors.cc:74, ground order after
-/// appid under #ifdef STATIC_INSPECTORS); nin_port_scan rides port_scan.rs's
-/// BaseApi face (the cc:515-:519 array: the sp_api head cc:518) and goes
-/// into PluginManager::load_plugins (network_inspectors.cc:64); nin_arp_spoof
+/// + arp_spoof + perf_monitor legs are WIRED: nin_appid rides
+/// appid_inspector.rs's BaseApi faces (the cc:375-:381 array:
+/// NIN_APPID_INSPECTOR cc:378 + NIN_APPID_OPTION cc:379) and goes into
+/// PluginManager::load_plugins (network_inspectors.cc:61); nin_packet_capture
+/// rides packet_capture.rs's BaseApi face (the cc:384-:392 array: the pc_api
+/// head cc:390) and goes into PluginManager::load_plugins
+/// (network_inspectors.cc:74, ground order after appid under #ifdef
+/// STATIC_INSPECTORS); nin_port_scan rides port_scan.rs's BaseApi face (the
+/// cc:515-:519 array: the sp_api head cc:518) and goes into
+/// PluginManager::load_plugins (network_inspectors.cc:64); nin_arp_spoof
 /// rides arp_spoof_impls.rs's BaseApi face (the cc:314-:321 array: the as_api
 /// head cc:319) and goes into PluginManager::load_plugins
-/// (network_inspectors.cc:73, under #ifdef STATIC_INSPECTORS). The other
-/// legs remain cite-comments: their nin_* BaseApi arrays are not yet
-/// exported from their modules (see DEVIATIONS).
+/// (network_inspectors.cc:73, under #ifdef STATIC_INSPECTORS); nin_perf_monitor
+/// rides perf_monitor.rs's BaseApi face (the cc:576-:608 array: the pm_api
+/// head cc:606) and goes into PluginManager::load_plugins
+/// (network_inspectors.cc:63). The other legs remain cite-comments: their
+/// nin_* BaseApi arrays are not yet exported from their modules (see
+/// DEVIATIONS).
 pub fn load_network_inspectors() {
     // cc :59 — PluginManager::load_plugins(network_inspectors);
     // (binder/normalize/reputation not exported yet — cite-only)
@@ -129,6 +136,14 @@ pub fn load_network_inspectors() {
     // the appid/packet_capture/port_scan legs).
     let as_apis = crate::network_inspectors::arp_spoof::arp_spoof_impls::nin_arp_spoof_api_refs();
     crate::managers::plugin_manager::PluginManager::load_plugins(as_apis);
+    // cc :63 — PluginManager::load_plugins(nin_perf_monitor); — WIRED (Class A
+    // campaign task 4; ground network_inspectors.cc:63). ONE real head (the
+    // perf_monitor.cc:606 &pm_api.base entry); the cc:607 nullptr rides the
+    // slice length. The &'static storage face (NIN_PERF_MONITOR_REFS,
+    // perf_monitor.rs) keeps the stored api pointer alive (same law as the
+    // appid/packet_capture/port_scan/arp_spoof legs).
+    let pm_apis = crate::network_inspectors::perf_monitor::perf_monitor::nin_perf_monitor_api_refs();
+    crate::managers::plugin_manager::PluginManager::load_plugins(pm_apis);
 }
 
 /// NetworkInspectors helper struct — kept for compatibility with the prior
