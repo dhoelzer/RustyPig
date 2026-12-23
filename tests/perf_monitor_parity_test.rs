@@ -176,10 +176,12 @@ fn landing_identity() {
     let bytes = read(Path::new(
         "/opt/data/snort3-rust/src/network_inspectors/perf_monitor/perf_monitor.rs",
     ));
-    // 1032 L / 45848 B / md5 3ecb7a0b7649b81a74b078ff2c271f2d
-    // (post-U85-item-1: PerfConfigSeat replaced with real landed PerfConfig)
-    assert_eq!(bytes.len(), 45848);
-    assert_eq!(md5_hex(&bytes), "3ecb7a0b7649b81a74b078ff2c271f2d");
+    // 1156 L / 52067 B / md5 24c18a8d11800fa0ae477b30282bd3ff
+    // (post-Class-A-task-4: PM_API InspectApiRecord + record->BaseApi
+    //  bridge + 'static nin storage + load face added, ground
+    //  perf_monitor.cc:576-608)
+    assert_eq!(bytes.len(), 52067);
+    assert_eq!(md5_hex(&bytes), "24c18a8d11800fa0ae477b30282bd3ff");
 }
 
 // ---------------------------------------------------------------------------

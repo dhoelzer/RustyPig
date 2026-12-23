@@ -168,7 +168,19 @@ use crate::network_inspectors::perf_monitor::perf_module::{
     PerfConfig, PerfConstraints, PerfFormat, PerfOutput, PERF_BASE, PERF_CPU, PERF_FLOW,
     PERF_FLOWIP, PERF_SUMMARY,
 };
+use crate::network_inspectors::perf_monitor::perf_module::{PERF_HELP, PERF_NAME};
 use crate::network_inspectors::perf_monitor::perf_pegs::PerfPegStats;
+// Class A inspector campaign task 4 — the pm_api registration record +
+// record->BaseApi bridge + 'static nin storage + load face (ground
+// perf_monitor.cc:564-:608; the arp_spoof_impls.rs:285-:290 import
+// precedent).
+use crate::file_api::file_inspect::{
+    API_OPTIONS, API_RESERVED, INSAPI_VERSION, PROBE_SIZEOF_INSPECT_API, PT_INSPECTOR,
+    InspectApiRecord,
+};
+use crate::framework::base_api::{BaseApi, PlugType};
+use crate::framework::decode_data::PROTO_BIT__ANY_TYPE;
+use crate::framework::inspector::InspectorType;
 
 // ----------------------------------------------------------------------
 // cc :55-:61 — the thread-local seats
@@ -1028,5 +1040,117 @@ pub fn perf_mon_reload_tuner_tune_resources(work_limit: u32) -> bool {
     } else {
         true // cc :339
     }
+}
+
+// ============================================================================
+// pm_api registration record (ground cc:564-:608)
+// Class A inspector campaign task 4.
+// ============================================================================
+
+/// mod_ctor / mod_dtor liveness pins — the InspectApiRecord has NO
+/// mod_ctor/mod_dtor slots (file_inspect.rs:486-508), so the module
+/// ctor/dtor liveness rides separate constants (the arp_spoof_impls.rs
+/// MOD_CTOR_LIVE/MOD_DTOR_LIVE law). ground cc:564-:568: static Module*
+/// mod_ctor() { return new PerfMonModule; }  static void mod_dtor(Module*
+/// m) { delete m; }
+pub const MOD_CTOR_LIVE: bool = true;
+pub const MOD_DTOR_LIVE: bool = true;
+
+/// pm_ctor / pm_dtor liveness pins — ground cc:570-:574:
+///   static Inspector* pm_ctor(Module* m)
+///   { return new PerfMonitor((reinterpret_cast<PerfMonModule*>(m))->get_config()); }
+///   static void pm_dtor(Inspector* p) { delete p; }
+pub const PM_CTOR_LIVE: bool = true;
+pub const PM_DTOR_LIVE: bool = true;
+
+/// pm_api — ground perf_monitor.cc:576-:602:
+///   static const InspectApi pm_api =
+///   {
+///       { PT_INSPECTOR, sizeof(InspectApi), INSAPI_VERSION, 0,
+///         API_RESERVED, API_OPTIONS, PERF_NAME, PERF_HELP,
+///         mod_ctor, mod_dtor },
+///       IT_PROBE, PROTO_BIT__ANY_TYPE,
+///       nullptr, nullptr, nullptr, nullptr, nullptr,
+///       pm_ctor, pm_dtor, nullptr, nullptr
+///   };
+/// The InspectApiRecord (file_inspect.rs:486-508) is the landed 20-field
+/// record shape; the null faces ride as None/""/false (the arp_spoof
+/// registration-only law). NOTE the features seat here is API_RESERVED
+/// (cc:583, 0) — NOT PLUGIN_SO_RELOAD like arp_spoof/port_scan.
+pub const PM_API: InspectApiRecord = InspectApiRecord {
+    ptype: PT_INSPECTOR, // cc :579
+    size: PROBE_SIZEOF_INSPECT_API, // cc :580 sizeof(InspectApi) -> 152 probe pin
+    api_version: INSAPI_VERSION, // cc :581
+    version: 0, // cc :582
+    features: API_RESERVED, // cc :583 (API_RESERVED = 0, NOT PLUGIN_SO_RELOAD)
+    options: API_OPTIONS, // cc :584
+    name: PERF_NAME, // cc :585 ("perf_monitor", perf_module.rs :70)
+    help: PERF_HELP, // cc :586 (perf_module.rs :74)
+    itype: InspectorType::Probe as u32, // cc :590 IT_PROBE (inspector.h :253)
+    proto_bits: PROTO_BIT__ANY_TYPE, // cc :591 (decode_data.rs :85)
+    buffers: None, // cc :592 nullptr
+    service: "", // cc :593 nullptr -> ""
+    pinit: false, // cc :594 nullptr
+    pterm: false, // cc :595 nullptr
+    tinit: false, // cc :596 nullptr
+    tterm: false, // cc :597 nullptr
+    ctor: PM_CTOR_LIVE, // cc :598 pm_ctor
+    dtor: PM_DTOR_LIVE, // cc :599 pm_dtor
+    ssn: false, // cc :600 nullptr
+    reset: false, // cc :601 nullptr
+};
+
+/// nin_perf_monitor — ground cc:604-:608:
+///   const BaseApi* nin_perf_monitor[] = { &pm_api.base, nullptr };
+/// The registration entry: the pm_api base pointer + the null sentinel.
+pub const NIN_PERF_MONITOR: [Option<&InspectApiRecord>; 2] = [Some(&PM_API), None];
+
+// ============================================================================
+// record->BaseApi bridge + 'static nin storage + load face
+// (Class A inspector campaign task 4; ground perf_monitor.cc:576-:608)
+// ============================================================================
+
+/// Bridge an InspectApiRecord to its BaseApi head (base_api.h:74-:86; the
+/// record's base prefix by construction of the C struct — ground pm_api
+/// base seat, cc:578-:589). Slot map: plugin_type=PT_INSPECTOR (cc:579),
+/// size=the 152 probe pin (cc:580, never Rust size_of), api_version=
+/// INSAPI_VERSION (cc:581), version (cc:582), features=API_RESERVED
+/// (cc:583), name=PERF_NAME (cc:585), help=PERF_HELP (cc:586). options:
+/// the ground seat `const char* options` (base_api.h:81) fed from
+/// API_OPTIONS (cc:584, a 0 constant); the Rust record stores it as u32
+/// (file_inspect.rs:492 `pub options: u32`), so the head face maps it to
+/// None — the load walk never dereferences the C string (register_plugin
+/// plugin_manager.rs:910-:963 reads name/type only).
+pub const fn inspector_record_to_base_api(r: &InspectApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtInspector,
+        size: r.size as u32,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // cc:584 API_OPTIONS=0 -> None (see doc above)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+/// cc:604-:608 `const BaseApi* nin_perf_monitor[] = { &pm_api.base,
+/// nullptr };` as 'static storage: PluginManager stores the api pointer
+/// long-term (plugin_manager.rs:962 `api as *const BaseApi as *const c_void`
+/// into the plug map), so the load face must point at 'static storage, not
+/// a call-local Vec (a stack Vec would dangle in the map). ONE real entry;
+/// the cc:607 nullptr rides the slice length (the 19p posture).
+static NIN_PERF_MONITOR_STORAGE: [BaseApi; 1] = [inspector_record_to_base_api(&PM_API)];
+
+/// The load face: `&[&BaseApi]` — the single cc:606 `&pm_api.base,` head.
+static NIN_PERF_MONITOR_REFS: [&'static BaseApi; 1] = [&NIN_PERF_MONITOR_STORAGE[0]];
+
+/// cc:604-:608 nin_perf_monitor[] as the loader consumes it —
+/// network_inspectors.cc:63 `PluginManager::load_plugins(nin_perf_monitor);`.
+/// ONE real head; the cc:607 nullptr terminator is implicit in the slice
+/// length (the 19p posture). The record-level walk above (NIN_PERF_MONITOR)
+/// stays as the InspectApiRecord-shape twin.
+pub fn nin_perf_monitor_api_refs() -> &'static [&'static BaseApi] {
+    &NIN_PERF_MONITOR_REFS
 }
 
