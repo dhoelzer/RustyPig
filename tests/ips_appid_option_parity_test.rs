@@ -39,6 +39,10 @@ use snort3::network_inspectors::port_scan::ps_module::PS_NAME;
 use snort3::network_inspectors::port_scan::port_scan::{
     inspector_record_to_base_api as ps_inspector_record_to_base_api, nin_port_scan_api_refs, SP_API,
 };
+use snort3::network_inspectors::arp_spoof::arp_spoof_impls::{
+    inspector_record_to_base_api as as_inspector_record_to_base_api, nin_arp_spoof_api_refs,
+    ARP_SPOOF_API, MOD_NAME,
+};
 use snort3::network_inspectors::network_inspectors::load_network_inspectors;
 use snort3::managers::plugin_manager::PluginManager;
 use snort3::framework::base_api::PlugType;
@@ -655,5 +659,59 @@ fn test_nin_port_scan_registration() {
         assert_eq!((*api).name, Some(PS_NAME), "stored api name must be PS_NAME");
         assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:487)");
         assert_eq!((*api).help, Some(SP_API.help), "stored api help must ride PS_HELP (cc:494)");
+    }
+}
+
+// ---------------------------------------------------------------------
+// Class A campaign task 3 — the nin_arp_spoof[] registration proof
+// (network_inspectors.cc:73 `PluginManager::load_plugins(nin_arp_spoof);`
+// under #ifdef STATIC_INSPECTORS; ground arp_spoof.cc:314-:321
+// `const BaseApi* nin_arp_spoof[] = { &as_api.base, nullptr };`).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_nin_arp_spoof_registration() {
+    // The load face: ONE real head (the arp_spoof.cc:319 &as_api.base
+    // entry); the cc:320 nullptr rides the slice length (the 19p posture).
+    let refs = nin_arp_spoof_api_refs();
+    assert_eq!(refs.len(), 1, "the load face carries the ONE real head (cc:319)");
+    assert_eq!(refs[0].name, Some(MOD_NAME), "load head must be the as_api base name (cc:319)");
+    // Const-eval parity: the bridge of ARP_SPOOF_API equals the storage head.
+    let head = as_inspector_record_to_base_api(&ARP_SPOOF_API);
+    assert_eq!(head.plugin_type, PlugType::PtInspector, "head must be PtInspector (cc:288)");
+    assert_eq!(head.size, 152, "head size must be the 152 probe pin (cc:289)");
+    assert_eq!(head.api_version, ARP_SPOOF_API.api_version, "api_version must ride the record (cc:290)");
+    assert_eq!(head.features, ARP_SPOOF_API.features, "features must ride the record (cc:292)");
+    assert_eq!(head.options, None, "options seat maps API_OPTIONS=0 to None (cc:293)");
+    assert_eq!(head.name, Some(MOD_NAME), "name must be MOD_NAME (cc:294)");
+    assert_eq!(head.help, Some(ARP_SPOOF_API.help), "help must ride the record (cc:295)");
+
+    // The end-to-end proof: after load_network_inspectors walks the
+    // nin_arp_spoof heads, the single cc:319 `&as_api.base,` entry
+    // resolves under its MOD_NAME key (arp_module.h :26; the constant is
+    // imported, not hardcoded). The load_set must exist for the walk to
+    // land (register_plugin null-guards the plug map,
+    // plugin_manager.rs:932-:935); PluginManager::init() creates the
+    // thread-local PlugSet (the same posture as the appid/packet_capture/
+    // port_scan twins above).
+    PluginManager::init();
+    load_network_inspectors();
+
+    // cc:319 `&as_api.base,` — the arp_spoof head registered.
+    let as_plug = PluginManager::get_plugin(MOD_NAME);
+    assert!(
+        !as_plug.is_null(),
+        "get_plugin(MOD_NAME) must resolve non-null after load_network_inspectors (cc:319 / network_inspectors.cc:73)"
+    );
+
+    // The stored api pointer round-trips to the exported head: the bridge
+    // copied the as_api base prefix (base_api.h:74-:86; cc:285-:298), so the
+    // stored seat carries PtInspector + the MOD_NAME/MOD_HELP slots.
+    let api = PluginManager::get_api(MOD_NAME);
+    assert!(!api.is_null(), "the stored arp_spoof api seat must round-trip");
+    unsafe {
+        assert_eq!((*api).name, Some(MOD_NAME), "stored api name must be MOD_NAME");
+        assert_eq!((*api).plugin_type, PlugType::PtInspector, "stored api type must be PtInspector (cc:288)");
+        assert_eq!((*api).help, Some(ARP_SPOOF_API.help), "stored api help must ride MOD_HELP (cc:295)");
     }
 }
