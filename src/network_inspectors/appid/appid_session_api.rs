@@ -1,11 +1,446 @@
-// appid_session_api helpers - ported from network_inspectors/appid/appid_session_api.h
+//! Port of snort3 src/network_inspectors/appid/appid_session_api.{h,cc}:
+//! the read-side API seat over an AppId session's detected app ids.
+//! Ground: network_inspectors/appid/appid_session_api.h 257 L / 10517 B /
+//! md5 f3913613268b4b87dc97ee42dbc945af
+//! Ground: network_inspectors/appid/appid_session_api.cc 612 L / 20341 B /
+//! md5 6ec939759933f2c53fb4a5e6e44b6836
+//!
+//! Stand-in note: the real AppIdHttpSession (appid_http_session.h:72-82) and
+//! the AppId app descriptors (appid_app_descriptor.h) are separate seats that
+//! are NOT ported yet. This file carries local minimal stand-ins
+//! (HttpSessionIds, AppIdDescriptor) that expose only the faces this seat's
+//! read-side folds touch (client.get_id(), payload.get_id(), misc_app_id,
+//! referred_payload_app_id). They stand in until those units land; the
+//! appid_http_session.rs / appid_app_descriptor.rs stubs are NOT edited here.
+//!
+//! DEFERRED faces (each needs a seat that is not ported yet): see the
+//! one-line comments grouped at the bottom of the impl block.
 
-pub struct AppidSessionApi {
-    // Stub: C integration point.
+use crate::network_inspectors::appid::application_ids::{AppId, ApplicationIds, AppProtoIdIndex};
+use crate::sfip::sf_ip::SfIp;
+
+// ---------------------------------------------------------------------------
+// AppId constants (application_ids.h). Values are reused from the
+// ApplicationIds enum, never redefined (the AppId seat is application_ids.rs).
+// ---------------------------------------------------------------------------
+
+/// `APP_ID_UNKNOWN` (application_ids.h:41) — AppId not yet determined.
+pub const APP_ID_UNKNOWN: AppId = ApplicationIds::UNKNOWN as AppId;
+/// `APP_ID_NONE` (application_ids.h:42) — AppId not searched / not present.
+pub const APP_ID_NONE: AppId = ApplicationIds::NONE as AppId;
+/// `APP_ID_HTTP2` (application_ids.h:1004).
+pub const APP_ID_HTTP2: AppId = ApplicationIds::HTTP2 as AppId;
+/// `APP_ID_HTTP3` (application_ids.h:1019).
+pub const APP_ID_HTTP3: AppId = ApplicationIds::HTTP3 as AppId;
+/// `APP_ID_QUIC` (application_ids.h:1013).
+pub const APP_ID_QUIC: AppId = ApplicationIds::QUIC as AppId;
+/// `APP_ID_SMB_OVER_QUIC` (application_ids.h:1020).
+pub const APP_ID_SMB_OVER_QUIC: AppId = ApplicationIds::SMBOVERQUIC as AppId;
+/// `APP_ID_DNS_OVER_QUIC` (application_ids.h:1026).
+pub const APP_ID_DNS_OVER_QUIC: AppId = ApplicationIds::DNSOVERQUIC as AppId;
+
+// ---------------------------------------------------------------------------
+// Local minimal stand-ins for the unported descriptor / http-session seats.
+// ---------------------------------------------------------------------------
+
+/// Minimal stand-in for the ground app descriptors
+/// (`ClientAppDescriptor` / `PayloadAppDescriptor` / `ServiceAppDescriptor`,
+/// appid_app_descriptor.h). Ground `ApplicationDescriptor::get_id()` is
+/// appid_app_descriptor.h:259-262 and the field `AppId my_id = APP_ID_NONE;`
+/// is appid_app_descriptor.h:285. Only `get_id()` is folded here; the full
+/// descriptor seat (version/user/eve_client faces) lands later. The
+/// appid_app_descriptor.rs stub is NOT edited.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AppIdDescriptor {
+    /// ground appid_app_descriptor.h:285 `AppId my_id = APP_ID_NONE;`
+    pub my_id: AppId,
 }
 
-impl AppidSessionApi {
+impl AppIdDescriptor {
+    /// ground appid_app_descriptor.h:243-256 default-constructs to
+    /// `my_id = APP_ID_NONE`.
     pub fn new() -> Self {
-        Self {}
+        Self {
+            my_id: APP_ID_NONE,
+        }
     }
+
+    /// ground appid_app_descriptor.h:259-262 `AppId get_id() const { return my_id; }`
+    pub fn get_id(&self) -> AppId {
+        self.my_id
+    }
+}
+
+/// Minimal stand-in for the ground `AppIdHttpSession`
+/// (appid_http_session.h:72). Ground keeps the per-HTTP-session app ids at
+/// appid_http_session.h:80-82 (`client`, `payload`, `referred_payload_app_id`,
+/// `misc_app_id`, all defaulting to APP_ID_NONE). This local type stands in
+/// for the full seat until the appid_http_session unit lands; the
+/// appid_http_session.rs stub is NOT edited here.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HttpSessionIds {
+    /// ground appid_http_session.h:80 `ClientAppDescriptor client;`
+    pub client: AppIdDescriptor,
+    /// ground appid_http_session.h:81 `PayloadAppDescriptor payload;`
+    pub payload: AppIdDescriptor,
+    /// ground appid_http_session.h:82 `AppId referred_payload_app_id = APP_ID_NONE;`
+    pub referred_payload_app_id: AppId,
+    /// ground appid_http_session.h:83 `AppId misc_app_id = APP_ID_NONE;`
+    pub misc_app_id: AppId,
+}
+
+impl HttpSessionIds {
+    /// Default-constructs to the ground field defaults (all ids APP_ID_NONE).
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+/// Fold of the ground `flags` bitfield struct (h:172-178): four one-bit
+/// booleans. Ground defaults them to `{}` (all false).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SessionFlags {
+    /// h:174 `bool published : 1;`
+    pub published: bool,
+    /// h:175 `bool stored_in_stash : 1;`
+    pub stored_in_stash: bool,
+    /// h:176 `bool finished : 1;`
+    pub finished: bool,
+    /// h:177 `bool user_logged_in : 1;`
+    pub user_logged_in: bool,
+}
+
+// ---------------------------------------------------------------------------
+// AppIdSessionApi (h:109).
+// ---------------------------------------------------------------------------
+
+/// Port of the ground `AppIdSessionApi` (h:109), the read-side API over an
+/// AppId session's detected application ids.
+///
+/// Field layout mirrors ground h:169-194. The `asd` member (h:169,
+/// `const AppIdSession*`) and the DNS-session members (h:180-181) are NOT
+/// folded here — the AppIdSession and DNS-session seats are unported, and the
+/// faces that read them are DEFERRED (see the bottom of the impl block).
+///
+/// Storage fold: ground keeps `application_ids` private and lets the friend
+/// `AppIdSession` (h:253) populate it. This port exposes the state fields so
+/// the next unit (ips_appid_option) and the parity twin can populate them.
+pub struct AppIdSessionApi {
+    /// h:170-171 `AppId application_ids[APP_PROTOID_MAX]` — APP_PROTOID_MAX is
+    /// 5 (application_ids.h:29-34); every seat defaults to APP_ID_NONE.
+    pub application_ids: [AppId; 5],
+    /// h:172-178 `flags` bitfield struct.
+    pub flags: SessionFlags,
+    /// h:179 `std::vector<std::unique_ptr<AppIdHttpSession>> hsessions` —
+    /// folded to a Vec of the local HttpSessionIds stand-in.
+    pub hsessions: Vec<HttpSessionIds>,
+    /// h:182 `snort::SfIp initiator_ip`.
+    pub initiator_ip: SfIp,
+    /// h:183 `ServiceAppDescriptor service`.
+    pub service: AppIdDescriptor,
+    /// h:184 `char* tls_host = nullptr;`
+    pub tls_host: Option<String>,
+    /// h:185 `char* tls_sni = nullptr;`
+    pub tls_sni: Option<String>,
+    /// h:186 `char* netbios_name = nullptr;`
+    pub netbios_name: Option<String>,
+    /// h:187 `char* netbios_domain = nullptr;`
+    pub netbios_domain: Option<String>,
+    /// h:188 `char* session_id = nullptr;`
+    pub session_id: Option<String>,
+    /// h:193 `ClientAppDescriptor client` (non-HTTP sessions only).
+    pub client: AppIdDescriptor,
+    /// h:194 `PayloadAppDescriptor payload` (non-HTTP sessions only).
+    pub payload: AppIdDescriptor,
+    /// Fold of `asd->get_session_flags(...)` (cc:356). Ground reads the flag
+    /// bits off the AppIdSession; that seat is unported, so the attribute
+    /// bits ride in a local u64 (the APPID_SESSION_* vocabulary, h:42-99)
+    /// until the AppIdSession unit lands. Defaults to 0, matching ground's
+    /// `if (!asd) return 0;` path (cc:353-354).
+    pub session_flags: u64,
+    /// Fold of `get_instance_id()` (cc:53; main/thread.h:47). Ground reads a
+    /// process-global; folded to a per-session field defaulting to 0.
+    pub instance_id: u32,
+    /// Fold of the THREAD_LOCAL `appid_flow_data_id` counter (cc:43), used by
+    /// get_session_id (cc:49-57). Ground shares one thread-local counter; the
+    /// task fold uses a simple per-session counter field.
+    pub flow_data_id: u32,
+    /// Fold of `service.get_service_ip()` (cc:380;
+    /// appid_app_descriptor.h:361). The placeholder descriptor carries only
+    /// get_id(), so the service IP rides on the session until the
+    /// ServiceAppDescriptor seat lands.
+    pub service_ip: SfIp,
+    /// Fold of `service.get_service_port()` (cc:385;
+    /// appid_app_descriptor.h:376). Same fold as service_ip.
+    pub service_port: u16,
+}
+
+impl Default for AppIdSessionApi {
+    fn default() -> Self {
+        Self {
+            // h:170-171: every seat APP_ID_NONE.
+            application_ids: [APP_ID_NONE; 5],
+            flags: SessionFlags::default(),
+            hsessions: Vec::new(),
+            initiator_ip: SfIp::new(),
+            service: AppIdDescriptor::new(),
+            tls_host: None,
+            tls_sni: None,
+            netbios_name: None,
+            netbios_domain: None,
+            session_id: None,
+            client: AppIdDescriptor::new(),
+            payload: AppIdDescriptor::new(),
+            session_flags: 0,
+            instance_id: 0,
+            flow_data_id: 0,
+            service_ip: SfIp::new(),
+            service_port: 0,
+        }
+    }
+}
+
+impl AppIdSessionApi {
+    /// Ground ctor (cc:45-47) takes `(const AppIdSession* asd, const SfIp& ip)`.
+    /// The AppIdSession seat is unported, so the fold keeps only the initiator
+    /// IP; `new()` yields the all-default state.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// cc:59-62 `get_service_app_id()` returns
+    /// `application_ids[APP_PROTOID_SERVICE]`.
+    pub fn get_service_app_id(&self) -> AppId {
+        self.application_ids[AppProtoIdIndex::Service as usize]
+    }
+
+    /// cc:79-94 `get_misc_app_id(stream_index)`.
+    ///
+    /// EXACT fold: for HTTP2/HTTP3, an out-of-range non-zero stream index
+    /// yields APP_ID_NONE; otherwise the hsession's misc_app_id is read, and
+    /// HTTP3 at index 0 with no hsession falls back to
+    /// application_ids[MISC]. A non-HTTP2/3 service at index 0 returns
+    /// application_ids[MISC]; everything else yields APP_ID_NONE.
+    pub fn get_misc_app_id(&self, stream_index: u32) -> AppId {
+        let service = self.get_service_app_id();
+        if service == APP_ID_HTTP2 || service == APP_ID_HTTP3 {
+            if stream_index != 0 && stream_index as usize >= self.hsessions.len() {
+                return APP_ID_NONE;
+            } else if let Some(hsession) = self.get_hsession(stream_index) {
+                return hsession.misc_app_id;
+            } else if service == APP_ID_HTTP3 && stream_index == 0 {
+                return self.application_ids[AppProtoIdIndex::Misc as usize];
+            }
+        } else if stream_index == 0 {
+            return self.application_ids[AppProtoIdIndex::Misc as usize];
+        }
+        APP_ID_NONE
+    }
+
+    /// cc:102-120 `get_client_app_id(stream_index)`.
+    ///
+    /// EXACT fold: HTTP2/HTTP3 branches (out-of-range non-zero index yields
+    /// APP_ID_NONE; the HTTP2 prefer-eve-client branch, then the hsession's
+    /// client.get_id(), then HTTP3 index-0 fallback to application_ids[CLIENT]);
+    /// a non-HTTP2/3 service at index 0 returns application_ids[CLIENT];
+    /// otherwise APP_ID_NONE.
+    pub fn get_client_app_id(&self, stream_index: u32) -> AppId {
+        let service = self.get_service_app_id();
+        if service == APP_ID_HTTP2 || service == APP_ID_HTTP3 {
+            if stream_index != 0 && stream_index as usize >= self.hsessions.len() {
+                return APP_ID_NONE;
+            } else if service == APP_ID_HTTP2 && self.prefer_eve_client_over_appid_http_client() {
+                return self.application_ids[AppProtoIdIndex::Client as usize];
+            } else if let Some(hsession) = self.get_hsession(stream_index) {
+                return hsession.client.get_id();
+            } else if service == APP_ID_HTTP3 && stream_index == 0 {
+                return self.application_ids[AppProtoIdIndex::Client as usize];
+            }
+        } else if stream_index == 0 {
+            return self.application_ids[AppProtoIdIndex::Client as usize];
+        }
+        APP_ID_NONE
+    }
+
+    /// cc:122-137 `get_payload_app_id(stream_index)`.
+    ///
+    /// EXACT fold: same HTTP2/HTTP3 shape as get_misc_app_id but reading the
+    /// hsession's payload.get_id() and falling back to
+    /// application_ids[PAYLOAD] for HTTP3 index 0 / non-HTTP2/3 index 0.
+    pub fn get_payload_app_id(&self, stream_index: u32) -> AppId {
+        let service = self.get_service_app_id();
+        if service == APP_ID_HTTP2 || service == APP_ID_HTTP3 {
+            if stream_index != 0 && stream_index as usize >= self.hsessions.len() {
+                return APP_ID_NONE;
+            } else if let Some(hsession) = self.get_hsession(stream_index) {
+                return hsession.payload.get_id();
+            } else if service == APP_ID_HTTP3 && stream_index == 0 {
+                return self.application_ids[AppProtoIdIndex::Payload as usize];
+            }
+        } else if stream_index == 0 {
+            return self.application_ids[AppProtoIdIndex::Payload as usize];
+        }
+        APP_ID_NONE
+    }
+
+    /// cc:139-152 `get_referred_app_id(stream_index)`.
+    ///
+    /// EXACT fold: for HTTP2/HTTP3 an out-of-range non-zero stream index
+    /// yields APP_ID_UNKNOWN (cc:144 — NOT APP_ID_NONE, preserved); otherwise
+    /// the hsession's referred_payload_app_id. A non-HTTP2/3 service at index
+    /// 0 returns application_ids[REFERRED]; otherwise APP_ID_NONE. Note there
+    /// is no HTTP3 index-0 fallback here (unlike misc/client/payload).
+    pub fn get_referred_app_id(&self, stream_index: u32) -> AppId {
+        let service = self.get_service_app_id();
+        if service == APP_ID_HTTP2 || service == APP_ID_HTTP3 {
+            if stream_index != 0 && stream_index as usize >= self.hsessions.len() {
+                return APP_ID_UNKNOWN;
+            } else if let Some(hsession) = self.get_hsession(stream_index) {
+                return hsession.referred_payload_app_id;
+            }
+        } else if stream_index == 0 {
+            return self.application_ids[AppProtoIdIndex::Referred as usize];
+        }
+        APP_ID_NONE
+    }
+
+    /// cc:529-560 `get_first_stream_app_ids(service, client, payload, misc)`.
+    ///
+    /// EXACT fold, returned as the (service, client, payload, misc) tuple:
+    /// non-HTTP2/3 reads all three off application_ids; HTTP2/HTTP3 with a
+    /// first hsession reads client/payload/misc off it (honoring the
+    /// prefer-eve-client branch); HTTP3 with no first hsession falls back to
+    /// application_ids; any other HTTP2/HTTP3 case yields APP_ID_NONE for the
+    /// three.
+    pub fn get_first_stream_app_ids(&self) -> (AppId, AppId, AppId, AppId) {
+        let service = self.application_ids[AppProtoIdIndex::Service as usize];
+        if service != APP_ID_HTTP2 && service != APP_ID_HTTP3 {
+            (
+                service,
+                self.application_ids[AppProtoIdIndex::Client as usize],
+                self.application_ids[AppProtoIdIndex::Payload as usize],
+                self.application_ids[AppProtoIdIndex::Misc as usize],
+            )
+        } else if let Some(hsession) = self.get_hsession(0) {
+            let client = if service == APP_ID_HTTP2
+                && self.prefer_eve_client_over_appid_http_client()
+            {
+                self.application_ids[AppProtoIdIndex::Client as usize]
+            } else {
+                hsession.client.get_id()
+            };
+            (service, client, hsession.payload.get_id(), hsession.misc_app_id)
+        } else if service == APP_ID_HTTP3 {
+            (
+                service,
+                self.application_ids[AppProtoIdIndex::Client as usize],
+                self.application_ids[AppProtoIdIndex::Payload as usize],
+                self.application_ids[AppProtoIdIndex::Misc as usize],
+            )
+        } else {
+            (service, APP_ID_NONE, APP_ID_NONE, APP_ID_NONE)
+        }
+    }
+
+    /// h:152-155 `get_hsessions_size()` returns `hsessions.size()`.
+    pub fn get_hsessions_size(&self) -> u32 {
+        self.hsessions.len() as u32
+    }
+
+    /// cc:240-251 `is_service_over_quic()` — true when the service id is
+    /// HTTP3, QUIC, SMB over QUIC or DNS over QUIC.
+    pub fn is_service_over_quic(&self) -> bool {
+        match self.get_service_app_id() {
+            APP_ID_HTTP3 | APP_ID_QUIC | APP_ID_SMB_OVER_QUIC | APP_ID_DNS_OVER_QUIC => true,
+            _ => false,
+        }
+    }
+
+    /// cc:49-57 `get_session_id()` — lazily builds
+    /// `"<instance_id>.<++appid_flow_data_id>"` and caches it. Ground uses the
+    /// process-global get_instance_id() (main/thread.h:47) and a THREAD_LOCAL
+    /// counter (cc:43); the fold keeps both as per-session fields.
+    pub fn get_session_id(&mut self) -> String {
+        if self.session_id.is_none() {
+            self.flow_data_id = self.flow_data_id.wrapping_add(1);
+            let tmp = format!("{}.{}", self.instance_id, self.flow_data_id);
+            self.session_id = Some(tmp);
+        }
+        self.session_id.clone().unwrap_or_default()
+    }
+
+    /// h:163 `get_tls_sni()` returns the tls_sni member (nullptr when unset).
+    pub fn get_tls_sni(&self) -> Option<&str> {
+        self.tls_sni.as_deref()
+    }
+
+    /// cc:359-362 `get_tls_host()` returns the tls_host member.
+    pub fn get_tls_host(&self) -> Option<&str> {
+        self.tls_host.as_deref()
+    }
+
+    /// cc:425-428 `get_netbios_name()` returns the netbios_name member.
+    pub fn get_netbios_name(&self) -> Option<&str> {
+        self.netbios_name.as_deref()
+    }
+
+    /// cc:430-433 `get_netbios_domain()` returns the netbios_domain member.
+    pub fn get_netbios_domain(&self) -> Option<&str> {
+        self.netbios_domain.as_deref()
+    }
+
+    /// cc:373-376 `get_initiator_ip()` returns `&initiator_ip`.
+    pub fn get_initiator_ip(&self) -> &SfIp {
+        &self.initiator_ip
+    }
+
+    /// cc:378-381 `get_service_ip()` returns the service IP (folded to the
+    /// session's service_ip field; see the field comment).
+    pub fn get_service_ip(&self) -> &SfIp {
+        &self.service_ip
+    }
+
+    /// cc:383-386 `get_service_port()` returns the service port (folded to the
+    /// session's service_port field; see the field comment).
+    pub fn get_service_port(&self) -> u16 {
+        self.service_port
+    }
+
+    /// cc:351-357 `get_appid_session_attribute(flag_mask)`.
+    ///
+    /// Ground returns 0 when `asd` is null, else `asd->get_session_flags(mask)`.
+    /// The AppIdSession seat is unported, so the fold masks the local
+    /// session_flags u64 (the APPID_SESSION_* vocabulary, h:42-99). Defaults
+    /// to 0, matching ground's null-asd path.
+    pub fn get_appid_session_attribute(&self, mask: u64) -> u64 {
+        self.session_flags & mask
+    }
+
+    /// cc:606-612 `get_hsession(stream_index)` — ground returns the hsession
+    /// pointer when in range, else nullptr. Folded to Option<&HttpSessionIds>
+    /// (Vec::get yields None out of range). Private, mirroring ground h:208.
+    fn get_hsession(&self, stream_index: u32) -> Option<&HttpSessionIds> {
+        self.hsessions.get(stream_index as usize)
+    }
+
+    /// cc:96-100 `prefer_eve_client_over_appid_http_client()`.
+    ///
+    /// DEFERRED to the OdpContext unit: ground reads
+    /// `client.get_eve_client_app_id()` and `pkt_thread_odp_ctxt->eve_http_client`;
+    /// both seats are unported, so the fold is false until they land.
+    fn prefer_eve_client_over_appid_http_client(&self) -> bool {
+        false
+    }
+
+    // DEFERRED to the AppIdSession/OdpContext unit: is_appid_inspecting_session (cc:253-313 — reaches deep into AppIdSession + OdpContext).
+    // DEFERRED to the AppIdSession/OdpContext unit: is_http_inspection_done (cc:414-423 — reads asd session flags / tp state).
+    // DEFERRED to the AppIdSession/OdpContext unit: get_dns_session (cc:388-412 — needs the DNS-session seat + flow stream_intf).
+    // DEFERRED to the AppIdSession/OdpContext unit: get_tls_version (cc:364-371 — needs asd->tsession).
+    // DEFERRED to the AppIdSession/OdpContext unit: get_client_info (cc:326-349 — needs client version/eve faces).
+    // DEFERRED to the AppIdSession/OdpContext unit: get_user_info (cc:72-77 — needs client username/user_id faces).
+    // DEFERRED to the AppIdSession/OdpContext unit: get_service_info (cc:64-70 — needs service vendor/version/subtypes).
+    // DEFERRED to the AppIdSession/OdpContext unit: get_app_id (ref overload, cc:154-181 — needs AppidChangeBits + Flow).
+    // DEFERRED to the AppIdSession/OdpContext unit: get_app_id (ptr overload, cc:183-238 — needs AppidChangeBits + Flow).
+    // DEFERRED to the AppIdSession/OdpContext unit: set_ss_application_ids / set_application_ids_service / set_netbios_name / set_netbios_domain (cc:440-525 — need AppidChangeBits + Flow).
+    // DEFERRED to the AppIdSession/OdpContext unit: delete_session_data (h:210-228 — frees the dns/http/session seats).
 }
