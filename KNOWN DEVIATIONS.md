@@ -18082,7 +18082,7 @@ The crate's FIRST concrete `SnortWorld` implementation. Ground: `src/main/snort.
 
 ## helpers/discovery_filter.rs (row 520) — the discovery filter LANDED (U88 items 1-2)
 
-**Cited unit:** `helpers/discovery_filter.{h,cc}` (the discovery filter, U88). Ground identity: `discovery_filter.cc` = 631 L / 20,713 B / md5 `a0ca049d`; `discovery_filter.h` = 84 L / 3,412 B / md5 `6d0c2540`. Ported to `src/helpers/discovery_filter.rs` = 938 L / 44,072 B / md5 `753925e1`. Parity twin `tests/discovery_filter_parity_test.rs` = 1,269 L / 54,873 B / md5 `e9d792d1`.
+**Cited unit:** `helpers/discovery_filter.{h,cc}` (the discovery filter, U88). Ground identity: `discovery_filter.cc` = 631 L / 20,713 B / md5 `a0ca049d`; `discovery_filter.h` = 84 L / 3,412 B / md5 `6d0c2540`. Ported to `src/helpers/discovery_filter.rs` = 937 L / 44,030 B / md5 `e16cfa53`. Parity twin `tests/discovery_filter_parity_test.rs` = 1,277 L / 55,373 B / md5 `b3d7582a`.
 
 **Deviations:** landed as U88-item-1 (the data/list layer) then U88-item-2; both items are recorded under one row here.
 

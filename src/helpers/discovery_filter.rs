@@ -58,12 +58,12 @@
 //!     comment here and the CONTROL FLOW (the `continue` legs) is the
 //!     faithful part. The ground `getprotobyname(proto_str)` seat
 //!     (cc :146) rides the landed row-scoped proto-name face
-//!     `ips_options::ips_ip_proto::getprotobyname` (that face's provider
-//!     is LEFT-OPEN / never resolves — the cd_user.rs :274 witness-mirror
-//!     precedent, ips_ip_proto.rs:359-:377) instead of libc netdb;
-//!     `portexclusion` name legs therefore take the invalid-protocol
-//!     continue arm until a proto-name provider lands (documented in the
-//!     twin). NO libc getprotobyname is linked (law 9, no new deps).
+//!     `ips_options::ips_ip_proto::getprotobyname`, whose provider NOW
+//!     resolves through the REAL libc face (`libc::getprotobyname`, the
+//!     dependency already declared — no new deps). A resolvable name
+//!     (e.g. "tcp" -> 6) takes the direction cascade below; an
+//!     unresolvable name takes the invalid-protocol continue arm (cc
+//!     :147-:152), documented in the twin.
 //!
 //! (f) DAQ_PKTHDR_UNKNOWN POSTURE. Ground's Packet-walk reads
 //!     `p->pkth->ingress_index` (cc :256) and compares flow
@@ -379,10 +379,10 @@ impl DiscoveryFilter {
                 // cc :146-:152: `const protoent* pt =
                 // getprotobyname(proto_str.c_str()); if (pt == nullptr)
                 // warn+continue`. Rides the landed row-scoped proto-name
-                // face (ips_ip_proto.rs:372) whose provider is LEFT-OPEN
-                // (never resolves) — deviation (e): the name legs take
-                // this invalid-protocol arm until a proto-name provider
-                // lands. NO libc getprotobyname is linked (law 9).
+                // face (ips_ip_proto.rs) whose provider NOW resolves
+                // through the REAL libc face (libc::getprotobyname): a
+                // resolvable name takes the direction cascade below; an
+                // unresolvable name takes this invalid-protocol arm.
                 match getprotobyname(proto_str) {
                     None => continue,
                     Some(p_proto) => {

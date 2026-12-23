@@ -1266,12 +1266,12 @@ fn landing_identity() {
     let bytes = fs::read(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
     assert_eq!(
         bytes.len(),
-        44072,
+        44030,
         "discovery_filter.rs byte count drifted — re-measure and re-pin"
     );
     assert_eq!(
         md5_hex(&bytes),
-        "753925e15d349bc9c732c6cb4925185d",
+        "e16cfa53f6391bce60f2a36dc7441e41",
         "discovery_filter.rs md5 drifted — re-measure and re-pin"
     );
 }
