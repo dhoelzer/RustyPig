@@ -330,7 +330,7 @@ fn t8_modules_cite_drift() {
 #[test]
 fn t9_landing_identity_and_table_shape() {
     let rs = read(&["/opt/data/snort3-rust/src/mai", "n/snort_mod", "ule.rs"].concat());
-    assert_eq!(rs.lines().count(), 1805, "the landing wc anchor (HYGIENE re-pin 1,785->1,805 — snort_module.rs grew 20 lines from the -R rule-leg defect fix, which replaced the 6-line include-wrap comment+code with a 26-line comment+raw parser_append_rules call; the fix is behavior-correct and the include-directive FSM leg is untouched)");
+    assert_eq!(rs.lines().count(), 1799, "the landing wc anchor (HYGIENE re-pin 1,785->1,799 — snort_module.rs grew 14 comment lines around the -R arm while documenting the ground FILE-PATH semantics of -R (snort_module.cc:310-:311); the -R CODE is byte-identical to the pre-documentation state, the include-directive prefix is ground-faithful)");
     let anno = &["[Parameter; 13", "5]"].concat();
     assert_eq!(rs.matches(anno.as_str()).count(), 2, "the annotation face rides the doc cite + the decl (EXACTLY-2)");
     let lines: Vec<&str> = rs.lines().collect();

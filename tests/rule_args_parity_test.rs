@@ -1,23 +1,31 @@
-// Parity twin for the CLI `-R` rule-leg defect fix (src/main/snort_module.rs
-// :1301 arm): `-R` carries an INLINE rule, not a file path, so the rule text
-// must be appended RAW to s_aux_rules (the ground `--rule` arm face,
-// snort_module.cc:1193-:1194). The old face prepended the literal "include "
-// (mirroring ground cc :831-:836 verbatim), which mis-routed the rule through
-// the include-directive FSM leg (parse_stream.rs state 0 -> 15 -> FSM_INC ->
-// parse_include -> get_config_file "can't open <action>"), so the rule landed
-// in skip_count instead of rule_count and `snort -R '<rule>'` never fired.
+// Parity twin for the CLI rule-argument faces (src/main/snort_module.rs):
+// `-R` and `--rule` are DIFFERENT ground options and must NOT be conflated.
 //
-// This twin locks three faces:
-//   (a) parser_append_rules RAW + parse_rules_driver over the aux leg ->
-//       rule_count == 1, skip_count == 0, OTN in the keyed table (otn_map +
-//       literal_contents_by_rule under (gid, sid)).
-//   (b) the CLI -R path: parse_cmd_line over argv carrying -R + a rule string
-//       -> mirror.rules.s_aux_rules must NOT start with "include " and must
-//       equal the raw rule + "\n".
-//   (c) regression lock: a string that LEGITIMATELY starts with the include
-//       keyword still routes through the include-directive FSM leg and emits
-//       the can't-open ParseError (the FSM leg itself is untouched; the twin
-//       at tests/rules_parity_test.rs S3 pins the same face).
+// GROUND SEMANTICS (verified against /opt/data/snort3-src):
+//   - `-R`      (snort_module.cc:310-:311 help "<rules> include this rules
+//               file in the default policy"; arm :831-:836) takes a rules
+//               FILE PATH. The arm prepends the literal "include " so the
+//               argument routes through the include-directive FSM leg
+//               (parse_stream.rs state 0 -> 15 -> FSM_INC -> parse_include
+//               -> get_config_file), which OPENS the named file and parses
+//               its rules.
+//   - `--rule`  (snort_module.cc:591-:592 help "<rules> to be added to
+//               configuration; may be repeated"; arm :1193-:1194) takes an
+//               INLINE rule string and passes it RAW to parser_append_rules
+//               (no "include " prefix).
+//
+// This twin locks the correct faces:
+//   (a) a LEGITIMATE `include <abs-path>` directive over a REAL rules file
+//       loads that file's rule (rule_count == 1, OTN keyed, literal captured)
+//       — the positive face of what `-R <file>` produces after the prefix.
+//   (b) the CLI `-R` arm stores "include " + arg on the mirror (the ground
+//       :831-:836 face), and the CLI `--rule` arm stores the arg RAW (the
+//       ground :1193-:1194 face) — the two arms must NOT converge.
+//   (c) regression lock: an include MISS still emits the can't-open
+//       ParseError without aborting (rules_parity_test.rs S3 law).
+//   (d) an "include "-prefixed INLINE rule (the invalid `-R <inline-rule>`
+//       usage) is NOT counted as loaded — it fails with "can't open <action>",
+//       matching what the ground would do with the same input.
 //
 // Harness pattern mirrored from tests/rules_parity_test.rs (Rep::new /
 // stream_rules over the real parse_stream) and the parse_rule.rs
@@ -91,63 +99,55 @@ impl Rep {
         }
         out
     }
+
+    /// Seed the action registry + one policy + parse_rule_init (the
+    /// parse_rules_driver_tests unit-4 pattern).
+    fn seed(&mut self) {
+        self.sc
+            .action_registry
+            .get_interface("alert", IpsActionPriority::Alert);
+        self.sc.action_registry.get_interface("log", IpsActionPriority::Log);
+        parse_rule_init(&mut self.sc);
+        let mut pol = IpsPolicy::new(0);
+        pol.rules_shared = 0;
+        self.sc.policies = vec![pol];
+        self.sc.ips_policy_slot = 0;
+    }
 }
 
 // ======================================================================
-// (a) RAW aux string -> parse_rules_driver aux leg -> rule LOADED
+// (a) A LEGITIMATE `include <abs-path>` over a REAL rules file LOADS that
+//     file's rule — the positive face of what `-R <file>` produces after
+//     the ground's "include " prefix (snort_module.cc:833-:834).
 // ======================================================================
-// The fixed -R face appends the rule text RAW (parser_append_rules, no
-// "include " prefix); driving parse_rules_driver over the aux leg must
-// count the rule in rule_count (NOT skip_count), land an OTN in the keyed
-// table, and capture the literal content under (gid, sid).
 #[test]
-fn aux_leg_raw_rule_counts_loaded_not_skipped() {
+fn include_directive_over_real_file_loads_rule() {
+    // Write a temporary rules file with one content-bearing rule. The
+    // include directive below references it by ABSOLUTE path, which
+    // get_config_file resolves via the absolute branch ("A") — no
+    // include_path/conf_dir setup needed.
+    let dir = std::env::temp_dir().join("rule_args_parity_include");
+    std::fs::create_dir_all(&dir).expect("mktemp dir");
+    let rules_path = dir.join("zz_include_rules.rules");
+    let rule = "alert tcp any any -> any 80 (msg:\"FILE HIT\"; content:\"HELLO\"; sid:4000001; rev:1;)";
+    std::fs::write(&rules_path, format!("{rule}\n")).expect("write rules file");
+
     let mut r = Rep::new();
-    // Action registration via get_interface (the parity-test pattern,
-    // rules_parity_test.rs :333-335).
-    r.sc
-        .action_registry
-        .get_interface("alert", IpsActionPriority::Alert);
-    r.sc.action_registry.get_interface("log", IpsActionPriority::Log);
-    parse_rule_init(&mut r.sc); // reset counts (parse_rule.rs unit-4 mirror)
-    let mut pol = IpsPolicy::new(0);
-    pol.rules_shared = 0;
-    r.sc.policies = vec![pol];
-    r.sc.ips_policy_slot = 0;
-    // The aux leg registers the sid/gid/msg meta keys for the duration of
-    // the parse (parse_rule.rs :2732-:2735) so sigInfo.sid is applied; the
-    // literal-content capture is NOT gated on registration (parse_rule.rs
-    // :998-:1007), so `content` witnesses land without any seeding here.
+    r.seed();
 
-    // THE FIXED FACE: RAW inline rule text, exactly what the -R arm now
-    // stores (parser_append_rules appends s + "\n").
-    let rule = "alert tcp any any -> any 80 (msg:\"CHAIN HIT\"; content:\"HELLO\"; sid:4000001; rev:1;)";
-    parser_append_rules(&mut r.sc, rule);
-    assert_eq!(
-        r.sc.s_aux_rules,
-        format!("{rule}\n"),
-        "the -R arm must store the RAW rule + newline (no 'include ' prefix)"
-    );
-    assert!(
-        !r.sc.s_aux_rules.starts_with("include "),
-        "the aux string must NOT carry the 'include ' prefix (the defect)"
-    );
+    // THE `-R <file>` FACE: the -R arm stores "include " + arg, and the
+    // driver's aux leg runs it through the include-directive FSM, which
+    // opens the named file and parses its rules.
+    r.sc.s_aux_rules = format!("include {}\n", rules_path.display());
 
-    parse_rules_driver(&mut r.sc, &r.conf, &r.conf_files).expect("driver must not Fatal");
+    parse_rules_driver(&mut r.sc, &r.conf, &r.conf_files)
+        .expect("the include must not Fatal");
 
-    // rule_count == 1, skip_count == 0: the rule is LOADED, not skipped.
     assert_eq!(
         r.sc.counts.rule_count, 1,
-        "rule_count must be 1 after the RAW aux parse (was 0 under the 'include ' defect)"
+        "the included file's rule must be LOADED (rule_count == 1)"
     );
-    assert_eq!(
-        r.sc.counts.skip_count, 0,
-        "skip_count must be 0 — the defect counted the rule here instead"
-    );
-    assert!(
-        r.sc.s_aux_rules.is_empty(),
-        "s_aux_rules must be cleared by the driver (cc :492)"
-    );
+    assert_eq!(r.sc.counts.skip_count, 0, "nothing may be skipped");
 
     // The rule is in the keyed table: otn_map under (gid=1 default,
     // sid=4000001) + the literal-content side table under the same key.
@@ -156,11 +156,8 @@ fn aux_leg_raw_rule_counts_loaded_not_skipped() {
     {
         let ob = otn.borrow();
         assert_eq!(ob.sigInfo.sid, 4000001, "sid must reach sigInfo");
-        // msg witness arrives in the two-token form with the quoted
-        // TT_STRING in the opt slot (positional-swap twin, parse_rule.rs
-        // :1176-:1181): the quotes ride verbatim — assert the payload.
         assert!(
-            ob.sigInfo.message.contains("CHAIN HIT"),
+            ob.sigInfo.message.contains("FILE HIT"),
             "msg payload must reach sigInfo, got {:?}",
             ob.sigInfo.message
         );
@@ -175,64 +172,67 @@ fn aux_leg_raw_rule_counts_loaded_not_skipped() {
         lits.iter().all(|l| l.feasible),
         "a plain literal content must be feasible for the matcher"
     );
+
+    let _ = std::fs::remove_file(&rules_path);
+    let _ = std::fs::remove_dir(&dir);
 }
 
 // ======================================================================
-// (b) CLI -R path: parse_cmd_line stores the rule RAW on the mirror
+// (b) CLI faces: `-R` stores "include " + arg (ground :831-:836); `--rule`
+//     stores the arg RAW (ground :1193-:1194). The two arms must NOT
+//     converge — they are different ground options.
 // ======================================================================
-// The landed set-ladder (-R arm) must hand the raw rule text to
-// parser_append_rules, so the mirror's rules.s_aux_rules is raw + "\n".
 #[test]
-fn cli_dash_R_stores_raw_rule_on_mirror() {
+fn cli_R_prefixes_include_and_rule_passes_raw() {
     use snort3::main::snort_module::NullWorld;
     use snort3::parser::cmd_line::parse_cmd_line;
 
-    let rule = "alert tcp any any -> any 80 (msg:\"CLI HIT\"; content:\"HELLO\"; sid:4000002; rev:1;)";
-    let argv = ["snort", "-R", rule];
+    let arg = "/etc/snort/rules/my.rules";
+
+    // -R arm: "include " + arg (the ground file-include face).
+    let argv = ["snort", "-R", arg];
     let mut w = NullWorld::default();
     let r = parse_cmd_line(&argv, &mut w).expect("-R must not be fatal");
     let aux = &r.mirror.rules.s_aux_rules;
-
-    assert!(
-        !aux.starts_with("include "),
-        "-R must NOT prepend 'include ' (the defect): got {aux:?}"
-    );
     assert_eq!(
         aux,
-        &format!("{rule}\n"),
-        "-R must store the raw rule text + newline on the mirror"
+        &format!("include {arg}\n"),
+        "-R must store 'include ' + arg + newline (ground snort_module.cc:833-:834)"
     );
 
-    // The --rule arm (:1620, the already-correct ground cc :1194 face) must
-    // land the IDENTICAL raw aux string — the two arms converge.
-    let argv2 = ["snort", "--rule", rule];
+    // --rule arm: RAW arg, no prefix (the ground inline-rule face).
+    let inline = "alert tcp any any -> any 80 (msg:\"CLI HIT\"; sid:4000002; rev:1;)";
+    let argv2 = ["snort", "--rule", inline];
     let mut w2 = NullWorld::default();
     let r2 = parse_cmd_line(&argv2, &mut w2).expect("--rule must not be fatal");
     assert_eq!(
-        r2.mirror.rules.s_aux_rules, *aux,
-        "-R and --rule must store the same raw aux string"
+        r2.mirror.rules.s_aux_rules,
+        format!("{inline}\n"),
+        "--rule must store the RAW inline rule + newline (ground snort_module.cc:1193-:1194)"
+    );
+    assert!(
+        !r2.mirror.rules.s_aux_rules.starts_with("include "),
+        "--rule must NOT carry the 'include ' prefix"
+    );
+
+    // The two arms must NOT converge: -R's aux carries the prefix, --rule's
+    // does not. (An earlier unit wrongly conflated them; this lock prevents
+    // a repeat.)
+    assert_ne!(
+        r.mirror.rules.s_aux_rules, r2.mirror.rules.s_aux_rules,
+        "-R and --rule are DIFFERENT ground faces and must not store the same aux string"
     );
 }
 
 // ======================================================================
-// (c) Regression lock: a LEGITIMATE include directive still routes through
-//     the include FSM leg (can't-open ParseError, no abort, no regression).
+// (c) Regression lock: an include MISS still routes through the include
+//     FSM leg and emits the can't-open ParseError without aborting
+//     (rules_parity_test.rs S3 law).
 // ======================================================================
-// The fix does NOT touch the include-directive FSM leg (parse_stream.rs
-// state 0 -> 15 -> FSM_INC -> parse_include, locked by rules_parity S3).
-// A string that legitimately starts with `include` must still emit the
-// ParseError for the missing file — the defect fix must not regress that.
 #[test]
 fn legitimate_include_directive_still_emits_cant_open() {
     let mut r = Rep::new();
-    r.sc
-        .action_registry
-        .get_interface("alert", IpsActionPriority::Alert);
-    parse_rule_init(&mut r.sc);
-    let mut pol = IpsPolicy::new(0);
-    pol.rules_shared = 0;
-    r.sc.policies = vec![pol];
-    r.sc.ips_policy_slot = 0;
+    r.seed();
 
     // "include some_file.rules\n" — a REAL include directive (state 0
     // latches 15 on the literal `include`, the next literal token triggers
@@ -254,32 +254,24 @@ fn legitimate_include_directive_still_emits_cant_open() {
     // rule parse.
     assert_eq!(r.sc.counts.rule_count, 0);
     assert_eq!(r.sc.counts.skip_count, 0);
-    // The error must have surfaced through the log transcript too (the
-    // Phase face the drain reads), not only the counter.
     let _ = Phase::Stdout; // (Phase face pinned by the import)
 }
 
 // ======================================================================
-// (d) The DEFECT face, proven wrong: an "include "-prefixed inline rule is
-//     NOT counted as a loaded rule (guards the regression from the other
-//     side: if someone re-adds the prefix, rule_count stays 0 and
-//     skip_count catches it — the twin fails loudly).
+// (d) The INVALID `-R <inline-rule>` usage: an "include "-prefixed INLINE
+//     rule is NOT counted as loaded — it fails with "can't open <action>",
+//     exactly as the ground would fail on the same input. The inline form
+//     is --rule, not -R.
 // ======================================================================
 #[test]
-fn prefixed_include_rule_is_not_counted_as_loaded() {
+fn prefixed_include_inline_rule_is_not_loaded() {
     let mut r = Rep::new();
-    r.sc
-        .action_registry
-        .get_interface("alert", IpsActionPriority::Alert);
-    parse_rule_init(&mut r.sc);
-    let mut pol = IpsPolicy::new(0);
-    pol.rules_shared = 0;
-    r.sc.policies = vec![pol];
-    r.sc.ips_policy_slot = 0;
+    r.seed();
 
-    // Simulate the OLD defective face: "include " prepended to an inline
+    // What `-R '<inline rule>'` produces: "include " prepended to an inline
     // rule. The FSM sees `include`, latches 15, the next literal `alert`
-    // triggers FSM_INC -> can't open alert.
+    // triggers FSM_INC -> parse_include -> get_config_file miss -> "can't
+    // open alert". This is INVALID usage (the ground fails identically).
     r.sc.s_aux_rules =
         "include alert tcp any any -> any 80 (msg:\"X\"; sid:4000003; rev:1;)\n".to_string();
 
@@ -288,11 +280,11 @@ fn prefixed_include_rule_is_not_counted_as_loaded() {
 
     assert_eq!(
         r.sc.counts.rule_count, 0,
-        "the prefixed rule must NOT be counted as loaded (the defect)"
+        "the prefixed inline rule must NOT be counted as loaded"
     );
     let lines = r.drain_log();
     assert!(
         lines.iter().any(|l| l.contains("can't open alert")),
-        "the defect face must surface 'can't open alert'; got {lines:?}"
+        "the invalid usage must surface 'can't open alert'; got {lines:?}"
     );
 }
