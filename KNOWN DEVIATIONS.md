@@ -18032,3 +18032,98 @@ The crate's FIRST concrete `SnortWorld` implementation. Ground: `src/main/snort.
 **Verification:** `cargo check --release` EXIT 0; `cargo test --release --test alert_fire_parity_test` 3/3 green; `sn-conf_parity_test` 15/15; `cargo check --release --target x86_64-apple-darwin --lib` EXIT 0; empirical: `-i lo` live and `-r /tmp/lo10.pcap` both land `[**] [1:1000001:0] TEST ALERT` in alert_fast.txt. Full suite 5,240/0 — zero regressions vs `bf29b4b6`.
 
 **Wiring cascade:** `pub mod matcher;` was registered in `src/detection/mod.rs` (:43) IN the 31b5bbab commit — the census needles (14 twin files: csw, de_ng, detx, dm, dtag, dtn, dtt, etr, f-p-c-s, f-p-r-d, ips, o-tree, ro, svc) flipped IN-COMMIT there; this ledger row adds NO new census flip. The app-end law: this row is the LAST `##` section; the `row 511` needles flip IN-COMMIT to `row 512` (the same 14-pin face).
+## network_inspectors/perf_monitor/flow_ip_tracker.rs (row 513) — the XHash-backed per-IP-pair flow tracker LANDED
+
+**Cited unit:** `network_inspectors/perf_monitor/flow_ip_tracker.{h,cc}` (the XHash-backed per-IP-pair flow tracker, U84). Ground identity: `flow_ip_tracker.cc` = 296 L / 10,242 B / md5 `e5ff5abf`; `flow_ip_tracker.h` = 98 L / 3,134 B / md5 `7cc1c6df`. Ported to `src/network_inspectors/perf_monitor/flow_ip_tracker.rs` = 1,327 L / 58,332 B / md5 `7bedc560`. Parity twin `tests/flow_ip_tracker_parity_test.rs` = 827 L / 34,119 B / md5 `b22ba9e1`, 21 tests, Miri-clean.
+
+**Deviations:** prior ledger row 482 is the HEADER SEAT stub (12 L) for this unit; this row records the full body landing (U84). The commit message that landed it said "row 508" but row 508 is the logger-pipeline row — the correct new number 513 is recorded here.
+
+**Verification:** the twin (`tests/flow_ip_tracker_parity_test.rs`, 21 tests) is Miri-clean and re-run green in this transcription pass.
+
+## network_inspectors/perf_monitor/perf_module.rs (row 514) — the PerfConfigSeat / perf module face LANDED (U85-item-1)
+
+**Cited unit:** `network_inspectors/perf_monitor/perf_module.{h,cc}` (the perf module face, U85). Ported to `src/network_inspectors/perf_monitor/perf_module.rs` = 289 L (the `PerfConfigSeat` / perf module face). Parity twin `tests/perf_module_parity_test.rs` = 296 L.
+
+**Deviations:** the U85 full wiring was split at a semantic seam; this row is item-1 (the `PerfConfigSeat` swap). Recorded as U85-item-1.
+
+**Verification:** the twin (`tests/perf_module_parity_test.rs`) is re-run green in this transcription pass.
+
+## network_inspectors/perf_monitor/perf_monitor.rs (row 515) — the perf_monitor top-level inspector LANDED (P3-misc)
+
+**Cited unit:** `network_inspectors/perf_monitor/perf_monitor.{h,cc}` (the perf_monitor top-level inspector, P3-misc). Ground identity: `perf_monitor.cc` = 654 L / 17,985 B / md5 `2dc74baf`; `perf_monitor.h` = 72 L / 2,289 B / md5 `3d88edb8`. Ported to `src/network_inspectors/perf_monitor/perf_monitor.rs` = 1,032 L / 45,848 B / md5 `3ecb7a0b`. Parity twin `tests/perf_monitor_parity_test.rs` = 590 L / 25,476 B / md5 `7fd2f528`.
+
+**Deviations:** the `landing_identity` pin was re-pointed (commit 22a24ab7) from a removed worktree path to the master absolute path.
+
+**Verification:** the twin (`tests/perf_monitor_parity_test.rs`) is re-run green in this transcription pass.
+
+## js_norm/js_config.rs (row 516) — the JSNormConfig record LANDED (U86)
+
+**Cited unit:** `js_norm/js_config.h` (the JSNormConfig record, U86). Ground identity: `js_config.h` = 38 L / 1,505 B / md5 `68d21a8f`. Ported to `src/js_norm/js_config.rs` = 116 L / 5,418 B / md5 `26e9717f`. Parity twin `tests/js_config_parity_test.rs` = 391 L / 17,773 B / md5 `c1b97ccb`.
+
+**Verification:** the twin (`tests/js_config_parity_test.rs`) is re-run green in this transcription pass.
+
+## js_norm/js_enum.rs (row 517) — the JS-normalizer enum foundation LANDED (U86)
+
+**Cited unit:** `js_norm/js_enum.h` (the JS-normalizer enum foundation, U86). Ground identity: `js_enum.h` = 67 L / 2,033 B / md5 `8c1ad144`. Ported to `src/js_norm/js_enum.rs` = 138 L / 7,002 B / md5 `c9b3cf40`. Parity twin `tests/js_enum_parity_test.rs` = 425 L / 18,788 B / md5 `24ccdd4a`.
+
+**Verification:** the twin (`tests/js_enum_parity_test.rs`) is re-run green in this transcription pass.
+
+## search_engines/pat_stats.rs (row 518) — the PatMatQStat record + pmqs seat LANDED (U86)
+
+**Cited unit:** `search_engines/pat_stats.h` (the PatMatQStat record + the pmqs seat, U86). Ground identity: `pat_stats.h` = 44 L / 1,485 B / md5 `4a524398`. Ported to `src/search_engines/pat_stats.rs` = 94 L / 5,081 B / md5 `9ca05646`. Parity twin `tests/pat_stats_parity_test.rs` = 465 L / 20,363 B / md5 `bede85c8`.
+
+**Verification:** the twin (`tests/pat_stats_parity_test.rs`) is re-run green in this transcription pass.
+
+## search_engines/search_common.rs (row 519) — the MpseAgent fn-pointer vtable + MpseMatch LANDED (U86)
+
+**Cited unit:** `search_engines/search_common.h` (the MpseAgent fn-pointer vtable + the MpseMatch face, U86). Ground identity: `search_common.h` = 42 L / 1,467 B / md5 `410237af`. Ported to `src/search_engines/search_common.rs` = 101 L / 5,535 B / md5 `533f7bca`. Parity twin `tests/search_common_parity_test.rs` = 372 L / 16,040 B / md5 `d7db78dd`.
+
+**Verification:** the twin (`tests/search_common_parity_test.rs`) is re-run green in this transcription pass.
+
+## helpers/discovery_filter.rs (row 520) — the discovery filter LANDED (U88 items 1-2)
+
+**Cited unit:** `helpers/discovery_filter.{h,cc}` (the discovery filter, U88). Ground identity: `discovery_filter.cc` = 631 L / 20,713 B / md5 `a0ca049d`; `discovery_filter.h` = 84 L / 3,412 B / md5 `6d0c2540`. Ported to `src/helpers/discovery_filter.rs` = 938 L / 44,072 B / md5 `753925e1`. Parity twin `tests/discovery_filter_parity_test.rs` = 1,269 L / 54,873 B / md5 `e9d792d1`.
+
+**Deviations:** landed as U88-item-1 (the data/list layer) then U88-item-2; both items are recorded under one row here.
+
+**Verification:** the twin (`tests/discovery_filter_parity_test.rs`) is re-run green in this transcription pass.
+
+## helpers/sigsafe.rs (row 521) — the signature-safe helpers LANDED (U87)
+
+**Cited unit:** `helpers/sigsafe.{h,cc}` (the signature-safe helpers, U87). Ground identity: `sigsafe.cc` = 473 L / 15,600 B / md5 `cf229b12`; `sigsafe.h` = 49 L / 1,569 B / md5 `fde3245a`. Ported to `src/helpers/sigsafe.rs` = 495 L / 21,016 B / md5 `2ce61f0f`. Parity twin `tests/sigsafe_parity_test.rs` = 858 L / 36,903 B / md5 `348c2852`.
+
+**Verification:** the twin (`tests/sigsafe_parity_test.rs`) is re-run green in this transcription pass.
+
+## helpers/challenge_response_auth.rs (row 522) — the challenge/response auth LANDED (U87)
+
+**Cited unit:** `helpers/challenge_response_auth.{h,cc}` (the challenge/response auth, U87). Ground identity: `challenge_response_auth.cc` = 181 L / 5,324 B / md5 `736e2a96`; `challenge_response_auth.h` = 70 L / 2,512 B / md5 `6522e846`. Ported to `src/helpers/challenge_response_auth.rs` = 703 L / 30,332 B / md5 `44eeeb9a`. Parity twin `tests/challenge_response_auth_parity_test.rs` = 736 L / 31,291 B / md5 `952447b4`.
+
+**Verification:** the twin (`tests/challenge_response_auth_parity_test.rs`) is re-run green in this transcription pass.
+
+## service_inspectors/wizard/ssl_curse.rs (row 523) — the SSL curse detector LANDED (P3-svc)
+
+**Cited unit:** `service_inspectors/wizard/ssl_curse.{h,cc}` (the SSL curse detector, P3-svc). Ground identity: `ssl_curse.cc` = 299 L / 10,074 B / md5 `7165c58e`; `ssl_curse.h` = 53 L / 1,861 B / md5 `c531c428`. Ported to `src/service_inspectors/wizard/ssl_curse.rs` = 212 L / 8,210 B / md5 `22c7f563`. Parity twin `tests/ssl_curse_parity_test.rs` = 465 L / 18,742 B / md5 `0a64569d`.
+
+**Verification:** the twin (`tests/ssl_curse_parity_test.rs`) is re-run green in this transcription pass.
+
+## service_inspectors/wizard/dce_curse.rs (row 524) — the DCE/RPC curse detector LANDED (P3-svc)
+
+**Cited unit:** `service_inspectors/wizard/dce_curse.{h,cc}` (the DCE/RPC curse detector, P3-svc). Ground identity: `dce_curse.cc` = 271 L / 7,627 B / md5 `df94d706`; `dce_curse.h` = 50 L / 1,548 B / md5 `dd423c26`. Ported to `src/service_inspectors/wizard/dce_curse.rs` = 338 L / 14,003 B / md5 `1971f90c`. Parity twin `tests/dce_curse_parity_test.rs` = 694 L / 28,007 B / md5 `fbdb3a69`.
+
+**Verification:** the twin (`tests/dce_curse_parity_test.rs`) is re-run green in this transcription pass.
+
+## service_inspectors/wizard/s7commplus_curse.rs (row 525) — the S7comm-plus curse detector LANDED (P3-svc)
+
+**Cited unit:** `service_inspectors/wizard/s7commplus_curse.{h,cc}` (the S7comm-plus curse detector, P3-svc). Ground identity: `s7commplus_curse.cc` = 302 L / 10,358 B / md5 `370e5b3e`; `s7commplus_curse.h` = 60 L / 2,172 B / md5 `f157536a`. Ported to `src/service_inspectors/wizard/s7commplus_curse.rs` = 316 L / 12,487 B / md5 `663d8870`. Parity twin `tests/s7commplus_curse_parity_test.rs` = 719 L / 28,402 B / md5 `095daa5f`.
+
+**Verification:** the twin (`tests/s7commplus_curse_parity_test.rs`) is re-run green in this transcription pass.
+
+## sfrt/sfrt.rs (row 526) — the SFRT header foundation LANDED (U89-item-1)
+
+**Cited unit:** `sfrt/sfrt.h` (the SFRT header foundation, U89-item-1). Ground identity: `sfrt.h` = 87 L / 2,256 B / md5 `07ab4724` — the ground header carries ZERO CppUTest TEST_CASEs. Ported to `src/sfrt/sfrt.rs` = 94 L / 4,403 B / md5 `ca01eabf`. Parity twin `tests/sfrt_flat_parity_test.rs` = 1,402 L / 57,936 B / md5 `4d3df048` — it MECHANICALLY RE-PARSES every enum's discriminants out of the ground text (never hand-computed).
+
+**Deviations:** this unit was previously recorded ONLY in the module header of `src/sfrt/sfrt.rs`; this row promotes it into the ledger. The header's deviations (a)-(e): (a) `word` -> `u64`, (b) `GENERIC` -> `MemOffset`, (c) `MEM_OFFSET` -> `u32`, (d) `tuple_t` -> `TupleT`, (e) the types enum with the `#if 0` bloc.
+
+**Verification:** the twin (`tests/sfrt_flat_parity_test.rs`) re-parses the ground enums mechanically and is re-run green in this transcription pass.
+
+**Wiring cascade:** the app-end law: this row is the LAST `##` section; the `row 512` needles in the 10 twin files (a-cmd 1, base_tracker 1, cpu_tracker 1, flow_tracker 1, f-p-c-s 4, f-p-r-d 2, h-l-p 1, n-w-mod 4, o-tree 1, sn-conf 1 = 17 pins) flip to `row 526`.
