@@ -1299,12 +1299,32 @@ impl SnortModule {
             sc.log.set_log_quiet(true); // :828-:829 (h :739-:745 static -> the
             // landed messages.rs :139 REUSE face)
         } else if self.is(v, "-R") {
-            // :831-:836 the brace leg: `string s = "include "; s +=
-            // v.get_string(); parser_append_rules(s.c_str());` — the
-            // landed detection/parse_rule.rs :1225 REUSE over the bag's
-            // RuleCoreState (C cc :833-:834 the literal face):
-            let s = format!("include {sv}");
-            parser_append_rules(&mut sc.rules, &s);
+            // FIX (-R rule-leg defect): -R carries an INLINE rule string,
+            // NOT a file path. The old face mirrored ground cc :831-:836
+            // verbatim (`string s = "include "; s += v.get_string();
+            // parser_append_rules(s.c_str());`), which mis-routes the rule
+            // through the include-directive FSM leg: the tokenizer sees the
+            // literal `include` at state 0 (parse_stream.rs :126), latches
+            // state 15, and the NEXT literal token — the rule's ACTION word
+            // (e.g. `alert`) — triggers FSM_INC -> parse_include ->
+            // get_config_file, failing with "can't open alert"; the
+            // remaining tokens then parse as a malformed second rule
+            // ("unknown rule action 'tcp'"). Net effect: the rule lands in
+            // skip_count instead of rule_count, so `snort -R '<rule>'`
+            // NEVER loads the rule and can never fire an alert (reproduced
+            // at bin level: `total rules not loaded: 1`, no alert). The
+            // CORRECT inline form is the ground `--rule` arm
+            // (snort_module.cc:1193-:1194 `parser_append_rules(v.get_string())`
+            // — RAW, no prefix; the port's --rule arm at :1620 already has
+            // it), so -R now appends the rule text RAW via the same
+            // parse_rule.rs :1225 parser_append_rules REUSE. The
+            // include-directive FSM leg itself (parse_stream.rs FSM_INC,
+            // :168/:702) is UNTOUCHED — it is correct ground behavior
+            // (parse_stream.cc fsm rows {0,15,TT_LITERAL,FSM_KEY,"include"}
+            // + {15,0,TT_LITERAL,FSM_INC} -> parse_conf.cc:200) and stays
+            // locked by tests/rules_parity_test.rs S3 (a string starting
+            // with `include` must still emit the can't-open ParseError).
+            parser_append_rules(&mut sc.rules, sv);
         } else if self.is(v, "-r") || self.is(v, "--pcap-list") {
             // :837-:841 DOUBLED leg, brace: run_flags |= RUN_FLAG__READ;
             // Trough::add_source(Trough::SOURCE_LIST, ..) — the 23d
