@@ -1,0 +1,338 @@
+//! Parity twin for network_inspectors/appid/ips_appid_option.cc.
+//! Ground: network_inspectors/appid/ips_appid_option.cc 282 L / 8289 B /
+//! md5 88d6998529135e4b06e6d42e4b285af3
+//!
+//! House convention: the std-only MD5 block below is spliced verbatim
+//! from tests/appid_config_parity_test.rs (the house-md5 law: no
+//! md5 crate, the twins carry their own helper).
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use snort3::framework::cursor::Cursor;
+use snort3::framework::ips_option::EvalStatus;
+use snort3::ips_options::ips_appid_option::{
+    AppIdEvalReadFace, AppIdIpsOption, AppIdOptionModule, APPID_S_HELP, APPID_S_NAME,
+};
+use snort3::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
+use snort3::network_inspectors::appid::appid_session_api::{AppIdSessionApi, APP_ID_HTTP2};
+use snort3::network_inspectors::appid::application_ids::ApplicationIds;
+use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
+
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        format!(
+            "{}/src/network_inspectors/appid/ips_appid_option.cc",
+            ground_base()
+        )
+    })
+    .as_str()
+}
+
+fn md5_hex(bytes: &[u8]) -> String {
+    // house std-only MD5 (no md5 crate; the house-md5 law)
+    fn md5_rust(input: &[u8]) -> [u8; 16] {
+        let mut s = [0x67452301u32, 0xefcdab89, 0x98badcfe, 0x10325476];
+        let mut msg = input.to_vec();
+        let bit_len = (msg.len() as u64) * 8;
+        msg.push(0x80);
+        while msg.len() % 64 != 56 {
+            msg.push(0);
+        }
+        msg.extend_from_slice(&bit_len.to_le_bytes());
+        const K: [u32; 64] = [
+            0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613,
+            0xfd469501, 0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193,
+            0xa679438e, 0x49b40821, 0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d,
+            0x02441453, 0xd8a1e681, 0xe7d3fbc8, 0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+            0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a, 0xfffa3942, 0x8771f681, 0x6d9d6122,
+            0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70, 0x289b7ec6, 0xeaa127fa,
+            0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665, 0xf4292244,
+            0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+            0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb,
+            0xeb86d391,
+        ];
+        const S: [u32; 64] = [
+            7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20,
+            5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+            6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+        ];
+        for chunk in msg.chunks(64) {
+            let mut m = [0u32; 16];
+            for i in 0..16 {
+                m[i] = u32::from_le_bytes([
+                    chunk[i * 4],
+                    chunk[i * 4 + 1],
+                    chunk[i * 4 + 2],
+                    chunk[i * 4 + 3],
+                ]);
+            }
+            let (mut a, mut b, mut c, mut d) = (s[0], s[1], s[2], s[3]);
+            for i in 0..64 {
+                let (f, g) = match i {
+                    0..=15 => ((b & c) | ((!b) & d), i),
+                    16..=31 => ((d & b) | ((!d) & c), (5 * i + 1) % 16),
+                    32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                    _ => (c ^ (b | (!d)), (7 * i) % 16),
+                };
+                let tmp = d;
+                d = c;
+                c = b;
+                b = b
+                    .wrapping_add(
+                        a
+                            .wrapping_add(f)
+                            .wrapping_add(K[i])
+                            .wrapping_add(m[g])
+                            .rotate_left(S[i]),
+                    );
+                a = tmp;
+            }
+            s[0] = s[0].wrapping_add(a);
+            s[1] = s[1].wrapping_add(b);
+            s[2] = s[2].wrapping_add(c);
+            s[3] = s[3].wrapping_add(d);
+        }
+        let mut out = [0u8; 16];
+        for i in 0..4 {
+            out[i * 4..i * 4 + 4].copy_from_slice(&s[i].to_le_bytes());
+        }
+        out
+    }
+    md5_rust(bytes)
+        .iter()
+        .map(|b| format!("{:02x}", b))
+        .collect()
+}
+
+fn opt(table: &[&str]) -> AppIdIpsOption {
+    AppIdIpsOption::new(table.iter().map(|s| s.to_string()).collect::<BTreeSet<String>>())
+}
+
+// ---------------------------------------------------------------------
+// Ground identity pins (bytes + lines + md5).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_ground_cc_identity() {
+    let content = fs::read(ground_lit()).expect("Failed to read ground cc");
+    assert_eq!(content.len(), 8289, "Ground cc byte count mismatch");
+    let content_str = String::from_utf8_lossy(&content);
+    assert_eq!(content_str.lines().count(), 282, "Ground cc line count mismatch");
+    assert_eq!(
+        md5_hex(&content),
+        "88d6998529135e4b06e6d42e4b285af3",
+        "Ground cc md5 mismatch"
+    );
+}
+
+// ---------------------------------------------------------------------
+// Port existence + registration faces.
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_rust_port_exists() {
+    let rust_path = "src/ips_options/ips_appid_option.rs";
+    assert!(Path::new(rust_path).exists(), "Rust port file does not exist");
+    let content = fs::read_to_string(rust_path).expect("Failed to read Rust port");
+    assert!(
+        content.contains("pub struct AppIdIpsOption"),
+        "AppIdIpsOption face not found"
+    );
+    // cc:46 s_name / cc:47-:48 s_help pins.
+    assert_eq!(APPID_S_NAME, "appids");
+    assert_eq!(APPID_S_HELP, "detection option for application ids");
+}
+
+#[test]
+fn test_module_registered() {
+    // The import at the top of this file (use
+    // snort3::ips_options::ips_appid_option::AppIdIpsOption) compiles, and
+    // the module line is registered in src/ips_options/mod.rs.
+    let _ = AppIdIpsOption::new(BTreeSet::new());
+    let mod_src = fs::read_to_string("src/ips_options/mod.rs").expect("Failed to read mod.rs");
+    assert!(
+        mod_src.contains("pub mod ips_appid_option;"),
+        "ips_appid_option not registered in ips_options/mod.rs"
+    );
+}
+
+// ---------------------------------------------------------------------
+// Behavioral faces.
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_hash_fold() {
+    // cc:69-:82: a = table size, b = base hash, c = 0, mix, per-name
+    // mix_str, finalize. The fold must be deterministic (BTreeSet order)
+    // and must differ from the base IpsOption::hash alone (the table seat
+    // rides the fold).
+    let o = opt(&["http", "ssh", "ftp"]);
+    let h1 = o.hash();
+    let h2 = o.hash();
+    assert_eq!(h1, h2, "hash fold is not deterministic");
+    assert_ne!(h1, o.base().hash(), "hash fold must differ from the base hash alone");
+    // A different table must fold differently (size seat + name seats).
+    let o2 = opt(&["http", "ssh", "ftp", "dns"]);
+    assert_ne!(h1, o2.hash(), "different tables must fold differently");
+    // Order-independence: the set folds the same regardless of insertion.
+    let o3 = opt(&["ftp", "dns", "http", "ssh"]);
+    let o4 = opt(&["ssh", "http", "dns", "ftp"]);
+    assert_eq!(o3.hash(), o4.hash(), "hash fold must be order-independent");
+}
+
+#[test]
+fn test_option_eq() {
+    // cc:84-:90: base name equality AND table set equality.
+    let a = opt(&["http", "ssh"]);
+    let b = opt(&["http", "ssh"]);
+    let c = opt(&["http"]);
+    let d = opt(&["http", "ssh", "ftp"]);
+    assert!(a.option_eq(b.base(), b.appid_table()), "equal tables must be ==");
+    assert!(b.option_eq(a.base(), a.appid_table()), "equal tables must be == (symmetric)");
+    assert!(!a.option_eq(c.base(), c.appid_table()), "different tables must be !=");
+    assert!(!a.option_eq(d.base(), d.appid_table()), "different tables must be !=");
+}
+
+#[test]
+fn test_match_id_against_rule() {
+    // cc:92-:105 with an EMPTY app-info manager (nothing loaded): the
+    // cc:94 `id <= APP_ID_NONE` guard rejects APP_ID_NONE (0) and every
+    // non-positive id (including APP_ID_UNKNOWN -1); the cc:97 key lookup
+    // yields nullptr for an unknown id, so it answers false.
+    let config = AppIdConfig::new();
+    let ctx = OdpContext::new(&config);
+    let o = opt(&["http", "ssh"]);
+    assert!(
+        !o.match_id_against_rule(&ctx, APP_ID_NONE),
+        "APP_ID_NONE must not match (cc:94-:95)"
+    );
+    assert!(
+        !o.match_id_against_rule(&ctx, ApplicationIds::UNKNOWN as i32),
+        "APP_ID_UNKNOWN (-1) must not match (cc:94-:95)"
+    );
+    assert!(
+        !o.match_id_against_rule(&ctx, 12345),
+        "an id with no key in an empty manager must not match (cc:97-:98)"
+    );
+}
+
+#[test]
+fn test_set_fold() {
+    // cc:199-:221: comma-split + quote-strip + strdup_to_lower. The ground
+    // csv split does NOT trim whitespace (std::getline on ','), so a
+    // space-adjacent token keeps its space — the port mirrors that exactly.
+    let mut m = AppIdOptionModule::new();
+    assert!(m.set("http,ssh"));
+    let want: BTreeSet<String> = ["http".to_string(), "ssh".to_string()].iter().cloned().collect();
+    assert_eq!(m.appid_table, want, "plain comma list fold mismatch");
+
+    // Quoted variant (cc:208-:212 quote strip).
+    let mut m2 = AppIdOptionModule::new();
+    assert!(m2.set("\"ftp\",\"ssh\""));
+    let want2: BTreeSet<String> =
+        ["ftp".to_string(), "ssh".to_string()].iter().cloned().collect();
+    assert_eq!(m2.appid_table, want2, "quoted comma list fold mismatch");
+
+    // cc:214 lowercasing: 'HTTP' folds to 'http'.
+    let mut m3 = AppIdOptionModule::new();
+    assert!(m3.set("HTTP"));
+    assert!(m3.appid_table.contains("http"), "upper-case token must fold lower");
+
+    // No-trim quirk (the ground std::getline path): 'http, ssh' yields
+    // "http" and " ssh" (the space rides into the second token).
+    let mut m4 = AppIdOptionModule::new();
+    assert!(m4.set("http, ssh"));
+    assert!(
+        m4.appid_table.contains(" ssh"),
+        "ground csv split does not trim whitespace — the space must ride"
+    );
+
+    // cc:193-:197 begin() clears the set.
+    assert!(m4.begin());
+    assert!(m4.appid_table.is_empty(), "begin() must clear the table");
+    // cc:223-:226 end() answers true.
+    assert!(m4.end());
+}
+
+#[test]
+fn test_eval_no_flow() {
+    // cc:114-:115 `if ( !p->flow ) return NO_MATCH;`
+    let o = opt(&["http"]);
+    let face = AppIdEvalReadFace {
+        has_flow: false,
+        ..Default::default()
+    };
+    let mut cursor = Cursor::default();
+    assert_eq!(o.eval(&mut cursor, &face), EvalStatus::NoMatch);
+}
+
+#[test]
+fn test_eval_no_session() {
+    // cc:117-:120 `!session` leg: has_flow true but session None -> NO_MATCH.
+    let o = opt(&["http"]);
+    let face = AppIdEvalReadFace {
+        has_flow: true,
+        session: None,
+        odp_ctxt_version: Some(1),
+        pkt_thread_odp_ctxt_version: Some(1),
+        odp_ctxt: None,
+    };
+    let mut cursor = Cursor::default();
+    assert_eq!(o.eval(&mut cursor, &face), EvalStatus::NoMatch);
+}
+
+#[test]
+fn test_eval_session_arms() {
+    // Arm A (cc:127-:139): a non-http service folds the first-stream ids;
+    // the match path rides a real odp context key. Arm B (cc:141-:157):
+    // an http2 service with one hsession scans service/client/payload/misc.
+    // Both arms answer NO_MATCH against an empty manager (no key resolves),
+    // pinning the guard shapes without fabricating app-table data.
+    let config = AppIdConfig::new();
+    let ctx = OdpContext::new(&config);
+
+    // Arm A: non-http service, no hsessions.
+    let mut session = AppIdSessionApi::new();
+    session.application_ids[0] = 443; // a non-http2/http3 service id seat
+    let face_a = AppIdEvalReadFace {
+        has_flow: true,
+        session: Some(&session),
+        odp_ctxt_version: Some(ctx.get_version()),
+        pkt_thread_odp_ctxt_version: Some(ctx.get_version()),
+        odp_ctxt: Some(&ctx),
+    };
+    let o = opt(&["http"]);
+    let mut cursor = Cursor::default();
+    assert_eq!(o.eval(&mut cursor, &face_a), EvalStatus::NoMatch);
+
+    // Version-mismatch skip (cc:119-:122): session version != pkt version.
+    let face_v = AppIdEvalReadFace {
+        has_flow: true,
+        session: Some(&session),
+        odp_ctxt_version: Some(ctx.get_version() + 1),
+        pkt_thread_odp_ctxt_version: Some(ctx.get_version()),
+        odp_ctxt: Some(&ctx),
+    };
+    assert_eq!(o.eval(&mut cursor, &face_v), EvalStatus::NoMatch);
+
+    // Arm B: http2 service with one hsession; the per-session scan runs and
+    // answers NO_MATCH against the empty manager.
+    let mut session_b = AppIdSessionApi::new();
+    session_b.application_ids[0] = APP_ID_HTTP2;
+    session_b.hsessions.push(Default::default());
+    let face_b = AppIdEvalReadFace {
+        has_flow: true,
+        session: Some(&session_b),
+        odp_ctxt_version: Some(ctx.get_version()),
+        pkt_thread_odp_ctxt_version: Some(ctx.get_version()),
+        odp_ctxt: Some(&ctx),
+    };
+    assert_eq!(o.eval(&mut cursor, &face_b), EvalStatus::NoMatch);
+}
