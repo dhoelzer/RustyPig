@@ -10,25 +10,25 @@
 //   registers that array plus the individually-loaded nin_* arrays.
 //
 // DEVIATIONS (row 496):
-//   - PluginManager::load_plugins (cc :59, :61-:65, :68-:75) not wired — the
+//   - PluginManager::load_plugins (cc :59, :61-:65, :68-:75) is wired for
+//     the appid leg ONLY: nin_appid is exported from appid_inspector.rs as
+//     BaseApi heads (the record->BaseApi bridges + the NIN_APPID faces;
+//     cc:375-:381) and fed to PluginManager::load_plugins (cc :61). The
 //     PluginManager is landed as a live struct at managers/plugin_manager.rs:125
-//     with a working load_plugins (:311) / register_plugin (:910), BUT the
-//     registration needs the nin_* BaseApi arrays exported from each inspector
-//     module, and only port_scan carries a registration face today
-//     (port_scan.rs nin_port_scan, a name/count walk — no BaseApi static). The
+//     with a working load_plugins (:311) / register_plugin (:910). The
 //     other nine nin_* arrays (nin_binder, nin_normalize, nin_reputation,
-//     nin_appid, nin_extractor, nin_perf_monitor, nin_rna, nin_snort_ml_engine,
-//     nin_snort_ml, nin_arp_spoof, nin_packet_capture) are NOT yet exported from
-//     their Rust modules. The loader face is landed as a faithful placeholder
-//     (the search_engines.rs row 940 / loggers.rs posture) documenting the
-//     dependency.
+//     nin_extractor, nin_perf_monitor, nin_rna, nin_snort_ml_engine,
+//     nin_snort_ml, nin_arp_spoof, nin_packet_capture) are NOT yet exported
+//     from their Rust modules — their legs stay cite-comments below (the
+//     search_engines.rs row 940 / loggers.rs posture). port_scan carries no
+//     BaseApi static yet (its nin_port_scan face is a name/count walk).
 //   - The ground #ifdef gates (HAVE_LIBML/USE_LIBML_MOCK for the snort_ml pair,
 //     STATIC_INSPECTORS for arp_spoof/packet_capture) are recorded in the
-//     comments; the Rust face is a single no-op regardless of build config.
+//     comments; those legs remain unwired regardless of build config.
 //   - The C face is called from PluginManager::load_plugins' static-plugin chain
 //     (ground plugin_manager.cc:620). The Rust PluginManager has no static-load
-//     chain yet, so the call site is not wired; the loader function is the
-//     landed face.
+//     chain yet, so that call site is not wired; load_network_inspectors itself
+//     is the landed face.
 
 /// The network-inspector registration arrays the ground loader consumes.
 /// cc :29-:50 — the extern nin_* declarations. cc :49-:55 — the
@@ -61,24 +61,28 @@ pub mod nin_registry {
 }
 
 /// The network-inspector loader (h :23 `void load_network_inspectors();`)
-/// cc :57-:76 — the implementation.
-/// The C face calls `PluginManager::load_plugins` for the
-/// network_inspectors[] array and each nin_* array; the Rust face is a
-/// faithful placeholder because the nin_* BaseApi arrays are not yet
-/// exported from their modules (only port_scan carries a registration
-/// face, and it is a name/count walk, not a BaseApi static).
+/// cc :57-:76 — the implementation. The appid leg is WIRED (Unit C):
+/// nin_appid rides appid_inspector.rs's BaseApi faces (the cc:375-:381
+/// array: NIN_APPID_INSPECTOR cc:378 + NIN_APPID_OPTION cc:379) and goes
+/// into PluginManager::load_plugins (network_inspectors.cc:61). The other
+/// legs remain cite-comments: their nin_* BaseApi arrays are not yet
+/// exported from their modules (see DEVIATIONS).
 pub fn load_network_inspectors() {
     // cc :59 — PluginManager::load_plugins(network_inspectors);
-    // cc :61 — PluginManager::load_plugins(nin_appid);
+    // (binder/normalize/reputation not exported yet — cite-only)
+    // cc :61 — PluginManager::load_plugins(nin_appid); — WIRED (Unit C).
+    // The &'static slice face (NIN_APPID_REFS) keeps the api pointers the
+    // plug map stores (plugin_manager.rs:962) alive for the process life —
+    // a call-local Vec would dangle in the map once this fn returns.
+    let apis = crate::network_inspectors::appid::appid_inspector::nin_appid_api_refs();
+    crate::managers::plugin_manager::PluginManager::load_plugins(apis);
     // cc :62 — PluginManager::load_plugins(nin_extractor);
     // cc :63 — PluginManager::load_plugins(nin_perf_monitor);
     // cc :64 — PluginManager::load_plugins(nin_port_scan);
     // cc :65 — PluginManager::load_plugins(nin_rna);
     // cc :68-:70 — #if HAVE_LIBML/USE_LIBML_MOCK: nin_snort_ml_engine, nin_snort_ml
     // cc :72-:75 — #ifdef STATIC_INSPECTORS: nin_arp_spoof, nin_packet_capture
-    // no-op placeholder: the nin_* BaseApi arrays are not yet exported from
-    // their modules (see DEVIATIONS).
-    let _ = nin_registry::registration_order();
+    // (the legs above stay cite-only: not yet exported — see DEVIATIONS)
 }
 
 /// NetworkInspectors helper struct — kept for compatibility with the prior

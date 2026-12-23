@@ -29,6 +29,13 @@ use snort3::network_inspectors::appid::application_ids::ApplicationIds;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
 use snort3::network_inspectors::appid::appid_inspector::nin_appid;
 use snort3::network_inspectors::appid::appid_inspector::APPID_INSPECTOR_NAME;
+use snort3::network_inspectors::appid::appid_inspector::{
+    inspector_record_to_base_api, ips_record_to_base_api, nin_appid_api_refs, nin_appid_base_apis,
+    APPID_INSPECTOR_API, NIN_APPID_INSPECTOR, NIN_APPID_OPTION,
+};
+use snort3::network_inspectors::network_inspectors::load_network_inspectors;
+use snort3::managers::plugin_manager::PluginManager;
+use snort3::framework::base_api::PlugType;
 
 fn ground_base() -> String {
     std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
@@ -466,4 +473,90 @@ fn test_nin_appid_walk() {
         Some(APPID_S_NAME),
         "the second entry must be the ips_appid option name (cc:379)"
     );
+}
+
+// ---------------------------------------------------------------------
+// Unit C — the nin_appid[] BaseApi faces + the end-to-end registration
+// proof (network_inspectors.cc:61 `PluginManager::load_plugins(nin_appid);`).
+// ---------------------------------------------------------------------
+
+#[test]
+fn test_nin_appid_bridge_faces() {
+    // The two exported heads are the const-evaluated bridges of the landed
+    // records (cc:378 `&appid_inspector_api.base,` + cc:379 `ips_appid,`),
+    // and the loader face walks them in ground order.
+    let insp = inspector_record_to_base_api(&APPID_INSPECTOR_API);
+    assert_eq!(insp.plugin_type, PlugType::PtInspector, "inspector head must be PtInspector (cc:345)");
+    assert_eq!(insp.size, 152, "inspector head size must be the 152 probe pin (cc:346)");
+    assert_eq!(insp.api_version, APPID_INSPECTOR_API.api_version, "api_version must ride the record (cc:347)");
+    assert_eq!(insp.features, APPID_INSPECTOR_API.features, "features must ride the record (cc:349)");
+    assert_eq!(insp.options, None, "options seat maps API_OPTIONS=0 to None (cc:350)");
+    assert_eq!(insp.name, Some(APPID_INSPECTOR_NAME), "name must be MOD_NAME (cc:351)");
+    assert_eq!(insp.help, Some(APPID_INSPECTOR_API.help), "help must ride the record (cc:352)");
+
+    let opt = ips_record_to_base_api(&APPID_API);
+    assert_eq!(opt.plugin_type, PlugType::PtIpsOption, "option head must be PtIpsOption (cc:255)");
+    assert_eq!(opt.size, 136, "option head size must be the 136 probe pin (cc:256)");
+    assert_eq!(opt.api_version, APPID_API.api_version, "api_version must ride the record (cc:257)");
+    assert_eq!(opt.features, 0, "features must be API_RESERVED=0 (cc:259)");
+    assert_eq!(opt.options, None, "options seat maps API_OPTIONS=0 to None (cc:260)");
+    assert_eq!(opt.name, Some(APPID_S_NAME), "name must be s_name (cc:261)");
+    assert_eq!(opt.help, Some(APPID_API.help), "help must ride the record (cc:262)");
+
+    // The const faces equal the bridge output (const-eval parity).
+    assert_eq!(NIN_APPID_INSPECTOR.plugin_type, PlugType::PtInspector);
+    assert_eq!(NIN_APPID_INSPECTOR.name, Some(APPID_INSPECTOR_NAME));
+    assert_eq!(NIN_APPID_OPTION.plugin_type, PlugType::PtIpsOption);
+    assert_eq!(NIN_APPID_OPTION.name, Some(APPID_S_NAME));
+
+    // The value face: ground order — inspector first (cc:378), ips_appid
+    // second (cc:379); the cc:380 nullptr rides the face length (19p).
+    let apis = nin_appid_base_apis();
+    assert_eq!(apis.len(), 2, "the value face carries the TWO real entries");
+    assert_eq!(apis[0].name, Some(APPID_INSPECTOR_NAME), "entry 0 must be the inspector head (cc:378)");
+    assert_eq!(apis[1].name, Some(APPID_S_NAME), "entry 1 must be the ips_appid head (cc:379)");
+
+    // The load face: the &'static slice the loader feeds, same order.
+    let refs = nin_appid_api_refs();
+    assert_eq!(refs.len(), 2, "the load face carries the TWO real entries");
+    assert_eq!(refs[0].name, Some(APPID_INSPECTOR_NAME), "load entry 0 must be the inspector head (cc:378)");
+    assert_eq!(refs[1].name, Some(APPID_S_NAME), "load entry 1 must be the ips_appid head (cc:379)");
+}
+
+#[test]
+fn test_nin_appid_registration() {
+    // The end-to-end proof (network_inspectors.cc:61
+    // `PluginManager::load_plugins(nin_appid);`): after the loader walks
+    // the nin_appid heads, BOTH plug-map keys resolve. The load_set must
+    // exist for the walk to land (register_plugin null-guards the plug
+    // map, plugin_manager.rs:932-:935); PluginManager::init() creates the
+    // thread-local PlugSet (the other plugin_manager twins' posture).
+    PluginManager::init();
+    load_network_inspectors();
+
+    // cc:378 `&appid_inspector_api.base,` — the inspector head registered.
+    let appid = PluginManager::get_plugin(APPID_INSPECTOR_NAME);
+    assert!(
+        !appid.is_null(),
+        "get_plugin(\"appid\") must resolve non-null after load_network_inspectors (cc:378 / network_inspectors.cc:61)"
+    );
+
+    // cc:379 `ips_appid,` — the appids option head registered.
+    let appids = PluginManager::get_plugin(APPID_S_NAME);
+    assert!(
+        !appids.is_null(),
+        "get_plugin(\"appids\") must resolve non-null after load_network_inspectors (cc:379 / network_inspectors.cc:61)"
+    );
+
+    // The stored api pointers round-trip to the exported heads (the walk
+    // keys the map on api.name and stores the api seat, plugin_manager.rs:937-:963).
+    let api0 = PluginManager::get_api(APPID_INSPECTOR_NAME);
+    let api1 = PluginManager::get_api(APPID_S_NAME);
+    assert!(!api0.is_null() && !api1.is_null(), "the stored api seats must round-trip");
+    unsafe {
+        assert_eq!((*api0).name, Some(APPID_INSPECTOR_NAME), "stored inspector api name must be \"appid\"");
+        assert_eq!((*api1).name, Some(APPID_S_NAME), "stored option api name must be \"appids\"");
+        assert_eq!((*api0).plugin_type, PlugType::PtInspector, "stored inspector api type must be PtInspector");
+        assert_eq!((*api1).plugin_type, PlugType::PtIpsOption, "stored option api type must be PtIpsOption");
+    }
 }
