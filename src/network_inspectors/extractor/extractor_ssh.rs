@@ -16,6 +16,7 @@ impl ExtractorSsh {
 
 use std::ffi::{CString, c_char};
 use std::ffi::CStr;
+use std::cell::RefCell;
 
 use crate::flow::flow_data::FlowData;
 use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
@@ -410,3 +411,155 @@ unsafe fn cstr_arg(p: *const u8) -> String {
     }
     CStr::from_ptr(p as *const c_char).to_string_lossy().into_owned()
 }
+
+// ---------------------------------------------------------------------
+// A3.3c-ii.b — the ssh FLOW-DATA getters + tables (ground
+// extractor_ssh.cc:253-314) and the `trim` helper (cc:38-41).
+// ---------------------------------------------------------------------
+
+/// ground cc:38-41 `static void trim(string& str) { str.erase(str.
+/// find_last_not_of(" \n\r\t") + 1); }` — strips TRAILING space/newline/
+/// carriage-return/tab. Used at cc:457 and cc:462 inside `Version::handle`
+/// on the two version strings.
+///
+/// GROUND-FIDELITY NOTE: on an all-whitespace or empty string C++'s
+/// `find_last_not_of` returns `npos`, and `npos + 1` wraps to 0 in `size_t`
+/// arithmetic, so `erase(0)` clears the WHOLE string. The port's
+/// `rposition` returns `None` in that same case, so the `None` arm erases
+/// to empty — the two agree. This is NOT Rust's built-in `str::trim` (a
+/// different character set) — the ground character set is exactly
+/// `" \n\r\t"`.
+pub fn ssh_trim(str: &mut String) {
+    // Rust std has NO `find_last_not_of` equivalent, so this is the house
+    // byte-based idiom for the C++ std::string face (precedent:
+    // challenge_response_auth.rs:609-611, which ports the same
+    // find_first_not_of/find_last_not_of pair over `b" \t\r\n"`). `rposition`
+    // over the exact ground character set `" \n\r\t"`.
+    match str.as_bytes().iter().rposition(|b| !b" \n\r\t".contains(b)) {
+        Some(idx) => str.truncate(idx + 1),
+        None => str.clear(),
+    }
+}
+
+/// ground cc:253-256 `static uint64_t get_version(const
+/// SshExtractorFlowData& fd) { return fd.version; }`
+pub fn ssh_fd_get_version(fd: &SshExtractorFlowData) -> u64 {
+    fd.version as u64
+}
+
+/// NUL-terminated seats, ONE PER BUF GETTER.
+///
+/// The port's `SshExtractorFlowData` string fields are Rust `String`, and
+/// `String::as_ptr()` is NOT guaranteed NUL-terminated, so a getter cannot
+/// hand out a pointer into one (that would make `CStr::from_ptr` UB).
+/// Ground's getters return `fd.field.c_str()`; the faithful port ride keeps
+/// that contract by converting into a thread-local `CString` seat and
+/// returning THAT pointer. Sound because (a) the fd is not mutated while a
+/// caller holds a getter pointer, and (b) a `thread_local` is never dropped,
+/// so the pointer never dangles. `CString::new` cannot fail here — the ssh
+/// version/algorithm strings carry no interior NUL — so the
+/// `unwrap_or_default()` arm is the house posture (extractor_dns.rs:356;
+/// `SSH_EMPTY_CSTR` at extractor_ssh.rs:33).
+///
+/// ONE seat PER GETTER, so two getters' results stay distinguishable (they
+/// would collide if they shared one seat).
+thread_local! {
+    static SSH_FD_S_DIRECTION: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+    static SSH_FD_S_CLIENT_VERSION: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+    static SSH_FD_S_SERVER_VERSION: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+    static SSH_FD_S_CIPHER_ALG: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+    static SSH_FD_S_MAC_ALG: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+    static SSH_FD_S_COMPRESSION_ALG: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+    static SSH_FD_S_KEX_ALG: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+    static SSH_FD_S_HOST_KEY_ALG: RefCell<CString> =
+        RefCell::new(CString::new("").unwrap_or_default());
+}
+
+/// Shared body: refill a seat from a `&str` and return its pointer.
+///
+/// SAFETY: the returned pointer is valid until the next call to THIS SAME
+/// seat on the same thread. The fd is never mutated while a caller holds a
+/// getter pointer, and a `thread_local` is never dropped, so the pointer
+/// never dangles.
+fn ssh_fd_seat_ptr(seat: &RefCell<CString>, s: &str) -> *const c_char {
+    *seat.borrow_mut() = CString::new(s).unwrap_or_default();
+    seat.borrow().as_ptr()
+}
+
+/// ground cc:258-261 `static const char* get_direction(const
+/// SshExtractorFlowData& fd) { return fd.direction; }`
+pub fn ssh_fd_get_direction(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_DIRECTION.with(|seat| ssh_fd_seat_ptr(&seat, &fd.direction))
+}
+
+/// ground cc:263-266 `get_client_version` -> `fd.version_c2s.c_str()`
+pub fn ssh_fd_get_client_version(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_CLIENT_VERSION.with(|seat| ssh_fd_seat_ptr(&seat, &fd.version_c2s))
+}
+
+/// ground cc:268-271 `get_server_version` -> `fd.version_s2c.c_str()`
+pub fn ssh_fd_get_server_version(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_SERVER_VERSION.with(|seat| ssh_fd_seat_ptr(&seat, &fd.version_s2c))
+}
+
+/// ground cc:273-276 `get_cipher_alg` -> `fd.cipher_c2s.c_str()`
+pub fn ssh_fd_get_cipher_alg(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_CIPHER_ALG.with(|seat| ssh_fd_seat_ptr(&seat, &fd.cipher_c2s))
+}
+
+/// ground cc:278-281 `get_mac_alg` -> `fd.mac_c2s.c_str()`
+pub fn ssh_fd_get_mac_alg(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_MAC_ALG.with(|seat| ssh_fd_seat_ptr(&seat, &fd.mac_c2s))
+}
+
+/// ground cc:283-286 `get_compression_alg` -> `fd.comp_c2s.c_str()`
+pub fn ssh_fd_get_compression_alg(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_COMPRESSION_ALG.with(|seat| ssh_fd_seat_ptr(&seat, &fd.comp_c2s))
+}
+
+/// ground cc:288-291 `get_kex_alg` -> `fd.kex.c_str()`
+pub fn ssh_fd_get_kex_alg(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_KEX_ALG.with(|seat| ssh_fd_seat_ptr(&seat, &fd.kex))
+}
+
+/// ground cc:293-296 `get_host_key_alg` -> `fd.host.c_str()`
+pub fn ssh_fd_get_host_key_alg(fd: &SshExtractorFlowData) -> *const c_char {
+    SSH_FD_S_HOST_KEY_ALG.with(|seat| ssh_fd_seat_ptr(&seat, &fd.host))
+}
+
+/// The port ride of ground cc:299-302
+/// `static const map<string, SshExtractor::FdNumGetFn> fd_num_getters =
+/// { {"version", get_version} };`. ONE entry. The ground `FdNumGetFn`
+/// (extractor_ssh.h:32 `uint64_t (*) (const SshExtractorFlowData&)`) rides
+/// the non-capturing fn type, and the map rides a fixed-size array of
+/// `(name, fn)` pairs — the SAME shape as the A3.3a `SSH_BUF_GETTER_FIELDS`
+/// table (:190), which is the house precedent for these ground
+/// `map<string, *fn>` seats.
+pub static SSH_FD_NUM_GETTER_FIELDS: [(&str, fn(&SshExtractorFlowData) -> u64); 1] = [
+    ("version", ssh_fd_get_version),
+];
+
+/// The port ride of ground cc:304-314
+/// `static const map<string, SshExtractor::FdBufGetFn> fd_buf_getters`.
+/// EIGHT entries, names and ORDER verbatim from cc:306-313: `direction`,
+/// `client.version`, `server.version`, `cipher_alg`, `mac_alg`,
+/// `compression_alg`, `kex_alg`, `host_key_alg`. The ground `FdBufGetFn`
+/// (extractor_ssh.h:34 `const char* (*) (const SshExtractorFlowData&)`)
+/// rides the non-capturing fn type.
+pub static SSH_FD_BUF_GETTER_FIELDS: [(&str, fn(&SshExtractorFlowData) -> *const c_char); 8] = [
+    ("direction", ssh_fd_get_direction),
+    ("client.version", ssh_fd_get_client_version),
+    ("server.version", ssh_fd_get_server_version),
+    ("cipher_alg", ssh_fd_get_cipher_alg),
+    ("mac_alg", ssh_fd_get_mac_alg),
+    ("compression_alg", ssh_fd_get_compression_alg),
+    ("kex_alg", ssh_fd_get_kex_alg),
+    ("host_key_alg", ssh_fd_get_host_key_alg),
+];
