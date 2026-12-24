@@ -5,12 +5,16 @@
 //! Ground: `/opt/data/snort3-src/src/pub_sub/dns_events.h`.
 //!
 //! Deviations:
-//! - `snort::DataEvent` base class (ground :66, :87) — NOT landed (framework/data_bus.h not ported); folded as raw pointer.
+//! - `snort::DataEvent` base class (ground :66, :87) — LANDED as the A1 trait
+//!   (`crate::framework::data_bus::DataEvent`); A2 lands `impl DataEvent` for
+//!   both structs below (DnsResponseDataEvents overrides get_packet, ground
+//!   :75-76; DnsResponseEvent overrides none, ground :87-121).
 //! - `Packet` (ground :75, :78) — folded as raw pointer.
 //! - `snort::PubKey dns_pub_key` (ground :58) — NOT landed (needs data_bus).
 //! - `DnsResponseIp`, `DnsResponseFqdn`, `DNSData` forward decls (ground :60-:62) — folded as raw pointers.
 //! - `std::vector<snort::SfIp>` (ground :44) — uses the landed `sfip::SfIp`.
 
+use crate::framework::data_bus::DataEvent;
 use crate::sfip::sf_ip::SfIp;
 use std::os::raw::c_void;
 
@@ -59,7 +63,8 @@ impl DnsEventIds {
 }
 
 /// `DnsResponseDataEvents` (dns_events.h:66-85).
-/// Inherits from `snort::DataEvent` — base NOT landed; packet folded as raw pointer.
+/// Inherits from `snort::DataEvent` — the A1 trait; `impl DataEvent` lands below
+/// with the get_packet override (ground :75-76); packet folded as raw pointer.
 pub struct DnsResponseDataEvents {
     dns_ips: Vec<*mut c_void>,   // DnsResponseIp forward decl (ground :60)
     dns_fqdns: Vec<*mut c_void>, // DnsResponseFqdn forward decl (ground :61)
@@ -108,8 +113,22 @@ impl DnsResponseDataEvents {
     }
 }
 
+/// A2: the typed dns event rides the A1 trait-object bus.
+/// Ground dns_events.h:75-76 overrides get_packet ONLY; the other three
+/// DataEvent faces (data_bus.h:59-67) stay at their trait defaults.
+/// Packet stays folded as a raw pointer (deviation above) — the override
+/// casts it to the trait's return type.
+impl DataEvent for DnsResponseDataEvents {
+    /// dns_events.h:75-76 `const Packet* get_packet() const override { return packet; }`
+    fn get_packet(&self) -> *const crate::protocols::packet::Packet {
+        self.packet as *const crate::protocols::packet::Packet
+    }
+}
+
 /// `DnsResponseEvent` (dns_events.h:87-121).
-/// Inherits from `snort::DataEvent` — base NOT landed; session + packet folded as raw pointers.
+/// Inherits from `snort::DataEvent` — the A1 trait; the empty `impl DataEvent`
+/// lands below (ground :87-121 overrides NO DataEvent base face); session +
+/// packet folded as raw pointers.
 pub struct DnsResponseEvent {
     session: *const c_void, // const DNSData& (ground :112, forward decl :62)
     packet: *const c_void,  // const Packet* (ground :113)
@@ -241,3 +260,9 @@ impl DnsResponseEvent {
         &self.addl
     }
 }
+
+/// A2: ground dns_events.h:87-121 overrides NO DataEvent base face — the
+/// empty impl keeps the trait defaults (data_bus.h:55-67: get_packet/get_data/
+/// get_data_with_len/get_normalized_data all return null/0). This is what lets
+/// a DnsResponseEvent be published as `&mut dyn DataEvent` on the A1 bus.
+impl DataEvent for DnsResponseEvent {}
