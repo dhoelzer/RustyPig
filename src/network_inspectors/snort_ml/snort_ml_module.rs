@@ -45,6 +45,10 @@ pub const SNORT_ML_SID: u32 = 1;
 pub const SNORT_ML_NAME: &str = "snort_ml";
 /// h:32 `#define SNORT_ML_HELP "machine learning based exploit detector"`.
 pub const SNORT_ML_HELP: &str = "machine learning based exploit detector";
+/// h:37 `#define SNORT_ML_ENGINE_NAME "snort_ml_engine"` (snort_ml_engine.h).
+pub const SNORT_ML_ENGINE_NAME: &str = "snort_ml_engine";
+/// h:38 `#define SNORT_ML_ENGINE_HELP "configure machine learning engine settings"`.
+pub const SNORT_ML_ENGINE_HELP: &str = "configure machine learning engine settings";
 
 /// h:36-42 `struct SnortMLStats { PegCount uri_alerts; client_body_alerts;
 /// uri_bytes; client_body_bytes; }` — DEVIATION (D-a): the ground is
