@@ -122,6 +122,80 @@ pub struct ReputationStats {
     pub aux_ip_do_not_block: PegCount, // h:108
 }
 
+// ---------------------------------------------------------------------------
+// ADD: ListFile / ListFiles / IPrepInfo (ground reputation_config.h:65-95)
+// These were previously deferred (deviations (a)/(b) above); the parser face
+// now owns them.
+// ---------------------------------------------------------------------------
+
+/// h:65-75 `struct ListFile { std::string file_name; int file_type = 0;
+/// uint32_t list_id = 0; bool all_intfs_enabled = false;
+/// std::set<unsigned int> intfs; uint8_t list_index = 0;
+/// uint8_t list_type = DECISION_NULL; }`.
+///
+/// DEVIATION: `std::set<unsigned int>` rides `BTreeSet<u32>` (ordered, unique;
+/// the ground's `emplace` / `clear` semantics are preserved). `std::string`
+/// rides `String`. Field order matches the ground verbatim.
+#[derive(Clone, Debug)]
+pub struct ListFile {
+    /// h:66 `std::string file_name;`
+    pub file_name: String,
+    /// h:67 `int file_type = 0;`
+    pub file_type: i32,
+    /// h:68 `uint32_t list_id = 0;`
+    pub list_id: u32,
+    /// h:69 `bool all_intfs_enabled = false;`
+    pub all_intfs_enabled: bool,
+    /// h:70 `std::set<unsigned int> intfs;`
+    pub intfs: std::collections::BTreeSet<u32>,
+    /// h:71 `uint8_t list_index = 0;`
+    pub list_index: u8,
+    /// h:72 `uint8_t list_type = DECISION_NULL;`
+    pub list_type: u8,
+}
+
+impl Default for ListFile {
+    fn default() -> Self {
+        ListFile {
+            file_name: String::new(),       // h:66
+            file_type: 0,                   // h:67
+            list_id: 0,                     // h:68
+            all_intfs_enabled: false,       // h:69
+            intfs: std::collections::BTreeSet::new(), // h:70
+            list_index: 0,                  // h:71
+            list_type: 0,                   // h:72 (DECISION_NULL = 0)
+        }
+    }
+}
+
+/// h:77 `typedef std::vector<ListFile*> ListFiles;`
+/// DEVIATION: the ground holds raw pointers; the port owns the values
+/// (no pointer lifetime management needed — the Vec is the owner).
+pub type ListFiles = Vec<ListFile>;
+
+/// h:91-95 `struct IPrepInfo { char list_indexes[NUM_INDEX_PER_ENTRY];
+/// MEM_OFFSET next; }`.
+///
+/// DEVIATION: `MEM_OFFSET` rides `u32` (the ported `MemOffset` type alias);
+/// `char[NUM_INDEX_PER_ENTRY]` rides `[char; NUM_INDEX_PER_ENTRY]`.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct IPrepInfo {
+    /// h:93 `char list_indexes[NUM_INDEX_PER_ENTRY];`
+    pub list_indexes: [char; NUM_INDEX_PER_ENTRY],
+    /// h:94 `MEM_OFFSET next;`
+    pub next: u32,
+}
+
+impl Default for IPrepInfo {
+    fn default() -> Self {
+        IPrepInfo {
+            list_indexes: ['\0'; NUM_INDEX_PER_ENTRY], // h:93 (zeroed)
+            next: 0,                                    // h:94
+        }
+    }
+}
+
 /// The process-global seat for the ground THREAD_LOCAL reputationstats
 /// (h:112). DEVIATION (row 501 (c)): zero-value default, documented no-op
 /// counter faces (the snort_ml SNORT_ML_STATS precedent).
