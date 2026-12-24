@@ -34,11 +34,44 @@ thread_local! {
     /// CString seat (the brief's settled fold; DNS_BUF_CSTR precedent,
     /// extractor_dns.rs:341-347). "" is constant, so no per-call reset.
     static SSH_EMPTY_CSTR: CString = CString::new("").unwrap_or_default();
+
+    /// ground cc:316 `THREAD_LOCAL const snort::Connector::ID* SshExtractor::log_id
+    /// = nullptr;` — a SUBCLASS static (extractor_ssh.h:63), NOT a base member
+    /// (extractors.h:182 declares only the pure-virtual internal_tinit). So this
+    /// seat lives in the ssh module, not in extractors.rs (which is identity-pinned).
+    /// The ground holds a raw `const ID*`; the port rides `Option<ConnectorId>` by
+    /// value. ConnectorId is Clone but NOT Copy (framework/connector.rs:33-37 —
+    /// `Named(&'static str)` rules Copy out), hence a RefCell seat, not a Cell.
+    /// The C++ pointer's only use is the immediate deref `*log_id` at cc:499/532/553.
+    static SSH_LOG_ID: std::cell::RefCell<Option<crate::framework::connector::ConnectorId>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// The "" empty C string pointer (ground cc:47 no-match leg returns "").
 fn ssh_empty_ptr() -> *const c_char {
     SSH_EMPTY_CSTR.with(|s| s.as_ptr())
+}
+
+/// ground cc:343-344 `void SshExtractor::internal_tinit(const
+/// snort::Connector::ID* service_id) { log_id = service_id; }` — the
+/// subclass override of the base pure virtual (extractors.h:182).
+pub fn ssh_internal_tinit(service_id: Option<&crate::framework::connector::ConnectorId>) {
+    SSH_LOG_ID.with(|c| *c.borrow_mut() = service_id.cloned());
+}
+
+/// The landed log_id seat, read for the twin. `None` == the ground's
+/// `nullptr` initial value (cc:316).
+pub fn ssh_log_id() -> Option<crate::framework::connector::ConnectorId> {
+    SSH_LOG_ID.with(|c| c.borrow().clone())
+}
+
+/// cc:499/532/553 `logger->close_record(*log_id)` — the ground dereferences
+/// unconditionally, so a null log_id is UB there. The port cannot form a
+/// `&ConnectorId` from null, so the seat reader supplies `ConnectorId::NULL`
+/// (framework/connector.rs:41, `Numeric(-1)`) as the representable stand-in
+/// for a dereferenced-null ID. Documented deviation; see ssh_log_fd_fields.
+fn ssh_log_id_value() -> crate::framework::connector::ConnectorId {
+    ssh_log_id().unwrap_or(crate::framework::connector::ConnectorId::NULL)
 }
 
 /// cc:85-90 get_kex<PKT_FROM_CLIENT> — client.kex_alg (cc:101).
@@ -701,16 +734,14 @@ pub fn ssh_log_fd_buf_fields(logger: *mut dyn ExtractorLoggerFace, fd: &SshExtra
 /// cc:548  ::log(logger, num_fields, &fd);   <- base face, NOT ported here
 /// cc:550  log(fd_num_fields, &fd);           <- ported
 /// cc:551  log(fd_buf_fields, &fd);           <- ported
-/// cc:553  logger->close_record(*log_id);     <- DEFERRED (log_id seat)
+/// cc:553  logger->close_record(*log_id);     <- ported (log_id seat)
 /// ```
 /// The four base `::log(...)` lines ride `ExtractorEvent::log`
 /// (extractors.rs:563), which is not reachable from this module because the
 /// `ExtractorSsh` owner seat is not ported — documented-deferred.
-/// `open_record`/`close_record` are ALSO deferred with it: the ground calls
-/// them off the inherited `logger` member (extractors.h:184) inside the same
-/// dump() body, and `close_record` needs the `log_id` Connector::ID seat
-/// (cc:312, cc:553) which is not landed (same deferral as
-/// extractor_dns.rs:601).
+/// `open_record` (cc:544) and `close_record` (cc:553) ARE ported: the
+/// `log_id` seat they need landed with `ssh_internal_tinit` (cc:316/cc:343),
+/// closing the deferral that extractor_dns.rs:601 still carries.
 ///
 /// Returns the number of fields emitted, so a twin can assert the shape
 /// without a recording logger.
@@ -720,8 +751,18 @@ pub fn ssh_log_fd_fields(fd: &SshExtractorFlowData) -> usize {
     if logger.is_null() {
         return 0;
     }
+    // SAFETY: the seat returned by get_logger() is non-null (guarded just
+    // above) and outlives this call; every deref below is through it.
+    let logger_ref = unsafe { &mut *logger };
+    // cc:544  logger->open_record();
+    logger_ref.open_record();
     // cc:550 then cc:551 — fd_num BEFORE fd_buf, the ground's dump order.
+    // The two callees take the raw seat and own their own deref, matching
+    // their landed ii.b/ii.c signatures.
     ssh_log_fd_num_fields(logger, fd);
     ssh_log_fd_buf_fields(logger, fd);
+    // cc:553  logger->close_record(*log_id); — LANDED by this unit (the
+    // documented-deferral for lack of the log_id seat, cc:316, is closed).
+    logger_ref.close_record(ssh_log_id_value());
     SSH_FD_NUM_GETTER_FIELDS.len() + SSH_FD_BUF_GETTER_FIELDS.len()
 }

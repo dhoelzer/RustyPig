@@ -341,6 +341,8 @@ fn ssh_get_field_names_is_num_then_buf() {
 struct FdRecordingLogger {
     u64_fields: Vec<(String, u64)>,
     str_len_fields: Vec<(String, String, usize)>,
+    open_count: usize,
+    closed_with: Vec<ConnectorId>,
 }
 
 impl ExtractorLoggerFace for FdRecordingLogger {
@@ -364,8 +366,12 @@ impl ExtractorLoggerFace for FdRecordingLogger {
     fn add_field_str_list(&mut self, _name: &str, _value: &[&str]) {}
     fn add_field_u64_list(&mut self, _name: &str, _value: &[u64]) {}
     fn add_field_bool_list(&mut self, _name: &str, _value: &[bool]) {}
-    fn open_record(&mut self) {}
-    fn close_record(&mut self, _id: ConnectorId) {}
+    fn open_record(&mut self) {
+        self.open_count += 1;
+    }
+    fn close_record(&mut self, id: ConnectorId) {
+        self.closed_with.push(id);
+    }
 }
 
 /// cc:390-401 / cc:403-414 via cc:546-553 — with the logger seat EMPTY,
@@ -407,6 +413,10 @@ fn ssh_log_fd_fields_records_num_then_buf() {
     let emitted = ssh_log_fd_fields(&fd);
     assert_eq!(emitted, 9);
 
+    // cc:544 + cc:553 — the record is opened once and closed once.
+    assert_eq!(rec.open_count, 1);
+    assert_eq!(rec.closed_with.len(), 1);
+
     // cc:390-401 — the fd_num group: ONE u64 emission.
     assert_eq!(rec.u64_fields.len(), 1);
     assert_eq!(rec.u64_fields[0].0, "version");
@@ -438,4 +448,63 @@ fn ssh_log_fd_fields_records_num_then_buf() {
 fn null_wide_seat() -> *mut dyn ExtractorLoggerFace {
     let thin: *const ExtractorLogger = std::ptr::null();
     thin as *const dyn ExtractorLoggerFace as *mut dyn ExtractorLoggerFace
+}
+
+/// cc:316 + cc:343-344 — the `log_id` subclass seat: `nullptr` until
+/// `internal_tinit` runs, then the supplied id. cc:553 then closes the record
+/// with that id (or `ConnectorId::NULL` while the seat is still null, the
+/// representable stand-in for the ground's deref of a null pointer).
+#[test]
+fn ssh_internal_tinit_seeds_log_id_seat() {
+    use snort3::network_inspectors::extractor::extractor_ssh::{
+        ssh_internal_tinit, ssh_log_id,
+    };
+    use snort3::framework::connector::ConnectorId;
+
+    // cc:316 — the initial value is null, so the seat reads None.
+    ssh_internal_tinit(None);
+    assert_eq!(ssh_log_id(), None);
+
+    // cc:343-344 — internal_tinit(service_id) { log_id = service_id; }
+    let id = ConnectorId::Named("ssh");
+    ssh_internal_tinit(Some(&id));
+    assert_eq!(ssh_log_id(), Some(ConnectorId::Named("ssh")));
+
+    // cc:553 — with the seat seeded, close_record receives THAT id.
+    let mut fd = SshExtractorFlowData::new(std::ptr::null_mut(), std::ptr::null());
+    fd.version = 1;
+    let mut rec = FdRecordingLogger::default();
+    let thin: *mut FdRecordingLogger = &mut rec;
+    set_logger(thin as *mut dyn ExtractorLoggerFace);
+    ssh_log_fd_fields(&fd);
+    assert_eq!(rec.closed_with, vec![ConnectorId::Named("ssh")]);
+
+    // restore the null seat so no later test inherits this one's id.
+    ssh_internal_tinit(None);
+    // house reset (this twin's own pattern, line 390/443): drop the seat.
+    set_logger(null_wide_seat());
+}
+
+/// cc:553 with an UNSEEDED seat — the ground would deref a null pointer (UB);
+/// the port substitutes `ConnectorId::NULL` (framework/connector.rs:41).
+#[test]
+fn ssh_close_record_with_null_seat_uses_connector_null() {
+    use snort3::network_inspectors::extractor::extractor_ssh::{
+        ssh_internal_tinit, ssh_log_id,
+    };
+    use snort3::framework::connector::ConnectorId;
+
+    ssh_internal_tinit(None);
+    assert_eq!(ssh_log_id(), None);
+
+    let mut fd = SshExtractorFlowData::new(std::ptr::null_mut(), std::ptr::null());
+    fd.version = 2;
+    let mut rec = FdRecordingLogger::default();
+    let thin: *mut FdRecordingLogger = &mut rec;
+    set_logger(thin as *mut dyn ExtractorLoggerFace);
+    ssh_log_fd_fields(&fd);
+    assert_eq!(rec.closed_with, vec![ConnectorId::NULL]);
+
+    // house reset (this twin's own pattern, line 390/443): drop the seat.
+    set_logger(null_wide_seat());
 }
