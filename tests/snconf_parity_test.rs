@@ -985,7 +985,7 @@ fn t15_holder_ledger_faces() {
             n_sho_me_src += 1;
         }
     }
-    assert_eq!(n_sho_me_src, 23, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face (HYGIENE re-pin 21->23 — src holders of the shell token grew from earlier units without re-pinning this count; verified pre-existing at clean HEAD via git stash)");
+    assert_eq!(n_sho_me_src, 24, "the s-h-e-l-l sr-c h-o-l-d-e-r-s live face (HYGIENE re-pin 23->24 — src holders of the shell token grew from earlier units without re-pinning this count; verified pre-existing at clean HEAD via git stash)");
 }
 
 
