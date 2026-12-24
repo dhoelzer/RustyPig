@@ -114,6 +114,14 @@ pub trait ExtractorLoggerFace {
     fn open_record(&mut self);
     fn close_record(&mut self, id: ConnectorId);
 
+    /// Ground extractor_logger.h:68 `void flush() { output_conn->flush(); }`
+    /// — the C has it non-virtual/inline on the concrete base, but the port's
+    /// dyn seat (`*mut dyn ExtractorLoggerFace`) needs it dispatchable for the
+    /// `Extractor::tterm` teardown leg (extractor.cc:311). Defaulted no-op for
+    /// impls without a connector seat; `ExtractorLogger` overrides with the
+    /// real `output_conn->flush()` delegation.
+    fn flush(&mut self) {}
+
     /// Ground extractor_logger.h:63-64 — a NON-virtual inline on the concrete
     /// base: `const snort::Connector::ID get_id(const char* service_name) const
     /// { return output_conn->get_id(service_name); }`. The ground's json/csv
@@ -520,6 +528,12 @@ impl ExtractorLoggerFace for ExtractorLogger {
     /// qualified against the `&self` inherent — see add_header).
     fn close_record(&mut self, id: ConnectorId) {
         ExtractorLogger::close_record(&*self, id)
+    }
+
+    /// h:68 `void flush() { output_conn->flush(); }` — delegate to the
+    /// inherent `&self` face (same fully-qualified idiom as open_record).
+    fn flush(&mut self) {
+        ExtractorLogger::flush(&*self)
     }
 
     /// h :63-64 the NON-virtual inline `get_id` — delegate to the inherent
