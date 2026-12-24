@@ -441,20 +441,32 @@ thread_local! {
 /// cc:410-411 `const snort::Connector::ID& SshExtractorService::internal_tinit()`
 /// `{ return log_id = logger->get_id(type.c_str()); }`
 ///
-/// DEVIATION (documented in-code): the ground's `logger` is a concrete
-/// `ExtractorLogger*` whose `get_id` is a NON-virtual inline
-/// (extractor_logger.h:63-64) delegating to `output_conn->get_id(...)`. The
-/// port's service logger seat (iii.b) holds `*mut dyn ExtractorLoggerFace`,
-/// and that trait has NO `get_id` face — the port's `get_id` is inherent on
-/// the concrete `ExtractorLogger` (extractor_logger.rs:219). Adding `get_id`
-/// to the shared trait is a separate unit (6 implementors). Until then this
-/// face takes the derived id as a PARAMETER, so the ssh service's
-/// `internal_tinit` body is faithful in shape (derive -> store -> return)
-/// while the `logger->get_id(type.c_str())` leg is supplied by the caller.
-pub fn ssh_service_internal_tinit(logger_id: ConnectorId) -> ConnectorId {
+/// The ground's `logger` is the base's `THREAD_LOCAL ExtractorLogger*` seat
+/// (extractor_service.h:86, cc:57). The port's service logger seat (iii.b)
+/// holds `*mut dyn ExtractorLoggerFace`; unit A3.3c-iii.d put `get_id` on that
+/// trait (default `ConnectorId::NULL`, the ground's `Connector::get_id` null
+/// default, framework/connector.h:119; `ExtractorLogger` overrides with the
+/// real `output_conn` delegation). So this face now reads the seat and calls
+/// `get_id(type.c_str())` through it — the ground's `logger->get_id(type.c_str())`
+/// leg, fully faithful.
+///
+/// A null seat (the ground's `assert(new_logger)` would trap there) yields
+/// `ConnectorId::NULL` — the port's documented representable stand-in, same
+/// rule as `service_log_id` (extractor_service.rs) and `ssh_log_id_value`
+/// (extractor_ssh.rs:73-74).
+pub fn ssh_service_internal_tinit() -> ConnectorId {
+    let id = match service_logger() {
+        Some(mut lg) => {
+            // SAFETY: the seat is a live `*mut dyn ExtractorLoggerFace` the
+            // thread_local owns; `get_id` takes `&self` (the ground's
+            // non-virtual inline is a const read, extractor_logger.h:63-64).
+            unsafe { (*lg).get_id(ssh_service_type().c_str()) }
+        }
+        None => ConnectorId::NULL,
+    };
     SSH_SERVICE_LOG_ID.with(|l| {
-        *l.borrow_mut() = logger_id.clone();
-        logger_id
+        *l.borrow_mut() = id.clone();
+        id
     })
 }
 
