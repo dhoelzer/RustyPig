@@ -209,6 +209,54 @@ impl DNSData {
         // TODO: implement validation logic
         true
     }
+
+    // ---------------------------------------------------------------------
+    // Task 2 (brief): DNSData::get_answers / get_auth / get_addl wrappers,
+    // ground dns.h:244-247:
+    //   void get_answers(const snort::Packet *p, std::string& answers, std::string& ttls) const
+    //   { get_rr_data(p, answer_tabs, answers, &ttls); }
+    //   void get_auth(const snort::Packet *p, std::string& auth) const
+    //   { get_rr_data(p, auth_tabs, auth); }
+    //   void get_addl(const snort::Packet *p, std::string& addl) const
+    //   { get_rr_data(p, addl_tabs, addl); }
+    //
+    // Port fold (brief): `const snort::Packet*` -> `packet: *const Packet`;
+    // read packet.data/packet.dsize with a null-guard mirroring the house
+    // `publish_response` unsafe `as_ref()` precedent (dns.rs:193-199).
+    // Null packet -> leave outputs empty (no panic).
+    // ---------------------------------------------------------------------
+
+    /// ground dns.h:244-245 — render the ANSWERS section via get_rr_data.
+    pub fn get_answers(
+        &self,
+        packet: *const crate::protocols::packet::Packet,
+        answers: &mut String,
+        ttls: &mut String,
+    ) {
+        let p = match unsafe { packet.as_ref() } {
+            Some(p) => p,
+            None => return, // null packet -> leave outputs empty, no panic
+        };
+        super::dns_rr_decoder::get_rr_data(&p.data, p.dsize as u32, &self.answer_tabs, answers, Some(ttls));
+    }
+
+    /// ground dns.h:246 — render the AUTHORITY section via get_rr_data.
+    pub fn get_auth(&self, packet: *const crate::protocols::packet::Packet, auth: &mut String) {
+        let p = match unsafe { packet.as_ref() } {
+            Some(p) => p,
+            None => return, // null packet -> leave outputs empty, no panic
+        };
+        super::dns_rr_decoder::get_rr_data(&p.data, p.dsize as u32, &self.auth_tabs, auth, None);
+    }
+
+    /// ground dns.h:247 — render the ADDITIONAL section via get_rr_data.
+    pub fn get_addl(&self, packet: *const crate::protocols::packet::Packet, addl: &mut String) {
+        let p = match unsafe { packet.as_ref() } {
+            Some(p) => p,
+            None => return, // null packet -> leave outputs empty, no panic
+        };
+        super::dns_rr_decoder::get_rr_data(&p.data, p.dsize as u32, &self.addl_tabs, addl, None);
+    }
 }
 
 /// DNS flow data for TCP (dns.h:265-277)
