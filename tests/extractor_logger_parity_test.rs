@@ -117,7 +117,7 @@ const LANDING_LOGGER_REL: &str =
     "src/network_inspectors/extractor/extractor_logger.rs";
 const LANDING_NULL_REL: &str =
     "src/network_inspectors/extractor/extractor_null_conn.rs";
-const LANDING_LOGGER_MD5: &str = "924a13af71b15bb785a6276b0fbebdd4";
+const LANDING_LOGGER_MD5: &str = "32c18bb784c46f2a1c2377c6e536ad04";
 const LANDING_NULL_MD5: &str = "908bd83de2d2d575ca8170f03ca33889";
 
 // ---------------------------------------------------------------------
@@ -482,13 +482,14 @@ fn make_logger_wired_seats() {
 fn landing_identity_pins() {
     let base = Path::new("/opt/data/snort3-rust");
 
-    // extractor_logger.rs — 510 L / 26486 B / md5 924a13af71b15bb785a6276b0fbebdd4
-    // (re-pinned 2026-12-24 by orchestrator: unit 6 rewrote extractor_logger.rs
-    //  — trait ExtractorLoggerFace + wired make_logger; the pre-unit-6 identity
-    //  331 L / 17489 B / f0021010461c077b97147e49f8dc3cc5 is stale)
+    // extractor_logger.rs — 532 L / 27696 B / md5 32c18bb784c46f2a1c2377c6e536ad04
+    // (re-pinned 2026-12-24 by orchestrator: unit A3.3c-iii.d added the
+    //  defaulted `get_id` trait arm + the ExtractorLogger override; the
+    //  pre-iii.d identity 510 L / 26486 B / 924a13af71b15bb785a6276b0fbebdd4
+    //  is stale. Unit 6's re-pin (331 L / 17489 B) is superseded.)
     let b = read(&base.join(LANDING_LOGGER_REL));
-    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 510);
-    assert_eq!(b.len(), 26486);
+    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 532);
+    assert_eq!(b.len(), 27696);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_LOGGER_MD5, "landing extractor_logger.rs md5");
 
