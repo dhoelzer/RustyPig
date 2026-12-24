@@ -645,3 +645,48 @@ impl ExtractorService {
         str_out.push_str(" }");
     }
 }
+
+// ==========================================================================
+// A3.3c-vii — the extractor SERVICE base's validate_events / validate_fields
+// faces (ground extractor_service.cc:220-236). Each walks the caller's
+// vals and ParseError's every one the blueprint does NOT accept. They ride
+// the landed bp_find_event / bp_find_field membership faces (extractor_
+// service.rs:234/:243) and the landed free parse_error (log_errors.rs,
+// A3.3c-vi) — no unported dependency.
+//
+// DEVIATION (documented): the ground's validate_events/validate_fields take
+// `const ServiceBlueprint& sbp` as their first parameter (cc:220/:229) and
+// call the INSTANCE find_event(sbp,val)/find_field(sbp,val). The port rides
+// the free bp_find_event/bp_find_field faces (the same representable
+// stand-in the landed add_events/add_fields use) and the free parse_error, so
+// these are free functions over (sbp, vals) rather than ExtractorService
+// methods — the ground's sbp-parameterised shape is preserved exactly.
+// ==========================================================================
+
+/// Ground cc:220-227 `void ExtractorService::validate_events(const
+/// ServiceBlueprint& sbp, const std::vector<std::string>& vals)` — ParseError
+/// every event the blueprint does not accept.
+pub fn validate_events(sbp: &ServiceBlueprint, vals: &[String]) {
+    for val in vals {
+        if !bp_find_event(sbp, val) {
+            crate::log::log_errors::parse_error(
+                "unsupported '%s' event in protocols.on_events",
+                &[crate::utils::cfmt::Arg::S(Some(val.as_str().into()))],
+            );
+        }
+    }
+}
+
+/// Ground cc:229-236 `void ExtractorService::validate_fields(const
+/// ServiceBlueprint& sbp, const std::vector<std::string>& vals)` — ParseError
+/// every field the blueprint (OR the base's common_fields) does not accept.
+pub fn validate_fields(sbp: &ServiceBlueprint, vals: &[String]) {
+    for val in vals {
+        if !bp_find_field(sbp, val) {
+            crate::log::log_errors::parse_error(
+                "unsupported '%s' field in protocols.fields\n",
+                &[crate::utils::cfmt::Arg::S(Some(val.as_str().into()))],
+            );
+        }
+    }
+}
