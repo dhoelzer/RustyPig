@@ -508,3 +508,88 @@ fn ssh_close_record_with_null_seat_uses_connector_null() {
     // house reset (this twin's own pattern, line 390/443): drop the seat.
     set_logger(null_wide_seat());
 }
+/// cc:505-521 — the first validation event COPIES all eight algorithm strings
+/// from the event and records its direction. Assert the copy is verbatim (not
+/// matched: the accumulators start empty, so match and copy agree here, and
+/// the direction assignment is what makes the SECOND event take the merge leg).
+#[test]
+fn ssh_validation_record_algos_copies_eight_and_sets_direction() {
+    use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed, SshAlgoEvent};
+    use snort3::network_inspectors::extractor::extractor_ssh::{
+        ssh_validation_branch_is_first, ssh_validation_record_algos,
+    };
+
+    // A fully-populated named union: every getter returns a NUL-terminated seat.
+    let named = AlgorithmsNamed {
+        kex_algorithms: c"kex-curve25519".as_ptr() as *const u8,
+        server_host_key_algorithms: c"ssh-ed25519".as_ptr() as *const u8,
+        encryption_algorithms_client_to_server: c"aes128-ctr".as_ptr() as *const u8,
+        encryption_algorithms_server_to_client: c"aes256-gcm".as_ptr() as *const u8,
+        mac_algorithms_client_to_server: c"hmac-sha2-256".as_ptr() as *const u8,
+        mac_algorithms_server_to_client: c"hmac-sha1".as_ptr() as *const u8,
+        compression_algorithms_client_to_server: c"none".as_ptr() as *const u8,
+        compression_algorithms_server_to_client: c"zlib".as_ptr() as *const u8,
+    };
+    let event = SshAlgoEvent::new(Algorithms { named }, 1); // PKT_FROM_CLIENT-shaped
+
+    // cc:505 — a fresh accumulator is on the first-branch predicate.
+    let mut fd = SshExtractorFlowData::new(std::ptr::null_mut(), std::ptr::null());
+    assert!(ssh_validation_branch_is_first(&fd));
+    assert_eq!(fd.cipher_c2s, "");
+    assert_eq!(fd.kex, "");
+
+    ssh_validation_record_algos(&mut fd, &event);
+
+    // cc:507-514 — the eight copies are VERBATIM.
+    assert_eq!(fd.cipher_c2s, "aes128-ctr");
+    assert_eq!(fd.cipher_s2c, "aes256-gcm");
+    assert_eq!(fd.mac_c2s, "hmac-sha2-256");
+    assert_eq!(fd.mac_s2c, "hmac-sha1");
+    assert_eq!(fd.comp_c2s, "none");
+    assert_eq!(fd.comp_s2c, "zlib");
+    assert_eq!(fd.kex, "kex-curve25519");
+    assert_eq!(fd.host, "ssh-ed25519");
+
+    // cc:516 — the direction is recorded, so the predicate is now false and
+    // the second event would take the merge leg (cc:525-530).
+    assert_eq!(fd.event_validation_direction, 1);
+    assert!(!ssh_validation_branch_is_first(&fd));
+}
+
+/// cc:511-512 + cc:507 — a null/unnamed union leg yields "" on the accumulator,
+/// the same result the C++ gives for the unnamed union arm. This is the
+/// `cstr_arg` null-guard leg, exercised through the real branch.
+#[test]
+fn ssh_validation_record_algos_null_legs_yield_empty() {
+    use std::ptr;
+    use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed, SshAlgoEvent};
+    use snort3::network_inspectors::extractor::extractor_ssh::{
+        ssh_validation_branch_is_first, ssh_validation_record_algos,
+    };
+
+    // Only kex is populated; the other seven are the null leg.
+    let named = AlgorithmsNamed {
+        kex_algorithms: c"kex-only".as_ptr() as *const u8,
+        server_host_key_algorithms: ptr::null(),
+        encryption_algorithms_client_to_server: ptr::null(),
+        encryption_algorithms_server_to_client: ptr::null(),
+        mac_algorithms_client_to_server: ptr::null(),
+        mac_algorithms_server_to_client: ptr::null(),
+        compression_algorithms_client_to_server: ptr::null(),
+        compression_algorithms_server_to_client: ptr::null(),
+    };
+    let event = SshAlgoEvent::new(Algorithms { named }, 0);
+
+    let mut fd = SshExtractorFlowData::new(std::ptr::null_mut(), std::ptr::null());
+    assert!(ssh_validation_branch_is_first(&fd));
+    ssh_validation_record_algos(&mut fd, &event);
+
+    assert_eq!(fd.kex, "kex-only");
+    assert_eq!(fd.cipher_c2s, "");
+    assert_eq!(fd.host, "");
+    // cc:516 with direction 0 — recorded, and the predicate stays true because
+    // 0 == 0. That is faithful: the ground re-enters this branch on a second
+    // direction-0 event.
+    assert_eq!(fd.event_validation_direction, 0);
+    assert!(ssh_validation_branch_is_first(&fd));
+}

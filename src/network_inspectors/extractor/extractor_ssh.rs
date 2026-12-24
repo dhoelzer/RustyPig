@@ -766,3 +766,78 @@ pub fn ssh_log_fd_fields(fd: &SshExtractorFlowData) -> usize {
     logger_ref.close_record(ssh_log_id_value());
     SSH_FD_NUM_GETTER_FIELDS.len() + SSH_FD_BUF_GETTER_FIELDS.len()
 }
+/// ground cc:505-521 — the FIRST branch of `SshExtractor::Validation::handle`:
+/// when the accumulator's validation direction is still 0 (no validation event
+/// seen yet on this flow), the eight algorithm strings are COPIED from the
+/// event (NOT matched — match is the merge path, cc:527/529), and the event's
+/// direction is recorded so the SECOND event takes the merge leg.
+///
+/// ground cc:505-521, verbatim:
+/// ```cpp
+///     if (fd->event_validation_direction == 0)
+///     {
+///         fd->cipher_c2s = algo_event.get_encryption_algorithms_client_to_server();
+///         fd->cipher_s2c = algo_event.get_encryption_algorithms_server_to_client();
+///         fd->mac_c2s = algo_event.get_mac_algorithms_client_to_server();
+///         fd->mac_s2c = algo_event.get_mac_algorithms_server_to_client();
+///         fd->comp_c2s = algo_event.get_compression_algorithms_client_to_server();
+///         fd->comp_s2c = algo_event.get_compression_algorithms_server_to_client();
+///         fd->kex = algo_event.get_kex_algorithms();
+///         fd->host = algo_event.get_server_host_key_algorithms();
+///
+///         fd->event_validation_direction = algo_event.get_direction();
+///         return;
+///     }
+/// ```
+///
+/// TWO FACES ARE DELIBERATELY NOT PORTED HERE (measured walls, not oversights):
+///   * cc:503-504 `owner.filter(flow)` + cc:482 `extractor_stats.total_events++`
+///     — the owner seat and the stats seat are both unlanded.
+///   * cc:486-489 `ExtractorFlowData::get<SshExtractorFlowData>(flow)` /
+///     `flow->set_flow_data(...)` — `SshExtractorFlowData` is NOT a `FlowData`
+///     subtype in the port (census: no `impl FlowData for SshExtractorFlowData`,
+///     no `as_flow_data`), so the flow-data attachment cannot be expressed.
+///     The caller therefore supplies `&mut SshExtractorFlowData` directly, which
+///     is exactly the ground's `fd` after its get/create.
+///
+/// The eight assignments are COPIES, so they ride the same `cstr_arg` bridge
+/// the merge path uses (cc:211-237). A null getter seat yields "" — the same
+/// result the C++ gives when the union leg is the unnamed/null one.
+/// SAFETY: each `algo_event.get_*` returns a NUL-terminated `*const u8` seat
+/// (ssh_events.rs union reads, the same contract `merge_with_client` already
+/// documents); `cstr_arg` null-guards it.
+pub fn ssh_validation_record_algos(fd: &mut SshExtractorFlowData, event: &SshAlgoEvent) {
+    // SAFETY: the eight getters below are the same NUL-terminated seats the
+    // merge path reads (see merge_with_client's SAFETY note).
+    unsafe {
+        // cc:507  fd->cipher_c2s = algo_event.get_encryption_algorithms_client_to_server();
+        fd.cipher_c2s = cstr_arg(event.get_encryption_algorithms_client_to_server());
+        // cc:508  fd->cipher_s2c = algo_event.get_encryption_algorithms_server_to_client();
+        fd.cipher_s2c = cstr_arg(event.get_encryption_algorithms_server_to_client());
+        // cc:509  fd->mac_c2s = algo_event.get_mac_algorithms_client_to_server();
+        fd.mac_c2s = cstr_arg(event.get_mac_algorithms_client_to_server());
+        // cc:510  fd->mac_s2c = algo_event.get_mac_algorithms_server_to_client();
+        fd.mac_s2c = cstr_arg(event.get_mac_algorithms_server_to_client());
+        // cc:511  fd->comp_c2s = algo_event.get_compression_algorithms_client_to_server();
+        fd.comp_c2s = cstr_arg(event.get_compression_algorithms_client_to_server());
+        // cc:512  fd->comp_s2c = algo_event.get_compression_algorithms_server_to_client();
+        fd.comp_s2c = cstr_arg(event.get_compression_algorithms_server_to_client());
+        // cc:513  fd->kex = algo_event.get_kex_algorithms();
+        fd.kex = cstr_arg(event.get_kex_algorithms());
+        // cc:514  fd->host = algo_event.get_server_host_key_algorithms();
+        fd.host = cstr_arg(event.get_server_host_key_algorithms());
+    }
+
+    // cc:516  fd->event_validation_direction = algo_event.get_direction();
+    // The ground's field is `uint8_t` (cc:210) and `get_direction()` returns
+    // `u8` (ssh_events.rs:335), so this is a direct assignment — no cast.
+    fd.event_validation_direction = event.get_direction();
+    // cc:517  return;  — the branch returns; there is nothing after it here.
+}
+
+/// ground cc:505 — the branch predicate `fd->event_validation_direction == 0`.
+/// Exported so the twin can assert the predicate without duplicating the
+/// literal, and so the second event's merge leg has a named guard.
+pub fn ssh_validation_branch_is_first(fd: &SshExtractorFlowData) -> bool {
+    fd.event_validation_direction == 0
+}
