@@ -9,3 +9,256 @@ impl ExtractorSsh {
         Self {}
     }
 }
+
+// ---------------------------------------------------------------------
+// A3.3a — the ssh buf getters (ground extractor_ssh.cc:43-168).
+// ---------------------------------------------------------------------
+
+use std::ffi::{CString, c_char};
+
+use crate::protocols::packet::{PKT_FROM_CLIENT, PKT_FROM_SERVER};
+use crate::pub_sub::ssh_events::SshAlgoEvent;
+
+thread_local! {
+    /// The "" empty C string seat for the no-match leg. Ground returns the
+    /// literal "" (cc:47 etc.), NOT null, so the port rides a stable empty
+    /// CString seat (the brief's settled fold; DNS_BUF_CSTR precedent,
+    /// extractor_dns.rs:341-347). "" is constant, so no per-call reset.
+    static SSH_EMPTY_CSTR: CString = CString::new("").unwrap_or_default();
+}
+
+/// The "" empty C string pointer (ground cc:47 no-match leg returns "").
+fn ssh_empty_ptr() -> *const c_char {
+    SSH_EMPTY_CSTR.with(|s| s.as_ptr())
+}
+
+/// cc:85-90 get_kex<PKT_FROM_CLIENT> — client.kex_alg (cc:101).
+fn ssh_buf_client_kex(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_kex_algorithms() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:92-97 get_host_key<PKT_FROM_CLIENT> — client.host_key_alg (cc:102).
+fn ssh_buf_client_host_key(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_server_host_key_algorithms() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:43-48 get_c2s_cipher<PKT_FROM_CLIENT> — client.cipher_c2s_alg (cc:103).
+fn ssh_buf_client_cipher_c2s(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_encryption_algorithms_client_to_server() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:50-55 get_s2c_cipher<PKT_FROM_CLIENT> — client.cipher_s2c_alg (cc:104).
+fn ssh_buf_client_cipher_s2c(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_encryption_algorithms_server_to_client() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:57-62 get_c2s_mac<PKT_FROM_CLIENT> — client.mac_c2s_alg (cc:105).
+fn ssh_buf_client_mac_c2s(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_mac_algorithms_client_to_server() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:64-69 get_s2c_mac<PKT_FROM_CLIENT> — client.mac_s2c_alg (cc:106).
+fn ssh_buf_client_mac_s2c(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_mac_algorithms_server_to_client() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:71-76 get_c2s_compression<PKT_FROM_CLIENT> — client.compression_c2s_alg (cc:107).
+fn ssh_buf_client_comp_c2s(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_compression_algorithms_client_to_server() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:78-83 get_s2c_compression<PKT_FROM_CLIENT> — client.compression_s2c_alg (cc:108).
+fn ssh_buf_client_comp_s2c(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_CLIENT {
+        ev.get_compression_algorithms_server_to_client() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:85-90 get_kex<PKT_FROM_SERVER> — server.kex_alg (cc:109).
+fn ssh_buf_server_kex(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_kex_algorithms() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:92-97 get_host_key<PKT_FROM_SERVER> — server.host_key_alg (cc:110).
+fn ssh_buf_server_host_key(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_server_host_key_algorithms() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:43-48 get_c2s_cipher<PKT_FROM_SERVER> — server.cipher_c2s_alg (cc:111).
+fn ssh_buf_server_cipher_c2s(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_encryption_algorithms_client_to_server() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:50-55 get_s2c_cipher<PKT_FROM_SERVER> — server.cipher_s2c_alg (cc:112).
+fn ssh_buf_server_cipher_s2c(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_encryption_algorithms_server_to_client() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:57-62 get_c2s_mac<PKT_FROM_SERVER> — server.mac_c2s_alg (cc:113).
+fn ssh_buf_server_mac_c2s(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_mac_algorithms_client_to_server() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:64-69 get_s2c_mac<PKT_FROM_SERVER> — server.mac_s2c_alg (cc:114).
+fn ssh_buf_server_mac_s2c(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_mac_algorithms_server_to_client() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:71-76 get_c2s_compression<PKT_FROM_SERVER> — server.compression_c2s_alg (cc:115).
+fn ssh_buf_server_comp_c2s(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_compression_algorithms_client_to_server() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// cc:78-83 get_s2c_compression<PKT_FROM_SERVER> — server.compression_s2c_alg (cc:116).
+fn ssh_buf_server_comp_s2c(ev: &SshAlgoEvent) -> *const c_char {
+    if ev.get_direction() as u64 == PKT_FROM_SERVER {
+        ev.get_compression_algorithms_server_to_client() as *const c_char
+    } else {
+        ssh_empty_ptr()
+    }
+}
+
+/// The 16-entry ssh buf getter table (name + fn) — the port ride of ground's
+/// buf_getters map (cc:99-117): names/order verbatim (client.* at PKT_FROM_CLIENT
+/// cc:101-108, then server.* at PKT_FROM_SERVER cc:109-116). Each ground entry
+/// is a template instantiation get_<algm><PKT_FROM_*>; the port folds each
+/// instantiation into the non-capturing fn above (the brief's settled fold).
+pub static SSH_BUF_GETTER_FIELDS: [(&str, fn(&SshAlgoEvent) -> *const c_char); 16] = [
+    ("client.kex_alg", ssh_buf_client_kex),
+    ("client.host_key_alg", ssh_buf_client_host_key),
+    ("client.cipher_c2s_alg", ssh_buf_client_cipher_c2s),
+    ("client.cipher_s2c_alg", ssh_buf_client_cipher_s2c),
+    ("client.mac_c2s_alg", ssh_buf_client_mac_c2s),
+    ("client.mac_s2c_alg", ssh_buf_client_mac_s2c),
+    ("client.compression_c2s_alg", ssh_buf_client_comp_c2s),
+    ("client.compression_s2c_alg", ssh_buf_client_comp_s2c),
+    ("server.kex_alg", ssh_buf_server_kex),
+    ("server.host_key_alg", ssh_buf_server_host_key),
+    ("server.cipher_c2s_alg", ssh_buf_server_cipher_c2s),
+    ("server.cipher_s2c_alg", ssh_buf_server_cipher_s2c),
+    ("server.mac_c2s_alg", ssh_buf_server_mac_c2s),
+    ("server.mac_s2c_alg", ssh_buf_server_mac_s2c),
+    ("server.compression_c2s_alg", ssh_buf_server_comp_c2s),
+    ("server.compression_s2c_alg", ssh_buf_server_comp_s2c),
+];
+
+/// cc:119-134 next_item — ADVANCES `ptr` past one comma-separated item and
+/// returns it. Ground: `if (*ptr == '\0') return ""; const char* start = ptr;
+/// while (*ptr != '\0' and *ptr != ',') ptr++; std::string item(start, ptr -
+/// start); if (*ptr == ',') ptr++; return item;` — the Rust port takes
+/// `&mut *const c_char` so the advance crosses back to the caller (the
+/// ground's `const char*&` reference leg). SAFETY: the callers (ssh_match and
+/// A3.3c's flow-data merge) pass pointers into NUL-terminated C-string seats
+/// (CString faces), so the byte walks stay inside the allocation.
+pub fn ssh_next_item(ptr: &mut *const c_char) -> String {
+    // `*ptr` dereferences the &mut (safe); `p` is the raw seat pointer.
+    let mut p: *const c_char = *ptr;
+    // SAFETY: see doc comment — p targets a NUL-terminated seat.
+    if unsafe { *p as u8 } == 0 {
+        return String::new();
+    }
+    // SAFETY: same as above.
+    let start = p;
+    // SAFETY: p walks forward inside the NUL-terminated seat only.
+    while unsafe { *p as u8 } != 0 && unsafe { *p as u8 } != b',' {
+        // SAFETY: p is inside the allocation; +1 byte stays in bounds (the
+        // loop exits at NUL or comma, both inside the seat).
+        p = unsafe { p.add(1) };
+    }
+    // SAFETY: [start, p) is inside the seat; length = p - start >= 0.
+    let item = unsafe {
+        std::slice::from_raw_parts(start as *const u8, (p as usize) - (start as usize))
+    };
+    *ptr = p;
+    // SAFETY: p is inside the seat; the comma leg advances one byte (cc:130-131).
+    if unsafe { *p as u8 } == b',' {
+        *ptr = unsafe { p.add(1) };
+    }
+    String::from_utf8_lossy(item).into_owned()
+}
+
+/// cc:136-159 match (the canonical (const char*, const char*) pair; the two
+/// std::string overloads at cc:161-169 are thin .c_str() wrappers and are not
+/// ported per the brief). Ground: null-guard -> "" (cc:138-139); client outer
+/// loop (cc:143), server inner loop (cc:149); return the FIRST client_item
+/// that equals ANY server_item (cc:153-154); fall through -> "" (cc:158).
+/// DEVIATION: the cc:138-139 null guard is structurally unnecessary on the
+/// Rust &str faces (a &str cannot be null); the guard is omitted. The &str
+/// faces are NOT NUL-terminated, so each list rides a CString seat for the
+/// duration of the call (ground's inputs are always NUL-terminated C strings).
+pub fn ssh_match(client: &str, server: &str) -> String {
+    let client_c = CString::new(client).unwrap_or_default();
+    let server_c = CString::new(server).unwrap_or_default();
+    // SAFETY: client_ptr walks inside client_c's NUL-terminated seat (ssh_next_item).
+    let mut client_ptr: *const c_char = client_c.as_ptr();
+    while unsafe { *client_ptr as u8 } != 0 {
+        let client_item = ssh_next_item(&mut client_ptr);
+        // SAFETY: server_ptr walks inside server_c's NUL-terminated seat.
+        let mut server_ptr: *const c_char = server_c.as_ptr();
+        while unsafe { *server_ptr as u8 } != 0 {
+            let server_item = ssh_next_item(&mut server_ptr);
+            if client_item == server_item {
+                return client_item;
+            }
+        }
+    }
+    String::new()
+}
