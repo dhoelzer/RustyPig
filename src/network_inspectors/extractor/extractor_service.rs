@@ -558,3 +558,90 @@ pub fn service_internal_tinit(v: ServiceValue) -> ConnectorId {
 pub fn service_get_log_id(v: ServiceValue) -> ConnectorId {
     SERVICE_LOG_IDS.with(|m| m.borrow().get(&v).cloned().unwrap_or(ConnectorId::NULL))
 }
+
+// ==========================================================================
+// A3.3c-v — the extractor SERVICE base's add_events / add_fields /
+// find_event / find_field / show faces (ground extractor_service.cc:96-113,
+// :175-183, :185-205). These are the base's instance methods that filter
+// caller-supplied events/fields against the service blueprint and render the
+// service's show() string. They ride ONLY the fields the port's
+// ExtractorService already carries (tenant_id, fields, events, service_type)
+// plus the landed bp_find_event / bp_find_field / COMMON_FIELDS faces — no
+// unported dependency.
+//
+// DEVIATION (documented): the ground's find_event/find_field instance methods
+// close over the base's `sbp` member (h:91, a `const ServiceBlueprint&` the
+// ctor stores). The port's ExtractorService does NOT carry an `sbp` field
+// (the ctor deviation at extractor_service.rs:88-94 defers the ServiceBlueprint
+// + Extractor faces), so these faces take the blueprint as an EXPLICIT
+// parameter — the same representable stand-in the landed bp_find_event /
+// bp_find_field free functions use. show_options is the ground's virtual hook
+// (h:71 `virtual void show_options(std::string&) const { }`); the base default
+// is empty, and only BuiltinExtractorService overrides it (cc:778-785) — the
+// port rides a no-op default parameter (the house's documented stand-in for a
+// virtual with no ported overriders).
+// ==========================================================================
+
+impl ExtractorService {
+    /// Ground cc:96-101 `void ExtractorService::add_events(const
+    /// std::vector<std::string>& vals)` — push each event that the blueprint
+    /// accepts. The ground's find_event(val) closes over sbp; the port takes
+    /// the blueprint explicitly (the documented deviation above).
+    pub fn add_events(&mut self, vals: &[String], sbp: &ServiceBlueprint) {
+        for val in vals {
+            if bp_find_event(sbp, val) {
+                self.events.push(val.clone());
+            }
+        }
+    }
+
+    /// Ground cc:105-112 `void ExtractorService::add_fields(const
+    /// std::vector<std::string>& vals)` — push each field that the blueprint
+    /// (OR the base's common_fields) accepts.
+    pub fn add_fields(&mut self, vals: &[String], sbp: &ServiceBlueprint) {
+        for val in vals {
+            if bp_find_field(sbp, val) {
+                self.fields.push(val.clone());
+            }
+        }
+    }
+
+    /// Ground cc:175-178 `bool ExtractorService::find_event(const
+    /// std::string& event) const { return find_event(sbp, event); }` — the
+    /// instance read over the blueprint (explicit param, documented deviation).
+    pub fn find_event(&self, event: &str, sbp: &ServiceBlueprint) -> bool {
+        bp_find_event(sbp, event)
+    }
+
+    /// Ground cc:180-183 `bool ExtractorService::find_field(const
+    /// std::string& field) const { return find_field(sbp, field); }` — the
+    /// instance read over the blueprint (explicit param, documented deviation).
+    pub fn find_field(&self, field: &str, sbp: &ServiceBlueprint) -> bool {
+        bp_find_field(sbp, field)
+    }
+
+    /// Ground cc:185-205 `void ExtractorService::show(std::string& str) const`
+    /// — render the service's show() string. `show_options` is the ground's
+    /// virtual hook (h:71, empty base default; only BuiltinExtractorService
+    /// overrides it, cc:778-785); the port rides a no-op default, so the base
+    /// show appends nothing for options — the documented stand-in.
+    pub fn show(&self, str_out: &mut String) {
+        str_out.push_str("{ service = ");
+        str_out.push_str(self.service_type.c_str());
+        str_out.push_str(", tenant_id = ");
+        str_out.push_str(&self.tenant_id.to_string());
+        str_out.push_str(", on_events =");
+        for event in self.get_events() {
+            str_out.push(' ');
+            str_out.push_str(event);
+        }
+        str_out.push_str(", fields = ");
+        for field in self.get_fields() {
+            str_out.push_str(field);
+            str_out.push(' ');
+        }
+        // show_options(str) — the base default is empty (h:71); the port's
+        // documented stand-in for the virtual with no ported overriders.
+        str_out.push_str(" }");
+    }
+}
