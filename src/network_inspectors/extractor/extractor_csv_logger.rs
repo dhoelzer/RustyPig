@@ -69,6 +69,7 @@
 
 use crate::file_api::file_lib::TimeVal;
 use crate::framework::connector::{Connector, ConnectorId, ConnectorMsg};
+use crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace;
 use crate::sfip::sf_ip::SfIp;
 use crate::utils::cfmt::{cfmt, Arg};
 use crate::utils::util::{ts_print, ts_print_mmdd, TimeCfg};
@@ -515,5 +516,106 @@ impl CsvExtractorLogger {
     /// the oracle reads it inside the class — the Rust twin needs a pub face).
     pub fn get_record(&self) -> &str {
         &self.record
+    }
+}
+
+// ---------------------------------------------------------------------
+// unit 6: the C-virtual-as-trait seat (extractor_logger.rs
+// `ExtractorLoggerFace` — the translation of extractor_logger.h :43-:67).
+// Every face delegates to the SAME-NAMED inherent method above (the
+// inherent method wins method resolution, so no recursion). The trait
+// uses &mut self UNIFORMLY (the ground faces are non-const, h :45-:67);
+// the inherent faces keep their landed posture (&self for add_header /
+// close_record — brief §4: do NOT change any inherent signature).
+// ---------------------------------------------------------------------
+impl ExtractorLoggerFace for CsvExtractorLogger {
+    /// h :30-:31 `virtual bool is_strict() const override { return true; }`
+    /// — delegate to the inherent override (true). Trait `&self` == inherent
+    /// `&self`, so the plain call resolves to the inherent (no recursion).
+    fn is_strict(&self) -> bool {
+        self.is_strict()
+    }
+
+    /// h :33 override + cc :66-:80 body — delegate to the inherent face.
+    /// The inherent takes `&self` while the trait face is `&mut self`; a
+    /// plain `self.add_header(..)` would resolve back to the TRAIT method
+    /// (infinite recursion — probe-verified), so the call is fully
+    /// qualified against the inherent with an immutable reborrow `&*self`,
+    /// which only matches the inherent's `&self` receiver.
+    fn add_header(&mut self, fields: &[&str], id: ConnectorId) {
+        CsvExtractorLogger::add_header(&*self, fields, id)
+    }
+
+    /// NO-OP (brief §7): the ground CSV has NO `add_footer` override —
+    /// only the base no-op (extractor_logger.h :49). There is no inherent
+    /// method to delegate to, so the trait face is a cited no-op (do NOT
+    /// fabricate a body).
+    fn add_footer(&mut self, _id: ConnectorId) {}
+
+    /// cc :99-:103 — delegate to the inherent face (trait `&mut self` ==
+    /// inherent `&mut self`; plain call resolves to the inherent).
+    fn add_field_str(&mut self, name: &str, value: &str) {
+        self.add_field_str(name, value)
+    }
+
+    /// cc :105-:109 — delegate to the inherent face.
+    fn add_field_str_len(&mut self, name: &str, value: &str, len: usize) {
+        self.add_field_str_len(name, value, len)
+    }
+
+    /// cc :111-:115 — delegate to the inherent face.
+    fn add_field_u64(&mut self, name: &str, value: u64) {
+        self.add_field_u64(name, value)
+    }
+
+    /// cc :117-:127 — delegate to the inherent face.
+    fn add_field_f64(&mut self, name: &str, value: f64) {
+        self.add_field_f64(name, value)
+    }
+
+    /// cc :248-:252 — delegate to the inherent face.
+    fn add_field_timeval(&mut self, name: &str, value: TimeVal) {
+        self.add_field_timeval(name, value)
+    }
+
+    /// cc :129-:137 — delegate to the inherent face.
+    fn add_field_sfip(&mut self, name: &str, value: &SfIp) {
+        self.add_field_sfip(name, value)
+    }
+
+    /// cc :139-:144 — delegate to the inherent face.
+    fn add_field_bool(&mut self, name: &str, value: bool) {
+        self.add_field_bool(name, value)
+    }
+
+    /// cc :298-:318 — delegate to the inherent face.
+    fn add_field_str_list(&mut self, name: &str, value: &[&str]) {
+        self.add_field_str_list(name, value)
+    }
+
+    /// cc :320-:337 — delegate to the inherent face.
+    fn add_field_u64_list(&mut self, name: &str, value: &[u64]) {
+        self.add_field_u64_list(name, value)
+    }
+
+    /// cc :339-:356 — delegate to the inherent face.
+    fn add_field_bool_list(&mut self, name: &str, value: &[bool]) {
+        self.add_field_bool_list(name, value)
+    }
+
+    /// h :46 + cc :82-:85 — delegate to the inherent face (trait `&mut
+    /// self` == inherent `&mut self`; plain call resolves to the inherent).
+    fn open_record(&mut self) {
+        self.open_record()
+    }
+
+    /// h :47 + cc :87-:97 — delegate to the inherent face. The inherent
+    /// takes `&self` while the trait face is `&mut self`; a plain
+    /// `self.close_record(..)` resolves back to the TRAIT method (infinite
+    /// recursion — probe-verified), so the call is fully qualified against
+    /// the inherent with an immutable reborrow `&*self`, which only matches
+    /// the inherent's `&self` receiver.
+    fn close_record(&mut self, id: ConnectorId) {
+        CsvExtractorLogger::close_record(&*self, id)
     }
 }

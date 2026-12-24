@@ -4,14 +4,11 @@
 //! the ground identity + the landing identity + THE GROUND'S OWN 24-case
 //! escape-table UNIT_TEST oracle (cc :358-:601, ported verbatim as the
 //! parity oracle) + the add_header '#'-prefix face + open/close_record +
-//! the ts_* dispatch faces + the documented make_logger deferred posture
-//! (deviation (a): wiring is structurally impossible — the landed base
-//! keeps output_conn private with no accessor and make_logger returns
-//! `Option<*mut ExtractorLogger>`, which a concrete subclass cannot be
-//! upcast to; the landed extractor_logger_parity_test gates
-//! `make_logger_deferred_seats` (:428/:435) and `landing_identity_pins`
-//! (:464-:467) pin the None arms + the base md5, so the CSV/TSV seats
-//! stay DEFERRED per the spec's documented "OR document it" branch).
+//! the ts_* dispatch faces + the make_logger wiring posture (unit 6: the
+//! CSV/TSV seats construct the real landed CsvExtractorLogger through the
+//! trait ExtractorLoggerFace and return Some wide dyn seats — the landed
+//! extractor_logger_parity_test gates `make_logger_wired_seats` and the
+//! landing_identity_pins pins are RE-PIN-BY-ORCHESTRATOR marked).
 fn ground_base() -> String {
     std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
 }
@@ -108,7 +105,7 @@ const GROUND_CC_REL: &str = "network_inspectors/extractor/extractor_csv_logger.c
 const LANDING_REL: &str = "src/network_inspectors/extractor/extractor_csv_logger.rs";
 const GROUND_H_MD5: &str = "fb3b13616fddf12d1f358dfe62fc1169";
 const GROUND_CC_MD5: &str = "7d5837456c1f15336cfd53cc7be95937";
-const LANDING_MD5: &str = "ad1b65a301aefa290e236492bb7b78d9";
+const LANDING_MD5: &str = "0531ba7eddf98dcc103da851ba4fec58";
 
 #[test]
 fn ground_identity_h() {
@@ -166,10 +163,12 @@ fn ground_identity_cc() {
 #[test]
 fn landing_identity() {
     let b = read(&Path::new("/opt/data/snort3-rust").join(LANDING_REL));
-    // landing measured 2026-12-24 post salvage (new_no_conn seat added):
-    //   519 L / 23612 B / md5 ad1b65a301aefa290e236492bb7b78d9
-    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 519);
-    assert_eq!(b.len(), 23612);
+    // landing measured 2026-12-24 post-unit-6 (ExtractorLoggerFace impl added):
+    //   621 L / 28074 B / md5 0531ba7eddf98dcc103da851ba4fec58
+    // (re-pinned 2026-12-24 by orchestrator; the pre-unit-6 identity
+    //  519 L / 23612 B / ad1b65a301aefa290e236492bb7b78d9 is stale)
+    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 621);
+    assert_eq!(b.len(), 28074);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_MD5, "landing extractor_csv_logger.rs md5");
 }
@@ -663,29 +662,29 @@ fn ts_dispatch_faces() {
 }
 
 // ---------------------------------------------------------------------------
-// make_logger posture (deviation (a)): the CSV/TSV seats stay DEFERRED —
-// wiring is structurally impossible (private output_conn, no upcast to
-// *mut ExtractorLogger) and the landed extractor_logger_parity_test pins
-// the None arms (make_logger_deferred_seats :428/:435) + the base md5
-// (landing_identity_pins :464-:467). This test pins the documented
-// posture so a future accidental wiring turn is caught HERE too.
+// make_logger posture (unit 6 WIRED): the CSV/TSV seats construct the
+// real landed CsvExtractorLogger and yield a Some wide dyn seat; the JSON
+// leg (JsonExtractorLogger) is wired too (brief §8). The extractor_logger
+// twin's wiring test (make_logger_wired_seats) carries the wide-dyn
+// behavioral check; this file pins the wiring posture so a future
+// accidental de-wiring is caught HERE too.
 // ---------------------------------------------------------------------------
 #[test]
-fn make_logger_csv_tsv_stay_deferred() {
+fn make_logger_csv_tsv_json_wired() {
     use snort3::network_inspectors::extractor::extractor_logger::ExtractorLogger;
     let ts = TimeType::new();
     assert!(
-        ExtractorLogger::make_logger(FormatType::new(), "null", ts).is_none(),
-        "CSV seat stays DEFERRED (deviation (a))"
+        ExtractorLogger::make_logger(FormatType::new(), "null", ts).is_some(),
+        "CSV seat is WIRED (unit 6; FormatType::new() rides NSDMI CSV)"
     );
     assert!(
         ExtractorLogger::make_logger(FormatType::from_value(FormatValue::Tsv), "null", ts)
-            .is_none(),
-        "TSV seat stays DEFERRED (deviation (a))"
+            .is_some(),
+        "TSV seat is WIRED (unit 6)"
     );
     assert!(
         ExtractorLogger::make_logger(FormatType::from_value(FormatValue::Json), "null", ts)
-            .is_none(),
-        "JSON seat stays DEFERRED (later unit)"
+            .is_some(),
+        "JSON seat is WIRED (unit 6)"
     );
 }
