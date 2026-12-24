@@ -19,7 +19,11 @@
 //     normalize_impls.rs as a BaseApi head (the no_api bridge +
 //     NIN_NORMALIZE faces; cc:323-:351, built there — no Rust InspectApiRecord
 //     existed yet) and fed to PluginManager::load_plugins as the second
-//     network_inspectors[] head (cc :52, via cc :59); nin_appid is
+//     network_inspectors[] head (cc :52, via cc :59); nin_reputation is
+//     exported from reputation_inspect.rs as a BaseApi head (the
+//     reputation_api bridge + NIN_REPUTATION faces; cc:668-:703, built
+//     there — task 7c) and fed to PluginManager::load_plugins as the
+//     third network_inspectors[] head (cc :53, via cc :59); nin_appid is
 //     exported from appid_inspector.rs as BaseApi heads (the record->BaseApi
 //     bridges + the NIN_APPID faces; cc:375-:381) and fed to
 //     PluginManager::load_plugins (cc :61); nin_packet_capture is exported
@@ -38,7 +42,7 @@
 //     PluginManager::load_plugins (cc :63). The PluginManager is
 //     landed as a live struct at managers/plugin_manager.rs:125 with a
 //     working load_plugins (:311) / register_plugin (:910). The other nin_*
-//     arrays (nin_reputation, nin_extractor,
+//     arrays (nin_extractor,
 //     nin_rna, nin_snort_ml_engine, nin_snort_ml) are NOT
 //     yet exported from their Rust modules — their
 //     legs stay cite-comments below (the search_engines.rs row 940 /
@@ -95,7 +99,11 @@ pub mod nin_registry {
 /// normalize_impls.rs's BaseApi face (the cc:323-:351 record: the
 /// nin_normalize head cc:351) and goes into PluginManager::load_plugins
 /// as the second network_inspectors[] head
-/// (network_inspectors.cc:52 via cc:59); nin_appid rides
+/// (network_inspectors.cc:52 via cc:59); nin_reputation rides
+/// reputation_inspect.rs's BaseApi face (the cc:668-:703 record: the
+/// nin_reputation head cc:703) and goes into PluginManager::load_plugins
+/// as the third network_inspectors[] head
+/// (network_inspectors.cc:53 via cc:59); nin_appid rides
 /// appid_inspector.rs's BaseApi faces (the cc:375-:381 array:
 /// NIN_APPID_INSPECTOR cc:378 + NIN_APPID_OPTION cc:379) and goes into
 /// PluginManager::load_plugins (network_inspectors.cc:61); nin_packet_capture
@@ -122,8 +130,8 @@ pub fn load_network_inspectors() {
     // cc:54 nullptr rides the slice length. The &'static storage face
     // (NIN_BINDER_REFS, binder.rs) keeps the stored api pointer alive for
     // the process life (plugin_manager.rs:962). normalize rides the
-    // NIN_NORMALIZE_REFS face right below (task 6); reputation is not
-    // exported yet — cite-only.
+    // NIN_NORMALIZE_REFS face right below (task 6); reputation rides
+    // the NIN_REPUTATION_REFS face right below (task 7c).
     let binder_apis = crate::network_inspectors::binder::binder::nin_binder_api_refs();
     crate::managers::plugin_manager::PluginManager::load_plugins(binder_apis);
     // cc :59 — PluginManager::load_plugins(network_inspectors);
@@ -136,7 +144,15 @@ pub fn load_network_inspectors() {
     // `&no_api.base` entry); the cc:54 nullptr rides the slice length.
     let norm_apis = crate::network_inspectors::normalize::normalize_impls::nin_normalize_api_refs();
     crate::managers::plugin_manager::PluginManager::load_plugins(norm_apis);
-    // (reputation not exported yet — cite-only)
+    // cc :53 — the network_inspectors[] array's third head `nin_reputation,`
+    // is now WIRED (task 7c): reputation_inspect.rs builds the cc:668-:694
+    // reputation_api record (features=PLUGIN_SO_RELOAD, ctor/dtor=true), bridges
+    // it via inspector_record_to_base_api, parks it in the NIN_REPUTATION_STORAGE
+    // 'static seat, and exports it through nin_reputation_api_refs() — ONE real
+    // head (the cc:703 `&reputation_api.base` entry); the cc:54 nullptr rides the
+    // slice length.
+    let rep_apis = crate::network_inspectors::reputation::reputation_inspect::nin_reputation_api_refs();
+    crate::managers::plugin_manager::PluginManager::load_plugins(rep_apis);
     // cc :61 — PluginManager::load_plugins(nin_appid); — WIRED (Unit C).
     // The &'static slice face (NIN_APPID_REFS) keeps the api pointers the
     // plug map stores (plugin_manager.rs:962) alive for the process life —
