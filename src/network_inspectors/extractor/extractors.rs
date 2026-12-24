@@ -101,7 +101,7 @@ use crate::flow::flow_key::FlowHashKeyOps;
 use crate::framework::connector::ConnectorId;
 use crate::framework::data_bus::DataEvent;
 use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
-use crate::network_inspectors::extractor::extractor_logger::ExtractorLogger;
+use crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace;
 use crate::protocols::packet::Packet;
 use crate::sfip::sf_ip::SfIp;
 use crate::time::packet_time::packet_gettimeofday;
@@ -193,8 +193,13 @@ thread_local! {
     static FLOW_KEY_OPS: FlowHashKeyOps = FlowHashKeyOps::new(0);
 
     /// cc:28 `THREAD_LOCAL ExtractorLogger* ExtractorEvent::logger = nullptr;`
-    /// — the raw-pointer seat (the ExtractorLogger body is NOT ported).
-    static LOGGER: Cell<*mut ExtractorLogger> = const { Cell::new(std::ptr::null_mut()) };
+    /// — the raw-pointer seat, WIDENED to `*mut dyn ExtractorLoggerFace` (the
+    /// ground seat is a base-class pointer that dynamically dispatches; the
+    /// port's unit 6 made make_logger return a wide dyn seat). DEVIATION: the
+    /// C's `static THREAD_LOCAL` rides a Rust `thread_local!` Cell; the wide
+    /// seat needs non-const init (thin-null widening) because `Cell<*mut dyn>`
+    /// is not const-constructible (E0271).
+    static LOGGER: Cell<*mut dyn ExtractorLoggerFace> = Cell::new(null_logger_seat());
 
     /// the h:76-:77 packet seat: the C reads the DetectionEngine's
     /// current packet (the engine owner is NOT ported); the presence
@@ -226,13 +231,21 @@ pub fn set_current_packet(p: Option<*const Packet>) {
     CURRENT_PACKET.with(|c| c.set(p));
 }
 
-/// cc:28 the logger seat reader (the ExtractorLogger body is NOT ported).
-pub fn get_logger() -> *mut ExtractorLogger {
+/// the wide-seat null: a null THIN pointer of any concrete impl widened to
+/// the wide dyn seat (std::ptr::null_mut() fails E0271 on a wide seat).
+fn null_logger_seat() -> *mut dyn ExtractorLoggerFace {
+    let thin: *const crate::network_inspectors::extractor::extractor_logger::ExtractorLogger =
+        std::ptr::null();
+    thin as *const dyn ExtractorLoggerFace as *mut dyn ExtractorLoggerFace
+}
+
+/// cc:28 the logger seat reader (wide dyn seat).
+pub fn get_logger() -> *mut dyn ExtractorLoggerFace {
     LOGGER.with(|c| c.get())
 }
 
-/// cc:28 the logger seat writer — the tinit/tterm wiring unit fills this.
-pub fn set_logger(l: *mut ExtractorLogger) {
+/// cc:28 the logger seat writer — tinit/tterm fill this.
+pub fn set_logger(l: *mut dyn ExtractorLoggerFace) {
     LOGGER.with(|c| c.set(l));
 }
 
@@ -418,16 +431,24 @@ impl ExtractorEvent {
     }
 
     /// h:81 `void tinit(ExtractorLogger*, const snort::Connector::ID*);`
-    /// — DECLARATION SEAT ONLY: the body (cc:31-:35, the logger
-    /// assignment + the internal_tinit call) is NOT ported in this
-    /// unit; the logger wiring is a later unit. The C's
-    /// `const snort::Connector::ID*` rides `Option<&ConnectorId>`
-    /// (the port's connector.rs:34 seat).
-    pub fn tinit(&self, _logger: *mut ExtractorLogger, _service_id: Option<&ConnectorId>) {}
+    /// cc:30-:35 — the logger seat assignment. The ground's 2nd line
+    /// `internal_tinit(service_id)` is a PURE VIRTUAL (h:182) dispatched to the
+    /// 10 per-protocol Extractor subclasses; the port has NO ExtractorEvent
+    /// subclasses yet (all 10 per-protocol files are stubs), so that line is a
+    /// DOCUMENTED-DEFERRED seat (no valid Rust target until the subclasses land).
+    /// The C's `const snort::Connector::ID*` rides `Option<&ConnectorId>`.
+    pub fn tinit(&self, logger: *mut dyn ExtractorLoggerFace, _service_id: Option<&ConnectorId>) {
+        // cc:32  logger = l;
+        set_logger(logger);
+        // cc:33  internal_tinit(service_id); — DEFERRED (pure virtual, no port
+        // subclass target yet; see the unit doc).
+    }
 
-    /// h:82 `static void tterm();` — DECLARATION SEAT ONLY: the body
-    /// (cc:37-:40, the logger null-out) is NOT ported in this unit.
-    pub fn tterm() {}
+    /// h:82 `static void tterm();` — cc:37-:40 the logger null-out.
+    pub fn tterm() {
+        // cc:39  logger = nullptr;
+        set_logger(null_logger_seat());
+    }
 
     /// h:88 `static void handle(DataEvent&, Flow*) {}` — the empty
     /// static face (the C's nullable `Flow*` rides Option).
