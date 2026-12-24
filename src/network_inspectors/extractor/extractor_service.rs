@@ -407,3 +407,78 @@ pub fn service_tinit_seq<L, F>(
 pub fn service_tterm_seq() {
     service_tterm_add_footer();
 }
+// ---------------------------------------------------------------------
+// A3.3c-iii.c — the ssh SERVICE subclass (ground extractor_service.h
+// :113-127, extractor_service.cc:395, :410-414).
+//
+// The ground's `SshExtractorService` adds THREE faces to the base: a
+// `static THREAD_LOCAL snort::Connector::ID log_id` seat (h:125), the
+// `internal_tinit()` override (cc:410-411) and the `get_log_id()` override
+// (cc:413-414). This unit lands all three.
+//
+// The event->handler mapping (cc:397-409) is a DELIBERATE NOT-PORT: it calls
+// `new SshExtractor(ins, tenant_id, get_fields(), detailed)`, and the port's
+// `ExtractorSsh` is an empty stub (extractor_ssh.rs:3-5). That is the next
+// unit, not this one.
+// ---------------------------------------------------------------------
+
+use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
+// ConnectorId is already imported at module scope (extractor_service.rs:17).
+use std::cell::RefCell;
+
+thread_local! {
+    /// Ground h:125 `static THREAD_LOCAL snort::Connector::ID log_id;`
+    ///
+    /// The ground's seat is a raw-reference-returning static initialised to
+    /// the empty `ID`; the port rides the house thread_local + RefCell idiom
+    /// (`SSH_LOG_ID`, extractor_ssh.rs:58-66) because `ConnectorId` is a
+    /// variant, not `Copy` (framework/connector.rs:33-37 — it derives
+    /// `Clone`).
+    static SSH_SERVICE_LOG_ID: RefCell<ConnectorId> =
+        RefCell::new(ConnectorId::NULL);
+}
+
+/// cc:410-411 `const snort::Connector::ID& SshExtractorService::internal_tinit()`
+/// `{ return log_id = logger->get_id(type.c_str()); }`
+///
+/// DEVIATION (documented in-code): the ground's `logger` is a concrete
+/// `ExtractorLogger*` whose `get_id` is a NON-virtual inline
+/// (extractor_logger.h:63-64) delegating to `output_conn->get_id(...)`. The
+/// port's service logger seat (iii.b) holds `*mut dyn ExtractorLoggerFace`,
+/// and that trait has NO `get_id` face — the port's `get_id` is inherent on
+/// the concrete `ExtractorLogger` (extractor_logger.rs:219). Adding `get_id`
+/// to the shared trait is a separate unit (6 implementors). Until then this
+/// face takes the derived id as a PARAMETER, so the ssh service's
+/// `internal_tinit` body is faithful in shape (derive -> store -> return)
+/// while the `logger->get_id(type.c_str())` leg is supplied by the caller.
+pub fn ssh_service_internal_tinit(logger_id: ConnectorId) -> ConnectorId {
+    SSH_SERVICE_LOG_ID.with(|l| {
+        *l.borrow_mut() = logger_id.clone();
+        logger_id
+    })
+}
+
+/// cc:413-414 `const snort::Connector::ID& SshExtractorService::get_log_id()`
+/// `{ return log_id; }`
+///
+/// An unseeded seat yields `ConnectorId::NULL` (framework/connector.rs:41) —
+/// the port's documented rule for the ground's unconditional `*log_id`
+/// deref, same as the ssh handler's `ssh_log_id_value`
+/// (extractor_ssh.rs:73-74).
+pub fn ssh_service_get_log_id() -> ConnectorId {
+    SSH_SERVICE_LOG_ID.with(|l| l.borrow().clone())
+}
+
+/// The ssh service's `ServiceType` (ground h:120 ctor takes `ServiceType`,
+/// and cc:397-400 forwards it to the base, which stores it as `type`). The
+/// blueprint at cc:358-393 is the one iii.a landed as
+/// `SSH_SERVICE_BLUEPRINT`.
+///
+/// DEVIATION: the ground's `make_service` switch (cc:~120-135) builds the
+/// service from a `ServiceType` enum value. The port's `ServiceType` is a
+/// STRUCT wrapping `ServiceValue` (extractor_enums.rs), so the ground's
+/// `switch` cannot be a Rust `match`; this face names the ssh arm's value
+/// directly instead.
+pub fn ssh_service_type() -> ServiceType {
+    ServiceType::from_value(ServiceValue::Ssh)
+}
