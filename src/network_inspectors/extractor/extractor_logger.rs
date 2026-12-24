@@ -12,11 +12,17 @@
 //! The base class is the output-format logger seat: it owns a borrowed
 //! `snort::Connector*` (the `output_conn` seat) and exposes the record
 //! ladder (is_strict / add_header / add_footer / the ten add_field
-//! overloads / open_record / close_record / get_id / flush). The CSV /
-//! TSV / JSON subclass bodies (extractor_csv_logger.cc 601 L /
-//! extractor_json_logger.cc 409 L) are LATER units — the `make_logger`
-//! factory face lands here with those subclass seats documented as
-//! DEFERRED (this unit does NOT fabricate them).
+//! overloads / open_record / close_record / get_id / flush).
+//!
+//! Unit 6 WIRED the factory: the `make_logger` CSV/TSV/JSON legs now
+//! construct the landed subclasses (CsvExtractorLogger /
+//! JsonExtractorLogger) and return the wide `Option<*mut dyn
+//! ExtractorLoggerFace>` seat (the C-virtual-as-trait translation of
+//! extractor_logger.h :43-:67 — the trait is named `ExtractorLoggerFace`
+//! because a trait and struct may not share one module name, E0428; the
+//! struct keeps the name `ExtractorLogger` for the forbidden
+//! extractors.rs:197 seat). The `Max`/default arm rides the C nullptr leg
+//! (cc :68) -> `None`.
 //!
 //! Deviations (ALL structurally forced):
 //! - The C `snort::Connector* const output_conn` (h :73) rides a
@@ -32,11 +38,16 @@
 //!   frees nothing, so Drop frees nothing).
 //! - The C virtual faces (is_strict / add_header / add_footer / the ten
 //!   add_field overloads / open_record / close_record — h :45-:67) ride
-//!   INHERENT no-op methods, NOT a trait: ExtractorLogger is a concrete
-//!   struct (extractors.rs holds the `Cell<*mut ExtractorLogger>` seat,
-//!   :197), and the subclass override seats arrive with the deferred
-//!   CSV/JSON logger units. The C `virtual` dispatch rides the subclass
-//!   bodies when they land.
+//!   BOTH the inherent no-op methods above AND the unit-6 trait
+//!   `ExtractorLoggerFace` (the C-virtual-as-trait translation), which the
+//!   landed CSV/JSON subclasses implement and `make_logger` returns as the
+//!   wide `*mut dyn ExtractorLoggerFace` seat. The struct keeps the name
+//!   `ExtractorLogger` (a trait and a struct may not share one module
+//!   name — E0428 — and the forbidden extractors.rs:197 seat
+//!   `Cell<*mut ExtractorLogger>` imports that path); the `*Face` suffix
+//!   is the house C-virtual-as-trait convention (packet_io/active.rs
+//!   precedent). The base struct ALSO implements the trait (all C base
+//!   no-op bodies), so the base remains a valid dyn seat.
 //! - The ten C `add_field` overloads (h :51-:57 scalar + h :59-:61
 //!   vector) cannot share one Rust name (no overloading); each rides a
 //!   distinct suffixed face per the house rename law (flow_stash
@@ -53,22 +64,56 @@
 //!   cc :119-:133 precedent). The null-connector fallback (cc :46-:48)
 //!   is FULLY landed (the `OnceLock` seat mirrors the C function-local
 //!   static).
-//! - `make_logger` (cc :66-:93) returns `Option<*mut ExtractorLogger>`;
-//!   the CSV/TSV/JSON subclass seats are DEFERRED (the C `new
-//!   CsvExtractorLogger`/`new JsonExtractorLogger` legs, cc :77/:80/:83,
-//!   are LATER units), so the factory returns `None` — the documented
-//!   not-yet-ported seat, NOT a fabricated body. The C `assert(output_
-//!   conn)`/`assert(logger)` legs ride the `Option` (None == the assert
-//!   failure the C would trap).
+//! - `make_logger` (cc :66-:93) returns `Option<*mut dyn
+//!   ExtractorLoggerFace>`; unit 6 WIRED the CSV/TSV/JSON legs — they
+//!   construct the real landed subclasses (CsvExtractorLogger /
+//!   JsonExtractorLogger) and leak the box to a `&'static` wide seat (the
+//!   C `new` heap posture; the C never frees it in this path). The
+//!   `Max`/default arm rides the C nullptr leg (cc :68/:85-:87) -> `None`.
+//!   The C `assert(output_conn)` leg rides the `None` arm (the
+//!   get_connector fallback seat is Some for any name, so only the
+//!   direction-gate conservative leg bails).
 
 use std::sync::OnceLock;
 
 use crate::file_api::file_lib::TimeVal;
 use crate::framework::connector::{Connector, ConnectorId};
 use crate::managers::connector_manager::ConnectorManager;
+use crate::network_inspectors::extractor::extractor_csv_logger::CsvExtractorLogger;
 use crate::network_inspectors::extractor::extractor_enums::{FormatType, FormatValue, TimeType};
+use crate::network_inspectors::extractor::extractor_json_logger::JsonExtractorLogger;
 use crate::network_inspectors::extractor::extractor_null_conn::ExtractorNullConnector;
 use crate::sfip::sf_ip::SfIp;
+
+/// The C-virtual-as-trait translation of extractor_logger.h:43-67: the
+/// virtual dispatch seat that CsvExtractorLogger and JsonExtractorLogger
+/// implement. DEVIATION (brief §5 name): the trait is named
+/// `ExtractorLoggerFace`, NOT `ExtractorLogger` — Rust forbids a trait and
+/// a struct sharing one name in a module (E0428, probe-verified), and the
+/// struct keeps the name `ExtractorLogger` because the forbidden
+/// extractors.rs:197 seat `Cell<*mut ExtractorLogger>` imports it by that
+/// path. The `*Face` suffix is the house C-virtual-as-trait convention
+/// (packet_io/active.rs ActiveActionFace/ActiveIoFace/... precedent).
+/// `get_id` and `flush` are NOT in the trait (they delegate to
+/// `output_conn`, which lives on the base struct / each subclass's own seat,
+/// not on the dyn face; the C has them non-virtual / inline).
+pub trait ExtractorLoggerFace {
+    fn is_strict(&self) -> bool;
+    fn add_header(&mut self, fields: &[&str], id: ConnectorId);
+    fn add_footer(&mut self, id: ConnectorId);
+    fn add_field_str(&mut self, name: &str, value: &str);
+    fn add_field_str_len(&mut self, name: &str, value: &str, len: usize);
+    fn add_field_u64(&mut self, name: &str, value: u64);
+    fn add_field_f64(&mut self, name: &str, value: f64);
+    fn add_field_timeval(&mut self, name: &str, value: TimeVal);
+    fn add_field_sfip(&mut self, name: &str, value: &SfIp);
+    fn add_field_bool(&mut self, name: &str, value: bool);
+    fn add_field_str_list(&mut self, name: &str, value: &[&str]);
+    fn add_field_u64_list(&mut self, name: &str, value: &[u64]);
+    fn add_field_bool_list(&mut self, name: &str, value: &[bool]);
+    fn open_record(&mut self);
+    fn close_record(&mut self, id: ConnectorId);
+}
 
 /// cc :46 the C function-local `static ExtractorNullConnector
 /// default_connector;` seat. The Rust face rides a `OnceLock` static
@@ -284,48 +329,182 @@ impl ExtractorLogger {
     ///     return logger;
     /// }
     /// ```
-    /// Returns `Option<*mut ExtractorLogger>` (the C nullable
-    /// `ExtractorLogger*`; the C `assert(logger)` leg rides the `None`
-    /// arm).
+    /// Returns `Option<*mut dyn ExtractorLoggerFace>` (the C nullable
+    /// `ExtractorLogger*`; the seat is now the WIDE dyn face of the
+    /// `ExtractorLoggerFace` trait — the C-virtual-as-trait translation,
+    /// unit 6 wires the landed CSV/JSON subclasses through it). The C
+    /// `assert(output_conn)` leg rides the `None` arm; the C
+    /// `assert(logger)` leg (cc :90) rides the `Max`/default `None` arm.
     ///
-    /// DEFERRED (LATER units): the CSV/TSV/JSON subclass bodies
-    /// (extractor_csv_logger.cc 601 L / extractor_json_logger.cc 409 L)
-    /// are NOT ported in this unit, so the three `new` legs (cc :77/:80/
-    /// :83) ride `None` — the documented not-yet-ported seat, NOT a
-    /// fabricated body. The `Max`/default arm (cc :85-:87) leaves the C
-    /// `logger` nullptr (cc :68), which also rides `None`.
+    /// The three subclass legs (cc :77/:80/:83) construct the REAL
+    /// landed subclasses (CsvExtractorLogger / JsonExtractorLogger) and
+    /// leak the box to a `&'static` wide seat via `boxed_logger` (the C
+    /// `new` returns a heap pointer the caller owns; the C never frees it
+    /// in this path — match that posture). The `Max`/default arm
+    /// (cc :85-:87) leaves the C `logger` nullptr (cc :68), which rides
+    /// `None`.
     ///
-    /// The `ts_type` seat (the C `TimeType`, cc :66) rides the deferred
-    /// CsvExtractorLogger/JsonExtractorLogger ctors (cc :77/:80/:83); it
-    /// is unused until those units land.
+    /// The `ts_type` seat (the C `TimeType`, cc :66) rides the
+    /// CsvExtractorLogger/JsonExtractorLogger ctors (cc :77/:80/:83).
     pub fn make_logger(
         f_type: FormatType,
         conn_name: &str,
-        _ts_type: TimeType,
-    ) -> Option<*mut ExtractorLogger> {
+        ts_type: TimeType,
+    ) -> Option<*mut dyn ExtractorLoggerFace> {
         // cc :70  Connector* output_conn = get_connector(conn_name);
         // cc :72  assert(output_conn) — the Rust face rides the Option
         // (None == the assert failure the C would trap). get_connector's
         // fallback arm always yields Some(...) for an unknown name, so
         // this leg only bails when the manager returned a non-null slot
         // AND the connector runtime has not landed (the cited direction-
-        // gate no-op above). The seat is UNUSED until the deferred
-        // CsvExtractorLogger/JsonExtractorLogger units land (they take
-        // it in their ctors, cc :77/:80/:83) — the `_` prefix carries
-        // that posture.
-        let _output_conn = Self::get_connector(conn_name)?;
+        // gate no-op above). The subclass ctors take the connector seat
+        // directly (deviation (a): each subclass rides its OWN
+        // output_conn seat — extractor_csv_logger.rs /
+        // extractor_json_logger.rs struct comments).
+        let conn = Self::get_connector(conn_name)?;
 
-        // cc :74-:88 the switch. The three subclass seats are DEFERRED.
+        // cc :74-:88 the switch. The three subclass legs construct the
+        // REAL landed subclasses (unit 6 wiring).
         match f_type.value() {
             // cc :76-:78  case FormatType::CSV: logger = new CsvExtractorLogger(output_conn, ts_type);
-            FormatValue::Csv => None, // DEFERRED — extractor_csv_logger (LATER unit)
+            FormatValue::Csv => {
+                let lg = CsvExtractorLogger::new(conn, ts_type, ',');
+                Some(boxed_logger(lg))
+            }
             // cc :79-:81  case FormatType::TSV: logger = new CsvExtractorLogger(output_conn, ts_type, '\t');
-            FormatValue::Tsv => None, // DEFERRED — extractor_csv_logger (LATER unit)
+            FormatValue::Tsv => {
+                let lg = CsvExtractorLogger::new(conn, ts_type, '\t');
+                Some(boxed_logger(lg))
+            }
             // cc :82-:84  case FormatType::JSON: logger = new JsonExtractorLogger(output_conn, ts_type);
-            FormatValue::Json => None, // DEFERRED — extractor_json_logger (LATER unit)
+            FormatValue::Json => {
+                let lg = JsonExtractorLogger::new(conn, ts_type);
+                Some(boxed_logger(lg))
+            }
             // cc :85-:87  case FormatType::MAX: // fallthrough
             //             default: break;  -> logger stays nullptr (cc :68)
             FormatValue::Max => None,
         }
+    }
+}
+
+/// cc :77/:80/:83 the C `new CsvExtractorLogger/JsonExtractorLogger` heap
+/// allocation posture: leak the box to get a `&'static` wide dyn seat. The
+/// C `new` returns a heap pointer that outlives the call and the caller
+/// owns; the C never frees it in this path — match that posture.
+fn boxed_logger<L: ExtractorLoggerFace + 'static>(lg: L) -> *mut dyn ExtractorLoggerFace {
+    let mut b: Box<L> = Box::new(lg);
+    // SAFETY: leak the box to a 'static wide seat mirroring the C `new`
+    // heap allocation that make_logger returns and the caller owns. The
+    // wide pointer is derived from the leaked Box (the sound idiom), NOT
+    // from a local that is moved. Mirrors the cc :77/:80/:83
+    // `new CsvExtractorLogger/JsonExtractorLogger` legs.
+    Box::into_raw(b) as *mut dyn ExtractorLoggerFace
+}
+
+// ---------------------------------------------------------------------
+// The base struct ALSO implements the trait face, with the C base
+// virtual bodies (all no-op / false — extractor_logger.h :45-:67), so
+// the base remains a valid dyn seat. The inherent no-op methods above
+// stay (the base twin tests them); the trait faces delegate to them.
+// The C receiver conflict is resolved by the trait using &mut self
+// UNIFORMLY (the ground faces are non-const, h :45-:67); the base's
+// inherent methods keep their &self posture (brief §4).
+// ---------------------------------------------------------------------
+impl ExtractorLoggerFace for ExtractorLogger {
+    /// h :45-:46 `virtual bool is_strict() const { return false; }` —
+    /// the base no-op (false); delegate to the inherent face. Trait
+    /// `&self` == inherent `&self`, so the plain call resolves to the
+    /// inherent (no recursion).
+    fn is_strict(&self) -> bool {
+        self.is_strict()
+    }
+
+    /// h :48-:49 the base no-op; delegate to the inherent face. The
+    /// inherent takes `&self` while the trait face is `&mut self`; a plain
+    /// `self.add_header(..)` would resolve back to the TRAIT method
+    /// (infinite recursion — probe-verified on the subclass), so the call
+    /// is fully qualified against the inherent with an immutable reborrow
+    /// `&*self`, which only matches the inherent's `&self` receiver.
+    fn add_header(&mut self, fields: &[&str], id: ConnectorId) {
+        ExtractorLogger::add_header(&*self, fields, id)
+    }
+
+    /// h :49 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_footer(&mut self, id: ConnectorId) {
+        ExtractorLogger::add_footer(&*self, id)
+    }
+
+    /// h :51 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_str(&mut self, name: &str, value: &str) {
+        ExtractorLogger::add_field_str(&*self, name, value)
+    }
+
+    /// h :52 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_str_len(&mut self, name: &str, value: &str, len: usize) {
+        ExtractorLogger::add_field_str_len(&*self, name, value, len)
+    }
+
+    /// h :53 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_u64(&mut self, name: &str, value: u64) {
+        ExtractorLogger::add_field_u64(&*self, name, value)
+    }
+
+    /// h :54 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_f64(&mut self, name: &str, value: f64) {
+        ExtractorLogger::add_field_f64(&*self, name, value)
+    }
+
+    /// h :55 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_timeval(&mut self, name: &str, value: TimeVal) {
+        ExtractorLogger::add_field_timeval(&*self, name, value)
+    }
+
+    /// h :56 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_sfip(&mut self, name: &str, value: &SfIp) {
+        ExtractorLogger::add_field_sfip(&*self, name, value)
+    }
+
+    /// h :57 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_bool(&mut self, name: &str, value: bool) {
+        ExtractorLogger::add_field_bool(&*self, name, value)
+    }
+
+    /// h :59 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_str_list(&mut self, name: &str, value: &[&str]) {
+        ExtractorLogger::add_field_str_list(&*self, name, value)
+    }
+
+    /// h :60 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_u64_list(&mut self, name: &str, value: &[u64]) {
+        ExtractorLogger::add_field_u64_list(&*self, name, value)
+    }
+
+    /// h :61 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn add_field_bool_list(&mut self, name: &str, value: &[bool]) {
+        ExtractorLogger::add_field_bool_list(&*self, name, value)
+    }
+
+    /// h :66 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn open_record(&mut self) {
+        ExtractorLogger::open_record(&*self)
+    }
+
+    /// h :67 the base no-op; delegate to the inherent face (fully
+    /// qualified against the `&self` inherent — see add_header).
+    fn close_record(&mut self, id: ConnectorId) {
+        ExtractorLogger::close_record(&*self, id)
     }
 }

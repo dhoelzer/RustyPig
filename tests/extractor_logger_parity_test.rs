@@ -117,7 +117,7 @@ const LANDING_LOGGER_REL: &str =
     "src/network_inspectors/extractor/extractor_logger.rs";
 const LANDING_NULL_REL: &str =
     "src/network_inspectors/extractor/extractor_null_conn.rs";
-const LANDING_LOGGER_MD5: &str = "f0021010461c077b97147e49f8dc3cc5";
+const LANDING_LOGGER_MD5: &str = "924a13af71b15bb785a6276b0fbebdd4";
 const LANDING_NULL_MD5: &str = "908bd83de2d2d575ca8170f03ca33889";
 
 // ---------------------------------------------------------------------
@@ -407,39 +407,42 @@ fn get_connector_null_fallback() {
 }
 
 // ---------------------------------------------------------------------
-// (e) make_logger: the CSV/TSV/JSON seats are the documented DEFERRED
-//     None (not fabricated bodies); Max rides the C nullptr leg
+// (e) make_logger: unit 6 WIRED — the CSV/TSV/JSON seats construct the
+//     real landed subclasses and yield a Some wide dyn seat; Max rides
+//     the C nullptr leg
 // ---------------------------------------------------------------------
 
 #[test]
-fn make_logger_deferred_seats() {
+fn make_logger_wired_seats() {
     use snort3::network_inspectors::extractor::extractor_enums::{
         FormatType, FormatValue, TimeType,
     };
-    use snort3::network_inspectors::extractor::extractor_logger::ExtractorLogger;
+    use snort3::network_inspectors::extractor::extractor_logger::{
+        ExtractorLogger, ExtractorLoggerFace,
+    };
 
     let ts = TimeType::new();
-    // cc :76-:78 CSV -> new CsvExtractorLogger (DEFERRED: extractor_csv_logger.cc, LATER unit)
+    // cc :76-:78 CSV -> new CsvExtractorLogger (unit 6 WIRED)
     assert!(ExtractorLogger::make_logger(
         FormatType::from_value(FormatValue::Csv),
         "null",
         ts
     )
-    .is_none());
-    // cc :79-:81 TSV -> new CsvExtractorLogger(..., '\t') (DEFERRED: same later unit)
+    .is_some());
+    // cc :79-:81 TSV -> new CsvExtractorLogger(..., '\t') (unit 6 WIRED)
     assert!(ExtractorLogger::make_logger(
         FormatType::from_value(FormatValue::Tsv),
         "null",
         ts
     )
-    .is_none());
-    // cc :82-:84 JSON -> new JsonExtractorLogger (DEFERRED: extractor_json_logger.cc, LATER unit)
+    .is_some());
+    // cc :82-:84 JSON -> new JsonExtractorLogger (unit 6 WIRED)
     assert!(ExtractorLogger::make_logger(
         FormatType::from_value(FormatValue::Json),
         "null",
         ts
     )
-    .is_none());
+    .is_some());
     // cc :85-:87 MAX -> the C logger stays nullptr (cc :68) -> None
     assert!(ExtractorLogger::make_logger(
         FormatType::from_value(FormatValue::Max),
@@ -448,7 +451,27 @@ fn make_logger_deferred_seats() {
     )
     .is_none());
     // the default FormatType rides the NSDMI CSV (extractor_enums h :121)
-    assert!(ExtractorLogger::make_logger(FormatType::new(), "null", ts).is_none());
+    // -> the CSV leg -> Some (unit 6 WIRED)
+    assert!(ExtractorLogger::make_logger(FormatType::new(), "null", ts).is_some());
+
+    // Behavioral check (brief §8): drive a wired seat through the WIDE
+    // dyn pointer — open_record + one add_field_str + close_record must
+    // not panic. The "null" connector seat is ExtractorNullConnector
+    // (extractor_null_conn.rs), whose transmit_message is a no-op true.
+    let seat = ExtractorLogger::make_logger(
+        FormatType::from_value(FormatValue::Csv),
+        "null",
+        ts,
+    )
+    .expect("CSV leg is wired");
+    // SAFETY: the seat came from make_logger, which leaks the boxed
+    // subclass to a 'static wide pointer (the C `new` posture); the
+    // deref here reads through the wide vtable face of the leaked
+    // object, mirroring the C virtual calls on the returned pointer.
+    let lgr: &mut dyn ExtractorLoggerFace = unsafe { &mut *seat };
+    lgr.open_record();
+    lgr.add_field_str("field", "value");
+    lgr.close_record(snort3::framework::connector::ConnectorId::NULL);
 }
 
 // ---------------------------------------------------------------------
@@ -459,10 +482,13 @@ fn make_logger_deferred_seats() {
 fn landing_identity_pins() {
     let base = Path::new("/opt/data/snort3-rust");
 
-    // extractor_logger.rs — 331 L / 17489 B / md5 f0021010461c077b97147e49f8dc3cc5
+    // extractor_logger.rs — 510 L / 26486 B / md5 924a13af71b15bb785a6276b0fbebdd4
+    // (re-pinned 2026-12-24 by orchestrator: unit 6 rewrote extractor_logger.rs
+    //  — trait ExtractorLoggerFace + wired make_logger; the pre-unit-6 identity
+    //  331 L / 17489 B / f0021010461c077b97147e49f8dc3cc5 is stale)
     let b = read(&base.join(LANDING_LOGGER_REL));
-    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 331);
-    assert_eq!(b.len(), 17489);
+    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 510);
+    assert_eq!(b.len(), 26486);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_LOGGER_MD5, "landing extractor_logger.rs md5");
 

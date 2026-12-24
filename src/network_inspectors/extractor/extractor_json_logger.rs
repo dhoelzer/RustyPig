@@ -83,6 +83,7 @@
 
 use crate::file_api::file_lib::TimeVal;
 use crate::framework::connector::{Connector, ConnectorId, ConnectorMsg};
+use crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace;
 use crate::helpers::json_stream::escape_json_append;
 use crate::sfip::sf_ip::SfIp;
 use crate::utils::cfmt::{cfmt, Arg};
@@ -504,5 +505,100 @@ impl JsonExtractorLogger {
     /// pub face). Mirrors the CSV twin's `get_record`.
     pub fn get_record(&self) -> &str {
         &self.out_buffer
+    }
+}
+
+// ---------------------------------------------------------------------
+// unit 6: the C-virtual-as-trait seat (extractor_logger.rs
+// `ExtractorLoggerFace` — the translation of extractor_logger.h :43-:67).
+// Every face delegates to the SAME-NAMED inherent method above where one
+// exists (the inherent method wins method resolution, so no recursion);
+// faces with NO inherent counterpart are cited no-ops (the C base
+// virtual). The trait uses &mut self UNIFORMLY (the ground faces are
+// non-const, h :45-:67); the inherent faces keep their landed posture
+// (brief §4: do NOT change any inherent signature).
+// ---------------------------------------------------------------------
+impl ExtractorLoggerFace for JsonExtractorLogger {
+    /// NO inherent `is_strict` exists (the ground JSON does NOT override —
+    /// it inherits the base false, extractor_logger.h :45-:46). The trait
+    /// face returns false directly (brief §7: "OR let the trait impl
+    /// return false directly").
+    fn is_strict(&self) -> bool {
+        false
+    }
+
+    /// NO-OP: the ground JSON has NO `add_header` override — only the base
+    /// no-op (extractor_logger.h :48-:49). There is no inherent method to
+    /// delegate to, so the trait face is a cited no-op.
+    fn add_header(&mut self, _fields: &[&str], _id: ConnectorId) {}
+
+    /// NO-OP: the ground JSON has NO `add_footer` override — only the base
+    /// no-op (extractor_logger.h :49). Cited no-op.
+    fn add_footer(&mut self, _id: ConnectorId) {}
+
+    /// cc :92-:101 — delegate to the inherent face. The inherent value
+    /// param rides `Option<&[u8]>` (deviation: the ground .cc is
+    /// byte-oriented and the oracle's nullptr case passes None); the trait
+    /// `&str` is non-null, so the adapter wraps it `Some(bytes)` — the
+    /// ground non-null path, exact.
+    fn add_field_str(&mut self, name: &str, value: &str) {
+        self.add_field_str(name, Some(value.as_bytes()))
+    }
+
+    /// cc :103-:112 — delegate to the inherent face (same Option adapter
+    /// as add_field_str).
+    fn add_field_str_len(&mut self, name: &str, value: &str, len: usize) {
+        self.add_field_str_len(name, Some(value.as_bytes()), len)
+    }
+
+    /// cc :114-:118 — delegate to the inherent face.
+    fn add_field_u64(&mut self, name: &str, value: u64) {
+        self.add_field_u64(name, value)
+    }
+
+    /// cc :120-:130 — delegate to the inherent face.
+    fn add_field_f64(&mut self, name: &str, value: f64) {
+        self.add_field_f64(name, value)
+    }
+
+    /// cc :153-:156 — delegate to the inherent face.
+    fn add_field_timeval(&mut self, name: &str, value: TimeVal) {
+        self.add_field_timeval(name, value)
+    }
+
+    /// cc :132-:145 — delegate to the inherent face.
+    fn add_field_sfip(&mut self, name: &str, value: &SfIp) {
+        self.add_field_sfip(name, value)
+    }
+
+    /// cc :147-:151 — delegate to the inherent face.
+    fn add_field_bool(&mut self, name: &str, value: bool) {
+        self.add_field_bool(name, value)
+    }
+
+    /// cc :213-:234 — delegate to the inherent face.
+    fn add_field_str_list(&mut self, name: &str, value: &[&str]) {
+        self.add_field_str_list(name, value)
+    }
+
+    /// cc :236-:254 — delegate to the inherent face.
+    fn add_field_u64_list(&mut self, name: &str, value: &[u64]) {
+        self.add_field_u64_list(name, value)
+    }
+
+    /// cc :256-:270 — delegate to the inherent face.
+    fn add_field_bool_list(&mut self, name: &str, value: &[bool]) {
+        self.add_field_bool_list(name, value)
+    }
+
+    /// h :46 + cc :75-:80 — delegate to the inherent face.
+    fn open_record(&mut self) {
+        self.open_record()
+    }
+
+    /// h :47 + cc :82-:90 — delegate to the inherent face (both ride
+    /// &mut self already — the JSON close_record transmits from out_buffer).
+    fn close_record(&mut self, id: ConnectorId) {
+        self.close_record(id)
     }
 }
