@@ -97,7 +97,7 @@ const GROUND_REL: &str = "network_inspectors/extractor/extractor_enums.h";
 const LANDING_REL: &str =
     "src/network_inspectors/extractor/extractor_enums.rs";
 const GROUND_MD5: &str = "64a2a7c11055a8ad4eaba17afaf44df0";
-const LANDING_MD5: &str = "ee2cd0e1625bcbdd4b779b1c7e950077";
+const LANDING_MD5: &str = "950c01eac9b6f7a6ff730a6b4a748237";
 
 #[test]
 fn ground_identity() {
@@ -122,9 +122,9 @@ fn ground_identity() {
 fn landing_identity() {
     let b = read(&Path::new("/opt/data/snort3-rust").join(LANDING_REL));
     // landing measured 2026-12-08 post newline-fix:
-    //   217 L / 7308 B / md5 ee2cd0e1625bcbdd4b779b1c7e950077
+    //   217 L / 7314 B / md5 950c01eac9b6f7a6ff730a6b4a748237 (A3.3c-iv added Hash to ServiceValue)
     assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 217);
-    assert_eq!(b.len(), 7308);
+    assert_eq!(b.len(), 7314);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_MD5, "landing extractor_enums.rs md5");
 }

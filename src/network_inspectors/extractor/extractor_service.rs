@@ -494,3 +494,67 @@ pub fn ssh_service_get_log_id() -> ConnectorId {
 pub fn ssh_service_type() -> ServiceType {
     ServiceType::from_value(ServiceValue::Ssh)
 }
+
+// ==========================================================================
+// A3.3c-iv — the generic per-protocol service subclass log_id seat +
+// internal_tinit / get_log_id (law #20: the ground's trio is BYTE-IDENTICAL
+// across all 10 per-protocol service subclasses — census: cc:335/395/443/489/
+// 532/585/626/674/719/759 seats, cc:348-351/410-414/460-463/502-505/545-548/
+// 598-601/639-642/687-690/733-736/772-775 bodies, every `internal_tinit` is
+// `{ return log_id = logger->get_id(type.c_str()); }` and every `get_log_id`
+// is `{ return log_id; }`). The ssh subclass landed this shape verbatim as
+// unit A3.3c-iii.e; this unit generalises it to the other nine services
+// (Http, Ftp, Ssl, Conn, Dns, Quic, File, IpsUser, Builtin) with ONE generic
+// face keyed by `ServiceValue` instead of nine copies.
+//
+// The ground's seat is a per-subclass `static THREAD_LOCAL snort::Connector::ID
+// log_id;` (h:125 etc.); the port rides ONE thread_local `HashMap<ServiceValue,
+// ConnectorId>` keyed by the service's `ServiceValue` — the same seat, one per
+// service value, faithful to the ground's one-static-per-subclass. `ServiceValue`
+// gains `Hash` (its `Clone, Copy, PartialEq, Eq, Debug` derives already give
+// `Eq`; `Hash` keys the map) — a derive-only widening, no behaviour change.
+//
+// `connector_name` is the `type.c_str()` the ground's `logger->get_id(type.c_str())`
+// passes; it equals `ServiceType::from_value(v).c_str()` (extractor_enums.rs),
+// so the face derives it from the value and takes no redundant parameter.
+// ==========================================================================
+thread_local! {
+    /// The generic per-service `log_id` seat (ground cc:335 etc.
+    /// `THREAD_LOCAL Connector::ID <Svc>ExtractorService::log_id;`).
+    static SERVICE_LOG_IDS: RefCell<std::collections::HashMap<ServiceValue, ConnectorId>> =
+        RefCell::new(std::collections::HashMap::new());
+}
+
+/// The generic `internal_tinit` (ground cc:348 etc.
+/// `const snort::Connector::ID& <Svc>ExtractorService::internal_tinit()
+/// { return log_id = logger->get_id(type.c_str()); }`).
+///
+/// Reads the service logger seat (iii.b) and calls `get_id(type.c_str())`
+/// through it — the ground's `logger->get_id(type.c_str())` leg (unit iii.d put
+/// `get_id` on the `ExtractorLoggerFace` trait). A null seat (the ground's
+/// `assert(new_logger)` would trap there) yields `ConnectorId::NULL` — the
+/// port's documented representable stand-in (same rule as `ssh_service_internal_tinit`).
+pub fn service_internal_tinit(v: ServiceValue) -> ConnectorId {
+    let id = match service_logger() {
+        Some(mut lg) => {
+            // SAFETY: the seat is a live `*mut dyn ExtractorLoggerFace` the
+            // thread_local owns; `get_id` takes `&self` (the ground's
+            // non-virtual inline is a const read, extractor_logger.h:63-64).
+            unsafe { (*lg).get_id(ServiceType::from_value(v).c_str()) }
+        }
+        None => ConnectorId::NULL,
+    };
+    SERVICE_LOG_IDS.with(|m| {
+        m.borrow_mut().insert(v, id.clone());
+        id
+    })
+}
+
+/// The generic `get_log_id` (ground cc:351 etc.
+/// `const snort::Connector::ID& <Svc>ExtractorService::get_log_id()
+/// { return log_id; }`). An unseeded seat yields `ConnectorId::NULL`
+/// (framework/connector.rs:41) — the port's documented rule for the ground's
+/// unconditional `*log_id` deref.
+pub fn service_get_log_id(v: ServiceValue) -> ConnectorId {
+    SERVICE_LOG_IDS.with(|m| m.borrow().get(&v).cloned().unwrap_or(ConnectorId::NULL))
+}
