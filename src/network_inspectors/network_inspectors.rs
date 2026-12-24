@@ -41,10 +41,12 @@
 //     NIN_PERF_MONITOR faces; cc:576-:608) and fed to
 //     PluginManager::load_plugins (cc :63). The PluginManager is
 //     landed as a live struct at managers/plugin_manager.rs:125 with a
-//     working load_plugins (:311) / register_plugin (:910). The other nin_*
-//     arrays (nin_rna) are NOT yet exported from their Rust modules — their
-//     leg stays a cite-comment below (the search_engines.rs row 940 /
-//     loggers.rs posture). nin_extractor IS now exported (task 10: the
+//     working load_plugins (:311) / register_plugin (:910). All nin_*
+//     arrays are now exported from their Rust modules. nin_rna IS now
+//     exported (task 11: the RNA_INSPECTOR_API record + the NIN_RNA
+//     faces; rna_inspector.cc:318-:355) and wired below (cc :65) —
+//     record-only registration face; the rna body (fingerprints, flows,
+//     logging) is deferred. nin_extractor IS now exported (task 10: the
 //     EXTRACTOR_API record + the NIN_EXTRACTOR faces; extractor.cc:338-:374)
 //     and wired below (cc :62) — record-only registration face; the
 //     per-protocol extractor body is deferred. nin_snort_ml_engine + nin_snort_ml ARE now
@@ -128,9 +130,11 @@ pub mod nin_registry {
 /// (network_inspectors.cc:63). nin_extractor rides extractor.rs's BaseApi
 /// face (the cc:369-:374 array: the cc:372 &extractor_api.base head) and
 /// goes into PluginManager::load_plugins (network_inspectors.cc:62) — task
-/// 10, registration face only. The remaining legs stay cite-comments:
-/// their nin_* BaseApi arrays are not yet exported from their modules (see
-/// DEVIATIONS).
+/// 10, registration face only. nin_rna rides rna_inspector.rs's BaseApi
+/// face (the cc:346-:355 array: the cc:352 &rna_inspector_api.base head)
+/// and goes into PluginManager::load_plugins (network_inspectors.cc:65) —
+/// task 11, registration face only; the rna body (fingerprints, flows,
+/// logging) is deferred. Every nin_* leg of the walk is now wired.
 pub fn load_network_inspectors() {
     // cc :49-:55 + :59 — static const BaseApi* network_inspectors[] =
     // { nin_binder, nin_normalize, nin_reputation, nullptr };
@@ -182,7 +186,19 @@ pub fn load_network_inspectors() {
     // cc :63 — PluginManager::load_plugins(nin_perf_monitor);
     // cc :64 — PluginManager::load_plugins(nin_port_scan); — WIRED below
     // (Class A campaign task 2; the leg lands after the packet_capture leg).
-    // cc :65 — PluginManager::load_plugins(nin_rna);
+    // cc :65 — PluginManager::load_plugins(nin_rna); — WIRED (task 11).
+    // nin_rna rides rna_inspector.rs's BaseApi face (the cc:346-:355
+    // nin_rna array: the cc:352 &rna_inspector_api.base head) and goes
+    // into PluginManager::load_plugins — ONE real head; the cc:353 nullptr
+    // terminator rides the slice length (the 19p posture). The &'static
+    // storage face (NIN_RNA_REFS, rna_inspector.rs) keeps the stored api
+    // pointer alive for the process life (same law as the appid/extractor
+    // legs). The rna record wrinkle: IT_CONTROL (cc:332) + PROTO_BIT__ETH
+    // (cc:333), and pinit/pterm non-null (cc:336-:337) — the one inspector
+    // that registers global init/cleanup; registration face only, the rna
+    // body (fingerprints, flows, logging) is deferred.
+    let rna_apis = crate::network_inspectors::rna::rna_inspector::nin_rna_api_refs();
+    crate::managers::plugin_manager::PluginManager::load_plugins(rna_apis);
     // cc :68-:70 — #if defined(HAVE_LIBML) || defined(USE_LIBML_MOCK):
     // nin_snort_ml_engine, nin_snort_ml — WIRED (task 9; the ground cc:67
     // gate rides the record-only posture: the registration faces land, the
