@@ -131,7 +131,7 @@ pub struct DataField<Ret, Ctx> {
     /// h:45 `Ret (*get)(Context...);` — the fn-pointer seat. The C's
     /// elided `(const DataEvent*, const Flow*)` parameter faces ride
     /// `(&DataEvent, &Flow)` (higher-ranked elided inputs).
-    pub get: fn(&DataEvent, &Flow) -> Ret,
+    pub get: fn(&dyn DataEvent, &Flow) -> Ret,
     /// the C `class... Context` variadic pack marker (deferred call sites).
     pub _ctx: PhantomData<Ctx>,
 }
@@ -139,7 +139,7 @@ pub struct DataField<Ret, Ctx> {
 impl<Ret, Ctx> DataField<Ret, Ctx> {
     /// h:41-:42 `DataField(const char* name_in, Ret (*get_in)(Context...))
     /// : name(name_in), get(get_in) { }` — the ctor face.
-    pub fn new(name: &'static str, get: fn(&DataEvent, &Flow) -> Ret) -> Self {
+    pub fn new(name: &'static str, get: fn(&dyn DataEvent, &Flow) -> Ret) -> Self {
         Self {
             name,
             get,
@@ -153,33 +153,33 @@ impl<Ret, Ctx> DataField<Ret, Ctx> {
 // ---------------------------------------------------------------------
 
 /// h:57 `using BufGetFn = const char* (*) (const DataEvent*, const Flow*);`
-pub type BufGetFn = fn(&DataEvent, &Flow) -> *const c_char;
+pub type BufGetFn = fn(&dyn DataEvent, &Flow) -> *const c_char;
 /// h:58 `using BufField = DataField<const char*, const DataEvent*, const Flow*>;`
 pub type BufField = DataField<*const c_char, ExtractorCtx>;
 /// h:59 `using SipGetFn = const SfIp& (*) (const DataEvent*, const Flow*);`
 /// — DEVIATION: the C reference return rides the SfIp value (see the
 /// module DEVIATIONS; a tied reference return is not expressible in
 /// the generic DataField template).
-pub type SipGetFn = fn(&DataEvent, &Flow) -> SfIp;
+pub type SipGetFn = fn(&dyn DataEvent, &Flow) -> SfIp;
 /// h:60 `using SipField = DataField<const SfIp&, const DataEvent*, const Flow*>;`
 pub type SipField = DataField<SfIp, ExtractorCtx>;
 /// h:61 `using NumGetFn = uint64_t (*) (const DataEvent*, const Flow*);`
-pub type NumGetFn = fn(&DataEvent, &Flow) -> u64;
+pub type NumGetFn = fn(&dyn DataEvent, &Flow) -> u64;
 /// h:62 `using NumField = DataField<uint64_t, const DataEvent*, const Flow*>;`
 pub type NumField = DataField<u64, ExtractorCtx>;
 /// h:63 `using DblGetFn = double (*) (const DataEvent*, const Flow*);`
-pub type DblGetFn = fn(&DataEvent, &Flow) -> f64;
+pub type DblGetFn = fn(&dyn DataEvent, &Flow) -> f64;
 /// h:64 `using DblField = DataField<double, const DataEvent*, const Flow*>;`
 pub type DblField = DataField<f64, ExtractorCtx>;
 /// h:65 `using NtsGetFn = struct timeval (*) (const DataEvent*, const Flow*);`
 /// — the C `struct timeval` rides the landed TimeVal face
 /// (file_api/file_lib.rs:181, the row-17o clock_defs.h seat).
-pub type NtsGetFn = fn(&DataEvent, &Flow) -> TimeVal;
+pub type NtsGetFn = fn(&dyn DataEvent, &Flow) -> TimeVal;
 /// h:66 `using NtsField = DataField<struct timeval, const DataEvent*, const Flow*>;`
 pub type NtsField = DataField<TimeVal, ExtractorCtx>;
 /// h:67 `using StrGetFn = std::pair<const char*, uint16_t> (*) (const DataEvent*, const Flow*);`
 /// — the C `std::pair` rides the `(ptr, len)` tuple.
-pub type StrGetFn = fn(&DataEvent, &Flow) -> (*const c_char, u16);
+pub type StrGetFn = fn(&dyn DataEvent, &Flow) -> (*const c_char, u16);
 /// h:68 `using StrField = DataField<std::pair<const char*, uint16_t>, const DataEvent*, const Flow*>;`
 pub type StrField = DataField<(*const c_char, u16), ExtractorCtx>;
 
@@ -258,7 +258,7 @@ pub fn set_logger(l: *mut dyn ExtractorLoggerFace) {
 /// rides the landed packet clock (time/packet_time.rs:44
 /// packet_gettimeofday). DEVIATION: a present packet with a null pkth
 /// rides the same clock fallback (the C trusts pkth non-null).
-pub fn get_timestamp(_event: &DataEvent, _flow: &Flow) -> TimeVal {
+pub fn get_timestamp(_event: &dyn DataEvent, _flow: &Flow) -> TimeVal {
     // h:101  const Packet* p = ExtractorEvent::get_packet();
     if let Some(p) = get_packet() {
         // h:103-:104  if (p != nullptr) return p->pkth->ts;
@@ -284,25 +284,25 @@ pub fn get_timestamp(_event: &DataEvent, _flow: &Flow) -> TimeVal {
 /// h:111-:112 `static const SfIp& get_ip_src(const DataEvent*, const
 /// Flow* flow) { return flow->client_ip; }` — DEVIATION: the C
 /// reference return rides the SfIp value (module DEVIATIONS).
-pub fn get_ip_src(_event: &DataEvent, flow: &Flow) -> SfIp {
+pub fn get_ip_src(_event: &dyn DataEvent, flow: &Flow) -> SfIp {
     flow.client_ip
 }
 
 /// h:114-:115 `static const SfIp& get_ip_dst(const DataEvent*, const
 /// Flow* flow) { return flow->server_ip; }` — value return (DEVIATION).
-pub fn get_ip_dst(_event: &DataEvent, flow: &Flow) -> SfIp {
+pub fn get_ip_dst(_event: &dyn DataEvent, flow: &Flow) -> SfIp {
     flow.server_ip
 }
 
 /// h:117-:118 `static uint64_t get_ip_src_port(const DataEvent*,
 /// const Flow* flow) { return flow->client_port; }`
-pub fn get_ip_src_port(_event: &DataEvent, flow: &Flow) -> u64 {
+pub fn get_ip_src_port(_event: &dyn DataEvent, flow: &Flow) -> u64 {
     flow.client_port as u64
 }
 
 /// h:120-:121 `static uint64_t get_ip_dst_port(const DataEvent*,
 /// const Flow* flow) { return flow->server_port; }`
-pub fn get_ip_dst_port(_event: &DataEvent, flow: &Flow) -> u64 {
+pub fn get_ip_dst_port(_event: &dyn DataEvent, flow: &Flow) -> u64 {
     flow.server_port as u64
 }
 
@@ -311,14 +311,14 @@ pub fn get_ip_dst_port(_event: &DataEvent, flow: &Flow) -> u64 {
 /// #endif`: the port rides the `#else` branch (no DISABLE_TENANT_ID
 /// cfg); the key rides by value (flow.rs:278 deviation note), so the
 /// C's `->` deref folds to `.`.
-pub fn get_tenant_id(_event: &DataEvent, flow: &Flow) -> u64 {
+pub fn get_tenant_id(_event: &dyn DataEvent, flow: &Flow) -> u64 {
     flow.key.tenant_id as u64
 }
 
 /// h:132-:140 `static uint64_t get_pkt_num(const DataEvent*, const
 /// Flow*)` — the packet number face. DEVIATION: a present packet with
 /// a null context rides 0 (the C trusts context non-null).
-pub fn get_pkt_num(_event: &DataEvent, _flow: &Flow) -> u64 {
+pub fn get_pkt_num(_event: &dyn DataEvent, _flow: &Flow) -> u64 {
     // h:134  const Packet* p = ExtractorEvent::get_packet();
     if let Some(p) = get_packet() {
         // h:136-:137  if (p != nullptr) return p->context->packet_number;
@@ -338,7 +338,7 @@ pub fn get_pkt_num(_event: &DataEvent, _flow: &Flow) -> u64 {
 /// 0); }` — the connection_id-or-hash fallback rides the key byte
 /// seat (the landed do_hash hashes the hardener only; the
 /// flow_key.rs:37-:42 deviation note covers the layout).
-pub fn get_uid(_event: &DataEvent, flow: &Flow) -> u64 {
+pub fn get_uid(_event: &dyn DataEvent, flow: &Flow) -> u64 {
     if flow.connection_id != 0 {
         flow.connection_id
     } else {
@@ -452,7 +452,7 @@ impl ExtractorEvent {
 
     /// h:88 `static void handle(DataEvent&, Flow*) {}` — the empty
     /// static face (the C's nullable `Flow*` rides Option).
-    pub fn handle(_event: &mut DataEvent, _flow: Option<&mut Flow>) {}
+    pub fn handle(_event: &mut dyn DataEvent, _flow: Option<&mut Flow>) {}
 
     /// h:86 `virtual std::vector<const char*> get_field_names() const;`
     /// — the body rides extractors.cc:40-:63 (the nts/sip/num/buf/str/dbl

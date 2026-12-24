@@ -101,7 +101,7 @@ fn GROUND_DIR() -> &'static str {
     V.get_or_init(|| format!("{}/src/framework", ground_base())).as_str()
 }
 
-use snort3::framework::data_bus::{DataEvent, DataHandler};
+use snort3::framework::data_bus::{DataEvent, DataHandler, DefaultDataEvent};
 use snort3::framework::mp_data_bus::{
     MPDataBus, MPDataBusStats, MPEventInfo, MPHelperFunctions, MP_DATABUS_PEGS, PubSubKey,
 };
@@ -215,7 +215,7 @@ fn subscribe_then_publish_dispatches() {
     assert_eq!(bus.mp_pub_sub[&PubSubKey(1, 100)].len(), 1);
 
     // _publish to (1, 100) returns true (a subscriber exists).
-    let mut event = DataEvent::default();
+    let mut event = DefaultDataEvent::default();
     let ok = bus.publish_raw(1, 100, &mut event, std::ptr::null_mut());
     assert!(ok, "cc :379 _publish returns true when subscribers exist");
 }
@@ -224,7 +224,7 @@ fn subscribe_then_publish_dispatches() {
 fn publish_to_unknown_key_returns_false() {
     // cc :365-:370 no subscribers -> log + return false.
     let mut bus = MPDataBus::new();
-    let mut event = DataEvent::default();
+    let mut event = DefaultDataEvent::default();
     let ok = bus.publish_raw(42, 999, &mut event, std::ptr::null_mut());
     assert!(!ok, "cc :369 _publish returns false with no subscribers");
 }
@@ -295,8 +295,8 @@ fn receive_message_increments_stats() {
     handler.order = 0;
     bus.subscribe_raw(7, 700, &mut handler);
 
-    let event = DataEvent::default();
-    let info = MPEventInfo::new(&event as *const DataEvent, 700, 7);
+    let event = DefaultDataEvent::default();
+    let info = MPEventInfo::new(&event as *const dyn DataEvent, 700, 7);
     bus.receive_message(&info);
 
     // cc :196 mp_pub_stats[pub_id].total_messages_received++
@@ -391,8 +391,8 @@ fn init_single_proc_returns_one() {
 #[test]
 fn mp_event_info_ctor() {
     // h :106-:108 MPEventInfo(e, t, id).
-    let event = DataEvent::default();
-    let info = MPEventInfo::new(&event as *const DataEvent, 42, 7);
+    let event = DefaultDataEvent::default();
+    let info = MPEventInfo::new(&event as *const dyn DataEvent, 42, 7);
     assert_eq!(info.pub_id, 7);
     assert_eq!(info.event_type, 42);
     assert!(!info.event.is_null());

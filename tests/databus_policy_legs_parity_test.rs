@@ -18,7 +18,7 @@
 
 #![allow(non_camel_case_types)]
 
-use snort3::framework::data_bus::{set_global_dbus, DataBus, DataEvent, DataHandler, PubKey};
+use snort3::framework::data_bus::{set_global_dbus, DataBus, DataHandler, DefaultDataEvent, PubKey};
 use snort3::main::policy::{get_inspection_policy, get_network_policy, set_inspection_policy, set_network_policy, InspectionPolicy, NetworkPolicy, PolicyMap};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -280,7 +280,7 @@ fn publish_all_none_is_noop() {
     set_global_dbus(None);
     set_network_policy(None);
     set_inspection_policy(None);
-    let mut event = DataEvent::default();
+    let mut event = DefaultDataEvent::default();
     // Should not panic
     DataBus::publish(&map, 1, 1, &mut event, std::ptr::null_mut());
 }

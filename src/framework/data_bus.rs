@@ -18,10 +18,10 @@
 //! Unit 37 lands the policy-lookup legs (subscribe_inspection /
 //! subscribe_network / subscribe_global / publish / publish_data /
 //! publish_packet / publish_to_all_network_policies) via the
-//! Rc<RefCell<DataBus>> dbus seats at policy.rs:136/:423 + the GLOBAL_DBUS
-//! thread_local registry. The destructor's rss_on_bus_destroyed leg and
-//! the BufferEvent/PacketEvent owner legs ride as CITED-DEV seams (see
-//! DEVIATIONS below).
+//! Rc<RefCell<DataBus>> seat at policy.rs:136/:423 + the GLOBAL_DBUS
+//! thread_local registry. The destructor's rss_on_bus_destroyed leg rides
+//! as a CITED-DEV seam; the BufferEvent/PacketEvent owner legs landed with
+//! the trait-object DataEvent (unit A1; ground data_bus.cc:47-:72).
 
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
@@ -96,53 +96,51 @@ pub(crate) unsafe fn pub_key_name(key: &PubKey) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-/// Base class for all data events.
-/// Ground: data_bus.h:53-67
-///
-/// C++ virtual dispatch is modeled with Rust trait objects.
-/// In the full port, DataEvent will be a trait with vtable.
-pub struct DataEvent {
-    // Placeholder fields — in full port this would be trait-based
-    _marker: std::marker::PhantomData<*const c_void>,
+/// data_bus.h:50-68 `class DataEvent` — the polymorphic base. The 4 virtuals
+/// ride trait methods with ground-default bodies. (Option A, user-approved
+/// 2026-12-24.)
+pub trait DataEvent {
+    /// data_bus.h:55-57 `virtual const Packet* get_packet() const { return nullptr; }`
+    fn get_packet(&self) -> *const crate::protocols::packet::Packet { std::ptr::null() }
+    /// data_bus.h:59-61 `virtual const uint8_t* get_data() { return nullptr; }`
+    fn get_data(&self) -> *const u8 { std::ptr::null() }
+    /// data_bus.h:63-65 `virtual const uint8_t* get_data(unsigned& len) { len = 0; return nullptr; }`
+    fn get_data_with_len(&self, len: &mut u32) -> *const u8 { *len = 0; std::ptr::null() }
+    /// data_bus.h:67 `virtual const uint8_t* get_normalized_data(unsigned& len) { return get_data(len); }`
+    fn get_normalized_data(&self, len: &mut u32) -> *const u8 { self.get_data_with_len(len) }
 }
 
-impl DataEvent {
-    /// Get the packet associated with this event.
-    /// Ground: data_bus.h:57-59
-    /// Returns: const Packet* (nullptr in base class)
-    pub fn get_packet(&self) -> *const c_void {
-        std::ptr::null()
-    }
+/// The concrete seat that stands in for the ground's anonymous base instance
+/// (the value the bus today constructs via DataEvent::default()). Keeps the
+/// existing bus call sites + twin compiling. All faces return ground defaults.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DefaultDataEvent;
+impl DataEvent for DefaultDataEvent {}
 
-    /// Get the data pointer.
-    /// Ground: data_bus.h:61-63
-    /// Returns: const uint8_t* (nullptr in base class)
-    pub fn get_data(&self) -> *const u8 {
-        std::ptr::null()
-    }
-
-    /// Get the data pointer with length.
-    /// Ground: data_bus.h:65-67
-    /// Returns: const uint8_t* (nullptr in base class), sets len to 0
-    pub fn get_data_with_len(&self, len: &mut u32) -> *const u8 {
-        *len = 0;
-        std::ptr::null()
-    }
-
-    /// Get normalized data pointer.
-    /// Ground: data_bus.h:69-71
-    /// Default implementation delegates to get_data(len)
-    pub fn get_normalized_data(&self, len: &mut u32) -> *const u8 {
-        self.get_data_with_len(len)
-    }
+/// data_bus.cc:47-59 `class BufferEvent : public DataEvent` — holds buf+len,
+/// overrides get_data(len). Lands the publish_data owner leg (cc:143).
+#[derive(Clone, Copy, Debug)]
+pub struct BufferEvent { buf: *const u8, len: u32 }
+impl BufferEvent {
+    /// data_bus.cc:50-51 `BufferEvent(const uint8_t* b, unsigned n) { buf = b; len = n; }`
+    pub fn new(b: *const u8, n: u32) -> Self { Self { buf: b, len: n } }
+}
+impl DataEvent for BufferEvent {
+    /// data_bus.cc:53-54 `const uint8_t* get_data(unsigned& n) override { n = len; return buf; }`
+    fn get_data_with_len(&self, len: &mut u32) -> *const u8 { *len = self.len; self.buf }
 }
 
-impl Default for DataEvent {
-    fn default() -> Self {
-        Self {
-            _marker: std::marker::PhantomData,
-        }
-    }
+/// data_bus.cc:61-72 `class PacketEvent : public DataEvent` — holds packet,
+/// overrides get_packet. Lands the publish_packet owner leg (cc:149).
+#[derive(Clone, Copy, Debug)]
+pub struct PacketEvent { packet: *const crate::protocols::packet::Packet }
+impl PacketEvent {
+    /// data_bus.cc:64-65 `PacketEvent(const Packet* p) { packet = p; }`
+    pub fn new(p: *const crate::protocols::packet::Packet) -> Self { Self { packet: p } }
+}
+impl DataEvent for PacketEvent {
+    /// data_bus.cc:68-69 `const Packet* get_packet() const override { return packet; }`
+    fn get_packet(&self) -> *const crate::protocols::packet::Packet { self.packet }
 }
 
 /// Bare data event — final class, no additional fields.
@@ -198,7 +196,7 @@ impl DataHandler {
     /// Ground: data_bus.h:84
     /// Virtual in C++, no-op in base class.
     /// In full port, this would be a trait method.
-    pub fn handle(&mut self, _event: &mut DataEvent, _flow: *mut c_void) {
+    pub fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut c_void) {
         // No-op in base class
     }
 }
@@ -372,7 +370,7 @@ impl DataBus {
     /// cc :216-:233 `void DataBus::_publish(unsigned pub_id, unsigned evt_id, DataEvent& e, Flow* f) const`
     /// — dispatch loop over pub_sub[pid + eid], gated on each handler's live
     /// flag. Dead handlers bump rss_stats.dead_handler_skips (cc :231).
-    pub fn publish_by_id(&mut self, pub_id: u32, evt_id: u32, e: &mut DataEvent, f: *mut c_void) {
+    pub fn publish_by_id(&mut self, pub_id: u32, evt_id: u32, e: &mut dyn DataEvent, f: *mut c_void) {
         // cc :218 unsigned idx = pid + eid;
         let idx = (pub_id + evt_id) as usize;
         // cc :220-:222 not all instances are full size; if idx >= size, return.
@@ -472,7 +470,7 @@ impl DataBus {
     /// The Rust twin resolves all three buses through the same slots the C++
     /// faces resolve through (SnortConfig::get_conf()->global_dbus,
     /// get_network_policy()->dbus, get_inspection_policy()->dbus).
-    pub fn publish(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32, event: &mut DataEvent, flow: *mut c_void) {
+    pub fn publish(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32, event: &mut dyn DataEvent, flow: *mut c_void) {
         // cc :132 SnortConfig::get_conf()->global_dbus->_publish(pid, eid, e, f)
         GLOBAL_DBUS.with(|c| {
             let borrow = c.borrow();
@@ -507,21 +505,15 @@ impl DataBus {
 
     /// cc :141-:145 `void DataBus::publish(unsigned, unsigned, const uint8_t* buf, unsigned len, Flow* f) { BufferEvent e(buf, len); publish(pid, eid, e, f); }`
     /// — wraps the buffer in a BufferEvent (cc :47-:59) then publishes.
-    /// The Rust DataEvent is a placeholder (no BufferEvent subclass landed);
-    /// the fan-out rides the default DataEvent. CITED-DEV: the BufferEvent
-    /// owner leg rides (the DataEvent trait-object redesign is out of scope).
     pub fn publish_data(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32, _data: *const u8, _len: u32, flow: *mut c_void) {
-        let mut e = DataEvent::default(); // cc :142 BufferEvent e(buf, len) — placeholder
+        let mut e = BufferEvent::new(_data, _len); // cc :142 BufferEvent e(buf, len)
         Self::publish(map, pub_id, evt_id, &mut e, flow);
     }
 
     /// cc :147-:153 `void DataBus::publish(unsigned, unsigned, Packet* p, Flow* f) { PacketEvent e(p); if (p && !f) f = p->flow; publish(pid, eid, e, f); }`
     /// — wraps the packet in a PacketEvent (cc :61-:72) then publishes.
-    /// The Rust DataEvent is a placeholder (no PacketEvent subclass landed);
-    /// the fan-out rides the default DataEvent. CITED-DEV: the PacketEvent
-    /// owner leg rides (the DataEvent trait-object redesign is out of scope).
     pub fn publish_packet(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32, _packet: *mut c_void, flow: *mut c_void) {
-        let mut e = DataEvent::default(); // cc :148 PacketEvent e(p) — placeholder
+        let mut e = PacketEvent::new(_packet as *const _); // cc :148 PacketEvent e(p)
         Self::publish(map, pub_id, evt_id, &mut e, flow);
     }
 
@@ -530,8 +522,8 @@ impl DataBus {
     /// twin iterates the PolicyMap's network policies, publishes on each
     /// np->dbus and ip->dbus, then restores the active slots (cc :176-:177).
     pub fn publish_to_all_network_policies(map: &crate::main::policy::PolicyMap, pub_id: u32, evt_id: u32) {
-        // cc :156 BareDataEvent e — the Rust DataEvent placeholder.
-        let mut e = DataEvent::default();
+        // cc :156 BareDataEvent e — the anonymous-base seat (DefaultDataEvent).
+        let mut e = DefaultDataEvent::default();
 
         // cc :158-:159 const SnortConfig* sc = SnortConfig::get_conf(); sc->global_dbus->_publish(pub_id, evt_id, e, nullptr)
         GLOBAL_DBUS.with(|c| {

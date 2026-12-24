@@ -107,7 +107,7 @@ const GROUND_H_MD5: &str = "5854ccfb291dd1accbd2488f5debfddd";
 const GROUND_CC_MD5: &str = "f806d9a685cc792bea72e54db9c669c2";
 
 const LANDING_REL: &str = "src/network_inspectors/extractor/extractors.rs";
-const LANDING_MD5: &str = "9c10ab8b279f316bbd335bad25426c93";
+const LANDING_MD5: &str = "887fe454a19888faf572c08b8e9621f2";
 
 // ---------------------------------------------------------------------
 // Ground identity pins (bytes + lines + md5) — extractors.h,
@@ -167,19 +167,20 @@ fn ground_identity_pins() {
 // Landing identity pins — extractors.rs
 // ---------------------------------------------------------------------
 
-// Re-pinned 2026-12-24 by orchestrator (unit 7: wide dyn logger seat +
-// tinit/tterm bodies).
+// Re-pinned 2026-12-24 by orchestrator (unit A1: trait-object DataEvent
+// retyped the fn-pointer aliases + inert getter sigs, +68 B).
 #[test]
 fn landing_identity_pins() {
     let base = Path::new("/opt/data/snort3-rust");
 
-    // extractors.rs — 543 L / 24450 B / md5 9c10ab8b279f316bbd335bad25426c93
-    // (re-pinned 2026-12-24 by orchestrator: unit 7 widened the logger seat
-    //  to *mut dyn ExtractorLoggerFace + ported tinit/tterm; the pre-unit-7
-    //  identity 522 L / 23327 B / 48eccc3f15675835b9d335d4604e40a2 is stale)
+    // extractors.rs — 543 L / 24518 B / md5 887fe454a19888faf572c08b8e9621f2
+    // (re-pinned 2026-12-24 by orchestrator: unit A1 retyped the 8 fn-pointer
+    //  aliases + 8 inert getter sigs + handle to &dyn DataEvent, +68 B = 17x4;
+    //  the pre-A1 identity 543 L / 24450 B / 9c10ab8b279f316bbd335bad25426c93
+    //  is stale)
     let b = read(&base.join(LANDING_REL));
     assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 543);
-    assert_eq!(b.len(), 24450);
+    assert_eq!(b.len(), 24518);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_MD5, "landing extractors.rs md5");
 }
@@ -190,13 +191,13 @@ fn landing_identity_pins() {
 
 #[test]
 fn datafield_shape() {
-    use snort3::framework::data_bus::DataEvent;
+    use snort3::framework::data_bus::DefaultDataEvent;
     use snort3::flow::flow::Flow;
     use snort3::network_inspectors::extractor::extractors::{
         get_uid, DataField, ExtractorCtx, NumField,
     };
 
-    let event = DataEvent::default();
+    let event = DefaultDataEvent::default();
     let flow = Flow::new();
 
     // h:41-:42 the ctor face: name + get fn-pointer
@@ -215,7 +216,7 @@ fn datafield_shape() {
 
 #[test]
 fn getter_faces() {
-    use snort3::framework::data_bus::DataEvent;
+    use snort3::framework::data_bus::DefaultDataEvent;
     use snort3::flow::flow::Flow;
     use snort3::network_inspectors::extractor::extractors::{
         get_hash, get_ip_dst, get_ip_dst_port, get_ip_src, get_ip_src_port, get_pkt_num,
@@ -223,7 +224,7 @@ fn getter_faces() {
     };
     use snort3::sfip::sf_ip::SfIp;
 
-    let event = DataEvent::default();
+    let event = DefaultDataEvent::default();
     let mut flow = Flow::new();
 
     // h:111-:112 get_ip_src -> flow->client_ip (the value-return DEVIATION)
@@ -278,14 +279,14 @@ fn getter_faces() {
 #[test]
 fn getter_faces_with_packet_seat() {
     use snort3::detection::ips_context::{DAQ_PktHdr_t, IpsContext};
-    use snort3::framework::data_bus::DataEvent;
+    use snort3::framework::data_bus::DefaultDataEvent;
     use snort3::flow::flow::Flow;
     use snort3::network_inspectors::extractor::extractors::{
         get_pkt_num, get_timestamp, set_current_packet,
     };
     use snort3::protocols::packet::Packet;
 
-    let event = DataEvent::default();
+    let event = DefaultDataEvent::default();
     let flow = Flow::new();
 
     // the pkth face: p->pkth->ts (h:103-:104)
@@ -471,10 +472,10 @@ fn getter_maps_exact_entries() {
     // the behavioral leg: every map entry's fn rides the SAME landed
     // getter — call each entry and compare against the direct call.
     use snort3::flow::flow::Flow;
-    use snort3::framework::data_bus::DataEvent;
+    use snort3::framework::data_bus::DefaultDataEvent;
     use snort3::sfip::sf_ip::SfIp;
 
-    let event = DataEvent::default();
+    let event = DefaultDataEvent::default();
     let mut flow = Flow::new();
     let mut src = SfIp::new();
     src.ip8[15] = 0x0a;
@@ -516,13 +517,13 @@ fn getter_maps_exact_entries() {
 fn declaration_seats_and_empty_handle() {
     use snort3::flow::flow::Flow;
     use snort3::framework::connector::ConnectorId;
-    use snort3::framework::data_bus::DataEvent;
+    use snort3::framework::data_bus::DefaultDataEvent;
     use snort3::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
     use snort3::network_inspectors::extractor::extractors::{
         get_logger, set_logger, ExtractorEvent,
     };
 
-    let mut event = DataEvent::default();
+    let mut event = DefaultDataEvent::default();
     let mut flow = Flow::new();
 
     // h:88  static void handle(DataEvent&, Flow*) {} — the empty static
