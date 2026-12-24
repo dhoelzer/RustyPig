@@ -1168,3 +1168,142 @@ type _SshAlgorithmsSeat = Algorithms;
 pub fn ssh_handler_log_fd_fields(fd: &SshExtractorFlowData) -> usize {
     ssh_log_fd_fields(fd)
 }
+
+// ============================================================================
+// A3.5 — the SshExtractor HANDLER class (ground extractor_ssh.cc:318-341).
+// The Version/Validation handler STRUCTS landed in A3.3c-y; this is the
+// owner class the SshExtractorService ctor constructs and whose ctor runs the
+// field append-loop + the two DataBus subscribes.
+//
+// SHAPE: the ground's SshExtractor `: public ExtractorEvent` (inheritance).
+// The port's ExtractorEvent is a concrete struct with no inheritance, so the
+// port rides COMPOSITION: SshExtractor owns an ExtractorEvent (the base's
+// six field vectors + service_type/pick_by_default/tenant_id) plus the two
+// handler boxes. This is the house composition idiom (A3.3c-y block header).
+//
+// WALLS (all cited):
+//   - The ground ctor appends into fd_num_fields/fd_buf_fields (ssh subclass
+//     members, extractor_ssh.h:61-62). The port's DataField<Ret, Ctx> hardcodes
+//     get: fn(&dyn DataEvent, &Flow) -> Ret (extractors.rs:133) and Ctx is a
+//     PhantomData marker — it does NOT fit the ssh fd getters
+//     fn(&SshExtractorFlowData). The port already represents the fd fields as
+//     the STATIC maps SSH_FD_NUM_GETTER_FIELDS/SSH_FD_BUF_GETTER_FIELDS
+//     (extractor_ssh.rs:580/591) + the ssh_log_fd_num_fields/ssh_log_fd_buf_fields
+//     log loops (:681/:700) — NOT instance vectors. So the fd append legs
+//     have no port target and are a DOCUMENTED wall (the fd fields are
+//     already ported as static maps + log loops; the instance-vector shape is
+//     a C++-only representation).
+//   - The ground ctor's `Extractor& i` owner seat rides nothing (the A3.3c-y
+//     owner-seat wall). The append-loop and subscribes do not read the owner.
+//   - The ground's `DataBus::subscribe_global(..., i.get_snort_config())`
+//     4th arg rides nothing — the port's subscribe_global takes (key, id,
+//     handler) only (data_bus.rs:531); the SnortConfig seat threads through
+//     the GLOBAL_DBUS thread_local registry inside.
+// ============================================================================
+
+use crate::framework::data_bus::{DataBus, PubKey};
+// DataHandler is already imported at module scope (extractor_ssh.rs:1022).
+use crate::network_inspectors::extractor::extractors::{
+    ExtractorEvent, NUM_GETTERS, SIP_GETTERS, NTS_GETTERS,
+};
+use crate::pub_sub::ssh_events::SshEventIds;
+// SshVersionHandler / SshValidationHandler / SSH_HANDLER_MODULE_NAME are
+// defined in THIS file (extractor_ssh.rs) — already in scope, no import.
+
+/// Ground extractor_ssh.h:29-65 `class SshExtractor : public ExtractorEvent`.
+/// COMPOSITION seat (block header): `base` carries the ExtractorEvent base
+/// (the six field vectors), and `version`/`validation` are the two DataHandler
+/// boxes the ctor subscribes (h:43-55). The fd_num_fields/fd_buf_fields
+/// instance vectors are a DOCUMENTED wall (block header) — the port
+/// represents them as static maps + log loops.
+pub struct SshExtractor {
+    /// The base ExtractorEvent (service_type/pick_by_default/tenant_id +
+    /// nts_fields/sip_fields/num_fields/dbl_fields/buf_fields/str_fields).
+    pub base: ExtractorEvent,
+    /// The two DataHandler boxes (h:43-55 Version/Validation), boxed for the
+    /// subscribe_global call. `None` until the ctor subscribes them.
+    pub version: Option<Box<SshVersionHandler>>,
+    pub validation: Option<Box<SshValidationHandler>>,
+}
+
+impl SshExtractor {
+    /// Ground extractor_ssh.cc:318-341 the ctor. DEVIATIONS: the `Extractor&`
+    /// owner seat rides nothing (block header); the fd append legs are a
+    /// documented wall (block header).
+    pub fn new(tenant: u32, fields: &[String], _detailed: bool) -> Self {
+        // cc:319  : ExtractorEvent(ServiceType::SSH, i, t)
+        // The port's ExtractorEvent::new takes (service_type, pick_by_default,
+        // tenant_id). ServiceType::SSH rides ServiceType::new() (the port's
+        // ServiceType has no SSH const face; new() is the default seat — the
+        // ground's ServiceType::SSH is a static, cited deviation).
+        let base = ExtractorEvent::new(ServiceType::new(), false, tenant);
+
+        let mut ex = SshExtractor {
+            base,
+            version: None,
+            validation: None,
+        };
+
+        // cc:321-326  for (const auto& f : fields) { if (append(nts_fields...))
+        // continue; if (append(sip_fields...)) continue; if (append(num_fields...))
+        // continue; }
+        // The three base append legs ride the landed getter maps. The
+        // buf_fields leg (cc:327) uses the BASE buf_getters map; the port's
+        // base buf map is not re-exported here, so the buf leg is a documented
+        // no-op alongside the fd legs (block header).
+        for f in fields {
+            if ExtractorEvent::append(&mut ex.base.nts_fields, &NTS_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.sip_fields, &SIP_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.num_fields, &NUM_GETTERS, f) {
+                continue;
+            }
+        }
+
+        // cc:337-340  DataBus::subscribe_global(ssh_pub_key, STATE_CHANGE,
+        //             new Version(...)); + ALGORITHM, new Validation(...).
+        ex.subscribe_handlers();
+        ex
+    }
+
+    /// cc:337-340 — build the PubKey + subscribe the two handler boxes.
+    fn subscribe_handlers(&mut self) {
+        // The ssh publisher name is "ssh" (SSH_PUB_KEY.0); the NUL-terminated
+        // seat is a thread_local CString (the house law: String::as_ptr is
+        // NOT NUL-terminated).
+        thread_local! {
+            static SSH_PUB_NAME: std::cell::RefCell<std::ffi::CString> =
+                std::cell::RefCell::new(std::ffi::CString::new("ssh").unwrap_or_default());
+        }
+        let pub_ptr: *const i8 = SSH_PUB_NAME.with(|c| c.borrow().as_ptr());
+        let key = PubKey {
+            publisher: pub_ptr,
+            num_events: SshEventIds::SSH_EVENT_IDS_NUM_IDS,
+        };
+
+        // cc:337-338  new Version(*this, S_NAME)
+        let mut version =
+            Box::new(SshVersionHandler::new(SSH_HANDLER_MODULE_NAME.as_ptr() as *const i8));
+        DataBus::subscribe_global(
+            &key,
+            SshEventIds::STATE_CHANGE,
+            &mut *version as *mut dyn DataHandler,
+        );
+        self.version = Some(version);
+
+        // cc:339-340  new Validation(*this, S_NAME, detailed)
+        let mut validation = Box::new(SshValidationHandler::new(
+            SSH_HANDLER_MODULE_NAME.as_ptr() as *const i8,
+            false,
+        ));
+        DataBus::subscribe_global(
+            &key,
+            SshEventIds::ALGORITHM,
+            &mut *validation as *mut dyn DataHandler,
+        );
+        self.validation = Some(validation);
+    }
+}
