@@ -115,7 +115,7 @@ const GROUND_CC_MD5: &str = "ba156010d6027e2a3b44c920fa196010";
 const LANDING_CONFIG_REL: &str = "src/network_inspectors/extractor/extractor_config.rs";
 const LANDING_RF_REL: &str = "src/network_inspectors/extractor/extractor_rate_filter.rs";
 const LANDING_CONFIG_MD5: &str = "b465af872132b2041e006035510c82b4";
-const LANDING_RF_MD5: &str = "a297273399a554abe9ed1c3accf08e22";
+const LANDING_RF_MD5: &str = "4a66c9400e655c6fb32fd4c0ae946117";
 
 // ---------------------------------------------------------------------
 // Ground identity pins (bytes + lines + md5) — extractor.h,
@@ -188,10 +188,14 @@ fn landing_identity_pins() {
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_CONFIG_MD5, "landing extractor_config.rs md5");
 
-    // extractor_rate_filter.rs — 43 L / 1646 B / md5 a297273399a554abe9ed1c3accf08e22
+    // Re-pinned by orchestrator 2026-12-24 (unit 8 grew extractor_rate_filter.rs
+    // from the 43 L stub to the full builtin rate-filter port, cc:38-:147).
+    // extractor_rate_filter.rs — 391 L / 19066 B / md5
+    // 4a66c9400e655c6fb32fd4c0ae946117 (the pre-unit-8 identity 43 L /
+    // 1646 B / a297273399a554abe9ed1c3accf08e22 is stale).
     let b = read(&base.join(LANDING_RF_REL));
-    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 43);
-    assert_eq!(b.len(), 1646);
+    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 391);
+    assert_eq!(b.len(), 19066);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_RF_MD5, "landing extractor_rate_filter.rs md5");
 }
