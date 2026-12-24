@@ -41,7 +41,7 @@ pub struct ServiceType {
 /// `enum Value : uint8_t`). The C enumerators ride the `ServiceType::`
 /// path prefix per the house enum law.
 #[repr(u8)]
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ServiceValue {
     Http = 0,   // h :30
     Ssh = 1,    // h :31
