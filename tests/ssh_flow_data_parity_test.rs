@@ -3,6 +3,7 @@ use snort3::network_inspectors::extractor::extractor_enums::{ServiceType, Servic
 use snort3::network_inspectors::extractor::extractor_ssh::{SshExtractorFlowData, HasServiceType};
 use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed, SshAlgoEvent};
 use std::ptr;
+use snort3::file_api::file_lib::TimeVal;
 
 fn algo_event(dir: u8) -> SshAlgoEvent {
     // b"...\0" seats: each algorithm list is a single NUL-terminated byte
@@ -29,22 +30,24 @@ fn ssh_flow_data_type_id() {
 #[test]
 fn ssh_flow_data_reset_clears_all() {
     let mut fd = SshExtractorFlowData::new(ptr::null_mut(), ptr::null());
-    fd.cipher_c2s = "a".into(); fd.version_c2s = "v".into(); fd.ts = 5;
+    fd.cipher_c2s = "a".into(); fd.version_c2s = "v".into();
+    fd.ts = TimeVal { tv_sec: 5, tv_usec: 0 };
     fd.direction = "d".into(); fd.version = 3; fd.event_version_direction = 1;
     fd.reset();
     assert!(fd.cipher_c2s.is_empty() && fd.version_c2s.is_empty());
-    assert_eq!(fd.ts, 0); assert!(fd.direction.is_empty());
+    assert_eq!(fd.ts, TimeVal::default()); assert!(fd.direction.is_empty());
     assert_eq!(fd.version, 0); assert_eq!(fd.event_version_direction, 0);
 }
 
 #[test]
 fn ssh_flow_data_half_reset_keeps_version() {
     let mut fd = SshExtractorFlowData::new(ptr::null_mut(), ptr::null());
-    fd.cipher_c2s = "a".into(); fd.version_c2s = "v".into(); fd.ts = 5;
+    fd.cipher_c2s = "a".into(); fd.version_c2s = "v".into();
+    fd.ts = TimeVal { tv_sec: 5, tv_usec: 0 };
     fd.half_reset();
     assert!(fd.cipher_c2s.is_empty());      // cleared
     assert_eq!(fd.version_c2s, "v");        // KEPT (half_reset clears only 8)
-    assert_eq!(fd.ts, 5);                   // KEPT
+    assert_eq!(fd.ts, TimeVal { tv_sec: 5, tv_usec: 0 }); // KEPT
 }
 
 #[test]
