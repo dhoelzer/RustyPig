@@ -18,7 +18,7 @@
 
 #![allow(non_camel_case_types)]
 
-use snort3::framework::data_bus::{set_global_dbus, DataBus, DataHandler, DefaultDataEvent, PubKey};
+use snort3::framework::data_bus::{set_global_dbus, BaseDataHandler, DataBus, DataHandler, DefaultDataEvent, PubKey};
 use snort3::main::policy::{get_inspection_policy, get_network_policy, set_inspection_policy, set_network_policy, InspectionPolicy, NetworkPolicy, PolicyMap};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -198,7 +198,7 @@ fn subscribe_global_none_is_noop() {
     // The Rust twin: GLOBAL_DBUS None = the ground nullptr face -> no-op.
     set_global_dbus(None);
     let key = PubKey { publisher: b"test\0".as_ptr() as *const i8, num_events: 1 };
-    let handler = Box::into_raw(Box::new(DataHandler::new(b"handler\0".as_ptr() as *const i8)));
+    let handler = Box::into_raw(Box::new(BaseDataHandler::new(b"handler\0".as_ptr() as *const i8)));
     // Should not panic
     DataBus::subscribe_global(&key, 1, handler);
     unsafe { Box::from_raw(handler); }
@@ -217,7 +217,7 @@ fn subscribe_global_some_subscribes() {
     let key = PubKey { publisher: name.as_ptr() as *const i8, num_events: 1 };
     let pid = DataBus::get_id(&key); // cc :98-:108 — allocates id, sizes the vector
 
-    let handler = Box::into_raw(Box::new(DataHandler::new(b"handler\0".as_ptr() as *const i8)));
+    let handler = Box::into_raw(Box::new(BaseDataHandler::new(b"handler\0".as_ptr() as *const i8)));
     // eid=0 (the only valid index for a 1-event publisher)
     DataBus::subscribe_global(&key, 0, handler);
 
@@ -243,7 +243,7 @@ fn subscribe_inspection_none_slot_is_noop() {
     let map = PolicyMap::new();
     set_inspection_policy(None);
     let key = PubKey { publisher: b"test\0".as_ptr() as *const i8, num_events: 1 };
-    let handler = Box::into_raw(Box::new(DataHandler::new(b"handler\0".as_ptr() as *const i8)));
+    let handler = Box::into_raw(Box::new(BaseDataHandler::new(b"handler\0".as_ptr() as *const i8)));
     // Should not panic (the None arm short-circuits before any subscribe)
     DataBus::subscribe_inspection(&map, &key, 1, handler);
     unsafe { Box::from_raw(handler); }
@@ -262,7 +262,7 @@ fn subscribe_network_none_slot_is_noop() {
     let map = PolicyMap::new();
     set_network_policy(None);
     let key = PubKey { publisher: b"test\0".as_ptr() as *const i8, num_events: 1 };
-    let handler = Box::into_raw(Box::new(DataHandler::new(b"handler\0".as_ptr() as *const i8)));
+    let handler = Box::into_raw(Box::new(BaseDataHandler::new(b"handler\0".as_ptr() as *const i8)));
     // Should not panic
     DataBus::subscribe_network(&map, &key, 1, handler);
     unsafe { Box::from_raw(handler); }

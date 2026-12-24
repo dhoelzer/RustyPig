@@ -14,7 +14,7 @@
 
 #![allow(non_camel_case_types)]
 
-use snort3::framework::data_bus::{BareDataEvent, DataBus, DataEvent, DataHandler, DefaultDataEvent, PubKey};
+use snort3::framework::data_bus::{BareDataEvent, BaseDataHandler, DataBus, DataEvent, DataHandler, DefaultDataEvent, PubKey};
 use snort3::framework::reload_survivor_subscriptions::RSS_STATS;
 use std::sync::atomic::Ordering;
 
@@ -184,7 +184,7 @@ fn subscribe_then_publish_dispatches() {
     let key = PubKey { publisher: name.as_ptr() as *const i8, num_events: 1 };
     let pid = DataBus::get_id(&key);
 
-    let h = Box::into_raw(Box::new(DataHandler::new("u33_h".as_ptr() as *const i8)));
+    let h = Box::into_raw(Box::new(BaseDataHandler::new("u33_h".as_ptr() as *const i8)));
     bus.subscribe_by_id(pid, 0, h);
 
     let mut e = DefaultDataEvent::default();
@@ -205,9 +205,9 @@ fn subscribe_sorts_by_order() {
     let pid = DataBus::get_id(&key);
 
     // insert out-of-order handlers
-    let h_unord = Box::into_raw(Box::new(DataHandler::new("u33_u".as_ptr() as *const i8))); // order 0 (last)
+    let h_unord = Box::into_raw(Box::new(BaseDataHandler::new("u33_u".as_ptr() as *const i8))); // order 0 (last)
     let h_first = {
-        let mut h = DataHandler::new("u33_f".as_ptr() as *const i8);
+        let mut h = BaseDataHandler::new("u33_f".as_ptr() as *const i8);
         h.order = 1; // order 1 (first)
         Box::into_raw(Box::new(h))
     };
@@ -220,10 +220,10 @@ fn subscribe_sorts_by_order() {
     assert_eq!(subs.len(), 2);
     unsafe {
         assert_eq!(
-            (*subs[0]).order, 1,
+            (*subs[0]).order(), 1,
             "cc :207 the order-1 handler sorts first"
         );
-        assert_eq!((*subs[1]).order, 0);
+        assert_eq!((*subs[1]).order(), 0);
     }
 
     unsafe {
@@ -258,10 +258,10 @@ fn publish_skips_dead_handlers() {
     let key = PubKey { publisher: name.as_ptr() as *const i8, num_events: 1 };
     let pid = DataBus::get_id(&key);
 
-    let h = Box::into_raw(Box::new(DataHandler::new("u33_d".as_ptr() as *const i8)));
+    let h = Box::into_raw(Box::new(BaseDataHandler::new("u33_d".as_ptr() as *const i8)));
     // mark dead
     unsafe {
-        (*h).live.store(false, Ordering::Relaxed);
+        (*h).set_live(false);
     }
     bus.subscribe_by_id(pid, 0, h);
 

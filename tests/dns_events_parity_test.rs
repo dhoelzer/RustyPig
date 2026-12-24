@@ -228,7 +228,7 @@ fn typed_dns_events_ride_the_trait_object_bus() {
     // publishable through it and that their DataEvent faces are faithful:
     // DnsResponseDataEvents overrides get_packet (dns_events.h:75-76),
     // DnsResponseEvent overrides NOTHING (dns_events.h:87-121 -> trait defaults).
-    use snort3::framework::data_bus::{DataBus, DataEvent, DataHandler, PubKey};
+    use snort3::framework::data_bus::{BaseDataHandler, DataBus, DataEvent, DataHandler, PubKey};
     use snort3::pub_sub::dns_events::{DnsEventIds, DnsResponseDataEvents, DnsResponseEvent};
     use snort3::protocols::packet::Packet;
 
@@ -236,7 +236,7 @@ fn typed_dns_events_ride_the_trait_object_bus() {
     let key = PubKey { publisher: name.as_ptr() as *const i8, num_events: 2 };
     let pid = DataBus::get_id(&key);
 
-    let h = Box::into_raw(Box::new(DataHandler::new("a2_dns_h".as_ptr() as *const i8)));
+    let h = Box::into_raw(Box::new(BaseDataHandler::new("a2_dns_h".as_ptr() as *const i8)));
     let mut bus = DataBus::new();
     bus.subscribe_by_id(pid, 0, h);
 
