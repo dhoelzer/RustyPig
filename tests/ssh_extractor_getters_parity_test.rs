@@ -171,3 +171,115 @@ fn ssh_match_helper() {
     assert_eq!(ssh_next_item(&mut p), "aes256");
     assert_eq!(ssh_next_item(&mut p), "");
 }
+
+// ---------------------------------------------------------------------
+// A3.3c-ii.b — the ssh fd getters + tables + trim.
+// ---------------------------------------------------------------------
+
+#[test]
+fn ssh_fd_num_table_shape() {
+    use snort3::network_inspectors::extractor::extractor_ssh::SSH_FD_NUM_GETTER_FIELDS;
+
+    // ground cc:299-302: exactly ONE entry, named "version".
+    assert_eq!(SSH_FD_NUM_GETTER_FIELDS.len(), 1);
+    assert_eq!(SSH_FD_NUM_GETTER_FIELDS[0].0, "version");
+}
+
+#[test]
+fn ssh_fd_buf_table_shape() {
+    use snort3::network_inspectors::extractor::extractor_ssh::SSH_FD_BUF_GETTER_FIELDS;
+
+    // ground cc:304-314: exactly EIGHT entries, names and order verbatim.
+    let names: Vec<&str> = SSH_FD_BUF_GETTER_FIELDS.iter().map(|(n, _)| *n).collect();
+    assert_eq!(
+        names,
+        vec![
+            "direction",
+            "client.version",
+            "server.version",
+            "cipher_alg",
+            "mac_alg",
+            "compression_alg",
+            "kex_alg",
+            "host_key_alg",
+        ]
+    );
+}
+
+#[test]
+fn ssh_fd_getters_read_the_flow_data() {
+    use snort3::network_inspectors::extractor::extractor_ssh::{
+        ssh_fd_get_cipher_alg, ssh_fd_get_client_version, ssh_fd_get_direction,
+        ssh_fd_get_host_key_alg, ssh_fd_get_kex_alg, ssh_fd_get_mac_alg,
+        ssh_fd_get_server_version, ssh_fd_get_version, SshExtractorFlowData,
+    };
+    use std::ffi::CStr;
+    use std::ptr;
+
+    let mut fd = SshExtractorFlowData::new(ptr::null_mut(), ptr::null());
+    fd.version = 2;
+    fd.direction = String::from("client");
+    fd.version_c2s = String::from("SSH-2.0-OpenSSH_8.9");
+    fd.version_s2c = String::from("SSH-2.0-libssh");
+    fd.cipher_c2s = String::from("aes128-ctr");
+    fd.mac_c2s = String::from("hmac-sha2-256");
+    fd.kex = String::from("curve25519-sha256");
+    fd.host = String::from("ssh-ed25519");
+
+    // SAFETY: each seat is refilled by its own getter immediately before the
+    // read, and `fd` outlives every pointer. `.unwrap()` here is the
+    // approved test-file posture (the src-side forbidden-token scan does NOT
+    // apply to tests/).
+    unsafe {
+        assert_eq!(ssh_fd_get_version(&fd), 2);
+        assert_eq!(CStr::from_ptr(ssh_fd_get_direction(&fd)).to_str().unwrap(), "client");
+        assert_eq!(
+            CStr::from_ptr(ssh_fd_get_client_version(&fd)).to_str().unwrap(),
+            "SSH-2.0-OpenSSH_8.9"
+        );
+        assert_eq!(
+            CStr::from_ptr(ssh_fd_get_server_version(&fd)).to_str().unwrap(),
+            "SSH-2.0-libssh"
+        );
+        assert_eq!(
+            CStr::from_ptr(ssh_fd_get_cipher_alg(&fd)).to_str().unwrap(),
+            "aes128-ctr"
+        );
+        assert_eq!(
+            CStr::from_ptr(ssh_fd_get_mac_alg(&fd)).to_str().unwrap(),
+            "hmac-sha2-256"
+        );
+        assert_eq!(
+            CStr::from_ptr(ssh_fd_get_kex_alg(&fd)).to_str().unwrap(),
+            "curve25519-sha256"
+        );
+        assert_eq!(
+            CStr::from_ptr(ssh_fd_get_host_key_alg(&fd)).to_str().unwrap(),
+            "ssh-ed25519"
+        );
+    }
+}
+
+#[test]
+fn ssh_trim_strips_trailing_whitespace_only() {
+    use snort3::network_inspectors::extractor::extractor_ssh::ssh_trim;
+
+    // ground cc:38-41: the character set is EXACTLY " \n\r\t".
+    let mut s = String::from("SSH-2.0-OpenSSH_8.9  \n\t\r");
+    ssh_trim(&mut s);
+    assert_eq!(s, "SSH-2.0-OpenSSH_8.9");
+
+    // Interior whitespace is KEPT (ground erases from the tail only).
+    let mut s2 = String::from(" a b ");
+    ssh_trim(&mut s2);
+    assert_eq!(s2, " a b");
+
+    // ground's `npos + 1` wraps to 0 -> erase(0) -> the whole string goes.
+    let mut s3 = String::from("   \n\t ");
+    ssh_trim(&mut s3);
+    assert_eq!(s3, "");
+
+    let mut s4 = String::new();
+    ssh_trim(&mut s4);
+    assert_eq!(s4, "");
+}
