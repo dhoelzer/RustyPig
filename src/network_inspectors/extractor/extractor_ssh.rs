@@ -290,8 +290,8 @@ pub struct SshExtractorFlowData {
     pub comp_s2c: String,     // cc:202
     pub kex: String,          // cc:203
     pub host: String,         // cc:204
-    pub version_c2s: String,  // cc:205 (ground version_c2s)
-    pub version_s2s: String,  // cc:205 (ground version_s2s)
+    pub version_c2s: String,  // cc:204 (ground version_c2s)
+    pub version_s2c: String,  // cc:205 (ground version_s2c)
     pub ts: i64,              // cc:205 `struct timeval ts` -> i64 micro seat
     pub direction: String,    // cc:206 `const char* direction = ""` -> String
     pub version: u8,          // cc:207 `uint8_t version = 0`
@@ -319,7 +319,7 @@ impl SshExtractorFlowData {
             mac_c2s: String::new(),    mac_s2c: String::new(),
             comp_c2s: String::new(),   comp_s2c: String::new(),
             kex: String::new(),        host: String::new(),
-            version_c2s: String::new(), version_s2s: String::new(),
+            version_c2s: String::new(), version_s2c: String::new(),
             ts: 0, direction: String::new(), version: 0,
             event_version_direction: 0, event_validation_direction: 0,
             owner,
@@ -332,7 +332,7 @@ impl SshExtractorFlowData {
         self.mac_c2s.clear();    self.mac_s2c.clear();
         self.comp_c2s.clear();   self.comp_s2c.clear();
         self.kex.clear();        self.host.clear();
-        self.version_c2s.clear(); self.version_s2s.clear();
+        self.version_c2s.clear(); self.version_s2c.clear();
         self.ts = 0; self.direction.clear(); self.version = 0;
         self.event_version_direction = 0; self.event_validation_direction = 0;
     }
