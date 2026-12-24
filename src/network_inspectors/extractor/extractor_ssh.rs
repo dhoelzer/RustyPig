@@ -885,3 +885,101 @@ pub fn ssh_validation_merge_and_reset(fd: &mut SshExtractorFlowData, event: &Ssh
     // cc:534  fd->reset();
     fd.reset();
 }
+
+// ---------------------------------------------------------------------
+// A3.3c-ix — the ssh Version::handle VERSION-RECORD leg (ground
+// extractor_ssh.cc:454-472). The flow-data accumulator, the reset/half_reset
+// faces, the trim helper, the fd getters, the getter maps, and the fd-logging
+// legs ALL landed in ii.b/ii.c/iii.a/iii.e; the Validation::handle record/
+// merge/reset legs landed in the ii.f unit. The ONE remaining body piece is
+// the version-record leg below: the c2s/s2c version branch + trim, the ts
+// leg, and the direction/version/direction-record assignments.
+//
+// THREE GROUND FACES ARE DELIBERATELY NOT PORTED (measured walls, not
+// oversights):
+//   * cc:429 `owner.filter(flow)` — the owner seat is unlanded (the caller
+//     supplies the already-filtered fd, same as the Validation legs).
+//   * cc:431 `extractor_stats.total_events++` — the stats seat is unlanded.
+//   * cc:433-436 `ExtractorFlowData::get<SshExtractorFlowData>(flow)` /
+//     `flow->set_flow_data(...)` — `SshExtractorFlowData` is NOT a `FlowData`
+//     subtype in the port (census: no `impl FlowData`, no `as_flow_data`), so
+//     the flow-data attachment cannot be expressed. The caller therefore
+//     supplies `&mut SshExtractorFlowData` directly, which is exactly the
+//     ground's `fd` after its get/create.
+//   * cc:443-447 the `half_reset + owner.dump + reset` re-record sequence —
+//     the base `::log` legs of `dump` need the opaque C `Flow` seat (the same
+//     wall ssh_log_fd_fields' base legs document), so the port records the
+//     dump-leg deferral here too and only the version-record body lands.
+// ---------------------------------------------------------------------
+
+/// ground cc:428 `if (ssh_event.get_event_type() != SSH_VERSION_STRING) return;`
+/// — the Version handler's event-type guard. Exported so the twin can assert
+/// the predicate without duplicating the literal.
+pub fn ssh_version_is_version_event(event: &crate::pub_sub::ssh_events::SshEvent) -> bool {
+    // cc:428  != SSH_VERSION_STRING  (the guard RETURNS on a non-version event;
+    // this face is the PASS leg of that guard, i.e. "is a version event").
+    event.get_event_type() == crate::pub_sub::ssh_events::SshEventType::SshVersionString
+}
+
+/// ground cc:454-472 — the version-record leg of `SshExtractor::Version::
+/// handle`. The c2s/s2c branch COPIES the event's version string (the port's
+/// `get_version_str` returns `&String`, no move), trims it, then records the
+/// packet ts, the login direction, the ssh version, and the direction.
+///
+/// TYPE NOTES (measured against the port, not assumed):
+///   * the port's `fd.direction` is a `String` (extractor_ssh.rs:328) while
+///     `ssh_event.get_login_direction()` returns `*const u8` (ssh_events.rs:
+///     249) — the port rides the `cstr_arg` C-string->String bridge (the same
+///     bridge the Validation record leg uses), NOT a raw pointer assignment.
+///   * `get_direction()` returns `u8` and `PKT_FROM_CLIENT` is `u64`
+///     (packet.rs:166), so the c2s compare casts the u8 side up (the house
+///     idiom at extractor_ssh.rs:79).
+///   * the ts leg: the ground's `packet->pkth->ts` needs the opaque C
+///     `Packet` seat (the port's `get_packet()` returns an opaque `*const u8`,
+///     ssh_events.rs:243) — NOT reachable, so the port rides the documented
+///     `packet_gettimeofday` fallback leg for BOTH branches (deviation noted
+///     in the block header).
+///
+/// SAFETY: `get_version_str` returns a `&String` (no raw pointer); the
+/// `cstr_arg` bridge is only used on `get_login_direction()`'s `*const u8`,
+/// which is a NUL-terminated seat under the ssh-events contract (the same
+/// contract `merge_with_client` documents).
+pub fn ssh_version_record(
+    fd: &mut SshExtractorFlowData,
+    event: &crate::pub_sub::ssh_events::SshEvent,
+) {
+    // cc:443  auto direction = ssh_event.get_direction();
+    let direction = event.get_direction();
+    // cc:444  bool c2s = PKT_FROM_CLIENT == direction;
+    let c2s = PKT_FROM_CLIENT == direction as u64;
+    // cc:445  auto& version = ssh_event.get_version_str();  (the &String)
+    let version = event.get_version_str();
+
+    // cc:454-462  the c2s/s2c version branch + trim.
+    if c2s {
+        // cc:455-456  fd->version_c2s = std::move(version); trim(fd->version_c2s);
+        // The port's get_version_str returns &String (no move), so this is a
+        // copy; ssh_trim is the landed cc:38-41 face.
+        fd.version_c2s = version.clone();
+        ssh_trim(&mut fd.version_c2s);
+    } else {
+        // cc:459-460  fd->version_s2c = std::move(version); trim(fd->version_s2c);
+        fd.version_s2c = version.clone();
+        ssh_trim(&mut fd.version_s2c);
+    }
+
+    // cc:464-467  the ts leg. The ground's `packet->pkth->ts` needs the opaque
+    // C Packet seat (unreachable — see block header), so BOTH branches ride
+    // the packet_gettimeofday fallback (the documented deviation).
+    crate::time::packet_time::packet_gettimeofday(&mut fd.ts);
+
+    // cc:469  fd->direction = ssh_event.get_login_direction();  — the port's
+    // fd.direction is a String, so the *const u8 rides the cstr_arg bridge.
+    // SAFETY: get_login_direction's seat is NUL-terminated under the ssh-events
+    // contract (see block header).
+    fd.direction = unsafe { cstr_arg(event.get_login_direction()) };
+    // cc:470  fd->version = ssh_event.get_ssh_version();
+    fd.version = event.get_ssh_version();
+    // cc:471  fd->event_version_direction = direction;
+    fd.event_version_direction = direction;
+}
