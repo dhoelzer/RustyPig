@@ -194,13 +194,19 @@ pub fn rcode_name(rcode: u16) -> &'static str {
 pub struct DnsResponseEvent {
     session: *const DNSData, // const DNSData& (ground :112, forward decl :62; A2.5: folded as typed raw pointer)
     packet: *const c_void,   // const Packet* (ground :113)
-    answers: String,        // mutable std::string (ground :114)
-    ttls: String,           // mutable std::string (ground :115)
-    auth: String,           // mutable std::string (ground :116)
-    addl: String,           // mutable std::string (ground :117)
-    answers_set: bool,      // mutable bool (ground :118)
-    auth_set: bool,         // mutable bool (ground :119)
-    addl_set: bool,         // mutable bool (ground :120)
+    // ground :114-117 are `mutable std::string` filled lazily by the getters
+    // behind `const std::string&` returns (dns_events.cc:216-266). The port
+    // keeps the getters' &str return types (brief Task 3: do not change public
+    // signatures; extractor_dns.rs:153-179 wraps them), so the cache folds as
+    // UnsafeCell<String> — one-shot fill guarded by the *_set flags below, so
+    // no &mut is ever formed while a shared ref can be alive.
+    answers: std::cell::UnsafeCell<String>, // mutable std::string (ground :114)
+    ttls: std::cell::UnsafeCell<String>,    // mutable std::string (ground :115)
+    auth: std::cell::UnsafeCell<String>,    // mutable std::string (ground :116)
+    addl: std::cell::UnsafeCell<String>,    // mutable std::string (ground :117)
+    answers_set: std::cell::Cell<bool>,     // mutable bool (ground :118)
+    auth_set: std::cell::Cell<bool>,        // mutable bool (ground :119)
+    addl_set: std::cell::Cell<bool>,        // mutable bool (ground :120)
 }
 
 impl DnsResponseEvent {
@@ -212,13 +218,13 @@ impl DnsResponseEvent {
         Self {
             session: std::ptr::null(),
             packet: std::ptr::null(),
-            answers: String::new(),
-            ttls: String::new(),
-            auth: String::new(),
-            addl: String::new(),
-            answers_set: false,
-            auth_set: false,
-            addl_set: false,
+            answers: std::cell::UnsafeCell::new(String::new()),
+            ttls: std::cell::UnsafeCell::new(String::new()),
+            auth: std::cell::UnsafeCell::new(String::new()),
+            addl: std::cell::UnsafeCell::new(String::new()),
+            answers_set: std::cell::Cell::new(false),
+            auth_set: std::cell::Cell::new(false),
+            addl_set: std::cell::Cell::new(false),
         }
     }
 
@@ -230,13 +236,13 @@ impl DnsResponseEvent {
         Self {
             session: session as *const DNSData,
             packet: packet as *const c_void,
-            answers: String::new(),
-            ttls: String::new(),
-            auth: String::new(),
-            addl: String::new(),
-            answers_set: false,
-            auth_set: false,
-            addl_set: false,
+            answers: std::cell::UnsafeCell::new(String::new()),
+            ttls: std::cell::UnsafeCell::new(String::new()),
+            auth: std::cell::UnsafeCell::new(String::new()),
+            addl: std::cell::UnsafeCell::new(String::new()),
+            answers_set: std::cell::Cell::new(false),
+            auth_set: std::cell::Cell::new(false),
+            addl_set: std::cell::Cell::new(false),
         }
     }
 
@@ -377,18 +383,50 @@ impl DnsResponseEvent {
         }
     }
 
+    /// Cast the folded `*const c_void` packet field back to `*const Packet`
+    /// (ground :113 `const Packet* packet`). Cast precedent:
+    /// DnsResponseDataEvents::get_packet (dns_events.rs:135-137).
+    #[inline]
+    fn packet_ref(&self) -> *const Packet {
+        self.packet as *const Packet
+    }
+
+    /// Lazy-fill leg shared by get_answers/get_TTLs. Ground dns_events.cc:
+    /// `if (!answers_set) { session.get_answers(packet, answers, ttls);
+    /// answers_set = true; }` — answers and ttls share ONE flag (:118).
+    /// Port: null session -> leave both empty (documented deviation, matches
+    /// the new()/getter-guard house style); the DNSData wrapper itself
+    /// null-guards the packet (dns.rs get_answers).
+    #[inline]
+    fn ensure_answers(&self) {
+        if self.answers_set.get() {
+            return;
+        }
+        if let Some(session) = self.session_ref() {
+            // SAFETY: one-shot fill — this is the only write path and it runs
+            // only while answers_set is false; a shared ref to these cells can
+            // only be produced by the getters below, which fill first and
+            // never write again. DnsResponseEvent is !Sync (raw pointers), so
+            // no cross-thread aliasing is possible.
+            let answers = unsafe { &mut *self.answers.get() };
+            let ttls = unsafe { &mut *self.ttls.get() };
+            session.get_answers(self.packet_ref(), answers, ttls);
+        }
+        self.answers_set.set(true);
+    }
+
     /// `get_answers` (dns_events.h:105; dns_events.cc:216-224).
-    /// Documented-deferred seat: needs DNSData::get_answers(packet,...)
-    /// which needs DnsResponseFqdn/DnsResponseIp (unported).
     pub fn get_answers(&self) -> &str {
-        &self.answers
+        self.ensure_answers();
+        // SAFETY: see ensure_answers — no &mut can be formed after the fill.
+        unsafe { &*self.answers.get() }
     }
 
     /// `get_TTLs` (dns_events.h:106; dns_events.cc:226-234).
-    /// Documented-deferred seat: needs DNSData::get_answers(packet,...)
-    /// which needs DnsResponseFqdn/DnsResponseIp (unported).
     pub fn get_ttls(&self) -> &str {
-        &self.ttls
+        self.ensure_answers();
+        // SAFETY: see ensure_answers — no &mut can be formed after the fill.
+        unsafe { &*self.ttls.get() }
     }
 
     /// `get_rejected` (dns_events.h:107; dns_events.cc:236-246, ground logic
@@ -417,17 +455,33 @@ impl DnsResponseEvent {
     }
 
     /// `get_auth` (dns_events.h:108; dns_events.cc:248-256).
-    /// Documented-deferred seat: needs DNSData::get_auth(packet,...)
-    /// which needs DnsResponseFqdn/DnsResponseIp (unported).
     pub fn get_auth(&self) -> &str {
-        &self.auth
+        if !self.auth_set.get() {
+            if let Some(session) = self.session_ref() {
+                // SAFETY: one-shot fill guarded by auth_set; same reasoning as
+                // ensure_answers.
+                let auth = unsafe { &mut *self.auth.get() };
+                session.get_auth(self.packet_ref(), auth);
+            }
+            self.auth_set.set(true);
+        }
+        // SAFETY: see above — no &mut can be formed after the fill.
+        unsafe { &*self.auth.get() }
     }
 
     /// `get_addl` (dns_events.h:109; dns_events.cc:258-266).
-    /// Documented-deferred seat: needs DNSData::get_addl(packet,...)
-    /// which needs DnsResponseFqdn/DnsResponseIp (unported).
     pub fn get_addl(&self) -> &str {
-        &self.addl
+        if !self.addl_set.get() {
+            if let Some(session) = self.session_ref() {
+                // SAFETY: one-shot fill guarded by addl_set; same reasoning as
+                // ensure_answers.
+                let addl = unsafe { &mut *self.addl.get() };
+                session.get_addl(self.packet_ref(), addl);
+            }
+            self.addl_set.set(true);
+        }
+        // SAFETY: see above — no &mut can be formed after the fill.
+        unsafe { &*self.addl.get() }
     }
 }
 

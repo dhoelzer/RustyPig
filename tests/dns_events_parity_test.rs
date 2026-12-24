@@ -268,3 +268,63 @@ fn typed_dns_events_ride_the_trait_object_bus() {
         drop(Box::from_raw(h));
     }
 }
+
+
+#[test]
+fn packet_machinery_getters_render_tabs() {
+    // Task 4 (brief): the packet-machinery getters on DnsResponseEvent
+    // (dns_events.cc:216-266) render the DNSData section tabs through the
+    // A2.6 get_rr_data chain (dns_rr_decoder.cc:527-586). Fixture: a hand-
+    // crafted DNS answer RR — an A record for "www.example" -> 192.168.1.1,
+    // ttl 300. get_rr_data consumes the tabs: the FIRST tab is the name cursor
+    // (ground dns.cc:578 emplaces the name offset BEFORE the RR_TYPE leg, so
+    // the ported chain expects [name_off, type_off]; a single-tab list would
+    // make get_rr_data treat the tab as the name cursor and never render —
+    // documented deviation from the brief's one-tab example). Packet::new
+    // sets dsize = 0 (packet.rs:338), so dsize is set explicitly; the ground
+    // packet carries the real dsize.
+    use snort3::protocols::packet::Packet;
+    use snort3::pub_sub::dns_events::DnsResponseEvent;
+    use snort3::service_inspectors::dns::dns::DNSData;
+
+    // [3 "www"][7 "example"][0]  name wire format
+    // [0x00 0x01] type=A, [0x00 0x01] class=IN, [300] ttl, [0x00 0x04] rdlen,
+    // [192,168,1,1] rdata
+    let mut wire: Vec<u8> = Vec::new();
+    wire.push(3);
+    wire.extend_from_slice(b"www");
+    wire.push(7);
+    wire.extend_from_slice(b"example");
+    wire.push(0);
+    let name_off = 0u16;
+    let type_off = wire.len() as u16; // == name_off + 12
+    wire.extend_from_slice(&[0x00, 0x01, 0x00, 0x01]); // type A, class IN
+    wire.extend_from_slice(&[0x00, 0x00, 0x01, 0x2c]); // ttl 300
+    wire.extend_from_slice(&[0x00, 0x04]); // rdlength 4
+    wire.extend_from_slice(&[192, 168, 1, 1]); // 192.168.1.1
+
+    let mut data = DNSData::default();
+    data.answer_tabs = vec![name_off, type_off];
+
+    let mut packet = Packet::new(wire.clone(), 0);
+    packet.dsize = wire.len() as u16; // get_rr_data guards on dsize (cc:546)
+
+    // wired leg: get_answers renders the A record, get_TTLs renders the ttl
+    let ev = DnsResponseEvent::with_session(&data, &packet as *const Packet);
+    assert_eq!(ev.get_answers(), "192.168.1.1");
+    assert_eq!(ev.get_ttls(), "300");
+
+    // null-session leg (DnsResponseEvent::new): empty output, no panic
+    // (get_rejected-style guards; dns_events.cc null-session deviation).
+    let null_ev = DnsResponseEvent::new();
+    assert_eq!(null_ev.get_answers(), "");
+    assert_eq!(null_ev.get_ttls(), "");
+    assert_eq!(null_ev.get_auth(), "");
+    assert_eq!(null_ev.get_addl(), "");
+
+    // null-packet leg: session present, packet null -> DNSData wrapper
+    // null-guards and leaves the outputs empty (no panic).
+    let nullpkt_ev = DnsResponseEvent::with_session(&data, std::ptr::null());
+    assert_eq!(nullpkt_ev.get_answers(), "");
+    assert_eq!(nullpkt_ev.get_ttls(), "");
+}
