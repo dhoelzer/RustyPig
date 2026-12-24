@@ -548,7 +548,7 @@ impl SfrtFlatDir {
                             cell,
                             new_info,
                             SaveDest::SAVE_TO_NEW,
-                            seg.segment,
+                            seg,
                             update_entry_info_data,
                         ),
                         // the C would call the callback through a garbage
@@ -582,7 +582,7 @@ impl SfrtFlatDir {
                         cell,
                         new_info,
                         SaveDest::SAVE_TO_CURRENT,
-                        seg.segment,
+                        seg,
                         update_entry_info_data,
                     ),
                     None => 0,

@@ -199,16 +199,20 @@ pub enum SaveDest {
 }
 
 /// h:45-46 `typedef int64_t (*updateEntryInfoFunc)(INFO* entryInfo, INFO
-/// newInfo, SaveDest saveDest, uint8_t* base, void* data);` (deviation (c)).
+/// newInfo, SaveDest saveDest, uint8_t* base, void* data);` (deviation (c),
+/// REVISED per user-approved Path 1: the `base` seat now rides the full
+/// DirSeg allocator context instead of a bare segment slice — the ground
+/// callbacks call `table.segment_snort_calloc` which needs the allocator
+/// bump pointer and remaining-bytes counter, not just the segment bytes).
 /// The C `INFO* entryInfo` seat is the data-table cell the callback updates;
 /// the port passes `&mut INFO`. The C `uint8_t* base` seat is the segment
-/// base; the port passes the segment base slice. `void* data` rides
-/// `*mut libc::c_void` verbatim.
+/// base; the port passes `&mut DirSeg` (segment + allocator state).
+/// `void* data` rides `*mut libc::c_void` verbatim.
 pub type UpdateEntryInfoFunc = fn(
     entry_info: &mut INFO,
     new_info: INFO,
     save_dest: SaveDest,
-    base: &mut [u8],
+    seg: &mut DirSeg<'_>,
     data: *mut c_void,
 ) -> i64;
 
@@ -941,8 +945,18 @@ impl RtTable {
             None => return return_codes::RT_INSERT_FAILURE,
         };
         let bytes_allocated = {
-            let base = &mut self.segment;
-            update_entry(cell, ptr, SaveDest::SAVE_TO_CURRENT, base, update_entry_info_data)
+            let mut cb_seg = DirSeg {
+                segment: &mut self.segment,
+                unused_ptr: &mut self.unused_ptr,
+                unused_mem: &mut self.unused_mem,
+            };
+            update_entry(
+                cell,
+                ptr,
+                SaveDest::SAVE_TO_CURRENT,
+                &mut cb_seg,
+                update_entry_info_data,
+            )
         };
         if bytes_allocated < 0 {
             // cc:271-276: rollback — num_ent-- only when the index was

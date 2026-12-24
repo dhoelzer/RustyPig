@@ -461,7 +461,15 @@ fn sfrt_flat_h_update_entry_info_func_typedef() {
         "updateEntryInfoFunc typedef drift"
     );
     // the port's fn-pointer seat has the same 5-argument shape
-    fn probe(_e: &mut u32, _n: u32, _s: SaveDest, _b: &mut [u8], _d: *mut std::ffi::c_void) -> i64 {
+    // (deviation: the base seat rides DirSeg instead of a bare slice,
+    // per user-approved Path 1)
+    fn probe(
+        _e: &mut u32,
+        _n: u32,
+        _s: SaveDest,
+        _seg: &mut DirSeg<'_>,
+        _d: *mut std::ffi::c_void,
+    ) -> i64 {
         0
     }
     let _f: UpdateEntryInfoFunc = probe;
@@ -825,11 +833,11 @@ fn sfrt_flat_lookup_returns_data_seat() {
 /// twin callback stores it (the SAVE_TO_CURRENT save semantics) so the
 /// cc:194-199 `data[tuple.index]` guard can see the seat. Returns 0 bytes
 /// allocated (the allocated accounting rides the table seat, cc:278).
-fn cb_touch(e: &mut u32, n: u32, _s: SaveDest, _b: &mut [u8], _d: *mut std::ffi::c_void) -> i64 {
+fn cb_touch(e: &mut u32, n: u32, _s: SaveDest, _seg: &mut DirSeg<'_>, _d: *mut std::ffi::c_void) -> i64 {
     *e = n;
     0
 }
-fn cb_fail(_e: &mut u32, _n: u32, _s: SaveDest, _b: &mut [u8], _d: *mut std::ffi::c_void) -> i64 {
+fn cb_fail(_e: &mut u32, _n: u32, _s: SaveDest, _seg: &mut DirSeg<'_>, _d: *mut std::ffi::c_void) -> i64 {
     -1
 }
 
@@ -1387,11 +1395,11 @@ fn dir_real_backend_insert_two_entries() {
 fn landing_identity_pins() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let pins: &[(&str, usize, &str)] = &[
-        // (path-relative, size, md5) — post-edit, measured 2026-12-22
+        // (path-relative, size, md5) — post-edit, measured 2026-12-24
         ("src/sfrt/sfrt.rs", 4403, "ca01eabfa0b5fc06a33963e952dc6d56"),
-        ("src/sfrt/sfrt_flat.rs", 53119, "b670bab1d5f4c1b4754fd1e001f2e74f"),
+        ("src/sfrt/sfrt_flat.rs", 53697, "4d7a3bea9901c70ff010e4de3735f15e"),
         ("src/sfrt/mod.rs", 56, "172c9356fbe1e15177f47adeca99027c"),
-        ("src/sfrt/sfrt_flat_dir.rs", 47636, "12cf1344863ebb023f0906efb77077fc"),
+        ("src/sfrt/sfrt_flat_dir.rs", 47620, "ffb726d498eaa379b32861b443d9a241"),
     ];
     for (rel, size, md5) in pins {
         let p = manifest.join(rel);
