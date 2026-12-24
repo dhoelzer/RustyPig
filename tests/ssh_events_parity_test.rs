@@ -241,3 +241,83 @@ fn ssh_algo_event_usable_as_dyn() {
     let dyn_ref = &ev as &dyn DataEvent;
     assert_eq!(dyn_ref.event_kind(), SSH_ALGO_EVENT_KIND);
 }
+
+#[test]
+fn ssh_event_kind() {
+    use snort3::framework::data_bus::DataEvent;
+    use snort3::pub_sub::ssh_events::{SSH_STATE_EVENT_KIND, SshEvent, SshEventIds};
+    use snort3::pub_sub::ssh_events::{SshEventType, SshValidationResult};
+    use std::ptr;
+
+    let ev = SshEvent::new(
+        SshEventType::SshVersionString,
+        SshValidationResult::SshNotFinished,
+        String::from("SSH-2.0-OpenSSH_8.9"),
+        1,
+        ptr::null(),
+        ptr::null(),
+        2,
+    );
+
+    // A3.3c-ii.a: event_kind discriminant
+    assert_eq!(DataEvent::event_kind(&ev), SSH_STATE_EVENT_KIND);
+    assert_eq!(SSH_STATE_EVENT_KIND, SshEventIds::STATE_CHANGE);
+    assert_eq!(SSH_STATE_EVENT_KIND, 0u32);
+}
+
+#[test]
+fn ssh_event_base_faces_default() {
+    use snort3::framework::data_bus::DataEvent;
+    use snort3::pub_sub::ssh_events::{SshEvent, SshEventType, SshValidationResult};
+    use std::ptr;
+
+    let dummy = [0u8; 4];
+    let ev = SshEvent::new(
+        SshEventType::SshVersionString,
+        SshValidationResult::SshNotFinished,
+        String::new(),
+        0,
+        dummy.as_ptr(),
+        ptr::null(),
+        0,
+    );
+
+    // The inherent face returns the opaque seat unchanged.
+    assert_eq!(ev.get_packet(), dummy.as_ptr() as *const u8);
+
+    // A3.3c-ii.a: the TRAIT face stays at the A1 default — the opaque
+    // seat does NOT cross the trait wall.
+    let dyn_ref = &ev as &dyn DataEvent;
+    assert!(dyn_ref.get_packet().is_null());
+    assert!(dyn_ref.get_data().is_null());
+
+    let mut len = 999u32;
+    let p = dyn_ref.get_data_with_len(&mut len);
+    assert!(p.is_null());
+    assert_eq!(len, 0);
+}
+
+#[test]
+fn ssh_event_usable_as_dyn() {
+    use snort3::framework::data_bus::DataEvent;
+    use snort3::pub_sub::ssh_events::{
+        SSH_STATE_EVENT_KIND, SshEvent, SshEventType, SshValidationResult,
+    };
+    use std::ptr;
+
+    let ev = SshEvent::new(
+        SshEventType::SshVersionString,
+        SshValidationResult::SshNotFinished,
+        String::from("SSH-2.0-libssh"),
+        2,
+        ptr::null(),
+        ptr::null(),
+        1,
+    );
+
+    // A3.3c-ii.a: the trait object rides — proving the bridge can pass a
+    // state-change event as &dyn DataEvent (ground extractor_ssh.cc:426
+    // casts &event to SshEvent after the STATE_CHANGE pairing).
+    let dyn_ref = &ev as &dyn DataEvent;
+    assert_eq!(dyn_ref.event_kind(), SSH_STATE_EVENT_KIND);
+}
