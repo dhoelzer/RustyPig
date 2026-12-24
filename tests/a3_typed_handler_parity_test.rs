@@ -25,7 +25,7 @@ use snort3::flow::flow::Flow;
 use snort3::framework::connector::ConnectorId;
 use snort3::framework::data_bus::{BufferEvent, DataEvent, DefaultDataEvent, PacketEvent};
 use snort3::network_inspectors::extractor::extractor_dns::{
-    DNS_NUM_GETTER_FIELDS, dns_handle_typed, dns_num_bridge, get_trans_id,
+    DNS_NUM_GETTER_FIELDS, PKT_TYPE_UDP, dns_handle_typed, dns_num_bridge, get_trans_id,
 };
 use snort3::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace;
 use snort3::network_inspectors::extractor::extractors::{ExtractorEvent, set_logger};
@@ -42,6 +42,10 @@ struct RecordingLogger {
     opened: usize,
     closed: usize,
     u64_fields: Vec<(String, u64)>,
+    /// A3.2: the add_field_str_len emissions in call order — (name, value,
+    /// len). The buf bridge rides this face (extractors.rs:592-599: each
+    /// BufField -> cstr_to_str -> add_field_str_len(name, s, s.len())).
+    str_len_fields: Vec<(String, String, usize)>,
 }
 
 impl ExtractorLoggerFace for RecordingLogger {
@@ -51,7 +55,11 @@ impl ExtractorLoggerFace for RecordingLogger {
     fn add_header(&mut self, _fields: &[&str], _id: ConnectorId) {}
     fn add_footer(&mut self, _id: ConnectorId) {}
     fn add_field_str(&mut self, _name: &str, _value: &str) {}
-    fn add_field_str_len(&mut self, _name: &str, _value: &str, _len: usize) {}
+    fn add_field_str_len(&mut self, name: &str, value: &str, len: usize) {
+        // A3.2 (test-local): record the buf-bridge emissions — same
+        // String-seat deviation note as add_field_u64 above.
+        self.str_len_fields.push((name.to_string(), value.to_string(), len));
+    }
     fn add_field_u64(&mut self, name: &str, value: u64) {
         // DEVIATION (test-local): the face's &str is not 'static; the
         // record rides String (the names are string literals at the call
@@ -192,5 +200,105 @@ fn dns_handle_typed_guard_leg() {
     let mut other = DefaultDataEvent;
     let mut flow = Flow::default();
     dns_handle_typed(&mut other, Some(&mut flow)); // must not panic
+    assert_eq!(flow.data_log_filtering_state, 0);
+}
+
+/// A3.2 Task 3.1: the full dns_handle_typed run populates the logger with the
+/// 5 num fields AND the 14 buf fields (ground cc:194-209 handle() logs
+/// num_fields then buf_fields; the buf leg rides the A3.2 dns_buf_* bridge +
+/// the log() BufField branch, extractors.rs:592-599). Fixture: fill_dns_session
+/// (id 0x1234, qclass 3, qtype 1, flags 0x0073) + questions=1 (a real response
+/// session carries a question; the class/qtype-name getters guard on
+/// hdr.questions != 0, dns_events.rs:259-266) + a query string + pkt_type UDP.
+/// Expected per the port's own getters on this fixture:
+/// - proto "UDP" (cc:70-74 map); query = resp_query
+/// - qclass_name "C_CHAOS" (class_name(3), dns_events.rs:129-140)
+/// - qtype_name "A" (qtype_name(1), dns_rr_decoder_impl.rs:38-40)
+/// - rcode_name "NXDOMAIN" (rcode 3 = flags & 0x000F, dns_events.rs:158-175)
+/// - AA/TC/RD/RA/rejected "F" (flags 0x0073 sets none of 0x0400/0x0200/0x0100/
+///   0x0080/0x8000; ground cc:102-135 renders bools "T"/"F")
+/// - answers/TTLs/auth/addl "" (null packet -> the get_rr_data legs leave the
+///   outputs empty, dns.rs:229-253)
+#[test]
+fn dns_buf_bridge_populates_logger() {
+    let mut data = DNSData::default();
+    fill_dns_session(&mut data);
+    data.hdr.questions = 1;
+    data.resp_query = "example.com.".to_string();
+    let mut ev = DnsResponseEvent::with_session(&data, std::ptr::null());
+    let mut flow = Flow::default();
+    flow.pkt_type = PKT_TYPE_UDP; // cc:70-74: UDP -> "UDP"
+
+    let mut rec = RecordingLogger::default();
+    // SAFETY (house pattern, extractors.rs:236-240 thin->wide widening):
+    // rec outlives the seat (tterm() below resets it before rec drops).
+    let thin: *mut RecordingLogger = &mut rec;
+    set_logger(thin as *mut dyn ExtractorLoggerFace);
+
+    dns_handle_typed(&mut ev, Some(&mut flow));
+
+    // reset the thread_local seat (hygiene; tterm is the ground cc:37-40 face)
+    ExtractorEvent::tterm();
+
+    assert_eq!(rec.opened, 1);
+    // the 5 num fields still ride (A3.1 unchanged)
+    assert_eq!(rec.u64_fields.len(), 5);
+    // the 14 buf fields in ground order (cc:147-163) with the fixture values.
+    // str_fields is empty on this path, so str_len_fields holds EXACTLY the
+    // buf emissions (the num fields ride u64_fields instead).
+    let got: Vec<(String, String)> = rec
+        .str_len_fields
+        .iter()
+        .map(|(n, v, _)| (n.clone(), v.clone()))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            ("proto".to_string(), "UDP".to_string()),
+            ("query".to_string(), "example.com.".to_string()),
+            ("qclass_name".to_string(), "C_CHAOS".to_string()),
+            ("qtype_name".to_string(), "A".to_string()),
+            ("rcode_name".to_string(), "NXDOMAIN".to_string()),
+            ("AA".to_string(), "F".to_string()),
+            ("TC".to_string(), "F".to_string()),
+            ("RD".to_string(), "F".to_string()),
+            ("RA".to_string(), "F".to_string()),
+            ("answers".to_string(), "".to_string()),
+            ("TTLs".to_string(), "".to_string()),
+            ("rejected".to_string(), "F".to_string()),
+            ("auth".to_string(), "".to_string()),
+            ("addl".to_string(), "".to_string()),
+        ]
+    );
+    // every emitted len == the value's byte length (add_field_str_len contract,
+    // extractors.rs:592-599: len = s.len())
+    for (_, v, len) in &rec.str_len_fields {
+        assert_eq!(*len, v.len(), "str_len must equal the value length");
+    }
+    assert_ne!(flow.data_log_filtering_state, 0);
+}
+
+/// A3.2 Task 3.2 guard leg: a non-dns event (kind 0) returns at the top-level
+/// kind guard BEFORE the filter, before num/buf population, before log() —
+/// the buf_fields leg never runs, so the logger gets NOTHING (0 fields of any
+/// kind) and no panic.
+#[test]
+fn dns_buf_guard_leg() {
+    let mut other = DefaultDataEvent;
+    let mut flow = Flow::default();
+
+    let mut rec = RecordingLogger::default();
+    // SAFETY (house pattern, extractors.rs:236-240 thin->wide widening):
+    // rec outlives the seat (tterm() below resets it before rec drops).
+    let thin: *mut RecordingLogger = &mut rec;
+    set_logger(thin as *mut dyn ExtractorLoggerFace);
+
+    dns_handle_typed(&mut other, Some(&mut flow)); // must not panic
+
+    ExtractorEvent::tterm();
+
+    assert_eq!(rec.opened, 0);
+    assert_eq!(rec.u64_fields.len(), 0);
+    assert_eq!(rec.str_len_fields.len(), 0);
     assert_eq!(flow.data_log_filtering_state, 0);
 }
