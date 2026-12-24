@@ -136,12 +136,12 @@ pub struct MPEventInfo {
     /// h :105 `MPEventType type`
     pub event_type: MPEventType,
     /// h :105 `std::shared_ptr<DataEvent> event` — opaque owner seat.
-    pub event: *const DataEvent,
+    pub event: *const dyn DataEvent,
 }
 
 impl MPEventInfo {
     /// h :106-:108 `MPEventInfo(shared_ptr<DataEvent> e, MPEventType t, unsigned id = 0)`.
-    pub fn new(event: *const DataEvent, event_type: MPEventType, pub_id: u32) -> Self {
+    pub fn new(event: *const dyn DataEvent, event_type: MPEventType, pub_id: u32) -> Self {
         Self { pub_id, event_type, event }
     }
 }
@@ -324,7 +324,7 @@ impl MPDataBus {
     /// cc :362-:386 `bool _publish(unsigned pid, unsigned eid, DataEvent& e, Flow* f)`
     /// — dispatch loop over the SubList. The Rust twin calls each handler's
     /// `handle` (data_bus.rs:138); the event/flow owners are opaque.
-    pub fn publish_raw(&mut self, pid: u32, eid: u32, e: &mut DataEvent, f: *mut std::ffi::c_void) -> bool {
+    pub fn publish_raw(&mut self, pid: u32, eid: u32, e: &mut dyn DataEvent, f: *mut std::ffi::c_void) -> bool {
         let key = PubSubKey(pid, eid);
         // cc :365-:370 auto it = mp_pub_sub.find(key); if not found, log + return false.
         let subs = match self.mp_pub_sub.get(&key) {
@@ -354,8 +354,8 @@ impl MPDataBus {
         let pub_res = if event_info.event.is_null() {
             false
         } else {
-            // SAFETY: the DataEvent owner is alive for the call.
-            let e = unsafe { &mut *(event_info.event as *mut DataEvent) };
+            // SAFETY: the dyn DataEvent owner is alive for the call.
+            let e = unsafe { &mut *(event_info.event as *mut dyn DataEvent) };
             self.publish_raw(pub_id, evt_id, e, std::ptr::null_mut())
         };
 

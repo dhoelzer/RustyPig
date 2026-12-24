@@ -14,7 +14,7 @@
 
 #![allow(non_camel_case_types)]
 
-use snort3::framework::data_bus::{BareDataEvent, DataBus, DataEvent, DataHandler, PubKey};
+use snort3::framework::data_bus::{BareDataEvent, DataBus, DataEvent, DataHandler, DefaultDataEvent, PubKey};
 use snort3::framework::reload_survivor_subscriptions::RSS_STATS;
 use std::sync::atomic::Ordering;
 
@@ -187,7 +187,7 @@ fn subscribe_then_publish_dispatches() {
     let h = Box::into_raw(Box::new(DataHandler::new("u33_h".as_ptr() as *const i8)));
     bus.subscribe_by_id(pid, 0, h);
 
-    let mut e = DataEvent::default();
+    let mut e = DefaultDataEvent::default();
     bus.publish_by_id(pid, 0, &mut e, std::ptr::null_mut());
 
     unsafe {
@@ -244,7 +244,7 @@ fn subscribers_of_unreached_index_is_empty() {
 fn publish_to_missing_index_is_noop() {
     // cc :220-:222 not all instances are full size; if idx >= size, return.
     let mut bus = DataBus::new();
-    let mut e = DataEvent::default();
+    let mut e = DefaultDataEvent::default();
     // publish to an index far beyond any registry — must not panic
     bus.publish_by_id(999, 999, &mut e, std::ptr::null_mut());
 }
@@ -266,7 +266,7 @@ fn publish_skips_dead_handlers() {
     bus.subscribe_by_id(pid, 0, h);
 
     let skips_before = RSS_STATS.dead_handler_skips.load(Ordering::Relaxed);
-    let mut e = DataEvent::default();
+    let mut e = DefaultDataEvent::default();
     bus.publish_by_id(pid, 0, &mut e, std::ptr::null_mut());
     let skips_after = RSS_STATS.dead_handler_skips.load(Ordering::Relaxed);
     assert_eq!(skips_after, skips_before + 1, "cc :231 dead handler bumps the skip peg");
@@ -279,7 +279,7 @@ fn publish_skips_dead_handlers() {
 #[test]
 fn data_event_base_defaults() {
     // h :53-:67 the base DataEvent returns nullptr for packet/data faces.
-    let e = DataEvent::default();
+    let e = DefaultDataEvent;
     assert!(e.get_packet().is_null());
     assert!(e.get_data().is_null());
     let mut len = 7;
