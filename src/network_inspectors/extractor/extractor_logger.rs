@@ -113,6 +113,20 @@ pub trait ExtractorLoggerFace {
     fn add_field_bool_list(&mut self, name: &str, value: &[bool]);
     fn open_record(&mut self);
     fn close_record(&mut self, id: ConnectorId);
+
+    /// Ground extractor_logger.h:63-64 — a NON-virtual inline on the concrete
+    /// base: `const snort::Connector::ID get_id(const char* service_name) const
+    /// { return output_conn->get_id(service_name); }`. The ground's json/csv
+    /// subclasses do NOT override it (they inherit the base inline), and the
+    /// ground's test recorders have no such seat, so the port's trait DEFAULT
+    /// is the ground's `Connector::get_id` default (framework/connector.h:119
+    /// `virtual const ID get_id(const char*) const { return null; }`) — i.e.
+    /// `ConnectorId::NULL`. `ExtractorLogger` overrides this with the real
+    /// `output_conn` delegation (see its trait impl).
+    fn get_id(&self, service_name: &str) -> ConnectorId {
+        let _ = service_name;
+        ConnectorId::NULL
+    }
 }
 
 /// cc :46 the C function-local `static ExtractorNullConnector
@@ -506,5 +520,13 @@ impl ExtractorLoggerFace for ExtractorLogger {
     /// qualified against the `&self` inherent — see add_header).
     fn close_record(&mut self, id: ConnectorId) {
         ExtractorLogger::close_record(&*self, id)
+    }
+
+    /// h :63-64 the NON-virtual inline `get_id` — delegate to the inherent
+    /// face. Trait `&self` == inherent `&self`, so the plain call resolves to
+    /// the inherent (no recursion). This is the arm the service subclasses'
+    /// `internal_tinit` reaches through the dyn seat (iii.b/iii.c).
+    fn get_id(&self, service_name: &str) -> ConnectorId {
+        self.get_id(service_name)
     }
 }
