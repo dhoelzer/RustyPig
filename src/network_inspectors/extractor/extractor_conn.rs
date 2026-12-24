@@ -39,24 +39,27 @@
 //!   file_lib.rs:182) so the subtraction is done in i64 and cast to u64 at
 //!   the ground's return boundary.
 //! - Ground pkt_type is a PktType enum; the port's Flow::pkt_type is u8
-//!   (flow.rs:242) with the ground discriminants (TCP=2, UDP=17, IP=4,
-//!   ICMP=1 — brief trusted fact). The maps/getters key on those u8
+//!   (flow.rs:242) with the ground discriminants (IP=1, TCP=2, UDP=3,
+//!   ICMP=4 — decode_data.h:45-48, cross-checked against the port's own
+//!   decode_data.rs:13-23). The maps/getters key on those u8
 //!   discriminants.
 
 use crate::flow::flow::Flow;
 use crate::stream::tcp::tcp_session::TcpSession;
 use crate::target_based::snort_protocols::ProtocolReference;
 
-// Ground PktType discriminants (framework/decode_data.h) — trusted fact:
-// TCP=2, UDP=17, IP=4, ICMP=1.
+// Ground PktType discriminants (framework/decode_data.h:45-48:
+// NONE, IP, TCP, UDP, ICMP, USER, FILE, PDU, MAX — implicit uint8_t
+// discriminants) — trusted fact, cross-checked against the port's own
+// decode_data.rs:13-23 PktType: IP=1, TCP=2, UDP=3, ICMP=4.
 /// ground: PktType::TCP (discriminant 2)
 pub const PKT_TYPE_TCP: u8 = 2;
-/// ground: PktType::UDP (discriminant 17)
-pub const PKT_TYPE_UDP: u8 = 17;
-/// ground: PktType::IP (discriminant 4)
-pub const PKT_TYPE_IP: u8 = 4;
-/// ground: PktType::ICMP (discriminant 1)
-pub const PKT_TYPE_ICMP: u8 = 1;
+/// ground: PktType::UDP (discriminant 3)
+pub const PKT_TYPE_UDP: u8 = 3;
+/// ground: PktType::IP (discriminant 1)
+pub const PKT_TYPE_IP: u8 = 1;
+/// ground: PktType::ICMP (discriminant 4)
+pub const PKT_TYPE_ICMP: u8 = 4;
 
 // --- Group A: the Flow-backed getters (ground cc:43-98) ---
 
