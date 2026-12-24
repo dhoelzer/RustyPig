@@ -645,12 +645,32 @@ impl Flow {
         };
         // ground: stash{this} / flow_data{this} (flow.h:496-497) — the owner
         // seat is the Flow itself. Raw self-pointer: dereferenced for
-        // sub_mem/add_mem accounting legs (null-guarded inside the stores),
-        // so no borrow/aliasing hazard while the Flow lives.
+        // sub_mem/add_mem accounting legs (null-guarded inside the stores).
+        // CAVEAT: this captures the pointer on the LOCAL `flow`; the return
+        // below MOVES the Flow, so the seat dangles and the accounting legs
+        // miss the live Flow. Callers that settle the Flow at a known address
+        // (FlowCache::allocate after Box::into_raw) MUST call attach_owner()
+        // to re-attach at the final address. See attach_owner below.
         let me = &mut flow as *mut Flow;
         flow.stash.set_owner(me);
         flow.flow_data.set_owner(me);
         flow
+    }
+
+    /// Re-attach the owner self-pointer AFTER the Flow has been moved to its
+    /// final address. ground: FlowStash stash{this} / FlowDataStore
+    /// flow_data{this} (flow.h:496-497) — in C++ the member address IS the
+    /// Flow address, so the owner is always correct. Rust cannot form a
+    /// self-pointer in a literal AND Flow::new() returns by value, so the
+    /// owner captured on the local in new() dangles after the move. Callers
+    /// that settle a Flow at a known address (e.g. FlowCache::allocate after
+    /// Box::into_raw) MUST call this so the add_mem/sub_mem accounting legs
+    /// reach the live Flow. DEVIATION from the ground ctor init, forced by
+    /// Rust's by-value return.
+    pub fn attach_owner(&mut self) {
+        let me: *mut Flow = self;
+        self.stash.set_owner(me);
+        self.flow_data.set_owner(me);
     }
 }
 

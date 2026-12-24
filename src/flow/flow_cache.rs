@@ -390,6 +390,14 @@ impl FlowCache {
         flow.key = key.clone();
         flow.pkt_type = key.pkt_type;
         let flow_ptr = Box::into_raw(flow);
+        // ground: the Flow's owner self-pointer is its own address (C++
+        // {this} member-init, flow.h:496-497); Rust's Box::into_raw moved the
+        // Flow, so re-attach the owner at the final address.
+        // SAFETY: flow_ptr was just returned by Box::into_raw and points to
+        // the live, initialized Flow at its final address; nothing else
+        // aliases it yet (push() below only records the pointer in the hash
+        // table). attach_owner writes the store seats through that pointer.
+        unsafe { (*flow_ptr).attach_owner(); }
         self.push(flow_ptr);
 
         // ground: flow = (Flow*)hash_table->get(key, to_utype(key->pkt_type));
