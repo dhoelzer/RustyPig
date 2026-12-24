@@ -159,6 +159,67 @@ fn dns_events_faces_callable() {
 }
 
 #[test]
+fn simple_getters_read_the_session() {
+    // A2.5: the 14 simple DnsResponseEvent getters are wired to the landed
+    // DNSData; ground bodies dns_events.cc:145-246.
+    use snort3::pub_sub::dns_events::DnsResponseEvent;
+    use snort3::service_inspectors::dns::dns::DNSData;
+    use snort3::service_inspectors::dns::dns_rr_decoder_impl::qtype_name;
+
+    let mut data = DNSData::default();
+    data.hdr.id = 0x1234;
+    // RESPONSE(0x8000) | AUTHORITATIVE(0x0400) | rcode bits 0x0003 = 0x8403
+    data.hdr.flags = 0x8400 | 0x0400 | 0x0003;
+    data.hdr.questions = 1;
+    data.hdr.answers = 1;
+    data.curr_q.type_ = 16;
+    data.curr_q.dns_class = 1;
+    data.resp_query = "example.com".to_string();
+
+    let event = DnsResponseEvent::with_session(&data, std::ptr::null());
+
+    assert_eq!(event.get_trans_id(), 0x1234);
+    assert_eq!(event.get_query(), "example.com");
+    assert_eq!(event.get_query_class(), 1);
+    assert_eq!(event.get_query_class_name(), "C_INTERNET");
+    assert_eq!(event.get_query_type(), 16);
+    // ground dns_events.cc:173-179 -> qtype_name(16); the ported map
+    // (dns_rr_decoder_impl.rs:55) has 16 => "TXT" (28 => "AAAA").
+    assert_eq!(event.get_query_type_name(), qtype_name(16));
+    assert_eq!(event.get_query_type_name(), "TXT");
+    assert_eq!(event.get_rcode(), 3);
+    assert_eq!(event.get_rcode_name(), "NXDOMAIN");
+    assert!(event.get_aa()); // 0x0400 set in flags
+    assert!(!event.get_tc()); // 0x0200 not set
+    assert!(!event.get_rd()); // 0x0100 not set
+    assert!(!event.get_ra()); // 0x0080 not set
+    // Z bits are 0x0010|0x0020|0x0040 = 0x0070; 0x8403 & 0x0070 == 0
+    assert_eq!(event.get_z(), 0);
+    // ground cc:236-246: RESPONSE set; rcode bits != 0 but questions != 0 ->
+    // first branch false; answers=1 -> not all-zero -> false.
+    assert!(!event.get_rejected());
+
+    // Null-session leg (documented deviation: `new()` yields null session;
+    // ground's reference is never null). All getters return zeros/empties
+    // without panicking.
+    let null_event = DnsResponseEvent::new();
+    assert_eq!(null_event.get_trans_id(), 0);
+    assert_eq!(null_event.get_query(), "");
+    assert_eq!(null_event.get_query_class(), 0);
+    assert_eq!(null_event.get_query_class_name(), "");
+    assert_eq!(null_event.get_query_type(), 0);
+    assert_eq!(null_event.get_query_type_name(), "");
+    assert_eq!(null_event.get_rcode(), 0);
+    assert_eq!(null_event.get_rcode_name(), "");
+    assert!(!null_event.get_aa());
+    assert!(!null_event.get_tc());
+    assert!(!null_event.get_rd());
+    assert!(!null_event.get_ra());
+    assert_eq!(null_event.get_z(), 0);
+    assert!(!null_event.get_rejected());
+}
+
+#[test]
 fn typed_dns_events_ride_the_trait_object_bus() {
     // A2: ground dns.cc:1314 publishes DnsResponseDataEvents as DNS_RESPONSE_DATA;
     // dns.cc:1316-1317 constructs a stack DnsResponseEvent and publishes it as
