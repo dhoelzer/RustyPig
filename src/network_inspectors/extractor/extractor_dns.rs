@@ -44,8 +44,10 @@
 use crate::flow::flow::Flow;
 use crate::framework::data_bus::DataEvent;
 use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
-use crate::network_inspectors::extractor::extractors::{ExtractorEvent, NumGetFn};
+use crate::network_inspectors::extractor::extractors::{BufGetFn, ExtractorEvent, NumGetFn};
 use crate::pub_sub::dns_events::{DNS_RESPONSE_EVENT_KIND, DnsResponseEvent};
+use std::cell::RefCell;
+use std::ffi::{CString, c_char};
 
 // Ground PktType discriminants (framework/decode_data.h:45-48:
 // NONE, IP, TCP, UDP, ICMP, USER, FILE, PDU, MAX — implicit uint8_t
@@ -332,18 +334,221 @@ pub static DNS_NUM_GETTER_FIELDS: [(&str, NumGetFn); 5] = [
     ("Z", dns_bridge_Z),
 ];
 
+// ---------------------------------------------------------------------
+// A3.2 — the dns buf-getter bridge (ground cc:76-145, cc:147-163).
+// ---------------------------------------------------------------------
+
+thread_local! {
+    /// A3.2 buf-bridge scratch: owns the NUL-terminated bytes behind the
+    /// *const c_char each dns buf getter hands log() during dns_handle_typed.
+    /// ONE CString at a time, reset per getter call; log() reads each pointer
+    /// immediately after its getter (extractors.rs:592-599), so the contents
+    /// outlive every read.
+    static DNS_BUF_CSTR: RefCell<Option<CString>> = RefCell::new(None);
+}
+
+/// Convert `s` to a *const c_char valid until the NEXT dns_buf_* call on this
+/// thread. DNS tab-strings never contain interior NUL, so CString::new only
+/// fails on an interior NUL (absent in practice); unwrap_or_default yields ""
+/// there (the ground's .c_str() would truncate at the NUL — same empty-ish end).
+fn dns_buf_cstr(s: &str) -> *const c_char {
+    DNS_BUF_CSTR.with(|seat| {
+        let cs = CString::new(s).unwrap_or_default();
+        let ptr = cs.as_ptr();
+        *seat.borrow_mut() = Some(cs);
+        ptr
+    })
+}
+
+/// cc:76-80 get_proto — Flow-only (no event cast; ground reads f->pkt_type
+/// through pkttype_to_protocol, cc:70-74); unknown pkt_type -> "".
+fn dns_buf_proto(_event: &dyn DataEvent, flow: &Flow) -> *const c_char {
+    dns_buf_cstr(get_proto(flow))
+}
+
+/// cc:82-85 get_query — guarded-cast buf shim.
+fn dns_buf_query(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; the bus hands the dns extractor ONLY
+        // DnsResponseEvent on (dns_pub_key, DNS_RESPONSE) (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_query(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// cc:87-90 get_qclass_name — guarded-cast buf shim.
+fn dns_buf_qclass_name(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_qclass_name(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// cc:92-95 get_qtype_name — guarded-cast buf shim.
+fn dns_buf_qtype_name(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_qtype_name(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// cc:97-100 get_rcode_name — guarded-cast buf shim.
+fn dns_buf_rcode_name(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_rcode_name(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// cc:102-105 get_AA — guarded-cast buf shim; ground renders bool "T"/"F".
+#[allow(non_snake_case)]
+fn dns_buf_AA(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(if get_AA(typed) { "T" } else { "F" })
+    } else {
+        dns_buf_cstr("F") // guard leg: mismatched kind -> ground's cast is UB; "F"
+    }
+}
+
+/// cc:107-110 get_TC — guarded-cast buf shim; ground renders bool "T"/"F".
+#[allow(non_snake_case)]
+fn dns_buf_TC(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(if get_TC(typed) { "T" } else { "F" })
+    } else {
+        dns_buf_cstr("F") // guard leg: mismatched kind -> ground's cast is UB; "F"
+    }
+}
+
+/// cc:112-115 get_RD — guarded-cast buf shim; ground renders bool "T"/"F".
+#[allow(non_snake_case)]
+fn dns_buf_RD(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(if get_RD(typed) { "T" } else { "F" })
+    } else {
+        dns_buf_cstr("F") // guard leg: mismatched kind -> ground's cast is UB; "F"
+    }
+}
+
+/// cc:117-120 get_RA — guarded-cast buf shim; ground renders bool "T"/"F".
+#[allow(non_snake_case)]
+fn dns_buf_RA(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(if get_RA(typed) { "T" } else { "F" })
+    } else {
+        dns_buf_cstr("F") // guard leg: mismatched kind -> ground's cast is UB; "F"
+    }
+}
+
+/// cc:122-125 get_answers — guarded-cast buf shim.
+fn dns_buf_answers(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_answers(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// cc:127-130 get_TTLs — guarded-cast buf shim.
+#[allow(non_snake_case)]
+fn dns_buf_TTLs(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_TTLs(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// cc:132-135 get_rejected — guarded-cast buf shim; ground renders bool "T"/"F".
+fn dns_buf_rejected(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(if get_rejected(typed) { "T" } else { "F" })
+    } else {
+        dns_buf_cstr("F") // guard leg: mismatched kind -> ground's cast is UB; "F"
+    }
+}
+
+/// cc:137-140 get_auth — guarded-cast buf shim.
+fn dns_buf_auth(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_auth(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// cc:142-145 get_addl — guarded-cast buf shim.
+fn dns_buf_addl(event: &dyn DataEvent, _flow: &Flow) -> *const c_char {
+    if event.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: kind checked above; see dns_buf_query (cc:183-184).
+        let typed = unsafe { &*(event as *const dyn DataEvent as *const DnsResponseEvent) };
+        dns_buf_cstr(get_addl(typed))
+    } else {
+        dns_buf_cstr("") // guard leg: mismatched kind -> empty
+    }
+}
+
+/// The 14-entry dns buf getter table (name + guarded-cast fn) — the port ride
+/// of ground's sub_buf_getters map (cc:147-163): names/order verbatim.
+pub static DNS_BUF_GETTER_FIELDS: [(&str, BufGetFn); 14] = [
+    ("proto", dns_buf_proto),
+    ("query", dns_buf_query),
+    ("qclass_name", dns_buf_qclass_name),
+    ("qtype_name", dns_buf_qtype_name),
+    ("rcode_name", dns_buf_rcode_name),
+    ("AA", dns_buf_AA),
+    ("TC", dns_buf_TC),
+    ("RD", dns_buf_RD),
+    ("RA", dns_buf_RA),
+    ("answers", dns_buf_answers),
+    ("TTLs", dns_buf_TTLs),
+    ("rejected", dns_buf_rejected),
+    ("auth", dns_buf_auth),
+    ("addl", dns_buf_addl),
+];
+
 /// Ground extractor_dns.cc:194-209 DnsResponseExtractor::handle — filter,
 /// then log the field maps. The port's dns field maps are TAG tables; this
-/// TEMPLATE unit builds a minimal ExtractorEvent with num_fields from the
-/// typed getters and logs it (the brief's Task 4: wire ONLY trans_id/
-/// qclass/qtype/rcode/Z — the 5 num getters; full tag-table->DataField
-/// population is A3.2; the buf/str legs are DOCUMENTED-DEFERRED — ground's
-/// buf getters end in .c_str() (cc:82-145), the port's dns buf getters are
-/// &str, and the C-string bridge rides A3.2).
+/// unit builds a minimal ExtractorEvent with num_fields from the
+/// typed getters (A3.1) and buf_fields from the 14-entry buf bridge
+/// (A3.2: the dns_buf_* shims + DNS_BUF_GETTER_FIELDS above; the ground's
+/// buf getters end in .c_str() (cc:82-145) — the C-string leg rides the
+/// per-call-reset DNS_BUF_CSTR seat, valid because log()'s BufField branch
+/// reads each pointer immediately after its getter, extractors.rs:592-599)
+/// and logs both (the brief's Task 2). Full tag-table->DataField population
+/// for the remaining vectors (nts/sip/dbl/str) stays DEFERRED.
 ///
 /// DEVIATIONS:
 /// - the ground ctor's append loop (cc:169-186) covers nts/sip/num/sub_num/
-///   sub_buf; the minimal template populates num_fields ONLY (brief :164).
+///   sub_buf; the minimal template populates num_fields (A3.1) + buf_fields
+///   (A3.2).
 /// - `extractor_stats.total_events++` (cc:202) — the Extractor stats seat is
 ///   NOT ported; DEFERRED.
 /// - the ground's Profile guard (cc:196) — the perf-stats seat is NOT
@@ -364,6 +569,13 @@ pub fn dns_handle_typed(event: &mut dyn DataEvent, flow: Option<&mut Flow>) {
     let mut ev = ExtractorEvent::new(ServiceType::from_value(ServiceValue::Dns), true, 0);
     for (name, _) in sub_num_getters() {
         ExtractorEvent::append(&mut ev.num_fields, &DNS_NUM_GETTER_FIELDS, name);
+    }
+    // A3.2: populate buf_fields from the 14-entry buf bridge table via the
+    // SAME append pattern (cc:169-186, slice: sub_num + sub_buf); log()'s
+    // BufField branch (extractors.rs:592-599) then logs them — no logging
+    // code here.
+    for (name, _) in sub_buf_getters() {
+        ExtractorEvent::append(&mut ev.buf_fields, &DNS_BUF_GETTER_FIELDS, name);
     }
 
     // cc:198-199  if (!filter(flow)) return; — filter mutates flow's
