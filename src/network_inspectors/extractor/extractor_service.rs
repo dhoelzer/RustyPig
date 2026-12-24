@@ -690,3 +690,186 @@ pub fn validate_fields(sbp: &ServiceBlueprint, vals: &[String]) {
         }
     }
 }
+
+// ==========================================================================
+// A3.3c-viii — the remaining NINE per-protocol ServiceBlueprint tables
+// (ground extractor_service.cc: Http cc:305, Ftp cc:420, Ssl cc:470, Conn
+// cc:512, Dns cc:555, Quic cc:608, File cc:649, IpsUser cc:697, Builtin
+// cc:743). The ssh blueprint already landed in A3.3c-iii.a
+// (SSH_SERVICE_BLUEPRINT, extractor_service.rs:198). These are STATIC string
+// tables — the ground's `const ServiceBlueprint …::blueprint` bodies — so the
+// port rides the house `&'static [&'static str]` idiom (the same stand-in
+// SSH_SERVICE_BLUEPRINT uses), verbatim field/event order preserved. They
+// unblock the validate() per-protocol dispatch (extractor_service.cc:238-303),
+// which is a ServiceValue -> blueprint match.
+// ==========================================================================
+
+/// Ground cc:305 HttpExtractorService::blueprint — events {"eot"}, 19 fields.
+pub const HTTP_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["eot"],
+    supported_fields: &[
+        "method", "host", "uri", "user_agent", "referrer", "origin", "version",
+        "status_code", "status_msg", "trans_depth", "request_body_len",
+        "response_body_len", "info_code", "info_msg", "proxied",
+        "orig_filenames", "resp_filenames", "orig_mime_types", "resp_mime_types",
+    ],
+};
+
+/// Ground cc:420 FtpExtractorService::blueprint — events {"request","response",
+/// "eot"}, 10 fields.
+pub const FTP_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["request", "response", "eot"],
+    supported_fields: &[
+        "command", "arg", "user", "reply_code", "reply_msg", "file_size",
+        "data_channel.passive", "data_channel.orig_h", "data_channel.resp_h",
+        "data_channel.resp_p",
+    ],
+};
+
+/// Ground cc:470 SslExtractorService::blueprint — events {"tls_metadata_event"},
+/// 8 fields.
+pub const SSL_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["tls_metadata_event"],
+    supported_fields: &[
+        "version", "server_name", "curve", "cipher", "subject", "issuer",
+        "validation_status", "module_identifier",
+    ],
+};
+
+/// Ground cc:512 ConnExtractorService::blueprint — events {"eof"}, 9 fields.
+pub const CONN_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["eof"],
+    supported_fields: &[
+        "proto", "service", "orig_pkts", "resp_pkts", "duration", "orig_bytes",
+        "resp_bytes", "history", "conn_state",
+    ],
+};
+
+/// Ground cc:555 DnsExtractorService::blueprint — events {"response"}, 19
+/// fields.
+pub const DNS_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["response"],
+    supported_fields: &[
+        "proto", "trans_id", "query", "qclass", "qclass_name", "qtype",
+        "qtype_name", "rcode", "rcode_name", "AA", "TC", "RD", "RA", "Z",
+        "answers", "TTLs", "rejected", "auth", "addl",
+    ],
+};
+
+/// Ground cc:608 QuicExtractorService::blueprint — events {"handshake"}, 7
+/// fields.
+pub const QUIC_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["handshake"],
+    supported_fields: &[
+        "version", "client_initial_dcid", "client_scid", "server_name",
+        "client_protocol", "server_scid", "history",
+    ],
+};
+
+/// Ground cc:649 FileExtractorService::blueprint — events {"eof"}, 14 fields.
+pub const FILE_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["eof"],
+    supported_fields: &[
+        "fuid", "source", "analyzers", "mime_type", "filename", "is_orig",
+        "seen_bytes", "total_bytes", "duration", "timedout", "extracted",
+        "extracted_cutoff", "extracted_size", "sha256",
+    ],
+};
+
+/// Ground cc:697 IpsUserExtractorService::blueprint — events {"ips_logging",
+/// "context_logging"}, 10 fields.
+pub const IPS_USER_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["ips_logging", "context_logging"],
+    supported_fields: &[
+        "action", "ips_action", "ids_reason", "sid", "gid", "rev", "msg",
+        "refs", "proto", "source",
+    ],
+};
+
+/// Ground cc:743 BuiltinExtractorService::blueprint — events {"builtin"}, 5
+/// fields.
+pub const BUILTIN_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    supported_events: &["builtin"],
+    supported_fields: &["sid", "gid", "msg", "proto", "source"],
+};
+
+// ==========================================================================
+// A3.3c-viii (cont.) — the extractor SERVICE base's validate() face (ground
+// extractor_service.cc:238-303). It ParseError's an empty on_events, then
+// dispatches on the service to validate_events/validate_fields against THAT
+// service's blueprint. The ground's `switch (cfg.service)` is a C++ enum
+// switch; the port's ServiceType is a STRUCT wrapping ServiceValue, so the
+// dispatch is a Rust `match` on cfg.service.value() (the ServiceValue
+// discriminant) — the same representable stand-in the make_service deviation
+// documents. ANY/default ParseError "'%s' service is not supported".
+// ==========================================================================
+
+/// Ground cc:238-303 `void ExtractorService::validate(const ServiceConfig&
+/// cfg)`.
+pub fn validate(cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig) {
+    use crate::network_inspectors::extractor::extractor_enums::ServiceValue;
+    // cc:240-241: if (cfg.on_events.empty()) ParseError("%s service misses
+    // on_events field", cfg.service.c_str());
+    if cfg.on_events.is_empty() {
+        crate::log::log_errors::parse_error(
+            "%s service misses on_events field",
+            &[crate::utils::cfmt::Arg::S(Some(cfg.service.c_str().to_string().into()))],
+        );
+    }
+    // cc:243-302: switch (cfg.service) { case …: validate_events(…blueprint,
+    // cfg.on_events); validate_fields(…blueprint, cfg.fields); break; … }.
+    // IPS_BUILTIN / IPS_USER validate_fields FIRST then validate_events (the
+    // ground's order, cc:288-289 / cc:295-296) — preserved.
+    match cfg.service.value() {
+        ServiceValue::Http => {
+            validate_events(&HTTP_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&HTTP_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::Ssh => {
+            validate_events(&SSH_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&SSH_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::Ftp => {
+            validate_events(&FTP_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&FTP_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::Ssl => {
+            validate_events(&SSL_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&SSL_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::Conn => {
+            validate_events(&CONN_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&CONN_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::Dns => {
+            validate_events(&DNS_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&DNS_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::Quic => {
+            validate_events(&QUIC_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&QUIC_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::File => {
+            validate_events(&FILE_SERVICE_BLUEPRINT, &cfg.on_events);
+            validate_fields(&FILE_SERVICE_BLUEPRINT, &cfg.fields);
+        }
+        ServiceValue::IpsBuiltin => {
+            // ground cc:288-289: validate_fields FIRST, then validate_events.
+            validate_fields(&BUILTIN_SERVICE_BLUEPRINT, &cfg.fields);
+            validate_events(&BUILTIN_SERVICE_BLUEPRINT, &cfg.on_events);
+        }
+        ServiceValue::IpsUser => {
+            // ground cc:295-296: validate_fields FIRST, then validate_events.
+            validate_fields(&IPS_USER_SERVICE_BLUEPRINT, &cfg.fields);
+            validate_events(&IPS_USER_SERVICE_BLUEPRINT, &cfg.on_events);
+        }
+        // cc:299-302: case ANY / default: ParseError("'%s' service is not
+        // supported", cfg.service.c_str());
+        ServiceValue::Any | ServiceValue::Max => {
+            crate::log::log_errors::parse_error(
+                "'%s' service is not supported",
+                &[crate::utils::cfmt::Arg::S(Some(cfg.service.c_str().to_string().into()))],
+            );
+        }
+    }
+}
