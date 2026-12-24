@@ -21,7 +21,11 @@
 //!   analog in the ported code (the row-75 http_body_event.rs:15 and
 //!   row-80 cip_events.rs:18 precedents record the same absence), so
 //!   BOTH structs ride STANDALONE with the base omitted. The h:47 /
-//!   h:76 `: public snort::DataEvent` never crosses the wall.
+//!   h:76 `: public snort::DataEvent` never crosses the wall. A3.3b
+//!   lands the event_kind discriminant for SshAlgoEvent ONLY (the A1
+//!   DataEvent trait, `impl DataEvent for SshAlgoEvent` below); SshEvent
+//!   still rides standalone, and SshAlgoEvent's other base faces stay at
+//!   the A1 trait defaults (ground h:76-:111 overrides none).
 //! - The C `const snort::Packet* packet` member (h:71) rides `*const
 //!   u8` for the same reason `snort::Packet` is not landed as a Rust
 //!   struct (the row-80 cip_events.rs:29 precedent); the event only
@@ -44,6 +48,18 @@
 //!   `unnamed[NUM_KEXINIT_LISTS]` arm verbatim; union-field access is
 //!   `unsafe` in Rust (the C type-punning leg), so each getter wraps
 //!   the read in `unsafe`.
+//!
+//! A3.3b update: the C base `snort::DataEvent` now crosses the wall for
+//! SshAlgoEvent ONLY — the A1 trait (crate::framework::data_bus::DataEvent,
+//! data_bus.rs:102-118) is landed and `impl DataEvent for SshAlgoEvent`
+//! rides below with the event_kind discriminant (SSH_ALGO_EVENT_KIND, the
+//! dns A2 precedent dns_events.rs:83 + :504-509; ground ssh_events.h:76
+//! `: public snort::DataEvent`). SshEvent still rides STANDALONE, and
+//! SshAlgoEvent's other base faces (get_packet/get_data/get_data_with_len/
+//! get_normalized_data) stay at the A1 trait defaults (ground h:76-:111
+//! overrides none).
+
+use crate::framework::data_bus::DataEvent;
 
 /// C `struct SshEventIds { enum : unsigned { STATE_CHANGE, ALGORITHM,
 /// num_ids }; };` (h:29). The `STATE_CHANGE`/`ALGORITHM` enumerators
@@ -60,6 +76,18 @@ impl SshEventIds {
     pub const ALGORITHM: u32 = 1;
     pub const SSH_EVENT_IDS_NUM_IDS: u32 = 2;
 }
+
+/// A3.3b: the typed-event discriminant for SshAlgoEvent — kind 1
+/// (SshEventIds::ALGORITHM; 0 is the DataEvent untyped default,
+/// data_bus.rs:118). The typed-handler bridge (A3.3c) checks this
+/// BEFORE the guarded cast — the Rust encoding of ground's compile-time
+/// `static_cast<const SshAlgoEvent*>` justification (extractor_ssh.cc:502,
+/// the (pub_key, evt_id) subscription pairing). PER-TYPE discriminant:
+/// dns uses DNS_RESPONSE_EVENT_KIND=1 for DnsResponseEvent (dns_events.rs:83);
+/// ssh uses SSH_ALGO_EVENT_KIND=1 for SshAlgoEvent. Both being 1 is correct
+/// (ground pairs (pub_key, evt_id) per module: ssh_pub_key = ("ssh", 2),
+/// dns_pub_key = ("dns", ...)) — NOT a global registry.
+pub const SSH_ALGO_EVENT_KIND: u32 = SshEventIds::ALGORITHM;
 
 /// C h:31 `const snort::PubKey ssh_pub_key { "ssh",
 /// SshEventIds::num_ids };` — the C `PubKey` struct (framework/
@@ -296,5 +324,20 @@ impl SshAlgoEvent {
     /// direction; }`
     pub fn get_direction(&self) -> u8 {
         self.direction
+    }
+}
+
+/// A3.3b: ground ssh_events.h:76 `class SO_PUBLIC SshAlgoEvent : public
+/// snort::DataEvent` — the A1 substrate for the ssh bridge (A3.3c). Mirrors
+/// the dns A2 precedent (dns_events.rs:504-509): the ONE addition is the
+/// event_kind() discriminant; the base faces (get_packet/get_data/
+/// get_data_with_len/get_normalized_data) stay at the A1 trait DEFAULTS
+/// (data_bus.rs:102-118). SshAlgoEvent is the discriminant target of the ssh
+/// handle's cast (extractor_ssh.cc:502 casts `&event` to `SshAlgoEvent`).
+impl DataEvent for SshAlgoEvent {
+    /// The path adjustment (brief Task 1 step 3): SSH_ALGO_EVENT_KIND lives
+    /// in THIS module (ssh_events.rs), so the const rides bare — no `super::`.
+    fn event_kind(&self) -> u32 {
+        SSH_ALGO_EVENT_KIND
     }
 }
