@@ -15,7 +15,13 @@ impl ExtractorSsh {
 // ---------------------------------------------------------------------
 
 use std::ffi::{CString, c_char};
+use std::ffi::CStr;
 
+use crate::flow::flow_data::FlowData;
+use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
+use crate::network_inspectors::extractor::extractor_flow_data::{ExtractorFlowData, get_data_id};
+// Re-export the trait under its name so the twin can import it from this module.
+pub use crate::network_inspectors::extractor::extractor_flow_data::HasServiceType;
 use crate::protocols::packet::{PKT_FROM_CLIENT, PKT_FROM_SERVER};
 use crate::pub_sub::ssh_events::SshAlgoEvent;
 
@@ -261,4 +267,146 @@ pub fn ssh_match(client: &str, server: &str) -> String {
         }
     }
     String::new()
+}
+
+/// ground extractor_ssh.cc:171-252 `class SshExtractorFlowData : public
+/// ExtractorFlowData`. The flow-data state class the ssh handle accumulates
+/// across two events. The owner ref (cc:188 `SshExtractor& owner`) + the dtor
+/// dump/add_ref/rem_ref (cc:181-189) ride an OPAQUE owner seat (ExtractorSsh is
+/// a stub) — DEFERRED to the handle unit (A3.3c-ii); NOTE the deviation.
+/// `ts` (cc:205 `struct timeval`) rides an i64 microsecond seat (house
+/// time_t->i64 convention); `direction` (cc:206 `const char*` default "") rides
+/// a String (soundness; NOTE the deviation).
+#[repr(C)]
+pub struct SshExtractorFlowData {
+    // base-at-offset-0: the ExtractorFlowData base is the FIRST field (the
+    // C++ inheritance layout; the rate-filter precedent extractor_rate_filter.rs:169).
+    base: ExtractorFlowData,
+    pub cipher_c2s: String,   // cc:197
+    pub cipher_s2c: String,   // cc:198
+    pub mac_c2s: String,      // cc:199
+    pub mac_s2c: String,      // cc:200
+    pub comp_c2s: String,     // cc:201
+    pub comp_s2c: String,     // cc:202
+    pub kex: String,          // cc:203
+    pub host: String,         // cc:204
+    pub version_c2s: String,  // cc:205 (ground version_c2s)
+    pub version_s2s: String,  // cc:205 (ground version_s2s)
+    pub ts: i64,              // cc:205 `struct timeval ts` -> i64 micro seat
+    pub direction: String,    // cc:206 `const char* direction = ""` -> String
+    pub version: u8,          // cc:207 `uint8_t version = 0`
+    pub event_version_direction: u8,    // cc:208
+    pub event_validation_direction: u8, // cc:209
+    owner: *mut std::ffi::c_void,       // cc:188 `SshExtractor& owner` opaque seat
+}
+
+impl HasServiceType for SshExtractorFlowData {
+    /// ground cc:175 `static constexpr ServiceType type_id = ServiceType::SSH;`
+    /// (rides an associated fn; the const face is blocked by the non-const
+    /// ServiceType::from_value + private field — see HasServiceType note).
+    fn service_type() -> ServiceType {
+        ServiceType::from_value(ServiceValue::Ssh)
+    }
+}
+
+impl SshExtractorFlowData {
+    /// ground cc:176-180 ctor `SshExtractorFlowData(SshExtractor& owner, const
+    /// Flow& origin) : ExtractorFlowData(origin, type_id), owner(owner)`.
+    pub fn new(owner: *mut std::ffi::c_void, origin_flow: *const std::ffi::c_void) -> Self {
+        Self {
+            base: ExtractorFlowData::new(origin_flow, Self::service_type()),
+            cipher_c2s: String::new(), cipher_s2c: String::new(),
+            mac_c2s: String::new(),    mac_s2c: String::new(),
+            comp_c2s: String::new(),   comp_s2c: String::new(),
+            kex: String::new(),        host: String::new(),
+            version_c2s: String::new(), version_s2s: String::new(),
+            ts: 0, direction: String::new(), version: 0,
+            event_version_direction: 0, event_validation_direction: 0,
+            owner,
+        }
+    }
+
+    /// ground cc:359-377 `reset()` — clears ALL fields.
+    pub fn reset(&mut self) {
+        self.cipher_c2s.clear(); self.cipher_s2c.clear();
+        self.mac_c2s.clear();    self.mac_s2c.clear();
+        self.comp_c2s.clear();   self.comp_s2c.clear();
+        self.kex.clear();        self.host.clear();
+        self.version_c2s.clear(); self.version_s2s.clear();
+        self.ts = 0; self.direction.clear(); self.version = 0;
+        self.event_version_direction = 0; self.event_validation_direction = 0;
+    }
+
+    /// ground cc:379-389 `half_reset()` — clears ONLY the 8 cipher/mac/comp/
+    /// kex/host strings (NOT version_*, NOT ts, NOT direction, NOT version,
+    /// NOT the event_*_direction flags).
+    pub fn half_reset(&mut self) {
+        self.cipher_c2s.clear(); self.cipher_s2c.clear();
+        self.mac_c2s.clear();    self.mac_s2c.clear();
+        self.comp_c2s.clear();   self.comp_s2c.clear();
+        self.kex.clear();        self.host.clear();
+    }
+
+    /// ground cc:239-247 `merge()` — append "," only when c2s != s2c.
+    fn merge(&mut self) {
+        if self.cipher_c2s != self.cipher_s2c {
+            self.cipher_c2s.push(',');
+            self.cipher_c2s.push_str(&self.cipher_s2c);
+        }
+        if self.mac_c2s != self.mac_s2c {
+            self.mac_c2s.push(',');
+            self.mac_c2s.push_str(&self.mac_s2c);
+        }
+        if self.comp_c2s != self.comp_s2c {
+            self.comp_c2s.push(',');
+            self.comp_c2s.push_str(&self.comp_s2c);
+        }
+    }
+
+    /// Test helper for the private ground merge (cc:239).
+    pub fn merge_for_test(&mut self) { self.merge(); }
+
+    /// ground cc:211-222 `merge_with_client(const SshAlgoEvent& event)` — the
+    /// EVENT value is the FIRST match arg, the accumulator is SECOND.
+    pub fn merge_with_client(&mut self, event: &SshAlgoEvent) {
+        // SAFETY: the getters return NUL-terminated seats (cstr_arg's contract).
+        self.cipher_c2s = ssh_match(&unsafe { cstr_arg(event.get_encryption_algorithms_client_to_server()) }, &self.cipher_c2s);
+        self.cipher_s2c = ssh_match(&unsafe { cstr_arg(event.get_encryption_algorithms_server_to_client()) }, &self.cipher_s2c);
+        self.mac_c2s    = ssh_match(&unsafe { cstr_arg(event.get_mac_algorithms_client_to_server()) }, &self.mac_c2s);
+        self.mac_s2c    = ssh_match(&unsafe { cstr_arg(event.get_mac_algorithms_server_to_client()) }, &self.mac_s2c);
+        self.comp_c2s   = ssh_match(&unsafe { cstr_arg(event.get_compression_algorithms_client_to_server()) }, &self.comp_c2s);
+        self.comp_s2c   = ssh_match(&unsafe { cstr_arg(event.get_compression_algorithms_server_to_client()) }, &self.comp_s2c);
+        self.kex        = ssh_match(&unsafe { cstr_arg(event.get_kex_algorithms()) }, &self.kex);
+        self.host       = ssh_match(&unsafe { cstr_arg(event.get_server_host_key_algorithms()) }, &self.host);
+        self.merge();
+    }
+
+    /// ground cc:224-237 `merge_with_server(const SshAlgoEvent& event)` — the
+    /// ACCUMULATOR is FIRST, the event value is SECOND.
+    pub fn merge_with_server(&mut self, event: &SshAlgoEvent) {
+        // SAFETY: the getters return NUL-terminated seats (cstr_arg's contract).
+        self.cipher_c2s = ssh_match(&self.cipher_c2s, &unsafe { cstr_arg(event.get_encryption_algorithms_client_to_server()) });
+        self.cipher_s2c = ssh_match(&self.cipher_s2c, &unsafe { cstr_arg(event.get_encryption_algorithms_server_to_client()) });
+        self.mac_c2s    = ssh_match(&self.mac_c2s, &unsafe { cstr_arg(event.get_mac_algorithms_client_to_server()) });
+        self.mac_s2c    = ssh_match(&self.mac_s2c, &unsafe { cstr_arg(event.get_mac_algorithms_server_to_client()) });
+        self.comp_c2s   = ssh_match(&self.comp_c2s, &unsafe { cstr_arg(event.get_compression_algorithms_client_to_server()) });
+        self.comp_s2c   = ssh_match(&self.comp_s2c, &unsafe { cstr_arg(event.get_compression_algorithms_server_to_client()) });
+        self.kex        = ssh_match(&self.kex, &unsafe { cstr_arg(event.get_kex_algorithms()) });
+        self.host       = ssh_match(&self.host, &unsafe { cstr_arg(event.get_server_host_key_algorithms()) });
+        self.merge();
+    }
+}
+
+/// Convert a SshAlgoEvent getter's `*const u8` (a NUL-terminated C string
+/// seat) to a String. The getter may return the empty-string seat, so this
+/// yields "" for it. unsafe: the pointer is a NUL-terminated seat owned by the
+/// event's Algorithms union.
+/// SAFETY: the SshAlgoEvent algorithm getters return NUL-terminated `*const u8`
+/// seats (ssh_events.rs union reads); a null pointer would be UB, but the
+/// union is initialised from `c""`/named seats (never null in the tests).
+unsafe fn cstr_arg(p: *const u8) -> String {
+    if p.is_null() {
+        return String::new();
+    }
+    CStr::from_ptr(p as *const c_char).to_string_lossy().into_owned()
 }
