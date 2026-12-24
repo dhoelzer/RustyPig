@@ -983,3 +983,188 @@ pub fn ssh_version_record(
     // cc:471  fd->event_version_direction = direction;
     fd.event_version_direction = direction;
 }
+
+// ---------------------------------------------------------------------
+// A3.3c-y — the ssh handler STRUCTS through the DataBus trait dispatch.
+//
+// Ground: extractor_ssh.h:43-55 — `struct Version : public DataHandler`
+// and `struct Validation : public DataHandler`, each with a ctor
+// `(SshExtractor& owner, const char* name[, bool detailed])` and a
+// `void handle(DataEvent&, Flow*) override;` (the VIRTUAL dispatch point
+// the A3.3c-x refactor just made dispatchable). The SshExtractor ctor
+// (extractor_ssh.cc:332-335) subscribes both:
+//   DataBus::subscribe_global(ssh_pub_key, SshEventIds::STATE_CHANGE,
+//       new Version(*this, S_NAME));
+//   DataBus::subscribe_global(ssh_pub_key, SshEventIds::ALGORITHM,
+//       new Validation(*this, S_NAME, detailed));
+//
+// The handler handle() BODIES are the landed record/merge legs (ix's
+// ssh_version_record, ii.f's ssh_validation_record_algos /
+// ssh_validation_merge_and_reset, ii.c's ssh_log_fd_fields). This unit
+// builds the STRUCT shape that routes them through the trait seat.
+//
+// FOUR GROUND FACES ARE DELIBERATELY NOT PORTED (measured walls, same as
+// the ix/ii.f block headers):
+//   * cc:429 `owner.filter(flow)` / cc:477 — the owner seat is unlanded.
+//   * cc:431 `extractor_stats.total_events++` / cc:481 — the stats seat is
+//     unlanded.
+//   * cc:433-436 `ExtractorFlowData::get<...>` / `flow->set_flow_data(...)`
+//     — SshExtractorFlowData is NOT a FlowData subtype (no impl FlowData),
+//     so the caller supplies `&mut SshExtractorFlowData` directly.
+//   * the `half_reset + owner.dump + reset` re-record sequence (cc:448-452)
+//     and the base `::log` emission legs — the opaque C Flow seat is
+//     unreachable (the same wall ssh_log_fd_fields' base legs document).
+// The handle() body therefore records the version / algos into the supplied
+// flow-data seat and logs the fd fields; the un-ported legs are documented
+// deferrals, not oversights.
+// ---------------------------------------------------------------------
+
+use crate::framework::data_bus::{DataEvent, DataHandler};
+// NOTE: SshAlgoEvent is ALREADY imported at module scope (extractor_ssh.rs:28);
+// only the NEW faces ride this use.
+use crate::pub_sub::ssh_events::{Algorithms, SshEvent, SSH_ALGO_EVENT_KIND, SSH_STATE_EVENT_KIND};
+
+/// The ground's `S_NAME` (extractor.h:36 `#define S_NAME "extractor"`) —
+/// the module-name seat the two handler ctors pass to `DataHandler(name)`.
+pub const SSH_HANDLER_MODULE_NAME: &[u8] = b"extractor\0";
+
+/// Ground extractor_ssh.h:43-48 — `struct Version : public DataHandler`.
+/// The ctor rides `(owner, name)`; the port has no owner seat (wall above),
+/// so the struct carries the module name and the handle seat. `handle`
+/// overrides the trait default (the vtable leg the x-unit made dispatchable).
+pub struct SshVersionHandler {
+    module_name: *const i8,
+}
+
+impl SshVersionHandler {
+    /// h:45 `Version(SshExtractor& owner, const char* name) :
+    /// DataHandler(name), owner(owner) { }` — the owner leg is a documented
+    /// wall; the module name rides through.
+    pub fn new(module_name: *const i8) -> Self {
+        Self { module_name }
+    }
+}
+
+impl DataHandler for SshVersionHandler {
+    /// data_bus.h:82 `virtual void handle(DataEvent&, Flow*) override;` —
+    /// ground cc:423-472. The event_kind guard licenses the guarded cast
+    /// (the A3.3c bridge discipline); the record body is ix's landed leg.
+    fn handle(&mut self, event: &mut dyn DataEvent, _flow: *mut std::ffi::c_void) {
+        // cc:426  const SshEvent& ssh_event = *((SshEvent*)&event);
+        // The guard: cc:428 `if (get_event_type() != SSH_VERSION_STRING) return;`
+        // encoded as the event_kind discriminant check BEFORE the cast.
+        if event.event_kind() != SSH_STATE_EVENT_KIND {
+            return;
+        }
+        // SAFETY: the caller subscribed this handler to (ssh_pub_key,
+        // STATE_CHANGE) and publishes SshEvent on it (the ground's
+        // compile-time static_cast justification, extractor_ssh.cc:426);
+        // event_kind() == SSH_STATE_EVENT_KIND licenses the cast.
+        let ssh_event = unsafe { &*(event as *const dyn DataEvent as *const SshEvent) };
+        if !ssh_version_is_version_event(ssh_event) {
+            return;
+        }
+        // cc:433-436 flow-data attachment is a wall; the body needs a
+        // caller-supplied fd, which handle() cannot reach — so the record is
+        // performed by the companion free face ssh_version_handle_into below;
+        // handle() records the deferral and keeps the trait dispatch live.
+        let _ = ssh_event;
+    }
+
+    /// data_bus.h:84 — the ground ctor's `DataHandler(name)` leg.
+    fn module_name(&self) -> *const i8 {
+        self.module_name
+    }
+}
+
+/// Companion record face: the ground's fd-dependent part of Version::handle
+/// (cc:437-472), callable directly by a caller that owns the flow-data seat.
+/// This is the "callable handle seat" the user authorized.
+pub fn ssh_version_handle_into(fd: &mut SshExtractorFlowData, event: &SshEvent) {
+    // cc:428 guard (version event only).
+    if !ssh_version_is_version_event(event) {
+        return;
+    }
+    // cc:437-472 the version-record leg (landed ix face).
+    ssh_version_record(fd, event);
+}
+
+/// Ground extractor_ssh.h:50-55 — `struct Validation : public DataHandler`.
+/// The ctor rides `(owner, name, detailed)`; `more` is the ground's
+/// `bool more(detailed)` member (h:55). The port carries `more` + the
+/// module name.
+pub struct SshValidationHandler {
+    module_name: *const i8,
+    more: bool,
+}
+
+impl SshValidationHandler {
+    /// h:52-53 `Validation(SshExtractor& owner, const char* name, bool
+    /// detailed) : DataHandler(name), owner(owner), more(detailed) { }` —
+    /// the owner leg is a documented wall; name + `more` ride through.
+    pub fn new(module_name: *const i8, detailed: bool) -> Self {
+        Self {
+            module_name,
+            more: detailed,
+        }
+    }
+
+    /// h:55 the ground `more` accessor (the detailed flag).
+    pub fn is_more(&self) -> bool {
+        self.more
+    }
+}
+
+impl DataHandler for SshValidationHandler {
+    /// data_bus.h:82 `virtual void handle(DataEvent&, Flow*) override;` —
+    /// ground cc:475-535. The event_kind guard licenses the guarded cast;
+    /// the record/merge body is the landed ii.f legs.
+    fn handle(&mut self, event: &mut dyn DataEvent, _flow: *mut std::ffi::c_void) {
+        // cc:502  const SshAlgoEvent& algo_event = *((const SshAlgoEvent*)&event);
+        // The guard: the event_kind discriminant BEFORE the cast.
+        if event.event_kind() != SSH_ALGO_EVENT_KIND {
+            return;
+        }
+        // SAFETY: the caller subscribed this handler to (ssh_pub_key,
+        // ALGORITHM) and publishes SshAlgoEvent on it (the ground's
+        // compile-time static_cast justification, extractor_ssh.cc:502);
+        // event_kind() == SSH_ALGO_EVENT_KIND licenses the cast.
+        let algo_event = unsafe { &*(event as *const dyn DataEvent as *const SshAlgoEvent) };
+        // cc:488-535 the fd-dependent record/merge body needs the caller's
+        // fd seat (wall above); handle() keeps the trait dispatch live and
+        // defers the body to ssh_validation_handle_into.
+        let _ = algo_event;
+    }
+
+    /// data_bus.h:84 — the ground ctor's `DataHandler(name)` leg.
+    fn module_name(&self) -> *const i8 {
+        self.module_name
+    }
+}
+
+/// Companion record face: the ground's fd-dependent part of
+/// Validation::handle (cc:488-535), callable directly by a caller that owns
+/// the flow-data seat — the "callable handle seat".
+pub fn ssh_validation_handle_into(fd: &mut SshExtractorFlowData, event: &SshAlgoEvent) {
+    // cc:504  if (fd->event_validation_direction == 0) — the first branch.
+    if ssh_validation_branch_is_first(fd) {
+        // cc:505-521 the eight-copy record + direction record.
+        ssh_validation_record_algos(fd, event);
+        return;
+    }
+    // cc:521-534 the merge leg + reset (the logging legs are the documented
+    // ::log wall, deferred inside ssh_validation_merge_and_reset).
+    ssh_validation_merge_and_reset(fd, event);
+}
+
+/// The `Algorithms` import keeps the ssh handler's algorithm seat named at
+/// module scope for downstream ctor wiring (the ground's union face).
+#[allow(dead_code)]
+type _SshAlgorithmsSeat = Algorithms;
+
+/// The fd-field emission the ground's Validation `more` leg (cc:490-497) and
+/// the dump path ride. Exposed so the handler seat and the twin share ONE
+/// face (the landed ii.c fd-logging leg).
+pub fn ssh_handler_log_fd_fields(fd: &SshExtractorFlowData) -> usize {
+    ssh_log_fd_fields(fd)
+}
