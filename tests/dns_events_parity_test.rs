@@ -157,3 +157,53 @@ fn dns_events_faces_callable() {
     let _ = event.get_auth();
     let _ = event.get_addl();
 }
+
+#[test]
+fn typed_dns_events_ride_the_trait_object_bus() {
+    // A2: ground dns.cc:1314 publishes DnsResponseDataEvents as DNS_RESPONSE_DATA;
+    // dns.cc:1316-1317 constructs a stack DnsResponseEvent and publishes it as
+    // DNS_RESPONSE — both ride the DataEvent& bus. Post-A1 the bus takes
+    // &mut dyn DataEvent; this test proves both typed dns structs are
+    // publishable through it and that their DataEvent faces are faithful:
+    // DnsResponseDataEvents overrides get_packet (dns_events.h:75-76),
+    // DnsResponseEvent overrides NOTHING (dns_events.h:87-121 -> trait defaults).
+    use snort3::framework::data_bus::{DataBus, DataEvent, DataHandler, PubKey};
+    use snort3::pub_sub::dns_events::{DnsEventIds, DnsResponseDataEvents, DnsResponseEvent};
+    use snort3::protocols::packet::Packet;
+
+    let name = "a2_dns_pub".to_string();
+    let key = PubKey { publisher: name.as_ptr() as *const i8, num_events: 2 };
+    let pid = DataBus::get_id(&key);
+
+    let h = Box::into_raw(Box::new(DataHandler::new("a2_dns_h".as_ptr() as *const i8)));
+    let mut bus = DataBus::new();
+    bus.subscribe_by_id(pid, 0, h);
+
+    // ground dns.cc:1314: DataBus::publish(pid, DnsEventIds::DNS_RESPONSE_DATA, dns_events)
+    let mut data_events = DnsResponseDataEvents::new();
+    bus.publish_by_id(pid, DnsEventIds::DNS_RESPONSE_DATA, &mut data_events, std::ptr::null_mut());
+
+    // ground dns.cc:1316-1317: stack DnsResponseEvent, publish as DNS_RESPONSE
+    let mut response = DnsResponseEvent::new();
+    bus.publish_by_id(pid, DnsEventIds::DNS_RESPONSE, &mut response, std::ptr::null_mut());
+
+    // the get_packet override returns what set_packet stored (dns_events.h:75-76),
+    // seen through the trait object
+    let pkt = Packet::new(vec![0u8; 0], 0);
+    let mut data_events2 = DnsResponseDataEvents::new();
+    data_events2.set_packet(&pkt as *const Packet as *mut std::os::raw::c_void);
+    let ev: &dyn DataEvent = &data_events2;
+    assert_eq!(ev.get_packet(), &pkt as *const Packet);
+
+    // the empty impl keeps the trait defaults (data_bus.h:55-67)
+    let ev2: &dyn DataEvent = &response;
+    assert!(ev2.get_packet().is_null());
+    assert!(ev2.get_data().is_null());
+    let mut len = 7u32;
+    assert!(ev2.get_data_with_len(&mut len).is_null());
+    assert_eq!(len, 0);
+
+    unsafe {
+        drop(Box::from_raw(h));
+    }
+}
