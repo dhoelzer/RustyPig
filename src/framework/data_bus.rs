@@ -171,24 +171,70 @@ impl Default for BareDataEvent {
 }
 
 /// Data handler — subscriber to events.
-/// Ground: data_bus.h:79-95
+/// Ground: data_bus.h:79-95 (`class DataHandler` with a VIRTUAL
+/// `void handle(DataEvent&, Flow*) { }`, cc :82).
 ///
 /// Handlers have:
-/// - module_name: identifier for the handler's module
-/// - order: position in call sequence (1 = first, 0 = last)
-/// - live: atomic flag, cleared by retired handlers
-pub struct DataHandler {
-    /// Module name (const char* in C++)
+/// - module_name: identifier for the handler's module (data_bus.h:84)
+/// - order: position in call sequence (1 = first, 0 = last) (data_bus.h:88)
+/// - live: atomic flag, cleared by retired handlers (data_bus.h:90)
+///
+/// A3.3c-x: the ground `handle` is VIRTUAL, so the port models `DataHandler`
+/// as a TRAIT OBJECT — the bus stores `*mut dyn DataHandler` and dispatches
+/// through the trait, so a typed handler (ssh Version/Validation) can override
+/// `handle`. `order`/`is_live` ride DEFAULTED trait arms (the ground NSDMI
+/// faces); the base seat is the concrete `BaseDataHandler` below.
+///
+/// NO `Send + Sync` bound: the ground class carries no thread-safety contract
+/// (data_bus.h:79-95), and the handler seat is a thread-local raw pointer; the
+/// reload-survivor bus's `Send + Sync` bound is that subsystem's own contract,
+/// not the base's.
+pub trait DataHandler {
+    /// data_bus.h:82 `virtual void handle(DataEvent& e, Flow* f) { }` — the
+    /// VIRTUAL dispatch point. Default = the ground no-op base body.
+    fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut c_void) {}
+
+    /// data_bus.h:84 `const char* module_name` — the module tag. Default =
+    /// null (the ground's uninitialised-member face; `BaseDataHandler` stores
+    /// the ctor argument).
+    fn module_name(&self) -> *const i8 {
+        std::ptr::null()
+    }
+
+    /// data_bus.h:88 `unsigned order = 0;` — NSDMI 0 face (the sequence seat;
+    /// 1 = first, 0 = last).
+    fn order(&self) -> u32 {
+        0
+    }
+
+    /// data_bus.h:90 `std::atomic<bool> live{true}` — the retired-handler flag
+    /// seat. Default = the ground `true` NSDMI.
+    fn is_live(&self) -> bool {
+        true
+    }
+
+    /// A3.3c-x: the retirement write leg — ground clears the `live` member
+    /// (data_bus.h:90 "retired handlers clear this"). Default = no-op (a typed
+    /// handler owns its own liveness); `BaseDataHandler` writes the field.
+    fn set_live(&mut self, _live: bool) {}
+}
+
+/// The concrete base handler seat — the ground's `DataHandler` base instance
+/// (data_bus.h:79-95) with the protected ctor (data_bus.h:93-95
+/// `DataHandler(const char* mod_name)`). Carries the module name, the order
+/// NSDMI and the live flag as FIELDS (the ground's members); the trait arms
+/// below project them. Typed handlers (ssh Version/Validation) implement the
+/// trait directly and override `handle`.
+pub struct BaseDataHandler {
+    /// Module name (const char* in C++, data_bus.h:84)
     pub module_name: *const i8,
-    /// Order in call sequence: 1 = first, 0 = last
-    /// The sequence among subscribers with the same order is not specified
+    /// Order in call sequence: 1 = first, 0 = last (data_bus.h:88)
     pub order: u32,
-    /// Live flag — retired handlers clear this
-    /// Every handler pays the acquire-load, an RSS tradeoff
+    /// Live flag — retired handlers clear this (data_bus.h:90)
     pub live: AtomicBool,
 }
 
-impl DataHandler {
+impl BaseDataHandler {
     /// Create a new handler with the given module name.
     /// Ground: data_bus.h:93-95
     /// Protected constructor in C++, but we expose it for testing.
@@ -199,13 +245,30 @@ impl DataHandler {
             live: AtomicBool::new(true),
         }
     }
+}
 
-    /// Handle an event.
-    /// Ground: data_bus.h:84
-    /// Virtual in C++, no-op in base class.
-    /// In full port, this would be a trait method.
-    pub fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut c_void) {
-        // No-op in base class
+impl DataHandler for BaseDataHandler {
+    /// Ground data_bus.h:82 — the base body is the no-op.
+    fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut c_void) {}
+
+    /// data_bus.h:84 — the module tag rides the ctor argument.
+    fn module_name(&self) -> *const i8 {
+        self.module_name
+    }
+
+    /// data_bus.h:88 — the order field.
+    fn order(&self) -> u32 {
+        self.order
+    }
+
+    /// data_bus.h:90 — the live flag.
+    fn is_live(&self) -> bool {
+        self.live.load(Ordering::Relaxed)
+    }
+
+    /// A3.3c-x: the retirement write leg — writes the `live` field.
+    fn set_live(&mut self, live: bool) {
+        self.live.store(live, Ordering::Relaxed);
     }
 }
 
@@ -245,7 +308,7 @@ pub struct DataBus {
     /// `std::vector<SubList> pub_sub;` — indexed by (pid + eid).
     /// The Rust twin stores raw handler pointers (the owner is threaded by
     /// the caller; the C++ ~DataBus delete leg rides — see DEVIATIONS).
-    pub_sub: Vec<Vec<*mut DataHandler>>,
+    pub_sub: Vec<Vec<*mut dyn DataHandler>>,
 }
 
 impl Default for DataBus {
@@ -317,7 +380,7 @@ impl DataBus {
     /// cc :196-:208 `void DataBus::_subscribe(unsigned pub_id, unsigned evt_id, DataHandler* h)`
     /// — vector-indexed insert + sorted order. idx = pid + eid; resize the
     /// registry to next_event when needed; push + sort by compare.
-    pub fn subscribe_by_id(&mut self, pub_id: u32, evt_id: u32, h: *mut DataHandler) {
+    pub fn subscribe_by_id(&mut self, pub_id: u32, evt_id: u32, h: *mut dyn DataHandler) {
         // cc :198 unsigned idx = pid + eid;
         let idx = (pub_id + evt_id) as usize;
         // cc :199 assert(idx < next_event);
@@ -343,8 +406,8 @@ impl DataBus {
         // the sort; we read only the `order` field (data_bus.rs DataHandler).
         unsafe {
             subs.sort_by(|a, b| {
-                let order_a = (**a).order;
-                let order_b = (**b).order;
+                let order_a = (**a).order();
+                let order_b = (**b).order();
                 // compare returns true when a should come before b.
                 if compare(order_a, order_b) {
                     std::cmp::Ordering::Less
@@ -359,7 +422,7 @@ impl DataBus {
 
     /// cc :210-:214 `void DataBus::_subscribe(const PubKey& key, unsigned evt_id, DataHandler* h)`
     /// — resolve the key to a pid, then delegate to subscribe_by_id.
-    pub fn subscribe(&mut self, key: &PubKey, evt_id: u32, h: *mut DataHandler) {
+    pub fn subscribe(&mut self, key: &PubKey, evt_id: u32, h: *mut dyn DataHandler) {
         // cc :212 unsigned pid = get_id(key);
         let pid = Self::get_id(key);
         // cc :213 _subscribe(pid, eid, h);
@@ -370,9 +433,12 @@ impl DataBus {
     /// the private h :135 `std::vector<SubList> pub_sub` seat (tests and
     /// the C++ unit test reach the member directly; the Rust face exposes
     /// a slice). Empty when the registry has not reached the index.
-    pub fn subscribers(&self, pid: u32, eid: u32) -> &[*mut DataHandler] {
+    pub fn subscribers(&self, pid: u32, eid: u32) -> Vec<*mut dyn DataHandler> {
         let idx = (pid + eid) as usize;
-        self.pub_sub.get(idx).map(|v| v.as_slice()).unwrap_or(&[])
+        // Clone (the publish path clones the same seat). A borrowed slice would
+        // force a trait-object lifetime bound that the empty fallback cannot
+        // satisfy; the owned copy carries no lifetime.
+        self.pub_sub.get(idx).map(|v| v.clone()).unwrap_or_default()
     }
 
     /// cc :216-:233 `void DataBus::_publish(unsigned pub_id, unsigned evt_id, DataEvent& e, Flow* f) const`
@@ -387,12 +453,12 @@ impl DataBus {
         }
         // cc :224 const SubList& subs = pub_sub[idx];
         // (take the slice out to release the borrow before calling handle)
-        let subs: Vec<*mut DataHandler> = self.pub_sub[idx].clone();
+        let subs: Vec<*mut dyn DataHandler> = self.pub_sub[idx].clone();
         // cc :226-:232 for (auto* h : subs) { if live -> handle; else skip-peg }
         // SAFETY: the handler ptrs are owned by the caller and outlive the call.
         for h in subs.iter() {
             unsafe {
-                if (**h).live.load(Ordering::Acquire) {
+                if (**h).is_live() {
                     // cc :229 h->handle(e, f);
                     (**h).handle(e, f);
                 } else {
@@ -423,7 +489,7 @@ impl DataBus {
     /// in free space (policy.cc:325 is a THREAD_LOCAL pointer), so the Rust
     /// face takes the PolicyMap as an argument — the ONE-home law: the policy
     /// records live in the map, never in a free global.
-    pub fn subscribe_inspection(map: &crate::main::policy::PolicyMap, key: &PubKey, id: u32, handler: *mut DataHandler) {
+    pub fn subscribe_inspection(map: &crate::main::policy::PolicyMap, key: &PubKey, id: u32, handler: *mut dyn DataHandler) {
         // cc :42 get_inspection_policy()->dbus
         let Some((nslot, islot)) = crate::main::policy::get_inspection_policy() else {
             return; // ground nullptr face -> no-op (cited deviation)
@@ -445,7 +511,7 @@ impl DataBus {
     /// + cc :117-:120 `void DataBus::subscribe_network(const PubKey& key, unsigned eid, DataHandler* h) { get_network_data_bus()._subscribe(key, eid, h); }`
     /// — resolve the active network-policy slot, subscribe on its dbus.
     /// Same PolicyMap-threading posture as subscribe_inspection above.
-    pub fn subscribe_network(map: &crate::main::policy::PolicyMap, key: &PubKey, id: u32, handler: *mut DataHandler) {
+    pub fn subscribe_network(map: &crate::main::policy::PolicyMap, key: &PubKey, id: u32, handler: *mut dyn DataHandler) {
         let Some(nslot) = crate::main::policy::get_network_policy() else {
             return; // ground nullptr face -> no-op
         };
@@ -462,7 +528,7 @@ impl DataBus {
     /// — the global bus registry seat (snort_config.h :390, ctor cc:197
     /// `new DataBus`). The Rust twin threads the GLOBAL_DBUS thread_local
     /// registry (data_bus.rs :60); `None` = the ground nullptr face.
-    pub fn subscribe_global(key: &PubKey, id: u32, handler: *mut DataHandler) {
+    pub fn subscribe_global(key: &PubKey, id: u32, handler: *mut dyn DataHandler) {
         GLOBAL_DBUS.with(|c| {
             let borrow = c.borrow();
             if let Some(dbus_rc) = borrow.as_ref() {

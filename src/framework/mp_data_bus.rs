@@ -202,7 +202,7 @@ pub struct MPDataBus {
     /// h :204 `std::unordered_map<std::pair<unsigned,unsigned>, SubList, pair_hash> mp_pub_sub`
     /// The SubList is Vec<*mut DataHandler>; the Rust twin stores raw handler
     /// pointers (the owner is threaded by the caller).
-    pub mp_pub_sub: PubSubMap<Vec<*mut DataHandler>>,
+    pub mp_pub_sub: PubSubMap<Vec<*mut dyn DataHandler>>,
     /// h :214 `std::unordered_map<unsigned, MPDataBusStats> mp_pub_stats`
     pub mp_pub_stats: HashMap<u32, MPDataBusStats>,
     /// cc :220 `static MPDataBusStats mp_global_stats` (the aggregate seat).
@@ -273,7 +273,7 @@ impl MPDataBus {
     /// cc :352-:360 `void _subscribe(unsigned pid, unsigned eid, DataHandler* h)`
     /// — map + sorted insert. The Rust twin stores the raw handler ptr and sorts
     /// the SubList by the handler's order (compare, cc :328-:338).
-    pub fn subscribe_raw(&mut self, pid: u32, eid: u32, h: *mut DataHandler) {
+    pub fn subscribe_raw(&mut self, pid: u32, eid: u32, h: *mut dyn DataHandler) {
         // cc :354 std::pair<unsigned,unsigned> key = {pid, eid};
         let key = PubSubKey(pid, eid);
         // cc :356 SubList& subs = mp_pub_sub[key];
@@ -285,8 +285,8 @@ impl MPDataBus {
         // the sort; we read only the `order` field (data_bus.rs:116).
         unsafe {
             subs.sort_by(|a, b| {
-                let order_a = (**a).order;
-                let order_b = (**b).order;
+                let order_a = (**a).order();
+                let order_b = (**b).order();
                 // compare returns true when a should come before b; sort_by wants
                 // Ordering, so map: Less if compare(a,b), Greater if compare(b,a).
                 if compare(order_a, order_b) {
@@ -303,7 +303,7 @@ impl MPDataBus {
     /// cc :388-:410 `void _unsubscribe(unsigned pid, unsigned eid, DataHandler* h)`
     /// — find + erase the handler, erase the map entry when the SubList empties.
     /// The C++ `delete h` leg rides (the Rust owner is threaded by the caller).
-    pub fn unsubscribe_raw(&mut self, pid: u32, eid: u32, h: *mut DataHandler) {
+    pub fn unsubscribe_raw(&mut self, pid: u32, eid: u32, h: *mut dyn DataHandler) {
         let key = PubSubKey(pid, eid);
         // cc :391-:396 auto it = mp_pub_sub.find(key); if not found, return.
         let subs = match self.mp_pub_sub.get_mut(&key) {

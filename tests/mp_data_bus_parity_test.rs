@@ -102,6 +102,7 @@ fn GROUND_DIR() -> &'static str {
 }
 
 use snort3::framework::data_bus::{DataEvent, DataHandler, DefaultDataEvent};
+use snort3::framework::data_bus::BaseDataHandler;
 use snort3::framework::mp_data_bus::{
     MPDataBus, MPDataBusStats, MPEventInfo, MPHelperFunctions, MP_DATABUS_PEGS, PubSubKey,
 };
@@ -204,9 +205,9 @@ fn get_name_from_unregistered_id_returns_option() {
 fn subscribe_then_publish_dispatches() {
     // cc :352-:360 _subscribe inserts; cc :362-:386 _publish dispatches.
     let mut bus = MPDataBus::new();
-    let mut handler = DataHandler::new(std::ptr::null());
+    let mut handler = BaseDataHandler::new(std::ptr::null());
     handler.order = 1;
-    let handler_ptr: *mut DataHandler = &mut handler;
+    let handler_ptr: *mut dyn DataHandler = &mut handler;
 
     bus.subscribe_raw(1, 100, handler_ptr);
 
@@ -234,11 +235,11 @@ fn subscribe_sorts_by_order() {
     // cc :359 std::sort(subs.begin(), subs.end(), compare);
     // compare (cc :328-:338): both non-zero -> ascending; non-zero before zero.
     let mut bus = MPDataBus::new();
-    let mut h_zero = DataHandler::new(std::ptr::null());
+    let mut h_zero = BaseDataHandler::new(std::ptr::null());
     h_zero.order = 0;
-    let mut h_two = DataHandler::new(std::ptr::null());
+    let mut h_two = BaseDataHandler::new(std::ptr::null());
     h_two.order = 2;
-    let mut h_one = DataHandler::new(std::ptr::null());
+    let mut h_one = BaseDataHandler::new(std::ptr::null());
     h_one.order = 1;
 
     // Insert out of order: zero, two, one.
@@ -249,7 +250,7 @@ fn subscribe_sorts_by_order() {
     let subs = &bus.mp_pub_sub[&PubSubKey(2, 200)];
     assert_eq!(subs.len(), 3);
     // SAFETY: the handlers outlive this scope; read order only.
-    let orders: Vec<u32> = unsafe { subs.iter().map(|&h| (*h).order).collect() };
+    let orders: Vec<u32> = unsafe { subs.iter().map(|&h| (*h).order()).collect() };
     // compare: order 1 and 2 both non-zero -> 1 < 2; order 0 goes last.
     assert_eq!(orders, vec![1, 2, 0], "cc :359 sorted: non-zero ascending, zero last");
 }
@@ -258,9 +259,9 @@ fn subscribe_sorts_by_order() {
 fn unsubscribe_removes_handler_and_prunes_empty() {
     // cc :388-:410 find + erase; erase the map entry when the SubList empties.
     let mut bus = MPDataBus::new();
-    let mut handler = DataHandler::new(std::ptr::null());
+    let mut handler = BaseDataHandler::new(std::ptr::null());
     handler.order = 0;
-    let handler_ptr: *mut DataHandler = &mut handler;
+    let handler_ptr: *mut dyn DataHandler = &mut handler;
 
     bus.subscribe_raw(3, 300, handler_ptr);
     assert!(bus.mp_pub_sub.contains_key(&PubSubKey(3, 300)));
@@ -277,7 +278,7 @@ fn unsubscribe_removes_handler_and_prunes_empty() {
 fn unsubscribe_unknown_key_is_noop() {
     // cc :391-:396 no subscribers found -> return.
     let mut bus = MPDataBus::new();
-    let mut handler = DataHandler::new(std::ptr::null());
+    let mut handler = BaseDataHandler::new(std::ptr::null());
     // Should not panic.
     bus.unsubscribe_raw(99, 999, &mut handler);
     assert!(bus.mp_pub_sub.is_empty());
@@ -291,7 +292,7 @@ fn unsubscribe_unknown_key_is_noop() {
 fn receive_message_increments_stats() {
     // cc :184-:206 _publish + per-pub stats.
     let mut bus = MPDataBus::new();
-    let mut handler = DataHandler::new(std::ptr::null());
+    let mut handler = BaseDataHandler::new(std::ptr::null());
     handler.order = 0;
     bus.subscribe_raw(7, 700, &mut handler);
 
