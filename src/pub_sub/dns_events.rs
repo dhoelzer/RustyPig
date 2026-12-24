@@ -74,6 +74,14 @@ impl DnsEventIds {
     pub const NUM_IDS: u32 = 2;
 }
 
+/// A3.1: the typed-event discriminant for DnsResponseEvent — unique kind 1
+/// (0 is the DataEvent untyped default, data_bus.rs:118). The typed-handler
+/// bridge (extractor_dns.rs dns_typed_event / dns_num_bridge) checks this
+/// BEFORE the guarded cast — the Rust encoding of ground's compile-time
+/// static_cast justification (extractor_dns.cc:36-59, the (pub_key, evt_id)
+/// subscription pairing).
+pub const DNS_RESPONSE_EVENT_KIND: u32 = 1;
+
 /// `DnsResponseDataEvents` (dns_events.h:66-85).
 /// Inherits from `snort::DataEvent` — the A1 trait; `impl DataEvent` lands below
 /// with the get_packet override (ground :75-76); packet folded as raw pointer.
@@ -486,7 +494,17 @@ impl DnsResponseEvent {
 }
 
 /// A2: ground dns_events.h:87-121 overrides NO DataEvent base face — the
-/// empty impl keeps the trait defaults (data_bus.h:55-67: get_packet/get_data/
+/// impl keeps the trait defaults (data_bus.h:55-67: get_packet/get_data/
 /// get_data_with_len/get_normalized_data all return null/0). This is what lets
 /// a DnsResponseEvent be published as `&mut dyn DataEvent` on the A1 bus.
-impl DataEvent for DnsResponseEvent {}
+/// A3.1: the ONE addition — event_kind() discriminates the typed event for
+/// the bridge (data_bus.rs:112-118, extractor_dns.cc:36-59 static_cast
+/// justification); the base faces stay at trait defaults (ground :87-121
+/// overrides none).
+impl DataEvent for DnsResponseEvent {
+    /// The path adjustment (brief Task 2): DNS_RESPONSE_EVENT_KIND lives in
+    /// THIS module (dns_events.rs), so the const rides bare — no `super::`.
+    fn event_kind(&self) -> u32 {
+        DNS_RESPONSE_EVENT_KIND
+    }
+}
