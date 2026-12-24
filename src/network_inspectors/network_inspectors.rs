@@ -43,17 +43,22 @@
 //     landed as a live struct at managers/plugin_manager.rs:125 with a
 //     working load_plugins (:311) / register_plugin (:910). The other nin_*
 //     arrays (nin_extractor,
-//     nin_rna, nin_snort_ml_engine, nin_snort_ml) are NOT
-//     yet exported from their Rust modules — their
+//     nin_rna) are NOT yet exported from their Rust modules — their
 //     legs stay cite-comments below (the search_engines.rs row 940 /
-//     loggers.rs posture). port_scan now carries its BaseApi static
+//     loggers.rs posture). nin_snort_ml_engine + nin_snort_ml ARE now
+//     exported (task 9: the SNORT_ML_ENGINE_API + SNORT_ML_API records +
+//     the NIN_SNORT_ML_ENGINE/NIN_SNORT_ML faces) and wired below under the
+//     ground HAVE_LIBML/USE_LIBML_MOCK gate posture (cc :67-:70) —
+//     record-only registration faces; the ML engine body is deferred.
+//     port_scan now carries its BaseApi static
 //     (NIN_PORT_SCAN_STORAGE / NIN_PORT_SCAN_REFS; cc:515-:519) in addition
 //     to the name/count walk twin.
 //   - The ground #ifdef gates (HAVE_LIBML/USE_LIBML_MOCK for the snort_ml pair;
 //     STATIC_INSPECTORS for arp_spoof/packet_capture) are recorded in the
-//     comments; the packet_capture + arp_spoof legs are wired regardless of
-//     build config (the appid leg's posture); the remaining legs stay
-//     unwired regardless.
+//     comments; the snort_ml pair, packet_capture + arp_spoof legs are wired
+//     regardless of build config (the appid leg's posture; the snort_ml pair
+//     rides the HAVE_LIBML gate posture — record-only faces, the engine
+//     body deferred); the remaining legs stay unwired regardless.
 //   - The C face is called from PluginManager::load_plugins' static-plugin chain
 //     (ground plugin_manager.cc:620). The Rust PluginManager has no static-load
 //     chain yet, so that call site is not wired; load_network_inspectors itself
@@ -164,7 +169,26 @@ pub fn load_network_inspectors() {
     // cc :64 — PluginManager::load_plugins(nin_port_scan); — WIRED below
     // (Class A campaign task 2; the leg lands after the packet_capture leg).
     // cc :65 — PluginManager::load_plugins(nin_rna);
-    // cc :68-:70 — #if HAVE_LIBML/USE_LIBML_MOCK: nin_snort_ml_engine, nin_snort_ml
+    // cc :68-:70 — #if defined(HAVE_LIBML) || defined(USE_LIBML_MOCK):
+    // nin_snort_ml_engine, nin_snort_ml — WIRED (task 9; the ground cc:67
+    // gate rides the record-only posture: the registration faces land, the
+    // ML engine body is deferred). cc :68 —
+    // PluginManager::load_plugins(nin_snort_ml_engine); — ONE real head (the
+    // snort_ml_engine.cc:409 &snort_ml_engine_api.base entry); the cc:410
+    // nullptr terminator rides the slice length. The &'static storage face
+    // (NIN_SNORT_ML_ENGINE_REFS, snort_ml_engine.rs) keeps the stored api
+    // pointer alive (same law as the appid/packet_capture legs).
+    let ml_engine_apis =
+        crate::network_inspectors::snort_ml::snort_ml_engine::nin_snort_ml_engine_api_refs();
+    crate::managers::plugin_manager::PluginManager::load_plugins(ml_engine_apis);
+    // cc :69 — PluginManager::load_plugins(nin_snort_ml); — ground order:
+    // the engine leg (cc:68) first, then this inspector leg. ONE real head
+    // (the snort_ml_inspector.cc:304 &snort_ml_api.base entry); the cc:305
+    // nullptr terminator rides the slice length. The &'static storage face
+    // (NIN_SNORT_ML_REFS, snort_ml_inspector.rs) keeps the stored api
+    // pointer alive (same law as the engine leg above).
+    let ml_apis = crate::network_inspectors::snort_ml::snort_ml_inspector::nin_snort_ml_api_refs();
+    crate::managers::plugin_manager::PluginManager::load_plugins(ml_apis);
     // cc :72-:75 — #ifdef STATIC_INSPECTORS: nin_arp_spoof, nin_packet_capture.
     // cc :74 — PluginManager::load_plugins(nin_packet_capture); — WIRED.
     // ONE real head (the cc:390 &pc_api.base entry); the cc:391 nullptr rides
