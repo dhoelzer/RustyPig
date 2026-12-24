@@ -46,6 +46,9 @@
 
 use std::sync::OnceLock;
 
+use crate::flow::flow::Flow;
+use crate::flow::flow_data::FlowData;
+
 // Row 121: the C `ServiceType` class seat landed at its canonical home
 // src/network_inspectors/extractor/extractor_enums.rs (row 121);
 // the row-86 LOCAL placeholder shim was REMOVED and the face
@@ -120,4 +123,35 @@ impl ExtractorFlowData {
         // free_flow_data land with the subclass rows.
         f as *mut ExtractorFlowData
     }
+}
+
+/// ground extractor_flow_data.h:34-44 `template<typename T> static T* get(Flow* f)`:
+/// get_flow_data(data_id) -> cast to ExtractorFlowData* -> if present AND
+/// T::type_id == fd->type, return the cast; else free_flow_data(data_id) + null.
+/// Rust has no template; the type_id rides an associated const on T.
+/// # Safety
+/// The caller must ensure `f` is a valid Flow whose flow-data slot is either
+/// empty or a valid ExtractorFlowData subclass (the C reinterpret_cast posture).
+pub unsafe fn get_extractor_flow_data<T: HasServiceType>(f: &mut Flow) -> *mut T {
+    let base = f.get_flow_data(get_data_id()) as *mut ExtractorFlowData;
+    if !base.is_null() && T::service_type() == (*base).get_type() {
+        // base-at-offset-0: T's first field is the ExtractorFlowData base
+        // (the C++ inheritance layout), so the prefix cast is the C idiom.
+        return base as *mut T;
+    }
+    // ground h:42 `f->free_flow_data(data_id);` on mismatch/absent.
+    if !base.is_null() {
+        f.free_flow_data_by_id(get_data_id());
+    }
+    std::ptr::null_mut()
+}
+
+/// The type_id face the get<T> check reads (ground `T::type_id`, a static
+/// constexpr ServiceType on the subclass). NOTE: the ground constexpr rides
+/// an associated fn (NOT an associated const): ServiceType's constructor
+/// `from_value` is not `const` (extractor_enums.rs:68) and the field `v` is
+/// private (:37), so no const-evaluable face exists on the landed seat;
+/// the fn ride preserves the ground semantics exactly.
+pub trait HasServiceType {
+    fn service_type() -> ServiceType;
 }
