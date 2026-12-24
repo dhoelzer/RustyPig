@@ -89,6 +89,16 @@ impl SshEventIds {
 /// dns_pub_key = ("dns", ...)) — NOT a global registry.
 pub const SSH_ALGO_EVENT_KIND: u32 = SshEventIds::ALGORITHM;
 
+/// A3.3c-ii.a: the typed-event discriminant for SshEvent — kind 0
+/// (SshEventIds::STATE_CHANGE; ground ssh_events.h:29 makes STATE_CHANGE
+/// the FIRST enumerator). It COINCIDES with the DataEvent untyped default
+/// (data_bus.rs:118) — that is FAITHFUL, not a defect: ground subscribes
+/// the Version handler to (ssh_pub_key, SshEventIds::STATE_CHANGE)
+/// (extractor_ssh.cc:329-331) and casts `&event` to `SshEvent` with no
+/// runtime check (extractor_ssh.cc:426). The discriminant's job in the
+/// bridge is to LICENSE the guarded cast, not to be globally unique.
+pub const SSH_STATE_EVENT_KIND: u32 = SshEventIds::STATE_CHANGE;
+
 /// C h:31 `const snort::PubKey ssh_pub_key { "ssh",
 /// SshEventIds::num_ids };` — the C `PubKey` struct (framework/
 /// data_bus.h) has NO Rust analog (file_log.rs:101 precedent); the
@@ -339,5 +349,29 @@ impl DataEvent for SshAlgoEvent {
     /// in THIS module (ssh_events.rs), so the const rides bare — no `super::`.
     fn event_kind(&self) -> u32 {
         SSH_ALGO_EVENT_KIND
+    }
+}
+
+/// A3.3c-ii.a: ground ssh_events.h:47 `class SO_PUBLIC SshEvent : public
+/// snort::DataEvent` — the SECOND half of the ssh DataEvent substrate
+/// (A3.3b landed the SshAlgoEvent/ALGORITHM half). Mirrors the A3.3b and
+/// dns A2 precedents exactly: the ONE addition is the `event_kind()`
+/// discriminant; the four base faces stay at the A1 trait DEFAULTS
+/// (data_bus.rs:102-118), because ground h:47-:74 overrides none of them.
+///
+/// SshEvent is the cast target of ground's `*((SshEvent*)&event)` at
+/// extractor_ssh.cc:426 (`Version::handle`), reached after the
+/// (ssh_pub_key, STATE_CHANGE) subscription pairing.
+///
+/// The INHERENT `get_packet(&self) -> *const u8` (:233, the opaque seat
+/// standing in for C's `const snort::Packet*`) does NOT cross the trait
+/// wall: on the concrete type the inherent method wins resolution, and
+/// through `&dyn DataEvent` the A1 default (null `*const Packet`) applies.
+/// Same posture as `SshAlgoEvent`.
+impl DataEvent for SshEvent {
+    /// SSH_STATE_EVENT_KIND lives in THIS module (ssh_events.rs), so the
+    /// const rides bare — no `super::` (the A3.3b path adjustment).
+    fn event_kind(&self) -> u32 {
+        SSH_STATE_EVENT_KIND
     }
 }
