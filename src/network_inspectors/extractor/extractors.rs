@@ -540,4 +540,122 @@ impl ExtractorEvent {
         // h:227  return filter.test(service_type) and tenant_id == tid;
         *state & svc_mask != 0 && self.tenant_id == tid
     }
+
+    /// h:149-154 `template<typename T, class... Context> static void log(const
+    /// T& fields, Context... context) { for (const auto& f : fields)
+    /// logger->add_field(f.name, f.get(context...)); }` — iterate the six
+    /// field vectors, dispatch each get-fn, emit via the logger seat.
+    ///
+    /// DEVIATIONS (brief Task 3):
+    /// - the C's `const Flow&` rides &Flow; the logger seat is the wide dyn
+    ///   face (get_logger(), extractors.rs:243); the C's `add_field` overload
+    ///   resolution rides the per-type `add_field_*` faces.
+    /// - ground's `open_record` rides handle() (extractor_dns.cc:203); the
+    ///   port bundles it here because the port's log() iterates all six
+    ///   vectors in ONE call (ground's handle calls log per-vector).
+    /// - `close_record` (extractor_dns.cc:208 `logger->close_record(*log_id)`)
+    ///   is DOCUMENTED-DEFERRED (brief Task 3b): ground's close_record takes a
+    ///   `snort::Connector::ID` (the log_id seat, extractor_dns.cc:164/190)
+    ///   and the port's ExtractorEvent has NO ConnectorId seat yet.
+    /// - buf/str fields: the C `const char*` rides cstr_to_str (null guard ->
+    ///   ""); the StrField overload's `strict` "" branch (h:162-164) is
+    ///   deferred (no strict seat on the port).
+    pub fn log(&self, event: &dyn DataEvent, flow: &Flow) {
+        // h:150  auto logger = ...; the ground logger is a non-null seat set
+        // by tinit (cc:32); the port's default seat is the null wide seat.
+        let logger = get_logger();
+        if logger.is_null() {
+            return;
+        }
+        // SAFETY: get_logger() returns the thread_local wide seat; non-null here.
+        let logger = unsafe { &mut *logger };
+        // extractor_dns.cc:203  logger->open_record();
+        logger.open_record();
+
+        // h:151-152  for (const auto& f : fields) logger->add_field(f.name, f.get(context...));
+        // — the six vectors in the get_field_names order source (cc:44-62).
+        for f in &self.nts_fields {
+            let v = (f.get)(event, flow);
+            logger.add_field_timeval(f.name, v);
+        }
+        for f in &self.sip_fields {
+            let v = (f.get)(event, flow);
+            logger.add_field_sfip(f.name, &v);
+        }
+        for f in &self.num_fields {
+            let v = (f.get)(event, flow);
+            logger.add_field_u64(f.name, v);
+        }
+        for f in &self.dbl_fields {
+            let v = (f.get)(event, flow);
+            logger.add_field_f64(f.name, v);
+        }
+        // buf_fields: the C buf getter ends in .c_str() (extractor_dns.cc:82-145);
+        // the port's BufField get returns *const c_char -> cstr_to_str.
+        for f in &self.buf_fields {
+            let p = (f.get)(event, flow);
+            // SAFETY: p is null or a NUL-terminated C string (getter contract).
+            let s = unsafe { cstr_to_str(p) };
+            logger.add_field_str_len(f.name, s, s.len());
+        }
+        // str_fields: ground h:156-167 the StrField overload — emit only when
+        // len > 0 (the `strict` "" branch is deferred: no strict seat).
+        for f in &self.str_fields {
+            let (p, l) = (f.get)(event, flow);
+            if l > 0 {
+                // SAFETY: p is null or a NUL-terminated C string (getter contract).
+                let s = unsafe { cstr_to_str(p) };
+                logger.add_field_str_len(f.name, s, l as usize);
+            }
+        }
+        // Task 3b: close_record DEFERRED (extractor_dns.cc:208 needs the
+        // Connector::ID seat, extractor_dns.cc:164 — not landed).
+    }
+
+    /// h:168-175 `template<class T, class U, class V> static bool append(T& cont,
+    /// const U& map, const V& key) { auto it = map.find(key); if (it !=
+    /// map.end()) cont.emplace_back(it->first.c_str(), it->second); return it !=
+    /// map.end(); }` — the ctor's field-map population helper.
+    ///
+    /// DEVIATIONS: the C's `std::map.find` rides a linear scan of the port's
+    /// const-static ordered table (the house precedent, extractors.rs:88-93);
+    /// the C's `it->first.c_str()` (const char*) rides &'static str (the field
+    /// names are string literals).
+    pub fn append<Ret>(
+        cont: &mut Vec<DataField<Ret, ExtractorCtx>>,
+        map: &[(&'static str, fn(&dyn DataEvent, &Flow) -> Ret)],
+        key: &str,
+    ) -> bool {
+        // h:170  auto it = map.find(key);
+        match map.iter().find(|(k, _)| *k == key) {
+            // h:171-172  cont.emplace_back(it->first.c_str(), it->second);
+            Some(&(name, get)) => {
+                cont.push(DataField::new(name, get));
+                true
+            }
+            // h:173  return it != map.end();
+            None => false,
+        }
+    }
+}
+
+/// Task 3 helper (brief :111-114): the C `const char*` -> &str read for the
+/// buf/str field emission (the port's BufField/StrField get-fns return raw C
+/// pointers). Null guard -> "" (ground's buf getters end in .c_str(), never
+/// null; the port's bridge may return null — documented-deferred). House
+/// precedent for the CStr read: framework/pig_pen.rs:66.
+///
+/// SAFETY: p must be null OR a valid NUL-terminated C string that outlives
+/// 'a (the buf/str getter contract); the CStr::from_ptr read is guarded by
+/// the null check. The explicit 'a rides the caller's pointer validity
+/// (a raw pointer carries no lifetime — rustc cannot infer it; E0106).
+unsafe fn cstr_to_str<'a>(p: *const c_char) -> &'a str {
+    if p.is_null() {
+        return "";
+    }
+    // SAFETY: p is non-null and NUL-terminated per the caller contract.
+    match unsafe { std::ffi::CStr::from_ptr(p) }.to_str() {
+        Ok(s) => s,
+        Err(_) => "",
+    }
 }

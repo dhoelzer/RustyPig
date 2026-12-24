@@ -108,6 +108,14 @@ pub trait DataEvent {
     fn get_data_with_len(&self, len: &mut u32) -> *const u8 { *len = 0; std::ptr::null() }
     /// data_bus.h:67 `virtual const uint8_t* get_normalized_data(unsigned& len) { return get_data(len); }`
     fn get_normalized_data(&self, len: &mut u32) -> *const u8 { self.get_data_with_len(len) }
+
+    /// Typed-event discriminant — the Rust encoding of ground's compile-time
+    /// `static_cast<const T*>(event)` justification (the (pub_key, evt_id)
+    /// subscription pairing, extractor_dns.cc:38-144). Default 0 = untyped/
+    /// unknown event; typed events override with their own kind. The typed
+    /// handler checks this BEFORE downcasting (the ground static_cast has no
+    /// runtime check; the discriminant is the safe Rust equivalent).
+    fn event_kind(&self) -> u32 { 0 }
 }
 
 /// The concrete seat that stands in for the ground's anonymous base instance

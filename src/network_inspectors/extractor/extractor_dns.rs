@@ -42,7 +42,10 @@
 //!   PKT_TYPE_UDP=3, 2-entry table. IP/ICMP are NOT in the dns map.
 
 use crate::flow::flow::Flow;
-use crate::pub_sub::dns_events::DnsResponseEvent;
+use crate::framework::data_bus::DataEvent;
+use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
+use crate::network_inspectors::extractor::extractors::{ExtractorEvent, NumGetFn};
+use crate::pub_sub::dns_events::{DNS_RESPONSE_EVENT_KIND, DnsResponseEvent};
 
 // Ground PktType discriminants (framework/decode_data.h:45-48:
 // NONE, IP, TCP, UDP, ICMP, USER, FILE, PDU, MAX — implicit uint8_t
@@ -243,4 +246,146 @@ pub fn sub_buf_getters() -> Vec<(&'static str, ExtractorDnsGetter)> {
         ("auth", ExtractorDnsGetter::Auth),
         ("addl", ExtractorDnsGetter::Addl),
     ]
+}
+
+// ---------------------------------------------------------------------
+// A3.1 — the typed-handler bridge (the ground static_cast, guarded).
+// ---------------------------------------------------------------------
+
+/// The guarded cast (brief Task 4): the ground static_cast justification,
+/// guarded by the event_kind discriminant. Ground's getters each do
+/// `static_cast<const DnsResponseEvent*>(event)` inside the NumGetFn (cc:36-59),
+/// justified by the (pub_key, evt_id) subscription pairing (cc:183-184:
+/// subscribe_global(dns_pub_key, DnsEventIds::DNS_RESPONSE, ...)) — the cast
+/// has NO runtime check in C++ (UB if mismatched).
+///
+/// SAFETY: callers MUST have checked `e.event_kind() == DNS_RESPONSE_EVENT_KIND`
+/// BEFORE the cast (the discriminant is the safe Rust equivalent of the ground's
+/// compile-time cast justification — data_bus.rs:112-118). A mismatched event
+/// returns the type's default (0), where ground's cast would be UB.
+///
+/// DEVIATION (brief Task 4 template): the brief's `dns_num_bridge` returns a
+/// `fn(&dyn DataEvent, &Flow) -> u64` built from a closure capturing `f`; a
+/// capturing closure CANNOT coerce to a fn pointer (E0308, empirically
+/// confirmed). The factory therefore rides `impl Fn` (dns_num_bridge below),
+/// and the DataField population path rides the non-capturing shim fns below
+/// (DataField.get IS a fn-pointer seat, extractors.rs:134).
+pub fn dns_num_guard(f: fn(&DnsResponseEvent) -> u64, e: &dyn DataEvent, _flow: &Flow) -> u64 {
+    if e.event_kind() == DNS_RESPONSE_EVENT_KIND {
+        // SAFETY: event_kind() == DNS_RESPONSE_EVENT_KIND checked above; the
+        // bus hands the dns extractor ONLY DnsResponseEvent on (dns_pub_key,
+        // DNS_RESPONSE) (cc:183-184), so the wide ptr IS a DnsResponseEvent.
+        let typed = unsafe { &*(e as *const dyn DataEvent as *const DnsResponseEvent) };
+        f(typed)
+    } else {
+        0 // the guard leg: mismatched kind -> ground's cast would be UB
+    }
+}
+
+/// The settled bridge factory (brief Task 4 template shape). DEVIATION: the
+/// return rides `impl Fn` instead of `fn` — a closure capturing `f` cannot be
+/// coerced to a fn pointer (E0308: "closures can only be coerced to `fn` types
+/// if they do not capture any variables"). The fn-pointer seat for DataField
+/// population is carried by the non-capturing shims below.
+pub fn dns_num_bridge(f: fn(&DnsResponseEvent) -> u64) -> impl Fn(&dyn DataEvent, &Flow) -> u64 {
+    move |e: &dyn DataEvent, flow: &Flow| dns_num_guard(f, e, flow)
+}
+
+// --- the non-capturing fn-pointer shims (the DataField seat) ---
+// Each is `dns_num_guard(<typed getter>, e, flow)` — the guarded cast body
+// inlined so the fn can ride a fn-pointer seat (extractors.rs:134 NumGetFn).
+
+/// cc:36-39 get_trans_id — guarded-cast shim.
+pub fn dns_bridge_trans_id(e: &dyn DataEvent, flow: &Flow) -> u64 {
+    dns_num_guard(get_trans_id, e, flow)
+}
+/// cc:41-44 get_qclass — guarded-cast shim.
+pub fn dns_bridge_qclass(e: &dyn DataEvent, flow: &Flow) -> u64 {
+    dns_num_guard(get_qclass, e, flow)
+}
+/// cc:46-49 get_qtype — guarded-cast shim.
+pub fn dns_bridge_qtype(e: &dyn DataEvent, flow: &Flow) -> u64 {
+    dns_num_guard(get_qtype, e, flow)
+}
+/// cc:51-54 get_rcode — guarded-cast shim.
+pub fn dns_bridge_rcode(e: &dyn DataEvent, flow: &Flow) -> u64 {
+    dns_num_guard(get_rcode, e, flow)
+}
+/// cc:56-59 get_Z — guarded-cast shim.
+#[allow(non_snake_case)]
+pub fn dns_bridge_Z(e: &dyn DataEvent, flow: &Flow) -> u64 {
+    dns_num_guard(get_Z, e, flow)
+}
+
+/// The 5-entry dns num getter table (name + guarded-cast fn) — the port ride
+/// of ground's sub_num_getters map (cc:61-68): names/order verbatim
+/// trans_id, qclass, qtype, rcode, Z. The value fns are the non-capturing
+/// shims above (the fn-pointer seat ride). DEVIATION: ground's map values are
+/// heterogeneous-signature fn tables consumed by the ctor's append() loop;
+/// the port rides the (name, NumGetFn) table + ExtractorEvent::append (the
+/// brief's Task 4 minimal template).
+pub static DNS_NUM_GETTER_FIELDS: [(&str, NumGetFn); 5] = [
+    ("trans_id", dns_bridge_trans_id),
+    ("qclass", dns_bridge_qclass),
+    ("qtype", dns_bridge_qtype),
+    ("rcode", dns_bridge_rcode),
+    ("Z", dns_bridge_Z),
+];
+
+/// Ground extractor_dns.cc:194-209 DnsResponseExtractor::handle — filter,
+/// then log the field maps. The port's dns field maps are TAG tables; this
+/// TEMPLATE unit builds a minimal ExtractorEvent with num_fields from the
+/// typed getters and logs it (the brief's Task 4: wire ONLY trans_id/
+/// qclass/qtype/rcode/Z — the 5 num getters; full tag-table->DataField
+/// population is A3.2; the buf/str legs are DOCUMENTED-DEFERRED — ground's
+/// buf getters end in .c_str() (cc:82-145), the port's dns buf getters are
+/// &str, and the C-string bridge rides A3.2).
+///
+/// DEVIATIONS:
+/// - the ground ctor's append loop (cc:169-186) covers nts/sip/num/sub_num/
+///   sub_buf; the minimal template populates num_fields ONLY (brief :164).
+/// - `extractor_stats.total_events++` (cc:202) — the Extractor stats seat is
+///   NOT ported; DEFERRED.
+/// - the ground's Profile guard (cc:196) — the perf-stats seat is NOT
+///   ported; DEFERRED.
+/// - filter->log borrow dance: the ground's `Flow*` is one pointer; the port's
+///   filter mutates flow (the data_log_filtering_state bit-set) and log reads
+///   it immutably — the mutable borrow ends before the immutable re-borrow.
+pub fn dns_handle_typed(event: &mut dyn DataEvent, flow: Option<&mut Flow>) {
+    // cc:198-199  if (!filter(flow)) return; — the top-level kind guard rides
+    // the same discriminant (the typed handler checks BEFORE the cast).
+    if event.event_kind() != DNS_RESPONSE_EVENT_KIND {
+        return;
+    }
+
+    // The minimal template: build the ExtractorEvent, populate num_fields
+    // from the 5-entry bridge table via the ground ctor's append() pattern
+    // (cc:169-186, minimal slice: sub_num only).
+    let mut ev = ExtractorEvent::new(ServiceType::from_value(ServiceValue::Dns), true, 0);
+    for (name, _) in sub_num_getters() {
+        ExtractorEvent::append(&mut ev.num_fields, &DNS_NUM_GETTER_FIELDS, name);
+    }
+
+    // cc:198-199  if (!filter(flow)) return; — filter mutates flow's
+    // data_log_filtering_state seat (extractors.rs:504-542).
+    let mut flow = flow;
+    let passed = match &mut flow {
+        Some(f) => ev.filter(Some(f)),
+        None => false,
+    };
+    if !passed {
+        return;
+    }
+    let Some(flow_ref) = flow.as_ref() else {
+        return;
+    };
+
+    // cc:201-207  extractor_stats.total_events++; logger->open_record();
+    // log(nts_fields, &event, flow); log(sip_fields, &event, flow);
+    // log(num_fields, &event, flow); — the port's log() iterates the six
+    // vectors in one call and bundles open_record (see log()'s deviations);
+    // the empty vectors ride no-ops.
+    ev.log(event, flow_ref);
+    // cc:208  logger->close_record(*log_id); — DOCUMENTED-DEFERRED (the
+    // Connector::ID seat, cc:164, is not landed; brief Task 3b).
 }

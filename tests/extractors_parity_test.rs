@@ -107,7 +107,7 @@ const GROUND_H_MD5: &str = "5854ccfb291dd1accbd2488f5debfddd";
 const GROUND_CC_MD5: &str = "f806d9a685cc792bea72e54db9c669c2";
 
 const LANDING_REL: &str = "src/network_inspectors/extractor/extractors.rs";
-const LANDING_MD5: &str = "887fe454a19888faf572c08b8e9621f2";
+const LANDING_MD5: &str = "3e4c476a6d7ec875e75e9412c4fe8f86";
 
 // ---------------------------------------------------------------------
 // Ground identity pins (bytes + lines + md5) — extractors.h,
@@ -167,20 +167,20 @@ fn ground_identity_pins() {
 // Landing identity pins — extractors.rs
 // ---------------------------------------------------------------------
 
-// Re-pinned 2026-12-24 by orchestrator (unit A1: trait-object DataEvent
-// retyped the fn-pointer aliases + inert getter sigs, +68 B).
+// Re-pinned 2026-12-24 by orchestrator (unit A3.1: log()/append() templates
+// + module-level cstr_to_str grew extractors.rs, +5694 B).
 #[test]
 fn landing_identity_pins() {
     let base = Path::new("/opt/data/snort3-rust");
 
-    // extractors.rs — 543 L / 24518 B / md5 887fe454a19888faf572c08b8e9621f2
-    // (re-pinned 2026-12-24 by orchestrator: unit A1 retyped the 8 fn-pointer
-    //  aliases + 8 inert getter sigs + handle to &dyn DataEvent, +68 B = 17x4;
-    //  the pre-A1 identity 543 L / 24450 B / 9c10ab8b279f316bbd335bad25426c93
-    //  is stale)
+    // extractors.rs — 661 L / 30212 B / md5 3e4c476a6d7ec875e75e9412c4fe8f86
+    // (re-pinned 2026-12-24 by orchestrator: unit A3.1 added the log()/append()
+    //  templates over the six field vectors (extractors.h:149-175) + the
+    //  module-level cstr_to_str helper, +5694 B; the pre-A3.1 identity
+    //  543 L / 24518 B / 887fe454a19888faf572c08b8e9621f2 is stale)
     let b = read(&base.join(LANDING_REL));
-    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 543);
-    assert_eq!(b.len(), 24518);
+    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 661);
+    assert_eq!(b.len(), 30212);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_MD5, "landing extractors.rs md5");
 }
