@@ -154,3 +154,92 @@ pub fn make_service(
     let _ = cfg.service.value(); // ground switch discriminant seat (units 12+)
     None
 }
+/// A3.3c-iii.a — the extractor SERVICE layer's blueprint + membership faces.
+/// Ground `struct ServiceBlueprint` (extractor_service.h:38-42), verbatim:
+/// ```cpp
+/// struct ServiceBlueprint
+/// {
+///     std::vector<std::string> supported_events;
+///     std::vector<std::string> supported_fields;
+/// };
+/// ```
+/// DEVIATION: the ground's two vectors are `std::vector<std::string>`; the
+/// port rides `&'static [&'static str]` because every ground blueprint and
+/// the base's `common_fields` are STATIC literal tables. A `&'static` slice
+/// is the house idiom for a static string table (see `ssh_get_field_names`,
+/// extractor_ssh.rs) and avoids a per-service heap allocation the ground does
+/// not make either (its blueprints are `const` statics).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServiceBlueprint {
+    /// Ground h:40 `std::vector<std::string> supported_events;`
+    pub supported_events: &'static [&'static str],
+    /// Ground h:41 `std::vector<std::string> supported_fields;`
+    pub supported_fields: &'static [&'static str],
+}
+
+/// Ground cc:45-54 `std::vector<std::string> ExtractorService::common_fields`
+/// — the BASE's 8-entry table, which `find_field` ORs against the blueprint's
+/// own supported_fields (cc:215-217). Verbatim order and spelling from cc:47-54.
+pub const COMMON_FIELDS: &[&str] = &[
+    "ts",        // cc:47
+    "uid",       // cc:48
+    "id.orig_h", // cc:49
+    "id.orig_p", // cc:50
+    "id.resp_h", // cc:51
+    "id.resp_p", // cc:52
+    "pkt_num",   // cc:53
+    "tenant_id", // cc:54
+];
+
+/// Ground cc:358-393 `const ServiceBlueprint SshExtractorService::blueprint`
+/// — 2 supported events (cc:361-364) and 25 supported fields (cc:366-392).
+/// Verbatim order and spelling; the client.* / server.* groups are in the
+/// ground's exact sequence.
+pub const SSH_SERVICE_BLUEPRINT: ServiceBlueprint = ServiceBlueprint {
+    // cc:360-364  // events
+    supported_events: &["algorithm", "exchange"],
+    // cc:365-392  // fields
+    supported_fields: &[
+        "version",                    // cc:367
+        "direction",                  // cc:368
+        "client.version",             // cc:369
+        "client.kex_alg",             // cc:370
+        "client.host_key_alg",        // cc:371
+        "client.cipher_c2s_alg",      // cc:372
+        "client.cipher_s2c_alg",      // cc:373
+        "client.mac_c2s_alg",         // cc:374
+        "client.mac_s2c_alg",         // cc:375
+        "client.compression_c2s_alg", // cc:376
+        "client.compression_s2c_alg", // cc:377
+        "server.version",             // cc:378
+        "server.kex_alg",             // cc:379
+        "server.host_key_alg",        // cc:380
+        "server.cipher_c2s_alg",      // cc:381
+        "server.cipher_s2c_alg",      // cc:382
+        "server.mac_c2s_alg",         // cc:383
+        "server.mac_s2c_alg",         // cc:384
+        "server.compression_c2s_alg", // cc:385
+        "server.compression_s2c_alg", // cc:386
+        "kex_alg",                    // cc:387
+        "host_key_alg",               // cc:388
+        "cipher_alg",                 // cc:389
+        "mac_alg",                    // cc:390
+        "compression_alg",            // cc:391
+    ],
+};
+
+/// Ground cc:207-211 `bool ExtractorService::find_event(const
+/// ServiceBlueprint&, const std::string& event)` — pure membership over the
+/// blueprint's supported_events.
+pub fn bp_find_event(sbp: &ServiceBlueprint, event: &str) -> bool {
+    sbp.supported_events.contains(&event)
+}
+
+/// Ground cc:213-218 `bool ExtractorService::find_field(const
+/// ServiceBlueprint&, const std::string& field)` — ORs the BASE's
+/// `common_fields` against the blueprint's own supported_fields. The `or`
+/// order is the ground's: common_fields FIRST (cc:215), then the blueprint
+/// (cc:216-217).
+pub fn bp_find_field(sbp: &ServiceBlueprint, field: &str) -> bool {
+    COMMON_FIELDS.contains(&field) || sbp.supported_fields.contains(&field)
+}
