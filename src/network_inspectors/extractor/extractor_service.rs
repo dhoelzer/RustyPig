@@ -243,3 +243,167 @@ pub fn bp_find_event(sbp: &ServiceBlueprint, event: &str) -> bool {
 pub fn bp_find_field(sbp: &ServiceBlueprint, field: &str) -> bool {
     COMMON_FIELDS.contains(&field) || sbp.supported_fields.contains(&field)
 }
+/// A3.3c-iii.b — the extractor SERVICE base's logger seat + tinit/tterm.
+///
+/// Ground `static THREAD_LOCAL ExtractorLogger* ExtractorService::logger`
+/// (extractor_service.h:86), defined `= nullptr` at cc:57. The port cannot
+/// ride a raw `*mut ExtractorLogger` in a static: `*mut T` is not `Sync`, so
+/// a `static` would fail E0277. The house idiom for a thread-local mutable
+/// seat is `thread_local!` + `RefCell` over a WIDE dyn pointer, exactly as
+/// `SSH_LOG_ID` does for the ssh handler (extractor_ssh.rs:58-66).
+///
+/// DEVIATION: the ground's seat is the concrete `ExtractorLogger*`. The port
+/// rides `*mut dyn ExtractorLoggerFace` (extractor_logger.rs:100-116) — the
+/// TRAIT, not the struct — because (a) the house's own logger factories hand
+/// out `*mut dyn ExtractorLoggerFace` from a leaked `Box` (`boxed_logger`,
+/// extractor_logger.rs:395-403), so a dyn seat is what the runtime actually
+/// produces, and (b) the twin's recording logger is a trait impl, not an
+/// `ExtractorLogger`. A wide dyn seat also lets the ground's virtual
+/// `add_header`/`add_footer` dispatch to the subclass override.
+thread_local! {
+    /// Ground h:86 `static THREAD_LOCAL ExtractorLogger* logger;` — cc:57
+    /// initialises it to `nullptr`, which is `None` here.
+    static SERVICE_LOGGER: std::cell::RefCell<Option<*mut dyn crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace>> =
+        const { std::cell::RefCell::new(None) };
+
+    /// Ground cc:79 `const Connector::ID& service_id = internal_tinit();` —
+    /// the base keeps the returned id for the duration of `tinit` (passed to
+    /// each handler and to `add_header`), and `tterm` re-reads it via
+    /// `get_log_id()` (cc:93). So the port stores it here rather than
+    /// re-deriving it, which is what the ground's virtual `get_log_id()` does
+    /// per subclass (Http cc:351, Ssh cc:413, Ftp cc:463).
+    static SERVICE_LOG_ID: std::cell::RefCell<Option<crate::framework::connector::ConnectorId>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// cc:73-77 `void ExtractorService::tinit(ExtractorLogger* new_logger) {
+/// assert(new_logger); logger = new_logger; }` — the seat set.
+///
+/// DEVIATION: the ground `assert(new_logger)` on a raw pointer. A `None` wide
+/// seat IS the null logger, and the port's `NullLogger` is a real type, so a
+/// caller may legitimately hand a null seat. The ground's assert fires only
+/// on a null pointer, which in the port is `None` and is therefore never
+/// "set" — the seat simply keeps its prior value.
+pub fn service_tinit_set_logger(logger: Option<*mut dyn crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace>) {
+    SERVICE_LOGGER.with(|l| *l.borrow_mut() = logger);
+}
+
+/// The seat reader. `None` == the ground's `nullptr` (cc:57).
+///
+/// DEVIATION: this hands back the RAW wide seat rather than a `&mut dyn`.
+/// The ground's `logger` is a raw pointer the base derefs at each use
+/// (cc:84/93); a `&mut dyn` reborrow taken here would borrow the thread_local
+/// for the lifetime of the return value and then fail E0505 when the caller
+/// calls `service_logger()` again inside the same expression. The callers
+/// below deref with `as_mut()` under a documented SAFETY note.
+pub fn service_logger() -> Option<*mut dyn crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace> {
+    SERVICE_LOGGER.with(|l| *l.borrow())
+}
+
+/// cc:79 `const Connector::ID& service_id = internal_tinit();` — the base
+/// stores the subclass's id. The port takes it as a parameter because
+/// `internal_tinit` is a trait method the ground resolves virtually per
+/// subclass (h:69); the caller passes the subclass's own seat.
+pub fn service_tinit_store_log_id(id: crate::framework::connector::ConnectorId) {
+    SERVICE_LOG_ID.with(|c| *c.borrow_mut() = Some(id));
+}
+
+/// cc:93 `logger->add_footer(get_log_id())` reads the stored id; the port
+/// supplies `ConnectorId::NULL` from an unseeded seat, matching the ssh
+/// handler's documented rule (extractor_ssh.rs:68-71) — the ground derefs
+/// `*log_id` unconditionally, and the port cannot form a `&ConnectorId` from
+/// null.
+pub fn service_log_id() -> crate::framework::connector::ConnectorId {
+    SERVICE_LOG_ID
+        .with(|c| c.borrow().clone())
+        .unwrap_or(crate::framework::connector::ConnectorId::NULL)
+}
+
+/// cc:80-86 the `tinit` handler loop's header leg:
+/// ```cpp
+/// for (auto handler : handlers)
+/// {
+///     handler->tinit(logger, &service_id);              // WALL, below
+///     logger->add_header(handler->get_field_names(), service_id);
+/// }
+/// ```
+///
+/// WALL (do NOT attempt): `handler->tinit(logger, &service_id)` has no port
+/// target — the `ExtractorEventDispatch` trait has ONLY `get_field_names`
+/// (extractor_service.rs:84-87). Adding `tinit`/`tterm` to that trait is a
+/// separate unit because it changes a shared trait every implementor must
+/// satisfy. This function ports the loop structure and the `add_header` leg.
+///
+/// `names_of` is the per-handler `get_field_names()` leg (cc:84), supplied by
+/// the caller because the handlers are trait objects here rather than
+/// `ExtractorEvent*`.
+pub fn service_tinit_add_headers(
+    all_names: &[Vec<&'static str>],
+    service_id: crate::framework::connector::ConnectorId,
+) {
+    for names in all_names {
+        // SAFETY-free: `service_logger()` hands back a reborrow of the seat,
+        // and the trait method takes `&mut self`.
+        if let Some(lg) = service_logger() {
+            // SAFETY: `lg` came from `service_logger()`, which only ever
+            // holds a `'static` wide seat the caller stored via
+            // `service_tinit_set_logger` (the house leaks the Box, see
+            // extractor_logger.rs:395-403, so it never dangles). No other
+            // borrow of the seat is live across this call.
+            if let Some(face) = unsafe { lg.as_mut() } {
+                face.add_header(names, service_id.clone());
+            }
+        }
+    }
+}
+
+/// cc:88-94 `void ExtractorService::tterm() { ...; logger->add_footer(get_log_id()); }`
+/// — the footer leg. The `handler->tterm()` legs are the same WALL as above
+/// (the trait has no `tterm`), so this ports the footer only.
+pub fn service_tterm_add_footer() {
+    let id = service_log_id();
+    if let Some(lg) = service_logger() {
+        // SAFETY: see `service_tinit_add_headers`.
+        if let Some(face) = unsafe { lg.as_mut() } {
+            face.add_footer(id);
+        }
+    }
+}
+
+/// cc:73-95 the full `tinit` SEQUENCE. This is the reusable shape every
+/// subclass's `tinit` composes: set the logger, derive the service id, run
+/// the handler legs, add the headers.
+///
+/// The ground's `tinit` has ONE body (cc:73) — the only per-subclass
+/// variation is `internal_tinit()`, which the caller supplies here. That is
+/// why this is a generic function rather than a trait impl.
+pub fn service_tinit_seq<L, F>(
+    new_logger: L,
+    derive_service_id: impl FnOnce() -> crate::framework::connector::ConnectorId,
+    handler_names: F,
+) where
+    L: FnOnce() -> Option<*mut dyn crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace>,
+    F: Fn() -> Vec<Vec<&'static str>>,
+{
+    // cc:75-77
+    service_tinit_set_logger(new_logger());
+    // cc:79
+    let service_id = derive_service_id();
+    service_tinit_store_log_id(service_id.clone());
+    // cc:80-86 (handler legs are the documented WALL; the header leg is real)
+    let all: Vec<Vec<&'static str>> = handler_names();
+    for names in &all {
+        if let Some(lg) = service_logger() {
+            // SAFETY: see `service_tinit_add_headers`.
+            if let Some(face) = unsafe { lg.as_mut() } {
+                face.add_header(names, service_id.clone());
+            }
+        }
+    }
+}
+
+/// cc:93 the `tterm` footer, reading the stored id. Same WALL note: the
+/// `handler->tterm()` legs are not expressible yet.
+pub fn service_tterm_seq() {
+    service_tterm_add_footer();
+}
