@@ -841,3 +841,47 @@ pub fn ssh_validation_record_algos(fd: &mut SshExtractorFlowData, event: &SshAlg
 pub fn ssh_validation_branch_is_first(fd: &SshExtractorFlowData) -> bool {
     fd.event_validation_direction == 0
 }
+/// ground cc:521-523 — the SECOND branch's merge dispatch of
+/// `SshExtractor::Validation::handle`: once the accumulator already carries a
+/// validation direction (the first branch ran on an earlier event), the second
+/// event MERGES into it — client-shaped events via `merge_with_client`,
+/// everything else via `merge_with_server`. Both merge fns are already ported
+/// (this module) and end in the ground's private `merge()` (cc:239-247).
+///
+/// ground cc:521-523, verbatim:
+/// ```cpp
+///     if (fd->event_validation_direction == PKT_FROM_CLIENT)
+///         fd->merge_with_client(algo_event);
+///     else
+///         fd->merge_with_server(algo_event);
+/// ```
+///
+/// TYPE NOTE: the ground's `event_validation_direction` is `uint8_t` (cc:210)
+/// and `PKT_FROM_CLIENT` is `0x00000080` (protocols/packet.rs:166, `u64`).
+/// The house compare idiom in this module casts the u8 side up
+/// (extractor_ssh.rs:79 `ev.get_direction() as u64 == PKT_FROM_CLIENT`).
+///
+/// The logging legs at cc:525-532 (`open_record` + the four base `::log`
+/// calls + `close_record`) are NOT ported — the base `::log` legs need the
+/// C `Flow` seat, which is opaque (extractor_flow_data.rs:65). Documented
+/// deferral, same wall as ssh_log_fd_fields' base legs.
+pub fn ssh_validation_merge_branch(fd: &mut SshExtractorFlowData, event: &SshAlgoEvent) {
+    // cc:521  if (fd->event_validation_direction == PKT_FROM_CLIENT)
+    if fd.event_validation_direction as u64 == PKT_FROM_CLIENT {
+        // cc:522  fd->merge_with_client(algo_event);
+        fd.merge_with_client(event);
+    } else {
+        // cc:523  fd->merge_with_server(algo_event);
+        fd.merge_with_server(event);
+    }
+}
+
+/// ground cc:521-534 — the full second branch: merge dispatch, then the
+/// logging legs (DEFERRED, see ssh_validation_merge_branch), then cc:534
+/// `fd->reset()`.
+pub fn ssh_validation_merge_and_reset(fd: &mut SshExtractorFlowData, event: &SshAlgoEvent) {
+    ssh_validation_merge_branch(fd, event);
+    // cc:525-532  logging legs — DEFERRED (base ::log wall, opaque Flow seat).
+    // cc:534  fd->reset();
+    fd.reset();
+}

@@ -593,3 +593,96 @@ fn ssh_validation_record_algos_null_legs_yield_empty() {
     assert_eq!(fd.event_validation_direction, 0);
     assert!(ssh_validation_branch_is_first(&fd));
 }
+/// cc:521-523 — a client-shaped second event MERGES into the accumulator:
+/// the surviving cipher is the ssh_match of the two sides, and merge()
+/// (cc:239-247) appends "," + s2c when c2s != s2c. Pre-seeded accumulator +
+/// a matching event makes the merge result observable.
+#[test]
+fn ssh_validation_merge_branch_client_merges() {
+    use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed, SshAlgoEvent};
+    use snort3::network_inspectors::extractor::extractor_ssh::{
+        ssh_validation_merge_branch, ssh_validation_record_algos,
+    };
+    use snort3::protocols::packet::PKT_FROM_CLIENT;
+
+    // First branch (ii.e) runs: record a client-shaped event's algos.
+    let named1 = AlgorithmsNamed {
+        kex_algorithms: c"kex1".as_ptr() as *const u8,
+        server_host_key_algorithms: c"host1".as_ptr() as *const u8,
+        encryption_algorithms_client_to_server: c"aes128-ctr".as_ptr() as *const u8,
+        encryption_algorithms_server_to_client: c"aes256-gcm".as_ptr() as *const u8,
+        mac_algorithms_client_to_server: c"mac-c".as_ptr() as *const u8,
+        mac_algorithms_server_to_client: c"mac-s".as_ptr() as *const u8,
+        compression_algorithms_client_to_server: c"none".as_ptr() as *const u8,
+        compression_algorithms_server_to_client: c"zlib".as_ptr() as *const u8,
+    };
+    let event1 = SshAlgoEvent::new(Algorithms { named: named1 }, PKT_FROM_CLIENT as u8);
+    let mut fd = SshExtractorFlowData::new(std::ptr::null_mut(), std::ptr::null());
+    ssh_validation_record_algos(&mut fd, &event1);
+    assert_eq!(fd.event_validation_direction, PKT_FROM_CLIENT as u8);
+
+    // Second branch (cc:521-523): a client-shaped event whose c2s cipher
+    // matches the accumulator's. ssh_match returns the common item; merge()
+    // then appends "," + s2c because c2s != s2c.
+    let named2 = AlgorithmsNamed {
+        kex_algorithms: c"kex2".as_ptr() as *const u8,
+        server_host_key_algorithms: c"host2".as_ptr() as *const u8,
+        encryption_algorithms_client_to_server: c"aes128-ctr".as_ptr() as *const u8,
+        encryption_algorithms_server_to_client: c"aes256-gcm".as_ptr() as *const u8,
+        mac_algorithms_client_to_server: c"mac-c2".as_ptr() as *const u8,
+        mac_algorithms_server_to_client: c"mac-s2".as_ptr() as *const u8,
+        compression_algorithms_client_to_server: c"none".as_ptr() as *const u8,
+        compression_algorithms_server_to_client: c"zlib".as_ptr() as *const u8,
+    };
+    let event2 = SshAlgoEvent::new(Algorithms { named: named2 }, PKT_FROM_CLIENT as u8);
+    ssh_validation_merge_branch(&mut fd, &event2);
+
+    // merge_with_client: cipher_c2s = ssh_match(event_c2s, acc_c2s) = "aes128-ctr"
+    // merge(): c2s != s2c -> cipher_c2s += "," + "aes256-gcm"
+    assert_eq!(fd.cipher_c2s, "aes128-ctr,aes256-gcm");
+    assert_eq!(fd.cipher_s2c, "aes256-gcm");
+    // the kex/host fields are matched too (kex1 vs kex2 -> no common item -> "")
+    assert_eq!(fd.kex, "");
+    assert_eq!(fd.host, "");
+}
+
+/// cc:521-534 — the full second branch ends in reset(): after the merge,
+/// EVERY accumulated field is cleared (cc:359-377), including the direction
+/// flags. A direction-0 (server-shaped) accumulator takes the merge_with_server
+/// leg and still ends cleared.
+#[test]
+fn ssh_validation_merge_and_reset_clears_everything() {
+    use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed, SshAlgoEvent};
+    use snort3::network_inspectors::extractor::extractor_ssh::{
+        ssh_validation_merge_and_reset, ssh_validation_record_algos,
+    };
+
+    // Seed via the first branch with direction 0 (server-shaped).
+    let named = AlgorithmsNamed {
+        kex_algorithms: c"kex".as_ptr() as *const u8,
+        server_host_key_algorithms: c"host".as_ptr() as *const u8,
+        encryption_algorithms_client_to_server: c"c1".as_ptr() as *const u8,
+        encryption_algorithms_server_to_client: c"s1".as_ptr() as *const u8,
+        mac_algorithms_client_to_server: c"m1".as_ptr() as *const u8,
+        mac_algorithms_server_to_client: c"m2".as_ptr() as *const u8,
+        compression_algorithms_client_to_server: c"z1".as_ptr() as *const u8,
+        compression_algorithms_server_to_client: c"z2".as_ptr() as *const u8,
+    };
+    let event = SshAlgoEvent::new(Algorithms { named }, 0);
+    let mut fd = SshExtractorFlowData::new(std::ptr::null_mut(), std::ptr::null());
+    ssh_validation_record_algos(&mut fd, &event);
+    assert_eq!(fd.cipher_c2s, "c1");
+
+    // cc:521-534: direction 0 != PKT_FROM_CLIENT -> merge_with_server leg,
+    // then cc:534 reset() clears everything.
+    ssh_validation_merge_and_reset(&mut fd, &event);
+    assert_eq!(fd.cipher_c2s, "");
+    assert_eq!(fd.cipher_s2c, "");
+    assert_eq!(fd.mac_c2s, "");
+    assert_eq!(fd.mac_s2c, "");
+    assert_eq!(fd.comp_c2s, "");
+    assert_eq!(fd.comp_s2c, "");
+    assert_eq!(fd.kex, "");
+    assert_eq!(fd.host, "");
+    assert_eq!(fd.event_validation_direction, 0);
+}
