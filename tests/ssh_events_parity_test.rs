@@ -160,3 +160,84 @@ fn ssh_algo_event_union_getter_faces() {
     let punned = unsafe { Algorithms { named }.unnamed };
     assert_eq!(punned[0], named.kex_algorithms);
 }
+
+#[test]
+fn ssh_algo_event_kind() {
+    use snort3::framework::data_bus::DataEvent;
+    use snort3::pub_sub::ssh_events::{SSH_ALGO_EVENT_KIND, SshAlgoEvent, SshEventIds};
+    
+    // Build a minimal Algorithms union for the ctor
+    use std::ptr;
+    use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed};
+    let named = AlgorithmsNamed {
+        kex_algorithms: ptr::null(),
+        server_host_key_algorithms: ptr::null(),
+        encryption_algorithms_client_to_server: ptr::null(),
+        encryption_algorithms_server_to_client: ptr::null(),
+        mac_algorithms_client_to_server: ptr::null(),
+        mac_algorithms_server_to_client: ptr::null(),
+        compression_algorithms_client_to_server: ptr::null(),
+        compression_algorithms_server_to_client: ptr::null(),
+    };
+    let algos = Algorithms { named };
+    let ev = SshAlgoEvent::new(algos, 1);
+    
+    // A3.3b: event_kind discriminant
+    assert_eq!(DataEvent::event_kind(&ev), SSH_ALGO_EVENT_KIND);
+    assert_eq!(SSH_ALGO_EVENT_KIND, SshEventIds::ALGORITHM);
+    assert_eq!(SSH_ALGO_EVENT_KIND, 1u32);
+}
+
+#[test]
+fn ssh_algo_event_base_faces_default() {
+    use snort3::framework::data_bus::DataEvent;
+    use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed, SshAlgoEvent};
+    use std::ptr;
+    
+    let named = AlgorithmsNamed {
+        kex_algorithms: ptr::null(),
+        server_host_key_algorithms: ptr::null(),
+        encryption_algorithms_client_to_server: ptr::null(),
+        encryption_algorithms_server_to_client: ptr::null(),
+        mac_algorithms_client_to_server: ptr::null(),
+        mac_algorithms_server_to_client: ptr::null(),
+        compression_algorithms_client_to_server: ptr::null(),
+        compression_algorithms_server_to_client: ptr::null(),
+    };
+    let algos = Algorithms { named };
+    let ev = SshAlgoEvent::new(algos, 0);
+    
+    // A3.3b: base faces stay at A1 trait defaults (ground h:76-:111 overrides none)
+    assert!(ev.get_data().is_null());
+    assert!(ev.get_packet().is_null());
+    
+    let mut len = 999u32;
+    let ptr = ev.get_data_with_len(&mut len);
+    assert!(ptr.is_null());
+    assert_eq!(len, 0);
+}
+
+#[test]
+fn ssh_algo_event_usable_as_dyn() {
+    use snort3::framework::data_bus::DataEvent;
+    use snort3::pub_sub::ssh_events::{SSH_ALGO_EVENT_KIND, SshAlgoEvent};
+    use std::ptr;
+    use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed};
+    
+    let named = AlgorithmsNamed {
+        kex_algorithms: ptr::null(),
+        server_host_key_algorithms: ptr::null(),
+        encryption_algorithms_client_to_server: ptr::null(),
+        encryption_algorithms_server_to_client: ptr::null(),
+        mac_algorithms_client_to_server: ptr::null(),
+        mac_algorithms_server_to_client: ptr::null(),
+        compression_algorithms_client_to_server: ptr::null(),
+        compression_algorithms_server_to_client: ptr::null(),
+    };
+    let algos = Algorithms { named };
+    let ev = SshAlgoEvent::new(algos, 2);
+    
+    // A3.3b: the trait object rides — proving A3.3c can pass it as &dyn DataEvent
+    let dyn_ref = &ev as &dyn DataEvent;
+    assert_eq!(dyn_ref.event_kind(), SSH_ALGO_EVENT_KIND);
+}
