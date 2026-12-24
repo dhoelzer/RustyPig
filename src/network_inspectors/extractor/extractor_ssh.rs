@@ -17,6 +17,7 @@ impl ExtractorSsh {
 use std::ffi::{CString, c_char};
 use std::ffi::CStr;
 use std::cell::RefCell;
+use crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace;
 
 use crate::flow::flow_data::FlowData;
 use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
@@ -563,3 +564,163 @@ pub static SSH_FD_BUF_GETTER_FIELDS: [(&str, fn(&SshExtractorFlowData) -> *const
     ("kex_alg", ssh_fd_get_kex_alg),
     ("host_key_alg", ssh_fd_get_host_key_alg),
 ];
+
+// ---------------------------------------------------------------------
+// A3.3c-ii.c — the ssh field-name list + the two fd-log loops.
+//
+// Ground basis (network_inspectors/extractor/extractor_ssh.cc):
+//   cc:346-357  SshExtractor::get_field_names() const
+//   cc:390-401  ExtractorEvent::log<FdNumField, const SshExtractorFlowData*>
+//   cc:403-414  ExtractorEvent::log<FdBufField,  const SshExtractorFlowData*>
+//
+// DEVIATIONS (all three are the C++-shape fold, not a semantics change):
+//
+// (1) The ground writes these as EXPLICIT TEMPLATE SPECIALIZATIONS of
+//     `ExtractorEvent::log`, and cc:391-392 records WHY they are special
+//     cases ("template expansion is confused if we pass an object (a
+//     reference)"). Rust has no templates, so each specialization rides its
+//     own named function. The two are therefore NOT one generic.
+//
+// (2) The ground `logger` is the inherited member seat
+//     (extractors.h:184 `static THREAD_LOCAL ExtractorLogger* logger`). The
+//     port's equivalent seat is `extractors::get_logger()`
+//     (extractors.rs:243), which returns the null wide seat until tinit
+//     fills it. The null guard mirrors `ExtractorEvent::log`
+//     (extractors.rs:563-569) exactly: null in, return early, emit nothing.
+//
+// (3) The ground `add_field(...)` overloads resolve by argument type; Rust
+//     cannot overload by type. `FdNumField` -> `add_field_u64`,
+//     `FdBufField` -> `add_field_str_len` (the house rename law; see the
+//     buf_fields branch of ExtractorEvent::log, extractors.rs:592-599).
+// ---------------------------------------------------------------------
+
+/// Ground cc:652-equivalent C-string read, LOCAL to this module because
+/// `extractors::cstr_to_str` is private to that module and must NOT be
+/// edited (extractors.rs is identity-pinned). Identical body and identical
+/// SAFETY contract as extractors.rs:652-661.
+///
+/// SAFETY: `p` must be null OR a valid NUL-terminated C string that outlives
+/// `'a` (the fd getter contract — the A3.3c-ii.b seats are thread_local and
+/// never dropped, so they satisfy it).
+unsafe fn ssh_cstr_to_str<'a>(p: *const c_char) -> &'a str {
+    if p.is_null() {
+        return "";
+    }
+    // SAFETY: p is non-null and NUL-terminated per the caller contract.
+    match unsafe { CStr::from_ptr(p) }.to_str() {
+        Ok(s) => s,
+        Err(_) => "",
+    }
+}
+
+/// Ground cc:346-357 `SshExtractor::get_field_names() const` — the base
+/// extractor's name list, THEN the fd_num names, THEN the fd_buf names.
+///
+/// The ground `res` starts as `ExtractorEvent::get_field_names()`, i.e. the
+/// six base vectors in the order nts, sip, num, buf, str, dbl
+/// (extractors.rs:461-497). Because this module has no ported
+/// `ExtractorSsh : ExtractorEvent` seat yet (the struct is still the
+/// cc:3-11 C-integration stub), the base contribution is taken as an EMPTY
+/// list and only the two ssh-specific appends are made. This is the
+/// dependency-free core of cc:346-357; the base-prefix leg arrives with the
+/// owner seat.
+pub fn ssh_get_field_names() -> Vec<&'static str> {
+    let mut res: Vec<&'static str> = Vec::new();
+
+    // cc:350-351  for (auto& f : fd_num_fields) res.push_back(f.name);
+    for (name, _get) in SSH_FD_NUM_GETTER_FIELDS {
+        res.push(name);
+    }
+
+    // cc:353-354  for (auto& f : fd_buf_fields) res.push_back(f.name);
+    for (name, _get) in SSH_FD_BUF_GETTER_FIELDS {
+        res.push(name);
+    }
+
+    // cc:356  return res;
+    res
+}
+
+/// Ground cc:390-401 — the `FdNumField` log loop. For each field, call the
+/// getter on the flow data and emit `add_field(name, uint64)`, which the
+/// port names `add_field_u64`.
+pub fn ssh_log_fd_num_fields(logger: *mut dyn ExtractorLoggerFace, fd: &SshExtractorFlowData) {
+    // cc:396  for (const auto& f : fields)
+    for (name, get) in SSH_FD_NUM_GETTER_FIELDS {
+        // cc:398  auto d = f.get(*fd);
+        let d = get(fd);
+        // cc:399  logger->add_field(f.name, d);  (uint64 overload)
+        // SAFETY: `logger` is the non-null seat the caller resolved from
+        // get_logger(); ssh_log_fd_fields guards it before calling in.
+        unsafe {
+            if let Some(l) = logger.as_mut() {
+                l.add_field_u64(name, d);
+            }
+        }
+    }
+}
+
+/// Ground cc:403-414 — the `FdBufField` log loop. For each field, call the
+/// getter on the flow data and emit `add_field(name, const char*, size_t)`,
+/// which the port names `add_field_str_len`.
+pub fn ssh_log_fd_buf_fields(logger: *mut dyn ExtractorLoggerFace, fd: &SshExtractorFlowData) {
+    // cc:409  for (const auto& f : fields)
+    for (name, get) in SSH_FD_BUF_GETTER_FIELDS {
+        // cc:411  auto d = f.get(*fd);
+        let p = get(fd);
+        // The ground hands the `const char*` straight to the char* overload;
+        // the port's logger face takes (&str, len), so the pointer is read
+        // through the NUL-terminated getter contract (extractors.rs:592-599
+        // does exactly this for buf_fields).
+        let s = unsafe { ssh_cstr_to_str(p) };
+        // cc:412  logger->add_field(f.name, d);  (const char* overload)
+        // SAFETY: `logger` is the non-null seat. Ground does NOT re-guard
+        // inside this loop — the single guard lives in the caller
+        // (cc:541 `if (!logger) return;`), which is exactly what
+        // ssh_log_fd_fields does below.
+        unsafe {
+            if let Some(l) = logger.as_mut() {
+                l.add_field_str_len(name, s, s.len());
+            }
+        }
+    }
+}
+
+/// The paired entry point for the two loops above: this is the port of the
+/// ground `SshExtractor::dump` SHELL (cc:537-554) — the null guard and the
+/// ordering — NOT of the whole dump(), which also drives the four base field
+/// groups.
+///
+/// Ground basis, cc:537-554 verbatim structure:
+/// ```text
+/// cc:541  if (!logger) return;             <- the ONE null guard
+/// cc:544  logger->open_record();
+/// cc:546  ::log(logger, nts_fields, &fd);   <- base face, NOT ported here
+/// cc:547  ::log(logger, sip_fields, &fd);   <- base face, NOT ported here
+/// cc:548  ::log(logger, num_fields, &fd);   <- base face, NOT ported here
+/// cc:550  log(fd_num_fields, &fd);           <- ported
+/// cc:551  log(fd_buf_fields, &fd);           <- ported
+/// cc:553  logger->close_record(*log_id);     <- DEFERRED (log_id seat)
+/// ```
+/// The four base `::log(...)` lines ride `ExtractorEvent::log`
+/// (extractors.rs:563), which is not reachable from this module because the
+/// `ExtractorSsh` owner seat is not ported — documented-deferred.
+/// `open_record`/`close_record` are ALSO deferred with it: the ground calls
+/// them off the inherited `logger` member (extractors.h:184) inside the same
+/// dump() body, and `close_record` needs the `log_id` Connector::ID seat
+/// (cc:312, cc:553) which is not landed (same deferral as
+/// extractor_dns.rs:601).
+///
+/// Returns the number of fields emitted, so a twin can assert the shape
+/// without a recording logger.
+pub fn ssh_log_fd_fields(fd: &SshExtractorFlowData) -> usize {
+    // cc:541  if (!logger) return;  — the port seat reader + the ONE guard.
+    let logger = crate::network_inspectors::extractor::extractors::get_logger();
+    if logger.is_null() {
+        return 0;
+    }
+    // cc:550 then cc:551 — fd_num BEFORE fd_buf, the ground's dump order.
+    ssh_log_fd_num_fields(logger, fd);
+    ssh_log_fd_buf_fields(logger, fd);
+    SSH_FD_NUM_GETTER_FIELDS.len() + SSH_FD_BUF_GETTER_FIELDS.len()
+}

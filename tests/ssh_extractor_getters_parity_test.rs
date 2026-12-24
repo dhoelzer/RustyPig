@@ -15,6 +15,18 @@ use snort3::network_inspectors::extractor::extractor_ssh::{ssh_match, ssh_next_i
 use snort3::protocols::packet::{PKT_FROM_CLIENT, PKT_FROM_SERVER};
 use snort3::pub_sub::ssh_events::{Algorithms, AlgorithmsNamed, SshAlgoEvent};
 
+use snort3::network_inspectors::extractor::extractor_logger::{
+    ExtractorLogger, ExtractorLoggerFace,
+};
+use snort3::network_inspectors::extractor::extractor_ssh::{
+    ssh_get_field_names, ssh_log_fd_fields, SSH_FD_BUF_GETTER_FIELDS,
+    SSH_FD_NUM_GETTER_FIELDS, SshExtractorFlowData,
+};
+use snort3::network_inspectors::extractor::extractors::set_logger;
+use snort3::file_api::file_lib::TimeVal;
+use snort3::sfip::sf_ip::SfIp;
+use snort3::framework::connector::ConnectorId;
+
 /// The ground cc:99-117 name list, verbatim (order + spelling).
 const GROUND_BUF_GETTER_NAMES: [&str; 16] = [
     "client.kex_alg",
@@ -282,4 +294,148 @@ fn ssh_trim_strips_trailing_whitespace_only() {
     let mut s4 = String::new();
     ssh_trim(&mut s4);
     assert_eq!(s4, "");
+}
+// ---------------------------------------------------------------------
+// A3.3c-ii.c — ssh_get_field_names + the two fd-log loops
+// (ground extractor_ssh.cc:346-357, :390-401, :403-414).
+// ---------------------------------------------------------------------
+
+/// Ground cc:346-357 — the ssh fd field names, in order: the ONE fd_num
+/// name then the EIGHT fd_buf names, verbatim from cc:300 / cc:306-313.
+#[test]
+fn ssh_get_field_names_is_num_then_buf() {
+    let names = ssh_get_field_names();
+
+    // cc:350-351 — fd_num_fields contributes exactly one name.
+    assert_eq!(names.len(), 9, "1 fd_num + 8 fd_buf = 9");
+    assert_eq!(names[0], "version");
+
+    // cc:353-354 — fd_buf_fields contributes eight, in ground order.
+    let expected_buf: [&str; 8] = [
+        "direction",
+        "client.version",
+        "server.version",
+        "cipher_alg",
+        "mac_alg",
+        "compression_alg",
+        "kex_alg",
+        "host_key_alg",
+    ];
+    for (i, want) in expected_buf.iter().enumerate() {
+        assert_eq!(names[1 + i], *want, "fd_buf name {}", i);
+    }
+
+    // The two tables and the name list must agree element for element.
+    for (i, (name, _)) in SSH_FD_NUM_GETTER_FIELDS.iter().enumerate() {
+        assert_eq!(names[i], *name);
+    }
+    for (i, (name, _)) in SSH_FD_BUF_GETTER_FIELDS.iter().enumerate() {
+        assert_eq!(names[1 + i], *name);
+    }
+}
+
+/// A recording logger seat (the twin seat) — records the u64 and the
+/// (name, value, len) emissions in call order. Same shape as the
+/// RecordingLogger in tests/a3_typed_handler_parity_test.rs:51-75.
+#[derive(Default)]
+struct FdRecordingLogger {
+    u64_fields: Vec<(String, u64)>,
+    str_len_fields: Vec<(String, String, usize)>,
+}
+
+impl ExtractorLoggerFace for FdRecordingLogger {
+    fn is_strict(&self) -> bool {
+        false
+    }
+    fn add_header(&mut self, _fields: &[&str], _id: ConnectorId) {}
+    fn add_footer(&mut self, _id: ConnectorId) {}
+    fn add_field_str(&mut self, _name: &str, _value: &str) {}
+    fn add_field_str_len(&mut self, name: &str, value: &str, len: usize) {
+        self.str_len_fields
+            .push((name.to_string(), value.to_string(), len));
+    }
+    fn add_field_u64(&mut self, name: &str, value: u64) {
+        self.u64_fields.push((name.to_string(), value));
+    }
+    fn add_field_f64(&mut self, _name: &str, _value: f64) {}
+    fn add_field_timeval(&mut self, _name: &str, _value: TimeVal) {}
+    fn add_field_sfip(&mut self, _name: &str, _value: &SfIp) {}
+    fn add_field_bool(&mut self, _name: &str, _value: bool) {}
+    fn add_field_str_list(&mut self, _name: &str, _value: &[&str]) {}
+    fn add_field_u64_list(&mut self, _name: &str, _value: &[u64]) {}
+    fn add_field_bool_list(&mut self, _name: &str, _value: &[bool]) {}
+    fn open_record(&mut self) {}
+    fn close_record(&mut self, _id: ConnectorId) {}
+}
+
+/// cc:390-401 / cc:403-414 via cc:546-553 — with the logger seat EMPTY,
+/// the log path must emit NOTHING and report 0 fields (the null-seat guard,
+/// same posture as ExtractorEvent::log extractors.rs:565).
+#[test]
+fn ssh_log_fd_fields_null_seat_emits_nothing() {
+    let mut fd = SshExtractorFlowData::new(
+        std::ptr::null_mut(),
+        std::ptr::null(),
+    );
+    fd.version = 7;
+    fd.direction = String::from("client");
+
+    // The default seat is null (extractors_parity_test.rs:549 asserts it).
+    set_logger(null_wide_seat());
+    assert_eq!(ssh_log_fd_fields(&fd), 0);
+}
+
+/// cc:390-414 — with a RECORDING seat installed, the two loops emit the
+/// fd_num group then the fd_buf group, in the ground's dump() order
+/// (cc:550 then cc:551), and ssh_log_fd_fields reports 9 fields.
+#[test]
+fn ssh_log_fd_fields_records_num_then_buf() {
+    let mut fd = SshExtractorFlowData::new(
+        std::ptr::null_mut(),
+        std::ptr::null(),
+    );
+    fd.version = 42;
+    fd.direction = String::from("server");
+
+    let mut rec = FdRecordingLogger::default();
+    // SAFETY (house pattern, tests/a3_typed_handler_parity_test.rs:169-172):
+    // rec outlives the seat because set_logger below is reset before rec
+    // drops.
+    let thin: *mut FdRecordingLogger = &mut rec;
+    set_logger(thin as *mut dyn ExtractorLoggerFace);
+
+    let emitted = ssh_log_fd_fields(&fd);
+    assert_eq!(emitted, 9);
+
+    // cc:390-401 — the fd_num group: ONE u64 emission.
+    assert_eq!(rec.u64_fields.len(), 1);
+    assert_eq!(rec.u64_fields[0].0, "version");
+    assert_eq!(rec.u64_fields[0].1, 42);
+
+    // cc:403-414 — the fd_buf group: EIGHT (name, value, len) emissions,
+    // in ground order, and the FIRST is `direction`.
+    assert_eq!(rec.str_len_fields.len(), 8);
+    assert_eq!(rec.str_len_fields[0].0, "direction");
+    assert_eq!(rec.str_len_fields[0].1, "server");
+    assert_eq!(rec.str_len_fields[0].2, 6);
+    assert_eq!(rec.str_len_fields[7].0, "host_key_alg");
+
+    // The emitted order must match ssh_get_field_names()'s order.
+    let names = ssh_get_field_names();
+    let mut got: Vec<String> = Vec::new();
+    got.push(rec.u64_fields[0].0.clone());
+    for (n, _, _) in &rec.str_len_fields {
+        got.push(n.clone());
+    }
+    assert_eq!(got, names.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+
+    // reset the thread_local seat (hygiene)
+    set_logger(null_wide_seat());
+}
+
+/// The null wide logger seat (house pattern,
+/// tests/extractors_parity_test.rs:534-539).
+fn null_wide_seat() -> *mut dyn ExtractorLoggerFace {
+    let thin: *const ExtractorLogger = std::ptr::null();
+    thin as *const dyn ExtractorLoggerFace as *mut dyn ExtractorLoggerFace
 }
