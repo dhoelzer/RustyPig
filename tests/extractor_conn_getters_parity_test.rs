@@ -37,11 +37,11 @@ fn proto_map_membership() {
         PKTTYPE_TO_PROTOCOL,
         [(PKT_TYPE_TCP, "TCP"), (PKT_TYPE_UDP, "UDP"), (PKT_TYPE_IP, "IP"), (PKT_TYPE_ICMP, "ICMP")]
     );
-    // ground discriminants: TCP=2, UDP=17, IP=4, ICMP=1
+    // ground discriminants (decode_data.h:45-48): TCP=2, UDP=3, IP=1, ICMP=4
     assert_eq!(PKT_TYPE_TCP, 2);
-    assert_eq!(PKT_TYPE_UDP, 17);
-    assert_eq!(PKT_TYPE_IP, 4);
-    assert_eq!(PKT_TYPE_ICMP, 1);
+    assert_eq!(PKT_TYPE_UDP, 3);
+    assert_eq!(PKT_TYPE_IP, 1);
+    assert_eq!(PKT_TYPE_ICMP, 4);
 
     let mut flow = Flow::default();
     flow.pkt_type = PKT_TYPE_TCP;
