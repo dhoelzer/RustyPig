@@ -26,6 +26,7 @@ use crate::network_inspectors::extractor::extractor_flow_data::{ExtractorFlowDat
 pub use crate::network_inspectors::extractor::extractor_flow_data::HasServiceType;
 use crate::protocols::packet::{PKT_FROM_CLIENT, PKT_FROM_SERVER};
 use crate::pub_sub::ssh_events::SshAlgoEvent;
+use crate::file_api::file_lib::TimeVal;
 
 thread_local! {
     /// The "" empty C string seat for the no-match leg. Ground returns the
@@ -276,9 +277,9 @@ pub fn ssh_match(client: &str, server: &str) -> String {
 /// across two events. The owner ref (cc:188 `SshExtractor& owner`) + the dtor
 /// dump/add_ref/rem_ref (cc:181-189) ride an OPAQUE owner seat (ExtractorSsh is
 /// a stub) — DEFERRED to the handle unit (A3.3c-ii); NOTE the deviation.
-/// `ts` (cc:205 `struct timeval`) rides an i64 microsecond seat (house
-/// time_t->i64 convention); `direction` (cc:206 `const char*` default "") rides
-/// a String (soundness; NOTE the deviation).
+/// `ts` (ground cc:206 `struct timeval ts = {}`) rides the landed `TimeVal`
+/// seat (file_lib.rs:178-184, the ported time/clock_defs.h `struct timeval`).
+/// `direction` (cc:207 `const char*` default "") rides a String (soundness).
 #[repr(C)]
 pub struct SshExtractorFlowData {
     // base-at-offset-0: the ExtractorFlowData base is the FIRST field (the
@@ -294,11 +295,11 @@ pub struct SshExtractorFlowData {
     pub host: String,         // cc:204
     pub version_c2s: String,  // cc:204 (ground version_c2s)
     pub version_s2c: String,  // cc:205 (ground version_s2c)
-    pub ts: i64,              // cc:205 `struct timeval ts` -> i64 micro seat
-    pub direction: String,    // cc:206 `const char* direction = ""` -> String
-    pub version: u8,          // cc:207 `uint8_t version = 0`
-    pub event_version_direction: u8,    // cc:208
-    pub event_validation_direction: u8, // cc:209
+    pub ts: TimeVal,          // cc:206 `struct timeval ts = {}` -> TimeVal
+    pub direction: String,    // cc:207 `const char* direction = ""` -> String
+    pub version: u8,          // cc:208 `uint8_t version = 0`
+    pub event_version_direction: u8,    // cc:209
+    pub event_validation_direction: u8, // cc:210
     owner: *mut std::ffi::c_void,       // cc:188 `SshExtractor& owner` opaque seat
 }
 
@@ -322,7 +323,7 @@ impl SshExtractorFlowData {
             comp_c2s: String::new(),   comp_s2c: String::new(),
             kex: String::new(),        host: String::new(),
             version_c2s: String::new(), version_s2c: String::new(),
-            ts: 0, direction: String::new(), version: 0,
+            ts: TimeVal::default(), direction: String::new(), version: 0,
             event_version_direction: 0, event_validation_direction: 0,
             owner,
         }
@@ -335,7 +336,7 @@ impl SshExtractorFlowData {
         self.comp_c2s.clear();   self.comp_s2c.clear();
         self.kex.clear();        self.host.clear();
         self.version_c2s.clear(); self.version_s2c.clear();
-        self.ts = 0; self.direction.clear(); self.version = 0;
+        self.ts = TimeVal::default(); self.direction.clear(); self.version = 0;
         self.event_version_direction = 0; self.event_validation_direction = 0;
     }
 
