@@ -107,7 +107,7 @@ const GROUND_H_MD5: &str = "5854ccfb291dd1accbd2488f5debfddd";
 const GROUND_CC_MD5: &str = "f806d9a685cc792bea72e54db9c669c2";
 
 const LANDING_REL: &str = "src/network_inspectors/extractor/extractors.rs";
-const LANDING_MD5: &str = "48eccc3f15675835b9d335d4604e40a2";
+const LANDING_MD5: &str = "9c10ab8b279f316bbd335bad25426c93";
 
 // ---------------------------------------------------------------------
 // Ground identity pins (bytes + lines + md5) — extractors.h,
@@ -167,14 +167,19 @@ fn ground_identity_pins() {
 // Landing identity pins — extractors.rs
 // ---------------------------------------------------------------------
 
+// Re-pinned 2026-12-24 by orchestrator (unit 7: wide dyn logger seat +
+// tinit/tterm bodies).
 #[test]
 fn landing_identity_pins() {
     let base = Path::new("/opt/data/snort3-rust");
 
-    // extractors.rs — 522 L / 23327 B / md5 48eccc3f15675835b9d335d4604e40a2
+    // extractors.rs — 543 L / 24450 B / md5 9c10ab8b279f316bbd335bad25426c93
+    // (re-pinned 2026-12-24 by orchestrator: unit 7 widened the logger seat
+    //  to *mut dyn ExtractorLoggerFace + ported tinit/tterm; the pre-unit-7
+    //  identity 522 L / 23327 B / 48eccc3f15675835b9d335d4604e40a2 is stale)
     let b = read(&base.join(LANDING_REL));
-    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 522);
-    assert_eq!(b.len(), 23327);
+    assert_eq!(b.iter().filter(|c| **c == b'\n').count(), 543);
+    assert_eq!(b.len(), 24450);
     assert!(b.ends_with(b"\n"));
     assert_eq!(md5_hex(&b), LANDING_MD5, "landing extractors.rs md5");
 }
@@ -523,16 +528,41 @@ fn declaration_seats_and_empty_handle() {
     // h:88  static void handle(DataEvent&, Flow*) {} — the empty static
     ExtractorEvent::handle(&mut event, Some(&mut flow));
 
-    // h:81-:82 the tinit/tterm declaration seats (bodies DEFERRED —
-    // the seats exist and are callable; the logger stays null)
+    // h:81-:82 the tinit/tterm faces — REAL bodies since unit 7
+    // (cc:30-:40): tinit stores the logger seat, tterm nulls it out
+    fn null_wide() -> *mut dyn snort3::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace
+    {
+        let thin: *const snort3::network_inspectors::extractor::extractor_logger::ExtractorLogger =
+            std::ptr::null();
+        thin as *const dyn snort3::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace
+            as *mut dyn snort3::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace
+    }
+
+    use snort3::framework::connector::Connector;
+    use snort3::network_inspectors::extractor::extractor_logger::{
+        ExtractorLogger, ExtractorLoggerFace,
+    };
+    use snort3::network_inspectors::extractor::extractor_null_conn::ExtractorNullConnector;
+
     let e = ExtractorEvent::new(ServiceType::from_value(ServiceValue::Http), true, 0);
     assert!(get_logger().is_null());
-    e.tinit(std::ptr::null_mut(), Some(&ConnectorId::NULL));
-    assert!(get_logger().is_null()); // the body is deferred (cc:31-:35 NOT ported)
+    // cc:30-:35 tinit stores the logger seat (internal_tinit deferred —
+    // pure virtual, no port subclass target yet). Store a NON-null
+    // leaked concrete impl so the seat assertion is meaningful.
+    let nc = ExtractorNullConnector::new();
+    let conn: *mut dyn Connector =
+        &nc as &dyn Connector as *const dyn Connector as *mut dyn Connector;
+    // SAFETY: the leak keeps the ExtractorLogger alive for 'static so
+    // the wide seat pointer never dangles inside this test.
+    let base = Box::leak(Box::new(ExtractorLogger::new(conn)));
+    let wide: *mut dyn ExtractorLoggerFace =
+        &mut *base as *mut ExtractorLogger as *mut dyn ExtractorLoggerFace;
+    e.tinit(wide, Some(&ConnectorId::NULL));
+    assert!(!get_logger().is_null()); // the seat holds the stored logger
+    // cc:37-:40 tterm nulls the seat
     ExtractorEvent::tterm();
-    assert!(get_logger().is_null()); // the body is deferred (cc:37-:40 NOT ported)
-
-    // the logger seat write face (the tinit wiring unit fills this)
-    set_logger(std::ptr::null_mut());
+    assert!(get_logger().is_null());
+    // the logger seat write face (set_logger)
+    set_logger(null_wide());
     assert!(get_logger().is_null());
 }
