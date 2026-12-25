@@ -377,4 +377,62 @@ impl AppIdSession {
             // DOCUMENTED-DEFERRED: detector trait face unported.
         }
     }
+
+    /// Ground cc:804-812 `int add_flow_data(AppIdFlowData* data, unsigned id)`.
+    /// Returns -1 if the id is already present, 0 on success.
+    pub fn add_flow_data(&mut self, data: *mut AppIdFlowData, id: u32) -> i32 {
+        if self.flow_data.contains_key(&id) {
+            return -1;
+        }
+        self.flow_data.insert(id, data);
+        0
+    }
+
+    /// Ground cc:814-824 `AppIdFlowData* get_flow_data(unsigned id) const`.
+    /// Returns null if the id is not present.
+    pub fn get_flow_data(&self, id: u32) -> *mut AppIdFlowData {
+        self.flow_data.get(&id).copied().unwrap_or(std::ptr::null_mut())
+    }
+
+    /// Ground cc:826-834 `void free_flow_data()`.
+    /// Deletes all flow_data entries and clears the map.
+    ///
+    /// Wall note: the ground deletes each pointer (`delete p.second`). The port
+    /// cannot safely delete arbitrary raw pointers; the entries are dropped here
+    /// (the map is cleared). If the caller owns the allocations, they must free
+    /// them separately. DOCUMENTED-DEFERRED: the delete semantics ride a later
+    /// unit that owns the AppIdFlowData allocation.
+    pub fn free_flow_data(&mut self) {
+        self.flow_data.clear();
+    }
+
+    /// Ground cc:836-845 `void free_flow_data_by_id(unsigned id)`.
+    /// Deletes the entry for the given id if present.
+    pub fn free_flow_data_by_id(&mut self, id: u32) {
+        self.flow_data.remove(&id);
+    }
+
+    /// Ground cc:847-859 `void free_flow_data_by_mask(unsigned mask)`.
+    /// Deletes entries whose id has any bit set in mask (or all entries if mask == 0).
+    pub fn free_flow_data_by_mask(&mut self, mask: u32) {
+        if mask == 0 {
+            self.flow_data.clear();
+            return;
+        }
+        self.flow_data.retain(|&k, _| (k & mask) == 0);
+    }
+
+    /// Ground cc:861-868 `int add_flow_data_id(uint16_t port, ServiceDetector* service)`.
+    /// Returns -1 if service_detector is already set, 0 on success.
+    ///
+    /// Wall note: `ServiceDetector* service` — WALL (detector trait face unported);
+    /// the port folds the pointer to a raw seat. `set_service_port(port)` is ported.
+    pub fn add_flow_data_id(&mut self, port: u16, service: *mut ()) -> i32 {
+        if !self.service_detector.is_null() {
+            return -1;
+        }
+        self.service_detector = service;
+        self.api.service.set_service_port(port);
+        0
+    }
 }

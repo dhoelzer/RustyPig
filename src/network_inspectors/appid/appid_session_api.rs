@@ -57,6 +57,9 @@ pub struct AppIdDescriptor {
     /// ground appid_app_descriptor.h:286 `std::string my_version;` — folded to
     /// Option<String> (ground get_version returns nullptr when empty, cc:268-271).
     pub my_version: Option<String>,
+    /// ground appid_app_descriptor.h:409 `uint16_t service_port = 0;` — the
+    /// ServiceAppDescriptor member, folded into the flat descriptor seat.
+    pub service_port: u16,
 }
 
 impl AppIdDescriptor {
@@ -66,6 +69,7 @@ impl AppIdDescriptor {
         Self {
             my_id: APP_ID_NONE,
             my_version: None,
+            service_port: 0,
         }
     }
 
@@ -103,6 +107,7 @@ impl AppIdDescriptor {
     pub fn reset(&mut self) {
         self.my_id = APP_ID_NONE;
         self.my_version = None;
+        self.service_port = 0;
     }
 
     /// ground appid_app_descriptor.h:253-256 `virtual void update(AppId id, const char*
@@ -110,6 +115,16 @@ impl AppIdDescriptor {
     pub fn update(&mut self, id: AppId, app_version: Option<&str>) {
         self.set_id(id);
         self.set_version(app_version);
+    }
+
+    /// ground appid_app_descriptor.h:371-374 `void set_service_port(uint16_t port)`.
+    pub fn set_service_port(&mut self, port: u16) {
+        self.service_port = port;
+    }
+
+    /// ground appid_app_descriptor.h:376-379 `uint16_t get_service_port() const`.
+    pub fn get_service_port_desc(&self) -> u16 {
+        self.service_port
     }
 }
 
