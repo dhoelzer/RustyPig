@@ -25,9 +25,10 @@
 //!
 //! FLATTEN (the CITED-DEV decision, C48/C49 precedent):
 //!   ground h:40 `class SO_PUBLIC TcpFingerprint : public FpFingerprint`.
-//!   The base (rna_fingerprint.h:40-79) is NOT ported — the port carries the
-//!   DOCUMENTED-DEFERRED SEAT at rna_fingerprint.rs:330-346 ("porting it now
-//!   would be speculative"). Unlike the C49 DhcpFingerprint flatten (which
+//!   The base (rna_fingerprint.h:40-79) was NOT ported at this face's
+//!   landing (CITED-DEV) — C55 has since ported it (rna_fingerprint.rs
+//!   `FpFingerprint` + `FpType`); the flatten stays as-is (the face's
+//!   choice, the face's unit). Unlike the C49 DhcpFingerprint flatten (which
 //!   dropped `ttl` because the subclass never touched it), THIS subclass
 //!   touches ALL FOUR base fields: the ctor copies them (cc:73-76
 //!   `fpid/fp_type/fpuuid/ttl`), `operator==` compares them (cc:89-92), and
@@ -161,8 +162,9 @@ pub fn parse_fp_element(data: &str, fpe: &mut Vec<FpElement>) {
 
 /// Ground `class SO_PUBLIC TcpFingerprint : public FpFingerprint` (h:40-66).
 ///
-/// The four `FpFingerprint` base fields ride FLATTENED (CITED-DEV — see the
-/// module FLATTEN note; rna_fingerprint.rs:330-346 DOCUMENTED-DEFERRED SEAT):
+/// The four `FpFingerprint` base fields ride FLATTENED (CITED-DEV at
+/// landing — see the module FLATTEN note; the base is now ported at
+/// rna_fingerprint.rs `FpFingerprint`, C55):
 /// the ctor (cc:73-76), operator== (cc:89-92) and clear (h:56 ->
 /// rna_fingerprint.h:72-77) all touch them, unlike the C49 flatten which
 /// dropped the untouched `ttl`. Then the five own vectors + df (h:47-52).
@@ -247,8 +249,8 @@ impl TcpFingerprint {
     /// fpuuid.clear(); ttl = 0;` — MEASURED: the virtual base clear body
     /// touches ONLY the four base fields, no other state, so the flattened
     /// reset below is exact), then clears the five vectors (h:57-61) and
-    /// resets df (h:62). The `override` keyword rides the unported virtual
-    /// base (DOCUMENTED-DEFERRED SEAT, rna_fingerprint.rs:330-346).
+    /// resets df (h:62). The `override` keyword rides the virtual base
+    /// (now ported: rna_fingerprint.rs `FpFingerprint::clear`, C55).
     pub fn clear(&mut self) {
         // FpFingerprint::clear() (h:56 -> rna_fingerprint.h:72-77)
         self.fpid = 0;

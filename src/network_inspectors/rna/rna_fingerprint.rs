@@ -3,6 +3,13 @@
 // production span cc:36-138; the cc:140-195 catch2 TEST_CASE is `#ifdef UNIT_TEST`,
 // NOT production — its expectations re-derive in tests/rna_fingerprint_parity_test.rs)
 
+// Ground-faithful C enum variant names preserved (house precedent:
+// src/sfrt/sfrt.rs:47 `#![allow(non_camel_case_types)] // ground-faithful
+// C enum variant names preserved`) — the C49/C53 faces ride the same
+// SCREAMING_CASE law; the FpType enum (C55) keeps the ground's
+// FP_TYPE_*-derived names verbatim (h:46-62).
+#![allow(non_camel_case_types)]
+
 use crate::framework::value::Value;
 
 /// Ground macro h:30 `#define FP_SYN_KEY "SYN"` — the SYN_MATCH prefix
@@ -327,21 +334,110 @@ impl RawFingerprint {
     }
 }
 
-/// DOCUMENTED-DEFERRED SEAT — ground `class FpFingerprint`
-/// (rna_fingerprint.h:40-79) is NOT ported: it carries C++ subclasses
-/// (DhcpFingerprint rna_fingerprint_udp.h:31, TcpFingerprint
-/// rna_fingerprint_tcp.h:40, UaFingerprint rna_fingerprint_ua.h:34)
-/// and the port has no subclassing substrate for it yet — porting it
-/// now would be speculative. The name `RnaFingerprint` stays as the
-/// module's marker/anchor so network_inspectors/rna/mod.rs:7 and any
-/// future referencer still resolve.
-pub struct RnaFingerprint {
-    // Stub: C integration point.
+/// Ground nested `enum FpFingerprint::FpType` (rna_fingerprint.h:44-62)
+/// — ALL 16 values, explicit discriminants h:46-61 verbatim. Ground
+/// shape WINS: the C enum lives nested in `class FpFingerprint`; the
+/// Rust enum is its flat module-level twin (Rust enums cannot nest).
+///
+/// SHAPE DECISION (C55): one `#[repr(u32)]` enum is the SINGLE canonical
+/// home for every FP_TYPE_* value. The three face-local flat consts
+/// ([`crate::network_inspectors::rna::rna_fingerprint_udp::FP_TYPE_DHCP`],
+/// [`crate::network_inspectors::rna::rna_fingerprint_ua::FP_TYPE_MOBILE`],
+/// [`crate::network_inspectors::rna::rna_fingerprint_ua::FP_TYPE_USERAGENT`])
+/// keep riding their face homes (their twins import them BY NAME — the
+/// C49/C53 landing pins must not move) but are DELEGATED value-for-value:
+/// each const's initializer is `FpType::X as u32`, so the base enum is
+/// the single source of truth and the faces carry alias-only consts.
+/// `#[repr(u32)]` keeps the enum usable where a `u32 fp_type` is needed:
+/// cast with `as u32` (the fp_type field stays u32, ground h:66).
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[repr(u32)]
+pub enum FpType {
+    /// h:46 `FP_TYPE_DERIVED = 0` — the default (h:66 NSDMI).
+    DERIVED = 0,
+    /// h:47 `FP_TYPE_SERVER = 1`.
+    SERVER = 1,
+    /// h:48 `FP_TYPE_CLIENT = 2`.
+    CLIENT = 2,
+    /// h:49 `FP_TYPE_SMB = 3`.
+    SMB = 3,
+    /// h:50 `FP_TYPE_DHCP = 4`.
+    DHCP = 4,
+    /// h:51 `FP_TYPE_USER = 5`.
+    USER = 5,
+    /// h:52 `FP_TYPE_SCAN = 6`.
+    SCAN = 6,
+    /// h:53 `FP_TYPE_APP = 7`.
+    APP = 7,
+    /// h:54 `FP_TYPE_CONFLICT = 8`.
+    CONFLICT = 8,
+    /// h:55 `FP_TYPE_MOBILE = 9`.
+    MOBILE = 9,
+    /// h:56 `FP_TYPE_SERVER6 = 10`.
+    SERVER6 = 10,
+    /// h:57 `FP_TYPE_CLIENT6 = 11`.
+    CLIENT6 = 11,
+    /// h:58 `FP_TYPE_DHCP6 = 12`.
+    DHCP6 = 12,
+    /// h:59 `FP_TYPE_USERAGENT = 13`.
+    USERAGENT = 13,
+    /// h:60 `FP_TYPE_CPE = 14`.
+    CPE = 14,
+    /// h:61 `FP_TYPE_DEVICEINFO = 15`.
+    DEVICEINFO = 15,
+    /// h:62 `MAX_FP_TYPES = 16` — the sentinel/count (NOT a variant;
+    /// ground lists it inside the enum so it casts like the rest).
+    MAX_FP_TYPES = 16,
 }
 
-impl RnaFingerprint {
+/// Ground `class FpFingerprint` (rna_fingerprint.h:40-79) — the BASE
+/// class the five C48/C49/C52/C53/C54 faces flattened (CITED-DEV debt,
+/// now retired: those faces MAY flatten-embed THIS struct or use it
+/// directly; their choice, their unit — no subclassing substrate is
+/// attempted here). Plain struct: the ground's virtual dtor (h:71) is a
+/// NO-OP in Rust (Drop is automatic and non-dispatching for a concrete
+/// struct — documented, not ported); the ground's virtual `clear()`
+/// (h:73-78) rides as a plain method (no vtable dispatch needed for a
+/// standalone struct).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FpFingerprint {
+    /// h:65 `uint32_t fpid = 0;` (NSDMI).
+    pub fpid: u32,
+    /// h:66 `uint32_t fp_type = 0;` (NSDMI; u32 per the ground — see
+    /// [`FpType`]: cast variants with `as u32` to feed this field).
+    pub fp_type: u32,
+    /// h:67 `std::string fpuuid;` -> "" (default-constructed).
+    pub fpuuid: String,
+    /// h:68 `uint8_t ttl = 0;` (NSDMI).
+    pub ttl: u8,
+}
+
+impl Default for FpFingerprint {
+    /// The h:65-68 NSDMI defaults, field for field.
+    fn default() -> Self {
+        Self {
+            fpid: 0,
+            fp_type: 0,
+            fpuuid: String::new(),
+            ttl: 0,
+        }
+    }
+}
+
+impl FpFingerprint {
     pub fn new() -> Self {
-        Self {}
+        Self::default()
+    }
+
+    /// Ground h:73-78 `virtual void clear()` — reset all four fields
+    /// (fpid, fp_type, fpuuid, ttl) field-for-field, in the ground's
+    /// assignment order. The ground's `virtual` is a no-op here
+    /// (documented at the struct doc above).
+    pub fn clear(&mut self) {
+        self.fpid = 0;
+        self.fp_type = 0;
+        self.fpuuid.clear();
+        self.ttl = 0;
     }
 }
 
