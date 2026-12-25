@@ -862,4 +862,28 @@ impl AppIdSession {
 
         self.encrypted.referred_id
     }
+
+    /// Ground cc:1108-1113 `void set_ss_application_ids(AppId service_id, AppId client_id, AppId payload_id, AppId misc_id, AppId referred_id, AppidChangeBits&)`.
+    ///
+    /// Wall note: ground asserts `flow` and delegates to
+    /// `api.set_ss_application_ids(..., *flow)`; the port folds the flow
+    /// leg away (DOCUMENTED-DEFERRED: Flow has no ha_state seat).
+    pub fn set_ss_application_ids(&mut self, service_id: AppId, client_id: AppId, payload_id: AppId, misc_id: AppId, referred_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.api.set_ss_application_ids(service_id, client_id, payload_id, misc_id, referred_id, change_bits);
+    }
+
+    /// Ground cc:1115-1119 `void set_ss_application_ids(AppId client_id, AppId payload_id, AppidChangeBits&)`.
+    pub fn set_ss_application_ids_client_payload(&mut self, client_id: AppId, payload_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.api.set_ss_application_ids_client_payload(client_id, payload_id, change_bits);
+    }
+
+    /// Ground cc:1121-1126 `void set_ss_application_ids_payload(AppId payload_id, AppidChangeBits&)`.
+    pub fn set_ss_application_ids_payload(&mut self, payload_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.api.set_ss_application_ids_payload(payload_id, change_bits);
+    }
+
+    /// Ground cc:1128-1133 `void set_application_ids_service(AppId service_id, AppidChangeBits&)`.
+    pub fn set_application_ids_service(&mut self, service_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.api.set_application_ids_service(service_id, change_bits);
+    }
 }

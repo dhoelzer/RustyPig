@@ -607,6 +607,48 @@ impl AppIdSessionApi {
     // DEFERRED to the AppIdSession/OdpContext unit: get_service_info (cc:64-70 — needs service vendor/version/subtypes).
     // DEFERRED to the AppIdSession/OdpContext unit: get_app_id (ref overload, cc:154-181 — needs AppidChangeBits + Flow).
     // DEFERRED to the AppIdSession/OdpContext unit: get_app_id (ptr overload, cc:183-238 — needs AppidChangeBits + Flow).
-    // DEFERRED to the AppIdSession/OdpContext unit: set_ss_application_ids / set_application_ids_service / set_netbios_name / set_netbios_domain (cc:440-525 — need AppidChangeBits + Flow).
+    /// Ground appid_session_api.cc:514-525 `set_application_ids_service(AppId service_id, AppidChangeBits&, Flow&)`.
+    ///
+    /// Wall note: `AppIdPegCounts::inc_service_count` is DOCUMENTED-DEFERRED
+    /// (peg counts stub); `target_flow.ha_state` is DOCUMENTED-DEFERRED (Flow
+    /// has no ha_state seat in the port).
+    pub fn set_application_ids_service(&mut self, service_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        if self.application_ids[AppProtoIdIndex::Service as usize] != service_id {
+            self.application_ids[AppProtoIdIndex::Service as usize] = service_id;
+            change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_SERVICE_BIT as usize] = true;
+        }
+    }
+
+    /// Ground appid_session_api.cc:487-496 `set_ss_application_ids_payload(AppId payload_id, AppidChangeBits&, Flow&)`.
+    pub fn set_ss_application_ids_payload(&mut self, payload_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        if self.application_ids[AppProtoIdIndex::Payload as usize] != payload_id {
+            self.application_ids[AppProtoIdIndex::Payload as usize] = payload_id;
+            change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_PAYLOAD_BIT as usize] = true;
+        }
+    }
+
+    /// Ground appid_session_api.cc:498-512 `set_ss_application_ids(AppId client_id, AppId payload_id, AppidChangeBits&, Flow&)`.
+    pub fn set_ss_application_ids_client_payload(&mut self, client_id: AppId, payload_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        if self.application_ids[AppProtoIdIndex::Client as usize] != client_id {
+            self.application_ids[AppProtoIdIndex::Client as usize] = client_id;
+            change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_CLIENT_BIT as usize] = true;
+        }
+        self.set_ss_application_ids_payload(payload_id, change_bits);
+    }
+
+    /// Ground appid_session_api.cc:464-485 `set_ss_application_ids(AppId service_id, AppId client_id, AppId payload_id, AppId misc_id, AppId referred_id, AppidChangeBits&, Flow&)`.
+    pub fn set_ss_application_ids(&mut self, service_id: AppId, client_id: AppId, payload_id: AppId, misc_id: AppId, referred_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.set_application_ids_service(service_id, change_bits);
+        self.set_ss_application_ids_client_payload(client_id, payload_id, change_bits);
+
+        if self.application_ids[AppProtoIdIndex::Misc as usize] != misc_id {
+            self.application_ids[AppProtoIdIndex::Misc as usize] = misc_id;
+            change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_MISC_BIT as usize] = true;
+        }
+        if self.application_ids[AppProtoIdIndex::Referred as usize] != referred_id {
+            self.application_ids[AppProtoIdIndex::Referred as usize] = referred_id;
+            change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_REFERRED_BIT as usize] = true;
+        }
+    }
     // DEFERRED to the AppIdSession/OdpContext unit: delete_session_data (h:210-228 — frees the dns/http/session seats).
 }
