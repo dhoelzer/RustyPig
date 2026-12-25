@@ -156,6 +156,7 @@ pub fn make_service(
         ServiceValue::Conn => make_service_conn_arm(cfg),
         ServiceValue::File => make_service_file_arm(cfg),
         ServiceValue::Dns => make_service_dns_arm(cfg),
+        ServiceValue::Http => make_service_http_arm(cfg),
         _ => None,
     }
 }
@@ -1103,6 +1104,49 @@ pub fn make_service_dns_arm(
     match cfg.service.value() {
         crate::network_inspectors::extractor::extractor_enums::ServiceValue::Dns =>
             Some(Box::new(make_dns_service(cfg))),
+        _ => None,
+    }
+}
+
+// ============================================================================
+// A3.10 service arm — the make_service HTTP arm (ground cc:140-141 +
+// HttpExtractorService ctor cc:337-346). Appended to extractor_service.rs.
+// ============================================================================
+
+/// Ground HttpExtractorService ctor's handler-population loop (the http service
+/// pushes one HttpExtractor per "eot" event). As a free fn over the port's
+/// concrete ExtractorService. The events/fields are cloned first to avoid the
+/// overlapping borrow (E0502).
+pub fn make_http_service(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> crate::network_inspectors::extractor::extractor_service::ExtractorService {
+    use crate::network_inspectors::extractor::extractor_http::HttpExtractor;
+    let mut svc = ExtractorService::new(
+        cfg.tenant_id,
+        cfg.fields.clone(),
+        cfg.on_events.clone(),
+        cfg.service,
+    );
+    let events = svc.events.clone();
+    let fields = svc.fields.clone();
+    let tenant = svc.tenant_id;
+    for event in &events {
+        if event == "eot" {
+            let h = HttpExtractor::new(tenant, &fields);
+            svc.handlers.push(Box::new(h));
+        }
+    }
+    svc
+}
+
+/// The make_service HTTP arm dispatch (ground cc:140-141
+/// `case ServiceType::HTTP: srv = new HttpExtractorService(...)`).
+pub fn make_service_http_arm(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> Option<Box<crate::network_inspectors::extractor::extractor_service::ExtractorService>> {
+    match cfg.service.value() {
+        crate::network_inspectors::extractor::extractor_enums::ServiceValue::Http =>
+            Some(Box::new(make_http_service(cfg))),
         _ => None,
     }
 }
