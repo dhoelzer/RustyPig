@@ -12,6 +12,8 @@ use std::fs;
 use std::path::Path;
 
 use snort3::network_inspectors::appid::application_ids::{AppProtoIdIndex, ApplicationIds};
+use snort3::flow::flow_key::DAQ_PKTHDR_UNKNOWN;
+use snort3::sfip::sf_ip::SfIp;
 use snort3::network_inspectors::appid::appid_session_api::{
     AppIdDescriptor, AppIdSessionApi, HttpSessionIds, APP_ID_DNS_OVER_QUIC, APP_ID_HTTP2,
     APP_ID_HTTP3, APP_ID_NONE, APP_ID_QUIC, APP_ID_SMB_OVER_QUIC, APP_ID_UNKNOWN,
@@ -119,7 +121,12 @@ fn md5_hex(bytes: &[u8]) -> String {
 
 #[test]
 fn test_ground_header_identity() {
-    let content = fs::read(ground_lit_1()).expect("Failed to read ground header");
+    let content = fs::read(ground_lit_1());
+    assert!(content.is_ok(), "Failed to read ground header");
+    let content = match content {
+        Ok(bytes) => bytes,
+        Err(_) => Vec::new(),
+    };
     assert_eq!(content.len(), 10517, "Ground header byte count mismatch");
     let content_str = String::from_utf8_lossy(&content);
     assert_eq!(content_str.lines().count(), 257, "Ground header line count mismatch");
@@ -132,7 +139,12 @@ fn test_ground_header_identity() {
 
 #[test]
 fn test_ground_cc_identity() {
-    let content = fs::read(ground_lit_2()).expect("Failed to read ground cc");
+    let content = fs::read(ground_lit_2());
+    assert!(content.is_ok(), "Failed to read ground cc");
+    let content = match content {
+        Ok(bytes) => bytes,
+        Err(_) => Vec::new(),
+    };
     assert_eq!(content.len(), 20341, "Ground cc byte count mismatch");
     let content_str = String::from_utf8_lossy(&content);
     assert_eq!(content_str.lines().count(), 612, "Ground cc line count mismatch");
@@ -151,7 +163,12 @@ fn test_ground_cc_identity() {
 fn test_rust_port_exists() {
     let rust_path = "src/network_inspectors/appid/appid_session_api.rs";
     assert!(Path::new(rust_path).exists(), "Rust port file does not exist");
-    let content = fs::read_to_string(rust_path).expect("Failed to read Rust port");
+    let content = fs::read_to_string(rust_path);
+    assert!(content.is_ok(), "Failed to read Rust port");
+    let content = match content {
+        Ok(text) => text,
+        Err(_) => String::new(),
+    };
     assert!(
         content.contains("pub struct AppIdSessionApi"),
         "AppIdSessionApi face not found"
@@ -245,7 +262,7 @@ fn test_get_client_app_id() {
     let mut api = AppIdSessionApi::new();
     api.application_ids[svc_index()] = APP_ID_HTTP2;
     let mut hs = HttpSessionIds::new();
-    hs.client = AppIdDescriptor { my_id: 6, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
+    hs.client = AppIdDescriptor { my_id: 6, my_version: None, service_port: 0, service_ip: SfIp::new(), service_group: DAQ_PKTHDR_UNKNOWN, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
     api.hsessions.push(hs);
     assert_eq!(api.get_client_app_id(0), 6);
 
@@ -276,7 +293,7 @@ fn test_get_payload_app_id() {
     let mut api = AppIdSessionApi::new();
     api.application_ids[svc_index()] = APP_ID_HTTP2;
     let mut hs = HttpSessionIds::new();
-    hs.payload = AppIdDescriptor { my_id: 4, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
+    hs.payload = AppIdDescriptor { my_id: 4, my_version: None, service_port: 0, service_ip: SfIp::new(), service_group: DAQ_PKTHDR_UNKNOWN, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
     api.hsessions.push(hs);
     assert_eq!(api.get_payload_app_id(0), 4);
 
@@ -333,8 +350,8 @@ fn test_get_first_stream_app_ids() {
     let mut api = AppIdSessionApi::new();
     api.application_ids[svc_index()] = APP_ID_HTTP2;
     let mut hs = HttpSessionIds::new();
-    hs.client = AppIdDescriptor { my_id: 25, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
-    hs.payload = AppIdDescriptor { my_id: 26, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
+    hs.client = AppIdDescriptor { my_id: 25, my_version: None, service_port: 0, service_ip: SfIp::new(), service_group: DAQ_PKTHDR_UNKNOWN, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
+    hs.payload = AppIdDescriptor { my_id: 26, my_version: None, service_port: 0, service_ip: SfIp::new(), service_group: DAQ_PKTHDR_UNKNOWN, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
     hs.misc_app_id = 27;
     api.hsessions.push(hs);
     assert_eq!(api.get_first_stream_app_ids(), (APP_ID_HTTP2, 25, 26, 27));

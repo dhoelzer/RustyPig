@@ -48,6 +48,8 @@ pub const APP_ID_IRCS: AppId = ApplicationIds::IRCS as AppId;
 pub const APP_ID_SMB_OVER_QUIC: AppId = ApplicationIds::SMBOVERQUIC as AppId;
 /// `APP_ID_DNS_OVER_QUIC` (application_ids.h:1026).
 pub const APP_ID_DNS_OVER_QUIC: AppId = ApplicationIds::DNSOVERQUIC as AppId;
+/// `APP_ID_CIP` (application_ids.h:1022) — CIP service app id.
+pub const APP_ID_CIP: AppId = ApplicationIds::CIP as AppId;
 
 // ---------------------------------------------------------------------------
 // Local minimal stand-ins for the unported descriptor / http-session seats.
@@ -70,6 +72,12 @@ pub struct AppIdDescriptor {
     /// ground appid_app_descriptor.h:409 `uint16_t service_port = 0;` — the
     /// ServiceAppDescriptor member, folded into the flat descriptor seat.
     pub service_port: u16,
+    /// ground appid_app_descriptor.h:408 `snort::SfIp service_ip;` — the
+    /// ServiceAppDescriptor service IP member.
+    pub service_ip: SfIp,
+    /// ground appid_app_descriptor.h:410 `int16_t service_group =
+    /// DAQ_PKTHDR_UNKNOWN;` — the ServiceAppDescriptor service group member.
+    pub service_group: i16,
     /// ground appid_app_descriptor.h:390 `AppId alpn_service_app_id = APP_ID_NONE;`
     pub alpn_service_app_id: AppId,
     /// ground appid_app_descriptor.h:404 `bool deferred = false;`
@@ -90,6 +98,8 @@ impl AppIdDescriptor {
             my_id: APP_ID_NONE,
             my_version: None,
             service_port: 0,
+            service_ip: SfIp::new(),
+            service_group: crate::flow::flow_key::DAQ_PKTHDR_UNKNOWN,
             alpn_service_app_id: APP_ID_NONE,
             deferred: false,
             port_service_id: APP_ID_NONE,
@@ -133,6 +143,8 @@ impl AppIdDescriptor {
         self.my_id = APP_ID_NONE;
         self.my_version = None;
         self.service_port = 0;
+        self.service_ip = SfIp::new();
+        self.service_group = crate::flow::flow_key::DAQ_PKTHDR_UNKNOWN;
         self.alpn_service_app_id = APP_ID_NONE;
         self.deferred = false;
         self.port_service_id = APP_ID_NONE;
@@ -155,6 +167,53 @@ impl AppIdDescriptor {
     /// ground appid_app_descriptor.h:376-379 `uint16_t get_service_port() const`.
     pub fn get_service_port_desc(&self) -> u16 {
         self.service_port
+    }
+
+    /// ground appid_app_descriptor.h:356-359 `void set_service_ip(const snort::SfIp& ip)` —
+    /// writes the service_ip field.
+    pub fn set_service_ip(&mut self, ip: SfIp) {
+        self.service_ip = ip;
+    }
+
+    /// ground appid_app_descriptor.h:361-364 `const snort::SfIp& get_service_ip() const` —
+    /// returns a reference to the service_ip field.
+    pub fn get_service_ip(&self) -> &SfIp {
+        &self.service_ip
+    }
+
+    /// ground appid_app_descriptor.h:366-369 `bool is_service_ip_set() const` —
+    /// returns true when service_ip.is_set().
+    pub fn is_service_ip_set(&self) -> bool {
+        self.service_ip.is_set()
+    }
+
+    /// ground appid_app_descriptor.h:381-384 `void set_service_group(int16_t group)` —
+    /// writes the service_group field.
+    pub fn set_service_group(&mut self, group: i16) {
+        self.service_group = group;
+    }
+
+    /// ground appid_app_descriptor.h:386-389 `int16_t get_service_group() const` —
+    /// returns the service_group field.
+    pub fn get_service_group(&self) -> i16 {
+        self.service_group
+    }
+
+    /// ground appid_app_descriptor.cc:42-49 `void ServiceAppDescriptor::set_id(AppId app_id,
+    /// OdpContext& odp_ctxt)` — the ServiceAppDescriptor overload of `set_id`
+    /// (ground h:296 declares it; h:405 `using ApplicationDescriptor::set_id;`
+    /// keeps the 1-arg base overload). Rust cannot overload, so the 2-arg leg
+    /// rides a distinct name. Body is verbatim: on a change, set the id and
+    /// fold `deferred = odp_ctxt.get_app_info_mgr().get_app_info_flags(app_id,
+    /// APPINFO_FLAG_DEFER)` (the ground implicit unsigned->bool is `!= 0`).
+    pub fn set_id_with_odp_context(&mut self, app_id: AppId, odp_ctxt: &crate::network_inspectors::appid::appid_config::OdpContext) {
+        if self.my_id != app_id {
+            self.my_id = app_id;
+            self.deferred = odp_ctxt
+                .get_app_info_mgr()
+                .get_app_info_flags(app_id, crate::network_inspectors::appid::app_info_table::AppInfoFlags::DEFER)
+                != 0;
+        }
     }
 
     /// ground appid_app_descriptor.h:396-399 `AppId get_alpn_service_app_id() const`.
