@@ -159,6 +159,7 @@ pub fn make_service(
         ServiceValue::Http => make_service_http_arm(cfg),
         ServiceValue::Ssl => make_service_ssl_arm(cfg),
         ServiceValue::Quic => make_service_quic_arm(cfg),
+        ServiceValue::Ftp => make_service_ftp_arm(cfg),
         _ => None,
     }
 }
@@ -1235,6 +1236,54 @@ pub fn make_service_quic_arm(
     match cfg.service.value() {
         crate::network_inspectors::extractor::extractor_enums::ServiceValue::Quic =>
             Some(Box::new(make_quic_service(cfg))),
+        _ => None,
+    }
+}
+
+// ============================================================================
+// A3.13 service arm — the make_service FTP arm (ground cc:134-136 +
+// FtpExtractorService ctor cc:445-457). Appended to extractor_service.rs.
+//
+// NOTE: the ground FtpExtractorService ctor pushes THREE classes
+// (FtpRequestExtractor per "request", FtpResponseExtractor per "response",
+// FtpExtractor per "eot"). This unit ports the FtpExtractor leg ("eot"); the
+// other two are future units.
+// ============================================================================
+
+/// Ground FtpExtractorService ctor's "eot" leg (the ftp service pushes one
+/// FtpExtractor per "eot" event). As a free fn over the port's concrete
+/// ExtractorService. The events/fields are cloned first to avoid the overlapping
+/// borrow (E0502).
+pub fn make_ftp_service(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> crate::network_inspectors::extractor::extractor_service::ExtractorService {
+    use crate::network_inspectors::extractor::extractor_ftp::FtpExtractor;
+    let mut svc = ExtractorService::new(
+        cfg.tenant_id,
+        cfg.fields.clone(),
+        cfg.on_events.clone(),
+        cfg.service,
+    );
+    let events = svc.events.clone();
+    let fields = svc.fields.clone();
+    let tenant = svc.tenant_id;
+    for event in &events {
+        if event == "eot" {
+            let h = FtpExtractor::new(tenant, &fields);
+            svc.handlers.push(Box::new(h));
+        }
+    }
+    svc
+}
+
+/// The make_service FTP arm dispatch (ground `case ServiceType::FTP:
+/// srv = new FtpExtractorService(...)`).
+pub fn make_service_ftp_arm(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> Option<Box<crate::network_inspectors::extractor::extractor_service::ExtractorService>> {
+    match cfg.service.value() {
+        crate::network_inspectors::extractor::extractor_enums::ServiceValue::Ftp =>
+            Some(Box::new(make_ftp_service(cfg))),
         _ => None,
     }
 }
