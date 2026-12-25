@@ -929,7 +929,7 @@ fn foreign_faces_landmines_and_token_hygiene() {
     // the misc-9 landmines EXACTLY-2 occupants NEVER +1 (the PacketTrace
     // NAMING law re-proven THROUGH the landing text):
     let pat_lm = format!("grep -rlE 'ReloadSurvivor|reload_survivor|struct Tra{}cer' /opt/data/snort3-rust/src | wc -l", "Tra".replace("Tra",""));
-    assert_eq!(run_bash_usize(&pat_lm), 8, "the trio src occupants (HYGIENE re-pin 7->8 — C50 rna_inspector.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:220 Empty-configuration-items WarningMessage; same systemic landmine-token drift; the packet_io face stays ZERO);");
+    assert_eq!(run_bash_usize(&pat_lm), 9, "the trio src occupants (HYGIENE re-pin 8->9 — C51 rna_module.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:557 Missing/Incorrect rna.conf path WarningMessage; same systemic landmine-token drift; the packet_io face stays ZERO);");
     // the harness-token face (the 23f DOCS-PASS split: NEXT.md rides the
     // token EXACTLY-0 pre-sibling / EXACTLY-1 post — NEVER a 2nd):
     let token = concat!("pt", "racer");
