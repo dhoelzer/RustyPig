@@ -518,6 +518,35 @@ fn session_check_first_pkt_tp_payload() {
     assert_eq!(s.check_first_pkt_tp_payload_app_id(), 20, "cc:1023 tp wins");
 }
 
+/// Ground cc:1108-1113 set_ss_application_ids: service+client+payload+misc+referred.
+#[test]
+fn session_set_ss_application_ids() {
+    use snort3::pub_sub::appid_events::{AppidChangeBits, AppidChangeBit};
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    let mut cb: AppidChangeBits = [false; 24];
+    s.set_ss_application_ids(676, 50, 55, 99, 88, &mut cb);
+    assert_eq!(s.api.application_ids[0], 676, "cc:470 service set");
+    assert_eq!(s.api.application_ids[1], 50, "cc:501 client set");
+    assert_eq!(s.api.application_ids[2], 55, "cc:490 payload set");
+    assert_eq!(s.api.application_ids[3], 99, "cc:473 misc set");
+    assert_eq!(s.api.application_ids[4], 88, "cc:479 referred set");
+    assert!(cb[AppidChangeBit::APPID_SERVICE_BIT as usize], "cc:521 service bit");
+    assert!(cb[AppidChangeBit::APPID_CLIENT_BIT as usize], "cc:504 client bit");
+}
+
+/// Ground cc:1128-1133 set_application_ids_service: only service changes.
+#[test]
+fn session_set_application_ids_service() {
+    use snort3::pub_sub::appid_events::{AppidChangeBits, AppidChangeBit};
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    let mut cb: AppidChangeBits = [false; 24];
+    s.set_application_ids_service(80, &mut cb);
+    assert_eq!(s.api.application_ids[0], 80, "cc:518 service set");
+    assert!(cb[AppidChangeBit::APPID_SERVICE_BIT as usize], "cc:521 service bit");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]
