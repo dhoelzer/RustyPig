@@ -208,6 +208,15 @@ impl AppIdSessionApi {
         Self::default()
     }
 
+    /// Ground ctor fold for AppIdSession's ctor (cc:154
+    /// `api(*(new AppIdSessionApi(this, *ip)))`): stores the initiator IP.
+    pub fn with_ip(ip: SfIp) -> Self {
+        Self {
+            initiator_ip: ip,
+            ..Self::default()
+        }
+    }
+
     /// cc:59-62 `get_service_app_id()` returns
     /// `application_ids[APP_PROTOID_SERVICE]`.
     pub fn get_service_app_id(&self) -> AppId {
