@@ -697,6 +697,30 @@ fn session_update_encrypted_app_id() {
     assert_eq!(s.misc_app_id, 1111, "cc:500-505 DDM_SSL guard");
 }
 
+/// Ground cc:1423-1483 publish_appid_event_flags: sets CREATED_BIT + DISCOVERY_FINISHED_BIT.
+#[test]
+fn session_publish_appid_event_flags() {
+    use snort3::pub_sub::appid_events::{AppidChangeBit, AppidChangeBits};
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    let mut cb: AppidChangeBits = [false; 24];
+    s.publish_appid_event_flags(&mut cb);
+    assert!(cb[AppidChangeBit::APPID_CREATED_BIT as usize], "cc:1438 CREATED_BIT set");
+    assert!(cb[AppidChangeBit::APPID_DISCOVERY_FINISHED_BIT as usize], "cc:1458 DISCOVERY_FINISHED_BIT set");
+    assert!(s.api.flags.published, "cc:1439 published=true");
+    assert!(s.api.flags.finished, "cc:1459 finished=true");
+}
+
+/// Ground h:907/h:772-775 consumed_ha_data set/get.
+#[test]
+fn session_consumed_ha_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(!s.consumed_ha_data, "h:907 default false");
+    s.set_consumed_ha_data(true);
+    assert!(s.consumed_ha_data, "h:774 set true");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]
