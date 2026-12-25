@@ -124,3 +124,139 @@ pub fn sub_getters() -> Vec<(&'static str, fn(&FileEvent) -> bool)> {
         ("extracted_cutoff", get_is_extracted_cutoff),
     ]
 }
+
+// ============================================================================
+// A3.8 — the FileExtractor handler class (ground extractor_file.cc:141-165 +
+// extractor_file.h). Unblocked by the A3.5/A3.6/A3.7 handler-class +
+// service-factory idiom.
+//
+// SHAPE: composition seat over the base ExtractorEvent (the A3.5/A3.7 house
+// idiom). The ctor runs the base append-loop + subscribes one `Eof` handler on
+// file_adv_pub_key (FILE_COMPLETE).
+//
+// DEVIATIONS (all cited):
+//   - The ground's `Extractor& i` owner seat rides nothing (A3.5 wall).
+//   - The sub_num/sub_buf/sub_dbl/sub append legs (cc:155-160) are a WALL:
+//     the port's file getters are `fn(&FileEvent) -> Ret` maps
+//     (extractor_file.rs:90-137), NOT `fn(&dyn DataEvent, &Flow) -> Ret`, so
+//     they have no DataField target (LAW #37). Only the three BASE append legs
+//     (nts/sip/num) are wired.
+//   - The Eof handler's owner leg + record emission ride nothing (A3.3c-y
+//     typed-handler idiom; handle() leg is a separate unit).
+//   - The subscribe_global 4th arg (SnortConfig) threads through GLOBAL_DBUS.
+//   - file_adv_pub_key num_ids = 1 (ground FileEventIds::num_ids, only
+//     FILE_COMPLETE=*** defined; file_inspect.h:50).
+// ============================================================================
+
+use crate::file_api::file_lib::FILE_EVENT_ID_FILE_COMPLETE;
+use crate::framework::data_bus::{DataBus, DataEvent, DataHandler, PubKey};
+use crate::network_inspectors::extractor::extractors::{
+    ExtractorEvent, NUM_GETTERS, SIP_GETTERS, NTS_GETTERS,
+};
+
+/// Ground extractor_file.cc:141-165 + extractor_file.h. Composition seat over
+/// the base ExtractorEvent (the ground's inheritance has no Rust equivalent).
+pub struct FileExtractor {
+    /// The base ExtractorEvent (service_type/pick_by_default/tenant_id +
+    /// nts_fields/sip_fields/num_fields/...).
+    pub base: ExtractorEvent,
+    /// The Eof DataHandler box, boxed for the subscribe_global call.
+    pub eof: Option<Box<FileEofHandler>>,
+}
+
+/// Ground extractor_file.h `using Eof = Handler<FileExtractor>;` + the generic
+/// Handler<T> template (extractors.h:92-97). The port's typed-handler idiom is
+/// a concrete DataHandler struct with a callable handle seat (A3.3c-y); the
+/// owner leg is a documented wall.
+pub struct FileEofHandler {
+    module_name: *const i8,
+}
+
+impl FileEofHandler {
+    pub fn new(module_name: *const i8) -> Self {
+        Self { module_name }
+    }
+}
+
+impl DataHandler for FileEofHandler {
+    fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut std::ffi::c_void) {}
+}
+
+impl FileExtractor {
+    /// Ground extractor_file.cc:141-164 the ctor. DEVIATIONS: the `Extractor&`
+    /// owner seat rides nothing (block header); the sub-getter append legs are
+    /// a documented wall (block header — LAW #37).
+    pub fn new(tenant: u32, fields: &[String]) -> Self {
+        // cc:142  : ExtractorEvent(ServiceType::FILE, i, t)
+        // ServiceType::FILE rides ServiceType::new() (the port's ServiceType has
+        // no FILE const face; new() is the default seat — cited deviation).
+        let base = ExtractorEvent::new(
+            crate::network_inspectors::extractor::extractor_enums::ServiceType::new(),
+            false,
+            tenant,
+        );
+
+        let mut ex = FileExtractor { base, eof: None };
+
+        // cc:144-161  for (const auto& f : fields) { append(nts/sip/num, ...) }
+        // The three base append legs ride the landed getter maps. The sub legs
+        // are a documented wall (block header — LAW #37).
+        for f in fields {
+            if ExtractorEvent::append(&mut ex.base.nts_fields, &NTS_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.sip_fields, &SIP_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.num_fields, &NUM_GETTERS, f) {
+                continue;
+            }
+        }
+
+        // cc:162-163  DataBus::subscribe_global(file_adv_pub_key,
+        // FileEventIds::FILE_COMPLETE, new Eof(*this, S_NAME), ...).
+        ex.subscribe_file_eof_handler();
+        ex
+    }
+
+    /// cc:162-163 — build the file_adv PubKey + subscribe the Eof handler box.
+    fn subscribe_file_eof_handler(&mut self) {
+        // The file_adv publisher name is "file_adv_events" (file_inspect.h:50 —
+        // file_adv_pub_key = { "file_adv_events", FileEventIds::num_ids }); the
+        // NUL-terminated seat is a thread_local RefCell<CString>.
+        thread_local! {
+            static FILE_ADV_PUB_NAME: std::cell::RefCell<std::ffi::CString> =
+                std::cell::RefCell::new(std::ffi::CString::new("file_adv_events").unwrap_or_default());
+        }
+        let pub_ptr: *const i8 = FILE_ADV_PUB_NAME.with(|c| c.borrow().as_ptr());
+        let key = PubKey {
+            publisher: pub_ptr,
+            num_events: 1, // FileEventIds::num_ids (only FILE_COMPLETE=*** defined)
+        };
+
+        let mut eof = Box::new(FileEofHandler::new(
+            FILE_HANDLER_MODULE_NAME.as_ptr() as *const i8,
+        ));
+        DataBus::subscribe_global(
+            &key,
+            FILE_EVENT_ID_FILE_COMPLETE,
+            &mut *eof as *mut dyn DataHandler,
+        );
+        self.eof = Some(eof);
+    }
+}
+
+/// Ground extractor_file.h — the S_NAME-equivalent module name for the file
+/// extractor's handler (the ground rides S_NAME = "extractor", extractor.h:36).
+pub const FILE_HANDLER_MODULE_NAME: &[u8] = b"extractor\0";
+
+/// The FileExtractor's ExtractorEventDispatch impl (the ground's get_field_names
+/// — extractor_file.cc:189-198 — is base + sub_fields; the sub_fields leg is a
+/// documented wall, so the port rides the base's get_field_names).
+impl crate::network_inspectors::extractor::extractor_service::ExtractorEventDispatch
+    for FileExtractor
+{
+    fn get_field_names(&mut self) -> Vec<&'static str> {
+        self.base.get_field_names()
+    }
+}
