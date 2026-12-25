@@ -552,7 +552,7 @@ fn t15_tokens_wiring_landmines_seeds() {
     }
     let mut hits = Vec::new();
     w(std::path::Path::new(root).join("src").as_path(), &pats, &mut hits);
-    assert_eq!(hits.len(), 6, "the trio src occupants (HYGIENE re-pin 3->6 — the ReloadSurvivor/reload_survivor/struct Tracer tokens are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs; pre-existing drift, the walk was never re-pinned)");
+    assert_eq!(hits.len(), 7, "the trio src occupants (HYGIENE re-pin 6->7 — C48 rna_fingerprint_smb.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:83 duplicate WarningMessage; the walk re-pin rides the C48 landing)");
     assert!(hits.iter().all(|p| !p.components().any(|c| c.as_os_str() == "packet_io")), "ZERO landmine faces inside the packet_io tree (the era pin UNMOVED)");
     // the NEXT seed faces UNMOVED by any twin (the docs sibling banks
     // the new rows; the pinned set re-ridden at HEAD):

@@ -1645,7 +1645,7 @@ fn landmine_naming_file_walk_zero() {
     assert!(io_hits.is_empty(), "the packet_io face (the landing's dir) stays find-ZERO: {io_hits:?}");
     let mut src_hits = Vec::new();
     walk(Path::new("/opt/data/snort3-rust/src"), &pats, &mut src_hits);
-    assert_eq!(src_hits.len(), 6, "the src occupants: HYGIENE re-pin 3->6 — the landmine tokens (ReloadSurvivor/reload_survivor/struct Tracer) are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs (pre-existing drift from earlier units; the walk was never re-pinned)");
+    assert_eq!(src_hits.len(), 7, "the src occupants: HYGIENE re-pin 6->7 — C48 rna_fingerprint_smb.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:83 duplicate WarningMessage (the bridge's intended implicit-global call site; the walk re-pin rides the C48 landing)");
     assert!(src_hits.iter().all(|p| !p.components().any(|c| c.as_os_str() == "packet_io")), "NEVER an occupant inside the landing's dir");
 }
 
