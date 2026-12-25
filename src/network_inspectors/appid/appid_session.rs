@@ -109,6 +109,15 @@ pub struct AppIdSession {
     /// Ground h:363 `APPID_DISCOVERY_STATE service_disco_state =
     /// APPID_DISCO_STATE_NONE;`.
     pub service_disco_state: AppIdDiscoveryState,
+
+    /// Ground h:908 `uint32_t appid_shadow_traffic_bits = 0;`.
+    pub appid_shadow_traffic_bits: u32,
+
+    /// Ground h:909 `AppId shadow_traffic_appid = APP_ID_NONE;`.
+    pub shadow_traffic_appid: AppId,
+
+    /// Ground h:912 `uint32_t appid_previous_shadow_traffic_bits = 0;`.
+    pub appid_previous_shadow_traffic_bits: u32,
     /// Ground h:343 `SESSION_SERVICE_SEARCH_STATE service_search_state =
     /// START` (h:343; service_discovery.h:56).
     pub service_search_state: SessionServiceSearchState,
@@ -264,6 +273,9 @@ impl AppIdSession {
             odp_ctxt_version: odp_ctxt.get_version(),
             client_disco_state: AppIdDiscoveryState::default(),
             service_disco_state: AppIdDiscoveryState::default(),
+            appid_shadow_traffic_bits: 0,
+            shadow_traffic_appid: APP_ID_NONE,
+            appid_previous_shadow_traffic_bits: 0,
             service_search_state: SessionServiceSearchState::default(),
             service_detector: std::ptr::null_mut(),
             service_candidates: Vec::new(),
@@ -1007,5 +1019,104 @@ impl AppIdSession {
         //scan_flags leg — DOCUMENTED-DEFERRED (hsessions are HttpSessionIds)
 
         self.clear_session_flags(APPID_SESSION_SERVICE_DETECTED | APPID_SESSION_CLIENT_DETECTED | APPID_SESSION_SSL_SESSION | APPID_SESSION_HTTP_SESSION | APPID_SESSION_APP_REINSPECT);
+    }
+
+    /// Ground h:812-814 `void set_shadow_traffic_bits(uint32_t lv_bits)`.
+    pub fn set_shadow_traffic_bits(&mut self, bits: u32) {
+        self.appid_shadow_traffic_bits = bits;
+    }
+
+    /// Ground h:817-819 `void reset_shadow_traffic_bits()`.
+    pub fn reset_shadow_traffic_bits(&mut self) {
+        self.appid_shadow_traffic_bits = 0;
+    }
+
+    /// Ground h:827-829 `void set_shadow_traffic_publishing_appid(AppId id)`.
+    pub fn set_shadow_traffic_publishing_appid(&mut self, id: AppId) {
+        self.shadow_traffic_appid = id;
+    }
+
+    /// Ground h:832-834 `AppId get_shadow_traffic_publishing_appid() const`.
+    pub fn get_shadow_traffic_publishing_appid(&self) -> AppId {
+        self.shadow_traffic_appid
+    }
+
+    /// Ground h:875-877 `void set_previous_shadow_traffic_bits(uint32_t lv_bits)`.
+    pub fn set_previous_shadow_traffic_bits(&mut self, bits: u32) {
+        self.appid_previous_shadow_traffic_bits = bits;
+    }
+
+    /// Ground h:881 `uint32_t get_previous_shadow_traffic_bits()`.
+    pub fn get_previous_shadow_traffic_bits(&self) -> u32 {
+        self.appid_previous_shadow_traffic_bits
+    }
+
+    /// Ground cc:1484-1516 `void check_shadow_traffic_bits(AppId id, uint32_t& shadow_bits, AppId& publishing_appid, bool& is_publishing_set)`.
+    pub fn check_shadow_traffic_bits(
+        &self,
+        id: AppId,
+        shadow_bits: &mut u32,
+        publishing_appid: &mut AppId,
+        is_publishing_set: &mut bool,
+    ) {
+        if id > APP_ID_NONE {
+            let attr_bits = self.odp_ctxt.get_app_info_mgr().get_attribute_bits(id);
+            if attr_bits & crate::network_inspectors::appid::app_info_table::AppInfoAttributes::APPENCRYPTEDDNS != 0 {
+                *shadow_bits |= crate::network_inspectors::appid::appid_types::SHADOW_TRAFFIC_TYPE_ENCRYPTED_DNS;
+                if !*is_publishing_set {
+                    *publishing_appid = id;
+                    *is_publishing_set = true;
+                }
+            }
+            if attr_bits & crate::network_inspectors::appid::app_info_table::AppInfoAttributes::APPEVASIVEVPN != 0 {
+                *shadow_bits |= crate::network_inspectors::appid::appid_types::SHADOW_TRAFFIC_TYPE_EVASIVE_VPN;
+                if !*is_publishing_set {
+                    *publishing_appid = id;
+                    *is_publishing_set = true;
+                }
+            }
+            if attr_bits & crate::network_inspectors::appid::app_info_table::AppInfoAttributes::APPMULTIHOPPROXY != 0 {
+                *shadow_bits |= crate::network_inspectors::appid::appid_types::SHADOW_TRAFFIC_TYPE_MULTIHOP_PROXY;
+                if !*is_publishing_set {
+                    *publishing_appid = id;
+                    *is_publishing_set = true;
+                }
+            }
+        }
+    }
+
+    /// Ground cc:1519-1544 `void process_shadow_traffic_appids()`.
+    ///
+    /// Wall note: `set_shadow_traffic_bits` + `publish_shadow_traffic_event`
+    /// legs are ported; `publish_shadow_traffic_event` itself needs
+    /// `api.asd` (AppIdSessionData, DOCUMENTED-DEFERRED).
+    pub fn process_shadow_traffic_appids(&mut self) {
+        let mut shadow_bits: u32 = 0;
+        let mut publishing_appid: AppId = APP_ID_NONE;
+        let mut is_publishing_set = false;
+
+        let service_id = self.api.application_ids[0];
+        let payload_id = self.api.application_ids[2];
+        let client_id = self.api.application_ids[1];
+        let misc_id = self.api.application_ids[3];
+
+        if service_id > 0 {
+            self.check_shadow_traffic_bits(service_id, &mut shadow_bits, &mut publishing_appid, &mut is_publishing_set);
+        }
+        if payload_id > 0 {
+            self.check_shadow_traffic_bits(payload_id, &mut shadow_bits, &mut publishing_appid, &mut is_publishing_set);
+        }
+        if client_id > 0 {
+            self.check_shadow_traffic_bits(client_id, &mut shadow_bits, &mut publishing_appid, &mut is_publishing_set);
+        }
+        if misc_id > 0 {
+            self.check_shadow_traffic_bits(misc_id, &mut shadow_bits, &mut publishing_appid, &mut is_publishing_set);
+        }
+
+        if shadow_bits != 0 {
+            self.set_shadow_traffic_bits(shadow_bits);
+            self.set_shadow_traffic_publishing_appid(publishing_appid);
+            // publish_shadow_traffic_event — DOCUMENTED-DEFERRED (api.asd unported)
+        }
     }
 }
