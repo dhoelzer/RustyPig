@@ -232,3 +232,158 @@ pub fn sub_buf_getters() -> Vec<(&'static str, ExtractorConnGetter)> {
         ("conn_state", ExtractorConnGetter::ConnState),
     ]
 }
+
+// ============================================================================
+// A3.7 — the ConnExtractor handler class (ground extractor_conn.cc:149-171
+// + extractor_conn.h:26-41). Unblocked by the A3.5/A3.6 handler-class +
+// service-factory idiom.
+//
+// SHAPE: the ground's ConnExtractor `: public ExtractorEvent` rides composition
+// (the port's ExtractorEvent is a concrete struct, no inheritance) — the A3.5
+// house idiom. The ctor runs the base append-loop + subscribes one `Eof`
+// handler on the intrinsic bus (FLOW_END).
+//
+// DEVIATIONS (all cited):
+//   - The ground's `Extractor& i` owner seat rides nothing (the A3.5 / A3.3c-y
+//     owner-seat wall).
+//   - The sub_num_getters/sub_buf_getters append legs (cc:157-162) are a WALL:
+//     the port's conn getters are (name, ExtractorConnGetter-tag) tables
+//     (extractor_conn.rs:193-204), NOT `fn(&dyn DataEvent, &Flow) -> Ret`, so
+//     they have no DataField target (LAW #37 — same wall as ssh's fd legs).
+//     Only the three BASE append legs (nts/sip/num) are wired.
+//   - The Eof handler's owner leg rides nothing (ground Handler<ConnExtractor>
+//     forwards to owner.handle; the port's typed-handler idiom is a concrete
+//     DataHandler struct with a callable handle seat — A3.3c-y).
+//   - The subscribe_global 4th arg (SnortConfig) threads through the
+//     GLOBAL_DBUS thread_local registry inside.
+// ============================================================================
+
+use crate::framework::data_bus::{DataBus, DataEvent, DataHandler, PubKey};
+use crate::network_inspectors::extractor::extractors::{
+    ExtractorEvent, NUM_GETTERS, SIP_GETTERS, NTS_GETTERS,
+};
+use crate::pub_sub::intrinsic_event_ids::IntrinsicEventIds;
+
+/// Ground extractor_conn.cc:149-171 + extractor_conn.h:26-41. Composition seat
+/// over the base ExtractorEvent (the ground's inheritance has no Rust
+/// equivalent).
+pub struct ConnExtractor {
+    /// The base ExtractorEvent (service_type/pick_by_default/tenant_id +
+    /// nts_fields/sip_fields/num_fields/...).
+    pub base: ExtractorEvent,
+    /// The Eof DataHandler box, boxed for the subscribe_global call. `None`
+    /// until the ctor subscribes it.
+    pub eof: Option<Box<EofHandler>>,
+}
+
+/// Ground extractor_conn.h:39 `using Eof = Handler<ConnExtractor>;` + the
+/// generic Handler<T> template (extractors.h:92-97). The port's typed-handler
+/// idiom is a concrete DataHandler struct with a callable handle seat (the
+/// A3.3c-y shape); the owner leg is a documented wall.
+pub struct EofHandler {
+    module_name: *const i8,
+}
+
+impl EofHandler {
+    /// extractors.h:94 `Handler(T& owner, const char* name) : DataHandler(name),
+    /// owner(owner) {}` — the owner leg is a documented wall; the module name
+    /// rides through.
+    pub fn new(module_name: *const i8) -> Self {
+        Self { module_name }
+    }
+}
+
+impl DataHandler for EofHandler {
+    /// extractors.h:95 `void handle(DataEvent& e, Flow* f) override {
+    /// owner.handle(e, f); }` — the owner leg is a wall, so the port's seat is
+    /// a no-op (the record emission rides the handle() leg on ExtractorEvent,
+    /// a separate unit).
+    fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut std::ffi::c_void) {}
+}
+
+impl ConnExtractor {
+    /// Ground extractor_conn.cc:149-168 the ctor. DEVIATIONS: the `Extractor&`
+    /// owner seat rides nothing (block header); the sub-getter append legs are
+    /// a documented wall (block header).
+    pub fn new(tenant: u32, fields: &[String]) -> Self {
+        // cc:150  : ExtractorEvent(ServiceType::CONN, i, t)
+        // ServiceType::CONN rides ServiceType::new() (the port's ServiceType has
+        // no CONN const face; new() is the default seat — cited deviation, same
+        // as A3.5's ServiceType::SSH).
+        let base = ExtractorEvent::new(
+            crate::network_inspectors::extractor::extractor_enums::ServiceType::new(),
+            false,
+            tenant,
+        );
+
+        let mut ex = ConnExtractor { base, eof: None };
+
+        // cc:152-163  for (const auto& f : fields) { if (append(nts_fields,
+        // nts_getters, f)) continue; if (append(sip_fields, sip_getters, f))
+        // continue; if (append(num_fields, num_getters, f)) continue; ... }
+        // The three base append legs ride the landed getter maps. The
+        // sub_num_getters/sub_buf_getters legs are a documented wall (block
+        // header — LAW #37).
+        for f in fields {
+            if ExtractorEvent::append(&mut ex.base.nts_fields, &NTS_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.sip_fields, &SIP_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.num_fields, &NUM_GETTERS, f) {
+                continue;
+            }
+        }
+
+        // cc:165-166  DataBus::subscribe_global(intrinsic_pub_key,
+        // IntrinsicEventIds::FLOW_END, new Eof(*this, S_NAME), ...).
+        ex.subscribe_eof_handler();
+        ex
+    }
+
+    /// cc:165-166 — build the intrinsic PubKey + subscribe the Eof handler box.
+    fn subscribe_eof_handler(&mut self) {
+        // The intrinsic publisher name is "snort" (intrinsic_event_ids.h:71 —
+        // intrinsic_pub_key = { "snort", IntrinsicEventIds::num_ids }); the
+        // NUL-terminated seat is a thread_local RefCell<CString> (String::as_ptr
+        // is NOT NUL-terminated).
+        thread_local! {
+            static INTRINSIC_PUB_NAME: std::cell::RefCell<std::ffi::CString> =
+                std::cell::RefCell::new(std::ffi::CString::new("snort").unwrap_or_default());
+        }
+        let pub_ptr: *const i8 = INTRINSIC_PUB_NAME.with(|c| c.borrow().as_ptr());
+        let key = PubKey {
+            publisher: pub_ptr,
+            num_events: IntrinsicEventIds::NUM_IDS,
+        };
+
+        // cc:165-166  new Eof(*this, S_NAME)
+        let mut eof = Box::new(EofHandler::new(
+            CONN_HANDLER_MODULE_NAME.as_ptr() as *const i8,
+        ));
+        DataBus::subscribe_global(
+            &key,
+            IntrinsicEventIds::FLOW_END,
+            &mut *eof as *mut dyn DataHandler,
+        );
+        self.eof = Some(eof);
+    }
+}
+
+/// Ground extractor_conn.h:26-41 — the S_NAME-equivalent module name for the
+/// conn extractor's handler (the ground rides S_NAME = "extractor",
+/// extractor.h:36).
+pub const CONN_HANDLER_MODULE_NAME: &[u8] = b"extractor\0";
+/// The ConnExtractor's ExtractorEventDispatch impl (the ground's get_field_names
+/// is inherited from ExtractorEvent — extractor_conn.h declares no override, so
+/// the base's get_field_names is what the handlers vector surfaces). The port
+/// rides the base's get_field_names (the sub-getter legs are a documented wall).
+impl crate::network_inspectors::extractor::extractor_service::ExtractorEventDispatch
+    for ConnExtractor
+{
+    fn get_field_names(&mut self) -> Vec<&'static str> {
+        self.base.get_field_names()
+    }
+}
+
