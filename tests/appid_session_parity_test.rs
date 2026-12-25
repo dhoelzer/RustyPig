@@ -6,7 +6,7 @@ use snort3::framework::codec::ip_protocol::PROTO_NOT_SET;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
 use snort3::network_inspectors::appid::appid_flow_data::AppIdFlowData;
 use snort3::network_inspectors::appid::appid_session_api::HttpSessionIds;
-use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING, APPID_SESSION_FIRST_PKT_CACHE_MATCHED};
+use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING, APPID_SESSION_FIRST_PKT_CACHE_MATCHED, APPID_SESSION_SERVICE_DETECTED};
 use snort3::network_inspectors::appid::appid_session::{APP_ID_HTTP, APP_ID_SSL_CLIENT};
 use snort3::network_inspectors::appid::appid_config::OdpContext;
 use snort3::network_inspectors::appid::appid_session::AppIdSession;
@@ -545,6 +545,47 @@ fn session_set_application_ids_service() {
     s.set_application_ids_service(80, &mut cb);
     assert_eq!(s.api.application_ids[0], 80, "cc:518 service set");
     assert!(cb[AppidChangeBit::APPID_SERVICE_BIT as usize], "cc:521 service bit");
+}
+
+/// Ground cc:794-803 delete_session_data: resets service/client/payload.
+#[test]
+fn session_delete_session_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.api.service.set_id(676);
+    s.api.client.set_id(50);
+    s.api.payload.set_id(55);
+    s.delete_session_data();
+    assert_eq!(s.api.service.get_id(), 0, "cc:796 service reset");
+    assert_eq!(s.api.client.get_id(), 0, "cc:797 client reset");
+    assert_eq!(s.api.payload.get_id(), 0, "cc:798 payload reset");
+}
+
+/// Ground cc:1135-1150 reset_session_data: resets tp ids + change bits.
+#[test]
+fn session_reset_session_data() {
+    use snort3::pub_sub::appid_events::{AppidChangeBits, AppidChangeBit};
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.tp_payload_app_id = 55;
+    s.tp_app_id = 50;
+    let mut cb: AppidChangeBits = [true; 24];
+    s.reset_session_data(&mut cb);
+    assert_eq!(s.tp_payload_app_id, -1, "cc:1140 tp_payload UNKNOWN");
+    assert_eq!(s.tp_app_id, -1, "cc:1141 tp_app UNKNOWN");
+    assert!(cb[AppidChangeBit::APPID_RESET_BIT as usize], "cc:1149 reset bit");
+}
+
+/// Ground cc:870-892 stop_service_inspection_core: sets SERVICE_DETECTED.
+#[test]
+fn session_stop_service_inspection_core() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.api.payload.set_id(0);
+    s.stop_service_inspection_core();
+    assert_eq!(s.service_disco_state as u32, 2, "cc:884 disco FINISHED");
+    assert_eq!(s.api.payload.get_id(), -1, "cc:886 payload UNKNOWN");
+    assert!((s.flags & APPID_SESSION_SERVICE_DETECTED) != 0, "cc:889 SERVICE_DETECTED");
 }
 
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
