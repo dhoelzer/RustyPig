@@ -4,6 +4,7 @@
 
 use snort3::framework::codec::ip_protocol::PROTO_NOT_SET;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
+use snort3::network_inspectors::appid::appid_flow_data::AppIdFlowData;
 use snort3::network_inspectors::appid::appid_session::{APP_ID_HTTP, APP_ID_SSL_CLIENT};
 use snort3::network_inspectors::appid::appid_config::OdpContext;
 use snort3::network_inspectors::appid::appid_session::AppIdSession;
@@ -159,6 +160,97 @@ fn session_client_inferred_service_id() {
     assert_eq!(s.get_client_inferred_service_id(), APP_ID_NONE, "ctor default");
     s.set_client_inferred_service_id(42);
     assert_eq!(s.get_client_inferred_service_id(), 42, "h:596-599 set");
+}
+
+/// Ground cc:804-812 add_flow_data: returns -1 if id present, 0 on success.
+#[test]
+fn session_add_flow_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    let data = Box::leak(Box::new(AppIdFlowData::new()));
+    let ptr: *mut AppIdFlowData = data;
+
+    assert_eq!(s.add_flow_data(ptr, 1), 0, "cc:808 first add succeeds");
+    assert_eq!(s.add_flow_data(ptr, 1), -1, "cc:806 duplicate id returns -1");
+    assert_eq!(s.add_flow_data(ptr, 2), 0, "cc:808 different id succeeds");
+}
+
+/// Ground cc:814-824 get_flow_data: returns null if absent.
+#[test]
+fn session_get_flow_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    assert!(s.get_flow_data(99).is_null(), "cc:822 absent id returns null");
+
+    let data = Box::leak(Box::new(AppIdFlowData::new()));
+    let data_ptr: *mut AppIdFlowData = data;
+    s.add_flow_data(data_ptr, 42);
+    assert_eq!(s.get_flow_data(42) as usize, data_ptr as usize, "cc:818 present id returns pointer");
+}
+
+/// Ground cc:826-834 free_flow_data: clears the map.
+#[test]
+fn session_free_flow_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    let data = Box::leak(Box::new(AppIdFlowData::new()));
+    s.add_flow_data(data, 1);
+    s.add_flow_data(data, 2);
+    assert_eq!(s.flow_data.len(), 2);
+
+    s.free_flow_data();
+    assert!(s.flow_data.is_empty(), "cc:833 map cleared");
+}
+
+/// Ground cc:836-845 free_flow_data_by_id: removes one entry.
+#[test]
+fn session_free_flow_data_by_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    let data = Box::leak(Box::new(AppIdFlowData::new()));
+    s.add_flow_data(data, 1);
+    s.add_flow_data(data, 2);
+
+    s.free_flow_data_by_id(1);
+    assert!(s.get_flow_data(1).is_null(), "cc:842 removed");
+    assert!(!s.get_flow_data(2).is_null(), "cc:842 other entries kept");
+}
+
+/// Ground cc:847-859 free_flow_data_by_mask: removes entries matching mask.
+#[test]
+fn session_free_flow_data_by_mask() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    let data = Box::leak(Box::new(AppIdFlowData::new()));
+    s.add_flow_data(data, 0b1010);
+    s.add_flow_data(data, 0b0101);
+    s.add_flow_data(data, 0b1111);
+
+    s.free_flow_data_by_mask(0b1010);
+    assert!(s.get_flow_data(0b1010).is_null(), "cc:853 mask bit set removed");
+    assert!(s.get_flow_data(0b1111).is_null(), "cc:853 mask bit set removed");
+    assert!(!s.get_flow_data(0b0101).is_null(), "cc:855 mask bit clear kept");
+}
+
+/// Ground cc:861-868 add_flow_data_id: returns -1 if service_detector set.
+#[test]
+fn session_add_flow_data_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    let svc = Box::leak(Box::new(()));
+    let svc_ptr: *mut () = svc;
+
+    assert_eq!(s.add_flow_data_id(443, svc_ptr), 0, "cc:865 first add succeeds");
+    assert_eq!(s.api.service.service_port, 443, "cc:866 set_service_port");
+
+    // Second call returns -1 because service_detector is now set
+    assert_eq!(s.add_flow_data_id(80, svc_ptr), -1, "cc:863 already set returns -1");
 }
 
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
