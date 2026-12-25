@@ -1090,7 +1090,7 @@ fn p13_own_token_zero_and_walked_faces() {
     assert_eq!(run_bash_usize(sh_carrier_face), 7, "the sh-ell ground-head carrier face 6 -> 7 (the 24a GROUND-name PATH precedent)");
     // the landmine trio NEVER grows at this row:
     let lm = "grep -rlE 'ReloadSurvivor|reload_survivor|struct Tracer' /opt/data/snort3-rust/src --include=*.rs | wc -l";
-    assert_eq!(run_bash_usize(lm), 8, "the trio src face (HYGIENE re-pin 7->8 — C50 rna_inspector.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:220 Empty-configuration-items WarningMessage; same systemic drift as the act/mods landmine walks, the packet_io face stays ZERO)");
+    assert_eq!(run_bash_usize(lm), 9, "the trio src face (HYGIENE re-pin 8->9 — C51 rna_module.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:557 Missing/Incorrect rna.conf path WarningMessage; same systemic drift as the act/mods landmine walks, the packet_io face stays ZERO)");
     // the landing NEVER references ANY harness (the src/harness fire-wall):
     let l = read(LANDING);
     assert!(!l.contains("_harness"), "the landing .rs NEVER names a harness");

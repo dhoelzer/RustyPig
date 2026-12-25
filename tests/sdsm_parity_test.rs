@@ -310,7 +310,7 @@ fn t11_landmine_naming_legs_stay() {
         .unwrap();
     let outs = String::from_utf8_lossy(&out.stdout).to_string();
     let face: Vec<&str> = outs.lines().collect();
-    assert_eq!(face, vec!["8", "0", "0"], "the landmine NAMING legs (HYGIENE re-pin 7->8 on the first leg — C50 rna_inspector.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:220 Empty-configuration-items WarningMessage; same systemic landmine-token drift; the packet_io legs STAY 0/0); face: {face:?}");
+    assert_eq!(face, vec!["9", "0", "0"], "the landmine NAMING legs (HYGIENE re-pin 8->9 on the first leg — C51 rna_module.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:557 Missing/Incorrect rna.conf path WarningMessage; same systemic landmine-token drift; the packet_io legs STAY 0/0); face: {face:?}");
 }
 
 #[test]
