@@ -328,7 +328,7 @@ impl AppIdSession {
             odp_ctxt: OdpContext::default(),
             my_inferred_svcs_ver: 0,
             api: AppIdSessionApi::with_ip(ip.clone()),
-            user_data_map: UserDataMap {},
+            user_data_map: UserDataMap::new(),
             length_sequence: LengthKey::default(),
             _stats_seat: (),
             client_info_unpublished: false,

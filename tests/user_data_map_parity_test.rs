@@ -116,14 +116,72 @@ fn ground_cc_identity() {
     assert_eq!(text.lines().count(), 95, "user_data_map.cc line count");
 }
 
+// ---------------------------------------------------------------------------
+// C37 behavioral parity tests (UserDataMap real port)
+// ---------------------------------------------------------------------------
+use snort3::network_inspectors::appid::user_data_map::UserDataMap;
+use snort3::main::thread::{ThreadState, SThreadType};
+
+fn main_ts() -> ThreadState {
+    let mut ts = ThreadState::default();
+    ts.set_thread_type(SThreadType::Main);
+    ts
+}
+
 #[test]
-fn user_data_map_static_methods_callable() {
-    // The C face has add_user_data and get_user_data_value_str; the Rust face has static method placeholders
-    assert!(!snort3::network_inspectors::appid::user_data_map::UserDataMap::add_user_data("table", "key", "item", false));
-    
-    let value = snort3::network_inspectors::appid::user_data_map::UserDataMap::get_user_data_value_str("table", "key");
-    assert!(value.is_null());
-    
-    // set_configuration_completed should not panic
-    snort3::network_inspectors::appid::user_data_map::UserDataMap::set_configuration_completed(true);
+fn add_and_get() {
+    // Ground user_data_map.cc:36-74 + 76-89.
+    let mut m = UserDataMap::new();
+    let ts = main_ts();
+    assert!(m.add_user_data(&ts, "table1", "key1", "value1", false));
+    assert_eq!(m.get_user_data_value_str("table1", "key1"), Some("value1"));
+}
+
+#[test]
+fn duplicate_key_rejected_without_override() {
+    // Ground cc:57-63: try_emplace duplicate -> false.
+    let mut m = UserDataMap::new();
+    let ts = main_ts();
+    assert!(m.add_user_data(&ts, "t", "k", "v1", false));
+    assert!(!m.add_user_data(&ts, "t", "k", "v2", false));
+    // Original value preserved.
+    assert_eq!(m.get_user_data_value_str("t", "k"), Some("v1"));
+}
+
+#[test]
+fn override_existing_updates() {
+    // Ground cc:51-53: override -> assign.
+    let mut m = UserDataMap::new();
+    let ts = main_ts();
+    assert!(m.add_user_data(&ts, "t", "k", "v1", false));
+    assert!(m.add_user_data(&ts, "t", "k", "v2", true));
+    assert_eq!(m.get_user_data_value_str("t", "k"), Some("v2"));
+}
+
+#[test]
+fn get_absent_returns_none() {
+    // Ground cc:76-89: nullptr when absent.
+    let mut m = UserDataMap::new();
+    assert_eq!(m.get_user_data_value_str("no_table", "no_key"), None);
+    assert!(m.add_user_data(&main_ts(), "t", "k", "v", false));
+    assert_eq!(m.get_user_data_value_str("t", "missing"), None);
+}
+
+#[test]
+fn non_main_thread_rejected() {
+    // Ground cc:40-46: non-main thread -> false.
+    let mut m = UserDataMap::new();
+    let mut ts = ThreadState::default();
+    ts.set_thread_type(SThreadType::Packet);
+    assert!(!m.add_user_data(&ts, "t", "k", "v", false));
+    // Nothing stored.
+    assert_eq!(m.get_user_data_value_str("t", "k"), None);
+}
+
+#[test]
+fn set_configuration_completed() {
+    // Ground cc:92-95.
+    let m = UserDataMap::new();
+    m.set_configuration_completed(true);
+    // (No observable getter; the seat exists for the ground warning leg.)
 }
