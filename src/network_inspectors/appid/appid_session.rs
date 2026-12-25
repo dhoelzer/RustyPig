@@ -1119,4 +1119,26 @@ impl AppIdSession {
             // publish_shadow_traffic_event — DOCUMENTED-DEFERRED (api.asd unported)
         }
     }
+
+    /// Ground h:871-873 `uint32_t get_shadow_traffic_bits()`.
+    pub fn get_shadow_traffic_bits(&self) -> u32 {
+        self.appid_shadow_traffic_bits
+    }
+
+    /// Ground cc:1557-1576 `void handle_http2_stream_end_event(const int64_t stream_id)`.
+    ///
+    /// Wall notes: `api.dsessions` leg DOCUMENTED-DEFERRED (port has no
+    /// dsessions map); APPID_LOG leg DOCUMENTED-DEFERRED.
+    pub fn handle_http2_stream_end_event(&mut self, stream_id: i64) {
+        // hsessions leg: erase the session whose httpx_stream_id matches.
+        let mut i = 0;
+        while i < self.api.hsessions.len() {
+            if self.api.hsessions[i].stream_id == stream_id {
+                self.api.hsessions.remove(i);
+                break;
+            }
+            i += 1;
+        }
+        // dsessions leg — DOCUMENTED-DEFERRED (no port dsessions map)
+    }
 }

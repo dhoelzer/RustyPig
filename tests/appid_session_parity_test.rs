@@ -645,6 +645,41 @@ fn session_previous_shadow_traffic_bits() {
     assert_eq!(s.get_previous_shadow_traffic_bits(), 0x10, "h:881 prev bits");
 }
 
+/// Ground h:871-873 get_shadow_traffic_bits.
+#[test]
+fn session_get_shadow_traffic_bits() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert_eq!(s.get_shadow_traffic_bits(), 0, "h:873 default 0");
+    s.set_shadow_traffic_bits(0x04);
+    assert_eq!(s.get_shadow_traffic_bits(), 0x04, "h:873 set 0x04");
+}
+
+/// Ground cc:1557-1576 handle_http2_stream_end_event: erases matching hsessions.
+#[test]
+fn session_handle_http2_stream_end_event() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.api.hsessions.push(HttpSessionIds {
+        client: Default::default(),
+        payload: Default::default(),
+        referred_payload_app_id: 0,
+        misc_app_id: 0,
+        stream_id: 42,
+    });
+    s.api.hsessions.push(HttpSessionIds {
+        client: Default::default(),
+        payload: Default::default(),
+        referred_payload_app_id: 0,
+        misc_app_id: 0,
+        stream_id: 99,
+    });
+    assert_eq!(s.api.hsessions.len(), 2);
+    s.handle_http2_stream_end_event(42);
+    assert_eq!(s.api.hsessions.len(), 1, "cc:1565 erased stream 42");
+    assert_eq!(s.api.hsessions[0].stream_id, 99, "cc:1565 remaining stream 99");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]
