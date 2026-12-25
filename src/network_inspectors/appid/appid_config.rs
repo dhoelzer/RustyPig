@@ -151,6 +151,16 @@ pub struct OdpContext {
     /// `bool tp_memory_allocation_stats = false` (h:164).
     pub tp_memory_allocation_stats: bool,
 
+    // ---- port/protocol service maps (h:339-341) ----
+    /// `std::array<AppId, APP_ID_PORT_ARRAY_SIZE> tcp_port_only = {}` (h:339).
+    /// Ground uses a fixed 65536-entry array; port uses Vec for memory
+    /// efficiency (same index semantics, lazy allocation).
+    pub tcp_port_only: Vec<i32>,
+    /// `std::array<AppId, APP_ID_PORT_ARRAY_SIZE> udp_port_only = {}` (h:340).
+    pub udp_port_only: Vec<i32>,
+    /// `std::array<AppId, 256> ip_protocol = {}` (h:341).
+    pub ip_protocol: Vec<i32>,
+
     // ---- numeric knobs (h:165-177) ----
     /// `uint8_t brute_force_inprocess_threshold` (h:165) =
     /// `DEFAULT_BRUTE_FORCE_INPROCESS_STATE_THRESHOLD` = 5 (h:68).
@@ -242,6 +252,9 @@ impl OdpContext {
             inspect_ooo_flows: true,
             kerberos_check_failed_login: false,
             tp_memory_allocation_stats: false,
+            tcp_port_only: vec![0; 65536],
+            udp_port_only: vec![0; 65536],
+            ip_protocol: vec![0; 256],
             brute_force_inprocess_threshold: 5,
             max_packet_before_service_fail: 5,
             max_packet_before_server_only: 10,
@@ -270,6 +283,42 @@ impl OdpContext {
     /// app_info_mgr; }` (h:191-194).
     pub fn get_app_info_mgr(&self) -> &AppInfoManager {
         &self.app_info_mgr
+    }
+
+    /// Ground `void add_port_service_id(IpProtocol proto, uint16_t port,
+    /// AppId appid)` (cc:372-381): writes tcp_port_only[port] or
+    /// udp_port_only[port] per proto; invalid proto logs (port folds to
+    /// a no-op since APPID_LOG is unported).
+    pub fn add_port_service_id(&mut self, proto: u8, port: u16, appid: i32) {
+        if proto == crate::framework::codec::ip_protocol::TCP {
+            self.tcp_port_only[port as usize] = appid;
+        } else if proto == crate::framework::codec::ip_protocol::UDP {
+            self.udp_port_only[port as usize] = appid;
+        }
+        // invalid proto: ground logs via APPID_LOG (unported) — no-op
+    }
+
+    /// Ground `void add_protocol_service_id(IpProtocol proto, AppId
+    /// appid)` (cc:383-386): writes ip_protocol[proto].
+    pub fn add_protocol_service_id(&mut self, proto: u8, appid: i32) {
+        self.ip_protocol[proto as usize] = appid;
+    }
+
+    /// Ground `AppId get_port_service_id(IpProtocol proto, uint16_t
+    /// port)` (cc:388-397): reads tcp_port_only[port] or
+    /// udp_port_only[port].
+    pub fn get_port_service_id(&self, proto: u8, port: u16) -> i32 {
+        if proto == crate::framework::codec::ip_protocol::TCP {
+            self.tcp_port_only[port as usize]
+        } else {
+            self.udp_port_only[port as usize]
+        }
+    }
+
+    /// Ground `AppId get_protocol_service_id(IpProtocol proto)`
+    /// (cc:399-402): reads ip_protocol[proto].
+    pub fn get_protocol_service_id(&self, proto: u8) -> i32 {
+        self.ip_protocol[proto as usize]
     }
 
     // DEFERRED to a later unit: initialize(AppIdInspector&) (h:180,
