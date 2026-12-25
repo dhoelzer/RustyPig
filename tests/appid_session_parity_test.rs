@@ -6,7 +6,7 @@ use snort3::framework::codec::ip_protocol::PROTO_NOT_SET;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
 use snort3::network_inspectors::appid::appid_flow_data::AppIdFlowData;
 use snort3::network_inspectors::appid::appid_session_api::HttpSessionIds;
-use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL};
+use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING};
 use snort3::network_inspectors::appid::appid_session::{APP_ID_HTTP, APP_ID_SSL_CLIENT};
 use snort3::network_inspectors::appid::appid_config::OdpContext;
 use snort3::network_inspectors::appid::appid_session::AppIdSession;
@@ -337,6 +337,51 @@ fn session_delete_all_http_sessions() {
 
     s.delete_all_http_sessions();
     assert!(s.api.hsessions.is_empty(), "cc:1227 cleared");
+}
+
+/// Ground h:416-417 set/clear_session_flags.
+#[test]
+fn session_set_clear_session_flags() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.set_session_flags(APPID_SESSION_CHP_INSPECTING);
+    assert!(s.get_session_flags(APPID_SESSION_CHP_INSPECTING) != 0, "h:416 set");
+    s.clear_session_flags(APPID_SESSION_CHP_INSPECTING);
+    assert_eq!(s.get_session_flags(APPID_SESSION_CHP_INSPECTING), 0, "h:417 clear");
+}
+
+/// Ground cc:1152-1160 clear_http_flags: clears CHP_INSPECTING unless SPDY.
+#[test]
+fn session_clear_http_flags() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.set_session_flags(APPID_SESSION_CHP_INSPECTING);
+    s.clear_http_flags();
+    assert_eq!(s.get_session_flags(APPID_SESSION_CHP_INSPECTING), 0, "cc:1156 cleared");
+
+    // SPDY session: not cleared
+    s.set_session_flags(APPID_SESSION_CHP_INSPECTING | APPID_SESSION_SPDY_SESSION);
+    s.clear_http_flags();
+    assert!(s.get_session_flags(APPID_SESSION_CHP_INSPECTING) != 0, "cc:1153 spdy keeps flag");
+}
+
+/// Ground cc:1162-1167 clear_http_data: resets the first session's ids.
+#[test]
+fn session_clear_http_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    // Empty hsessions: no-op
+    s.clear_http_data();
+
+    let mut hs = HttpSessionIds::new();
+    hs.client.set_id(676);
+    hs.payload.set_id(200);
+    s.api.hsessions.push(hs);
+
+    s.clear_http_data();
+    assert_eq!(s.api.hsessions[0].client.get_id(), 0, "cc:1166 client reset");
+    assert_eq!(s.api.hsessions[0].payload.get_id(), 0, "cc:1166 payload reset");
 }
 
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
