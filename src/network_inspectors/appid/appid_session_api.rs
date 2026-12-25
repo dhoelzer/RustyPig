@@ -66,6 +66,10 @@ pub struct AppIdDescriptor {
     pub deferred: bool,
     /// ground appid_app_descriptor.h:402 `AppId port_service_id = APP_ID_NONE;`
     pub port_service_id: AppId,
+    /// ground appid_app_descriptor.h:461 `AppId eve_client_app_id = APP_ID_NONE;`
+    pub eve_client_app_id: AppId,
+    /// ground appid_app_descriptor.h:448-459 `eve_client_app_detect_type`
+    pub eve_client_app_detect_type: super::appid_types::ClientAppDetectType,
 }
 
 impl AppIdDescriptor {
@@ -79,6 +83,8 @@ impl AppIdDescriptor {
             alpn_service_app_id: APP_ID_NONE,
             deferred: false,
             port_service_id: APP_ID_NONE,
+            eve_client_app_id: APP_ID_NONE,
+            eve_client_app_detect_type: super::appid_types::ClientAppDetectType::ClientAppDetectAppid,
         }
     }
 
@@ -120,6 +126,8 @@ impl AppIdDescriptor {
         self.alpn_service_app_id = APP_ID_NONE;
         self.deferred = false;
         self.port_service_id = APP_ID_NONE;
+        self.eve_client_app_id = APP_ID_NONE;
+        self.eve_client_app_detect_type = super::appid_types::ClientAppDetectType::ClientAppDetectAppid;
     }
 
     /// ground appid_app_descriptor.h:253-256 `virtual void update(AppId id, const char*
@@ -164,6 +172,27 @@ impl AppIdDescriptor {
     /// from the session; folded here.
     pub fn set_port_service_id(&mut self, id: AppId) {
         self.port_service_id = id;
+    }
+
+    /// ground appid_app_descriptor.h:443-446 `AppId get_eve_client_app_id() const`.
+    pub fn get_eve_client_app_id(&self) -> AppId {
+        self.eve_client_app_id
+    }
+
+    /// ground appid_app_descriptor.h:438-441 `void set_eve_client_app_id(AppId id)`.
+    pub fn set_eve_client_app_id(&mut self, id: AppId) {
+        self.eve_client_app_id = id;
+    }
+
+    /// ground appid_app_descriptor.h:448-459 `void set_eve_client_app_detect_type(...)`.
+    pub fn set_eve_client_app_detect_type(&mut self, t: super::appid_types::ClientAppDetectType) {
+        self.eve_client_app_detect_type = t;
+    }
+
+    /// ground appid_app_descriptor.h:460 `ClientAppDetectType get_eve_client_app_detect_type() const`
+    /// (inferred from the setter/getter pair).
+    pub fn get_eve_client_app_detect_type(&self) -> super::appid_types::ClientAppDetectType {
+        self.eve_client_app_detect_type
     }
 }
 

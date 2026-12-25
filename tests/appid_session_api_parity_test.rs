@@ -245,7 +245,7 @@ fn test_get_client_app_id() {
     let mut api = AppIdSessionApi::new();
     api.application_ids[svc_index()] = APP_ID_HTTP2;
     let mut hs = HttpSessionIds::new();
-    hs.client = AppIdDescriptor { my_id: 6, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0 };
+    hs.client = AppIdDescriptor { my_id: 6, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
     api.hsessions.push(hs);
     assert_eq!(api.get_client_app_id(0), 6);
 
@@ -276,7 +276,7 @@ fn test_get_payload_app_id() {
     let mut api = AppIdSessionApi::new();
     api.application_ids[svc_index()] = APP_ID_HTTP2;
     let mut hs = HttpSessionIds::new();
-    hs.payload = AppIdDescriptor { my_id: 4, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0 };
+    hs.payload = AppIdDescriptor { my_id: 4, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
     api.hsessions.push(hs);
     assert_eq!(api.get_payload_app_id(0), 4);
 
@@ -333,8 +333,8 @@ fn test_get_first_stream_app_ids() {
     let mut api = AppIdSessionApi::new();
     api.application_ids[svc_index()] = APP_ID_HTTP2;
     let mut hs = HttpSessionIds::new();
-    hs.client = AppIdDescriptor { my_id: 25, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0 };
-    hs.payload = AppIdDescriptor { my_id: 26, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0 };
+    hs.client = AppIdDescriptor { my_id: 25, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
+    hs.payload = AppIdDescriptor { my_id: 26, my_version: None, service_port: 0, alpn_service_app_id: 0, deferred: false, port_service_id: 0, eve_client_app_id: 0, eve_client_app_detect_type: Default::default() };
     hs.misc_app_id = 27;
     api.hsessions.push(hs);
     assert_eq!(api.get_first_stream_app_ids(), (APP_ID_HTTP2, 25, 26, 27));
