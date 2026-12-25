@@ -49,6 +49,7 @@ use crate::network_inspectors::appid::appid_types::{
     APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
     APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
     APPID_SESSION_FIRST_PKT_CACHE_MATCHED, APPID_SESSION_NO_TPI, APPID_SESSION_CONTINUE,
+    APPID_SESSION_STICKY_SERVICE, APPID_SESSION_SSL_SESSION, APPID_SESSION_HTTP_SESSION,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -196,6 +197,12 @@ pub struct AppIdSession {
     pub init_bytes_without_reply: u64,
     /// Ground h:351 `uint16_t srv_midstream_packet_inspected = 0` — folded in.
     pub srv_midstream_packet_inspected: u16,
+
+    /// Ground h:380 `uint16_t init_tpPackets = 0;`.
+    pub init_tpPackets: u16,
+
+    /// Ground h:381 `uint16_t resp_tpPackets = 0;`.
+    pub resp_tpPackets: u16,
     /// Ground h:402-409 anonymous `encrypted` struct — appIds picked from an
     /// encrypted session; all APP_ID_NONE.
     pub encrypted: EncryptedIds,
@@ -296,6 +303,8 @@ impl AppIdSession {
             resp_pkts_before_init: 0,
             init_bytes_without_reply: 0,
             srv_midstream_packet_inspected: 0,
+            init_tpPackets: 0,
+            resp_tpPackets: 0,
             encrypted: EncryptedIds::default(),
         }
     }
@@ -933,5 +942,70 @@ impl AppIdSession {
 
         self.set_session_flags(APPID_SESSION_SERVICE_DETECTED);
         self.clear_session_flags(APPID_SESSION_CONTINUE);
+    }
+
+    /// Ground service_ssl.cc:652-677 `bool is_service_over_ssl(AppId appId)`.
+    pub fn is_service_over_ssl(app_id: AppId) -> bool {
+        const SSL_OVER_IDS: [AppId; 19] = [
+            338,   // APP_ID_NSIIOPS
+            1122,  // APP_ID_HTTPS
+            1111,  // APP_ID_DDM_SSL
+            1112,  // APP_ID_SMTPS
+            1113,  // APP_ID_NNTPS
+            1114,  // APP_ID_IMAPS
+            1115,  // APP_ID_SSHELL
+            1116,  // APP_ID_LDAPS
+            167,   // APP_ID_FTPSDATA
+            168,   // APP_ID_FTPS
+            1117,  // APP_ID_TELNETS
+            1118,  // APP_ID_IRCS
+            1119,  // APP_ID_POP3S
+            1120,  // APP_ID_MSFT_GC_SSL
+            1121,  // APP_ID_SF_APPLIANCE_MGMT
+            847,   // APP_ID_SSL
+            4023,  // APP_ID_QUIC
+            4667,  // APP_ID_HTTP3
+            11086, // APP_ID_PXGRID
+        ];
+        SSL_OVER_IDS.contains(&app_id)
+    }
+
+    /// Ground cc:294-344 `void reinit_session_data(AppidChangeBits&, const ThirdPartyAppIdContext*)`.
+    ///
+    /// Wall notes: `api.hsessions[0]->set_field(MISC_URL_FID, ...)` needs the
+    /// real AppIdHttpSession (DOCUMENTED-DEFERRED); tpsession legs
+    /// DOCUMENTED-DEFERRED; `scan_flags` leg DOCUMENTED-DEFERRED (hsessions
+    /// are HttpSessionIds seats, not full sessions).
+    pub fn reinit_session_data(&mut self, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.misc_app_id = APP_ID_NONE;
+
+        //data
+        if Self::is_service_over_ssl(self.tp_app_id) {
+            self.api.payload.reset();
+            self.tp_payload_app_id = APP_ID_NONE;
+            self.clear_session_flags(APPID_SESSION_CONTINUE);
+        }
+
+        //service
+        if (self.flags & APPID_SESSION_STICKY_SERVICE) == 0 {
+            self.api.service.reset();
+            self.tp_app_id = APP_ID_NONE;
+            self.service_disco_state = AppIdDiscoveryState::AppIdDiscoStateNone;
+            self.service_search_state = SessionServiceSearchState::Start;
+        }
+
+        //client
+        self.api.client.reset();
+        self.client_inferred_service_id = APP_ID_NONE;
+        self.client_disco_state = AppIdDiscoveryState::AppIdDiscoStateNone;
+
+        //3rd party cleaning — DOCUMENTED-DEFERRED (tpsession unported)
+
+        self.init_tpPackets = 0;
+        self.resp_tpPackets = 0;
+
+        //scan_flags leg — DOCUMENTED-DEFERRED (hsessions are HttpSessionIds)
+
+        self.clear_session_flags(APPID_SESSION_SERVICE_DETECTED | APPID_SESSION_CLIENT_DETECTED | APPID_SESSION_SSL_SESSION | APPID_SESSION_HTTP_SESSION | APPID_SESSION_APP_REINSPECT);
     }
 }

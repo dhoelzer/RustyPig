@@ -588,6 +588,34 @@ fn session_stop_service_inspection_core() {
     assert!((s.flags & APPID_SESSION_SERVICE_DETECTED) != 0, "cc:889 SERVICE_DETECTED");
 }
 
+/// Ground service_ssl.cc:652-677 is_service_over_ssl: HTTPS/SSL/QUIC/HTTP3 true.
+#[test]
+fn session_is_service_over_ssl() {
+    assert!(AppIdSession::is_service_over_ssl(1122), "service_ssl.cc:659 HTTPS");
+    assert!(AppIdSession::is_service_over_ssl(847), "service_ssl.cc:670 SSL");
+    assert!(AppIdSession::is_service_over_ssl(4023), "service_ssl.cc:671 QUIC");
+    assert!(AppIdSession::is_service_over_ssl(4667), "service_ssl.cc:672 HTTP3");
+    assert!(!AppIdSession::is_service_over_ssl(676), "service_ssl.cc:676 HTTP false");
+    assert!(!AppIdSession::is_service_over_ssl(50), "service_ssl.cc:676 DNS false");
+}
+
+/// Ground cc:294-344 reinit_session_data: resets misc/service/client.
+#[test]
+fn session_reinit_session_data() {
+    use snort3::pub_sub::appid_events::AppidChangeBits;
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.misc_app_id = 676;
+    s.api.service.set_id(676);
+    s.api.client.set_id(50);
+    let mut cb: AppidChangeBits = [false; 24];
+    s.reinit_session_data(&mut cb);
+    assert_eq!(s.misc_app_id, 0, "cc:296 misc NONE");
+    assert_eq!(s.api.service.get_id(), 0, "cc:308 service reset");
+    assert_eq!(s.api.client.get_id(), 0, "cc:316 client reset");
+    assert_eq!(s.init_tpPackets, 0, "cc:321 init_tpPackets 0");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]
