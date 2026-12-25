@@ -721,6 +721,31 @@ fn session_consumed_ha_data() {
     assert!(s.consumed_ha_data, "h:774 set true");
 }
 
+/// Ground cc:399-439 check_ssl_detection_restart: sets DECRYPTED + encrypted ids.
+#[test]
+fn session_check_ssl_detection_restart() {
+    use snort3::pub_sub::appid_events::AppidChangeBits;
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    // flow is null, so is_proxied() folds to false -> early return
+    let mut cb: AppidChangeBits = [false; 24];
+    s.check_ssl_detection_restart(&mut cb);
+    // With null flow, the method returns early (not proxied)
+    assert_eq!(s.flags & (1 << 17), 0, "null flow -> early return");
+}
+
+/// Ground cc:488-494 check_app_detection_restart: delegates to check_ssl_detection_restart.
+#[test]
+fn session_check_app_detection_restart() {
+    use snort3::pub_sub::appid_events::AppidChangeBits;
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    let mut cb: AppidChangeBits = [false; 24];
+    s.check_app_detection_restart(&mut cb);
+    // With null flow, check_ssl_detection_restart returns early
+    assert_eq!(s.flags & (1 << 17), 0, "delegated early return");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]

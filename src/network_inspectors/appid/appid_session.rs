@@ -50,7 +50,7 @@ use crate::network_inspectors::appid::appid_types::{
     APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
     APPID_SESSION_FIRST_PKT_CACHE_MATCHED, APPID_SESSION_NO_TPI, APPID_SESSION_CONTINUE,
     APPID_SESSION_STICKY_SERVICE, APPID_SESSION_SSL_SESSION, APPID_SESSION_HTTP_SESSION,
-    APPID_SESSION_DO_NOT_DECRYPT,
+    APPID_SESSION_DO_NOT_DECRYPT, APPID_SESSION_ENCRYPTED,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -1234,5 +1234,56 @@ impl AppIdSession {
         if (self.flags & APPID_SESSION_DO_NOT_DECRYPT) != 0 {
             self.clear_session_flags(APPID_SESSION_DO_NOT_DECRYPT);
         }
+    }
+
+    /// Ground cc:399-439 `void check_ssl_detection_restart(AppidChangeBits&, const ThirdPartyAppIdContext*)`.
+    ///
+    /// Wall notes: `flow->is_proxied()` leg ported via raw pointer deref;
+    /// `odp_ctxt.is_appid_cpu_profiler_running()` + cpu profiler table entry
+    /// DOCUMENTED-DEFERRED; APPID_LOG leg DOCUMENTED-DEFERRED.
+    pub fn check_ssl_detection_restart(&mut self, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        // Ground cc:402-403: if (get_session_flags(APPID_SESSION_DECRYPTED) or
+        // !flow->is_proxied()) return;  — continue only when NOT decrypted AND proxied.
+        // The flow null case folds to the ground's NOT-proxied return.
+        if (self.flags & APPID_SESSION_DECRYPTED) != 0 {
+            return;
+        }
+        let proxied = if self.flow.is_null() {
+            false
+        } else {
+            // SAFETY: flow is non-null (checked above); Flow::is_proxied is a plain bool read.
+            unsafe { (*self.flow).is_proxied() }
+        };
+        if !proxied {
+            return;
+        }
+
+        let service_id = self.pick_service_app_id();
+        let is_ssl = Self::is_service_over_ssl(service_id);
+
+        if (self.flags & APPID_SESSION_ENCRYPTED) != 0 || is_ssl {
+            self.set_session_flags(APPID_SESSION_DECRYPTED);
+            self.encrypted.service_id = service_id;
+            self.encrypted.payload_id = self.pick_ss_payload_app_id();
+            self.encrypted.client_id = self.pick_ss_client_app_id();
+            self.encrypted.misc_id = self.pick_ss_misc_app_id();
+            self.encrypted.referred_id = self.pick_ss_referred_payload_app_id();
+
+            // cpu profiler legs — DOCUMENTED-DEFERRED
+
+            self.reinit_session_data(change_bits);
+
+            // APPID_LOG leg — DOCUMENTED-DEFERRED
+
+            if is_ssl {
+                self.set_session_flags(APPID_SESSION_APP_REINSPECT_SSL);
+            }
+        }
+    }
+
+    /// Ground cc:488-494 `void check_app_detection_restart(AppidChangeBits&, const ThirdPartyAppIdContext*)`.
+    pub fn check_app_detection_restart(&mut self, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.check_ssl_detection_restart(change_bits);
+        // check_tunnel_detection_restart — DOCUMENTED-DEFERRED (needs get_current_http_session, WALL)
     }
 }
