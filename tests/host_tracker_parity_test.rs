@@ -1,9 +1,12 @@
 // host_tracker_parity_test.rs — host_tracker data-struct twin (U1 of the
-// host_tracker substrate campaign).
+// host_tracker substrate campaign) + U2 class core + U3 service/application
+// tracking methods + HostTrackerStats counters.
 // Ground: host_tracker/host_tracker.h   524 L /
 //         md5 559a68565f43275b79b17cf10366971c
 //         host_tracker/host_tracker.cc 1405 L /
 //         md5 ce10485e6188da6f2df6c8ad72aed4a3
+//         host_tracker/host_tracker_stats.h 37 L /
+//         md5 6d6c14b2dd6a9ecbbd26821aa10580cb
 //
 // Token-scan law: NO unwrap/expect/panic/todo/unimplemented calls in this
 // file — assertions ride assert_eq!/assert! and the ground reads ride
@@ -28,6 +31,9 @@ use std::path::Path;
 use snort3::host_tracker::host_tracker::{
     set_info_str, DeviceFingerprint, HostApplication, HostApplicationInfo, HostClient, HostMac,
     HostMac_t, HostTracker, HostType, PayloadVector, INFO_SIZE, MAC_SIZE, ZERO_MAC,
+};
+use snort3::host_tracker::host_tracker_stats::{
+    host_tracker_stats_snapshot, with_host_tracker_stats,
 };
 use snort3::network_inspectors::appid::appid_session_api::APP_ID_NONE;
 use snort3::network_inspectors::appid::application_ids::AppId;
@@ -780,3 +786,393 @@ fn host_tracker_hops_face() {
 // host_tracker_ground_identity() above (h 524 L / cc 1405 L, both md5s),
 // unchanged by U2; re-pinned there.
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// U3 — SERVICE / APPLICATION tracking methods + HostTrackerStats counters
+// (src/host_tracker/host_tracker.rs :1007-1499 + host_tracker_stats.rs).
+// The module-private _no_lock helpers (h:493-501) are exercised by the
+// in-source tests in src/host_tracker/host_tracker.rs (#[cfg(test)] mod
+// tests, the h:520-521 friend face); the twin covers the PUBLIC faces.
+// Stats assertions ride SNAPSHOT DELTAS (the thread-local seat has no reset
+// face; the extractor_config_parity_test.rs:313 precedent).
+// ---------------------------------------------------------------------------
+fn ground_lit_stats_h() -> String {
+    format!("{}/src/host_tracker/host_tracker_stats.h", ground_base())
+}
+
+/// (h) ground identity pin for host_tracker_stats.h — 37 L /
+/// md5 6d6c14b2dd6a9ecbbd26821aa10580cb (stats.h:26-36: PegCount fields
+/// service_adds/service_finds :28-32, extern THREAD_LOCAL seat :34).
+#[test]
+fn u3_host_tracker_stats_ground_identity() {
+    let b = read(&ground_lit_stats_h());
+    assert_eq!(
+        md5_hex(&b),
+        "6d6c14b2dd6a9ecbbd26821aa10580cb",
+        "host_tracker_stats.h md5"
+    );
+    assert_eq!(
+        b.iter().filter(|&&x| x == b'\n').count(),
+        37,
+        "host_tracker_stats.h line count"
+    );
+}
+
+/// (A) the thread-local seat shape: with_host_tracker_stats mutates,
+/// host_tracker_stats_snapshot reads (stats.h:34 extern THREAD_LOCAL fold).
+#[test]
+fn u3_host_tracker_stats_seat_shape() {
+    let before = host_tracker_stats_snapshot();
+    with_host_tracker_stats(|s| {
+        s.service_adds += 1;
+        s.service_finds += 5;
+    });
+    let after = host_tracker_stats_snapshot();
+    assert_eq!(after.service_adds - before.service_adds, 1, "seat add face");
+    assert_eq!(after.service_finds - before.service_finds, 5, "seat add face");
+}
+
+/// (a) add_service: emplace + num_visible_services++ (cc:376-377);
+/// add_service_from_app emplace (cc:480-481); found-visible no-op leaves
+/// the count.
+#[test]
+fn u3_add_service_emplace_and_count() {
+    let ht = HostTracker::new();
+    assert_eq!(ht.get_service_count(), 0, "cc:510 empty");
+
+    let mut added = false;
+    assert!(ht.add_service(80, 6, 42, false, Some(&mut added)), "cc:381");
+    assert!(added, "cc:378-379");
+    assert_eq!(ht.get_service_count(), 1, "cc:377 num_visible_services++");
+    assert_eq!(ht.get_appid(80, 6, false, false), 42);
+
+    // found + visible + same appid -> no-op (no second count)
+    assert!(ht.add_service(80, 6, 42, false, None), "cc:373");
+    assert_eq!(ht.get_service_count(), 1);
+
+    // second overload (cc:450-488) emplace face
+    let app = HostApplication::new(81, 17, 43, false);
+    assert!(ht.add_service_from_app(&app, None), "cc:485");
+    assert_eq!(ht.get_service_count(), 2, "cc:481");
+    assert_eq!(ht.get_appid(81, 17, false, false), 43);
+    assert_eq!(ht.get_client_count(), 0, "cc:1071 clients untouched");
+}
+
+/// (b) add_service appid-change path (cc:355-361): changed appid (and !=
+/// APP_ID_NONE) -> update + reset + *added=true. The cc:355 guard:
+/// appid == APP_ID_NONE NEVER changes the row.
+#[test]
+fn u3_add_service_appid_change() {
+    let ht = HostTracker::new();
+    assert!(ht.add_service(80, 6, 42, false, None));
+
+    let mut added = false;
+    assert!(ht.add_service(80, 6, 43, true, Some(&mut added)), "cc:373");
+    assert!(added, "cc:360-361 appid change -> *added = true");
+    assert_eq!(ht.get_appid(80, 6, false, false), 43, "cc:357 appid updated");
+
+    // cc:355 guard: APP_ID_NONE never triggers the change branch
+    let mut added2 = false;
+    assert!(ht.add_service(80, 6, APP_ID_NONE, false, Some(&mut added2)));
+    assert!(!added2, "cc:355 guard: APP_ID_NONE leaves the row");
+    assert_eq!(ht.get_appid(80, 6, false, false), 43);
+    assert_eq!(ht.get_service_count(), 1, "no count change on found face");
+}
+
+/// (c) clear_service quirk (cc:385-397, dev U3-4): zeroes
+/// port/proto/appid/inferred/hits/last_seen + clears payloads/info +
+/// banner_updated — but does NOT touch user/user_login. proto is 0
+/// (cc:389 `(IpProtocol) 0`), NOT PROTO_NOT_SET (255).
+#[test]
+fn u3_clear_service_user_preservation_quirk() {
+    let ht = HostTracker::new();
+    let mut ha = HostApplication::new(80, 6, 42, true);
+    ha.hits = 5;
+    ha.last_seen = 777;
+    ha.banner_updated = true;
+    ha.payloads.push((7, true));
+    ha.info.push(HostApplicationInfo::new(Some("v"), Some("ven")));
+    ha.user[0] = b'x';
+    ha.user_login = 1;
+
+    ht.clear_service(&mut ha);
+
+    assert_eq!(ha.port, 0, "cc:388");
+    assert_eq!(ha.proto, 0, "cc:389 (IpProtocol) 0 — NOT PROTO_NOT_SET");
+    assert_eq!(ha.appid, 0, "cc:390 (AppId) 0");
+    assert!(!ha.inferred_appid, "cc:391");
+    assert_eq!(ha.hits, 0, "cc:392");
+    assert_eq!(ha.last_seen, 0, "cc:393");
+    assert!(ha.payloads.is_empty(), "cc:394");
+    assert!(ha.info.is_empty(), "cc:395");
+    assert!(!ha.banner_updated, "cc:396");
+    // THE QUIRK: user/user_login survive the clear (no write in cc:388-396)
+    assert_eq!(ha.user[0], b'x', "cc:388-396 has no user write — quirk");
+    assert_eq!(ha.user_login, 1, "cc:388-396 has no user_login write — quirk");
+}
+
+/// (e, public face) add_service_seen (cc:617-623): the emplace/match/
+/// appid-change paths of find_and_add_service_no_lock, returned BY VALUE
+/// (cc:622 `return *ha`). The cc:565 hits=1 then cc:571-572 hits=0 quirk
+/// on the visible appid-change path. max_services=0 (h:501 default) makes
+/// the cap branch unreachable here — the cap itself is covered by the
+/// in-source test.
+#[test]
+fn u3_add_service_seen_faces() {
+    let ht = HostTracker::new();
+
+    // emplace path (cc:590-612)
+    let mut is_new = false;
+    let row = ht.add_service_seen(80, 6, 100, &mut is_new, 42);
+    assert!(is_new, "cc:590");
+    assert_eq!(row.appid, 42);
+    assert_eq!(row.hits, 1, "cc:611 hits arg = 1");
+    assert_eq!(row.last_seen, 100, "cc:611 lseen arg");
+
+    // match path (cc:579-582): hits++, last_seen refresh, is_new untouched
+    let mut is_new2 = false;
+    let row2 = ht.add_service_seen(80, 6, 200, &mut is_new2, 42);
+    assert!(!is_new2, "visible match leaves is_new");
+    assert_eq!(row2.hits, 2, "cc:580 ++s.hits");
+    assert_eq!(row2.last_seen, 200, "cc:582");
+
+    // appid change on a VISIBLE row: cc:560-565 sets hits=1, then the
+    // cc:566 `if (!s.visibility)` else (cc:571-572) resets hits=0 — quirk
+    let mut is_new3 = false;
+    let row3 = ht.add_service_seen(80, 6, 300, &mut is_new3, 7);
+    assert!(is_new3, "cc:564");
+    assert_eq!(row3.appid, 7, "cc:562");
+    assert_eq!(row3.hits, 0, "cc:565 hits=1 then cc:571-572 hits=0");
+    assert_eq!(row3.last_seen, 300, "cc:582");
+    assert_eq!(ht.get_service_count(), 1, "no new row on the change path");
+}
+
+/// (f) the service_adds-on-EVERY-call quirk (cc:346 scalar overload,
+/// cc:452 second overload, cc:591 the find_and_add add branch) — snapshot
+/// deltas. service_finds: cc:493 get_appid, cc:553 find_and_add, cc:627
+/// update_service, cc:677 update_service_info.
+#[test]
+fn u3_service_stats_quirks() {
+    let ht = HostTracker::new();
+    let before = host_tracker_stats_snapshot();
+
+    // cc:346: EVERY add_service call bumps service_adds — even the found
+    // visible no-op (cc:352-373 adds nothing)
+    ht.add_service(80, 6, 42, false, None);
+    ht.add_service(80, 6, 42, false, None);
+    let mid = host_tracker_stats_snapshot();
+    assert_eq!(
+        mid.service_adds - before.service_adds,
+        2,
+        "cc:346 quirk: adds on EVERY call, not just adds"
+    );
+
+    // cc:452: the second overload bumps too
+    let app = HostApplication::new(81, 17, 43, false);
+    ht.add_service_from_app(&app, None);
+    let mid2 = host_tracker_stats_snapshot();
+    assert_eq!(mid2.service_adds - before.service_adds, 3, "cc:452");
+
+    // cc:591: add_service_seen on a NEW row bumps adds (the add branch);
+    // on an EXISTING row it does not
+    let mut n1 = false;
+    ht.add_service_seen(82, 6, 100, &mut n1, 44);
+    let mid3 = host_tracker_stats_snapshot();
+    assert_eq!(mid3.service_adds - before.service_adds, 4, "cc:591 add branch");
+    let mut n2 = false;
+    ht.add_service_seen(82, 6, 200, &mut n2, 44);
+    let mid4 = host_tracker_stats_snapshot();
+    assert_eq!(mid4.service_adds - before.service_adds, 4, "match path: no cc:591 bump");
+
+    // service_finds faces
+    let finds_before = mid4.service_finds;
+    ht.get_appid(80, 6, false, false); // cc:493
+    let mut ha = HostApplication::new(80, 6, 42, false);
+    ht.update_service(&ha); // cc:627
+    ht.update_service_info(&mut ha, None, None, 4); // cc:677
+    let mut n3 = false;
+    ht.add_service_seen(83, 6, 100, &mut n3, 45); // cc:553
+    let after = host_tracker_stats_snapshot();
+    assert_eq!(
+        after.service_finds - finds_before,
+        4,
+        "cc:493 + cc:627 + cc:677 + cc:553"
+    );
+}
+
+/// (g) find_or_add_client (cc:1084-1125): emplace face (cc:1108-1109,
+/// cc:1123), visible-match face (cc:1095-1102, is_new untouched), version
+/// mismatch -> new row, null-version face (cc:1092).
+#[test]
+fn u3_find_or_add_client_faces() {
+    let ht = HostTracker::new();
+
+    let mut is_new = false;
+    let c = ht.find_or_add_client(1, Some("1.0"), 2, &mut is_new);
+    assert!(is_new, "cc:1108");
+    assert_eq!(ht.get_client_count(), 1, "cc:1109");
+    assert_eq!(c.id, 1, "cc:1123");
+    assert_eq!(c.service, 2);
+
+    // visible match: is_new untouched, no count change (cc:1095-1102)
+    let mut is_new2 = false;
+    let c2 = ht.find_or_add_client(1, Some("1.0"), 2, &mut is_new2);
+    assert!(!is_new2, "cc:1095-1100 visible match leaves is_new");
+    assert_eq!(ht.get_client_count(), 1);
+    assert_eq!(c2.id, 1);
+
+    // version mismatch -> new row
+    let mut is_new3 = false;
+    let c3 = ht.find_or_add_client(1, Some("2.0"), 2, &mut is_new3);
+    assert!(is_new3);
+    assert_eq!(ht.get_client_count(), 2);
+    assert_eq!(c3.id, 1);
+
+    // null version face: no empty-version row exists -> new row (cc:1092)
+    let mut is_new4 = false;
+    ht.find_or_add_client(1, None, 2, &mut is_new4);
+    assert!(is_new4);
+    assert_eq!(ht.get_client_count(), 3);
+}
+
+/// add_client_payload (cc:399-448): emplace + copy-backs (cc:440-444),
+/// already-visible -> false (cc:413-414), cap -> false (cc:437-438),
+/// unknown client -> false (cc:445). NO stats bumps (measured: no
+/// host_tracker_stats reference in cc:399-448).
+#[test]
+fn u3_add_client_payload_faces() {
+    let ht = HostTracker::new();
+    let before = host_tracker_stats_snapshot();
+
+    let mut is_new = false;
+    let mut hc = ht.find_or_add_client(1, Some("1.0"), 2, &mut is_new);
+
+    assert!(ht.add_client_payload(&mut hc, 7, 4), "cc:444");
+    assert_eq!(hc.payloads, vec![(7, true)], "cc:441 copy-back");
+
+    // already visible -> false
+    assert!(!ht.add_client_payload(&mut hc, 7, 4), "cc:413-414");
+
+    // different payload -> emplace
+    assert!(ht.add_client_payload(&mut hc, 8, 4), "cc:444");
+    assert_eq!(hc.payloads.len(), 2, "cc:441");
+
+    // cap: len 2 >= max 2 -> false
+    assert!(!ht.add_client_payload(&mut hc, 9, 2), "cc:437-438");
+    assert_eq!(hc.payloads.len(), 2);
+
+    // unknown client -> false (cc:445)
+    let mut ghost = HostClient::new(99, None, 98);
+    assert!(!ht.add_client_payload(&mut ghost, 7, 4), "cc:445");
+
+    // NO stats bumps from add_client_payload (cc:399-448 measured)
+    let after = host_tracker_stats_snapshot();
+    assert_eq!(after.service_adds, before.service_adds, "no cc: adds in cc:399-448");
+    assert_eq!(after.service_finds, before.service_finds, "no cc: finds in cc:399-448");
+}
+
+/// add_payload (cc:531-548): find + add + the cc:542-543 copy-back
+/// (including the redundant payloads re-copy). APP_ID_NONE service -> the
+/// cc:524-525 face never satisfies -> cc:547 false.
+#[test]
+fn u3_add_payload_faces() {
+    let ht = HostTracker::new();
+    ht.add_service(80, 6, 42, false, None);
+
+    let mut local = HostApplication::default();
+    assert!(ht.add_payload(&mut local, 80, 6, 7, 42, 4), "cc:544");
+    assert_eq!(local.port, 80, "cc:542 copy-back");
+    assert_eq!(local.appid, 42);
+    assert_eq!(local.payloads, vec![(7, true)]);
+    assert_eq!(local.num_visible_payloads, 1);
+
+    // already visible -> false, but the copy-back still runs (cc:542-543)
+    assert!(!ht.add_payload(&mut local, 80, 6, 7, 42, 4), "cc:169-171");
+    assert_eq!(local.payloads.len(), 1);
+
+    // APP_ID_NONE service -> find_service_no_lock None -> cc:547
+    let mut local2 = HostApplication::default();
+    assert!(!ht.add_payload(&mut local2, 80, 6, 7, APP_ID_NONE, 4), "cc:547");
+}
+
+/// update_service (cc:625-639): copies hits+last_seen into the tracked row
+/// (verified through add_service_seen's hits++ chain); no-row = no-op.
+/// update_service_port/proto (cc:641-652) mutate the CALLER's row.
+#[test]
+fn u3_update_service_faces() {
+    let ht = HostTracker::new();
+    ht.add_service(80, 6, 42, false, None);
+
+    let mut ha = HostApplication::new(80, 6, 42, false);
+    ha.hits = 9;
+    ha.last_seen = 777;
+    ht.update_service(&ha); // cc:635-636
+
+    // the tracked row now carries hits=9; the match path ++s to 10
+    let mut n = false;
+    let row = ht.add_service_seen(80, 6, 800, &mut n, 42);
+    assert!(!n);
+    assert_eq!(row.hits, 10, "cc:635 hits=9 then cc:580 ++");
+    assert_eq!(row.last_seen, 800, "cc:636 then cc:582");
+
+    // no-row face: no panic, no effect
+    let ghost = HostApplication::new(999, 6, 42, false);
+    ht.update_service(&ghost);
+    let mut n2 = false;
+    let row2 = ht.add_service_seen(999, 6, 100, &mut n2, 42);
+    assert!(n2, "cc:590");
+    assert_eq!(row2.hits, 1, "cc:611 — ghost never touched the row");
+
+    // update_service_port/proto: the CALLER's row (cc:644 / cc:651)
+    let mut app = HostApplication::new(80, 6, 42, false);
+    ht.update_service_port(&mut app, 81);
+    assert_eq!(app.port, 81, "cc:644");
+    ht.update_service_proto(&mut app, 17);
+    assert_eq!(app.proto, 17, "cc:651");
+}
+
+/// update_service_info (cc:674-734): no-row -> false (cc:733); both-null
+/// -> true (cc:687-688); emplace + update_ha copy-back (cc:724-729);
+/// matched-visible -> false (cc:702); cap -> false (cc:726-727).
+#[test]
+fn u3_update_service_info_faces() {
+    let ht = HostTracker::new();
+    let mut ha = HostApplication::new(80, 6, 42, false);
+
+    // no service row -> false (cc:733)
+    assert!(!ht.update_service_info(&mut ha, Some("ven"), Some("ver"), 4), "cc:733");
+
+    ht.add_service(80, 6, 42, false, None);
+
+    // both null -> true no-op (cc:687-688)
+    assert!(ht.update_service_info(&mut ha, None, None, 4), "cc:688");
+    assert!(ha.info.is_empty(), "no row added on the null face");
+
+    // emplace face (cc:724-725) + update_ha_no_lock copy-back (cc:729)
+    assert!(ht.update_service_info(&mut ha, Some("ven"), Some("ver"), 4), "cc:730");
+    assert_eq!(ha.info.len(), 1, "cc:729 copy-back");
+    assert_eq!(ha.info[0].visibility, true);
+
+    // matched + visible -> false (cc:702)
+    assert!(!ht.update_service_info(&mut ha, Some("ven"), Some("ver"), 4), "cc:702");
+
+    // cap: info.len() 1 >= max_info 1 -> false (cc:726-727)
+    assert!(!ht.update_service_info(&mut ha, Some("ven2"), Some("ver2"), 1), "cc:726-727");
+    assert_eq!(ha.info.len(), 1);
+}
+
+/// get_appid (cc:490-505): the cc:500 allow_port_wildcard quirk — with
+/// wildcard on, ANY inferred row returns its appid REGARDLESS of
+/// port/proto; the cc:497-498 inferred_only face.
+#[test]
+fn u3_get_appid_wildcard_quirk() {
+    let ht = HostTracker::new();
+    ht.add_service(80, 6, 42, true, None); // inferred row
+
+    assert_eq!(ht.get_appid(80, 6, false, false), 42, "cc:501 direct match");
+    assert_eq!(ht.get_appid(80, 6, true, false), 42, "cc:497-498 inferred_only match");
+
+    // THE QUIRK (cc:500): wildcard ignores port/proto entirely
+    assert_eq!(ht.get_appid(999, 17, false, true), 42, "cc:500 wildcard");
+    assert_eq!(ht.get_appid(999, 17, false, false), APP_ID_NONE, "cc:504 no wildcard");
+}
