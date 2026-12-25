@@ -1,11 +1,243 @@
-// appid_session helpers - ported from network_inspectors/appid/appid_session.h
+//! Port of the ground AppIdSession seat (appid_session.h:307-390 member
+//! layout + cc:140-162 ctor). Ground: network_inspectors/appid/appid_session.h
+//! and appid_session.cc.
+//!
+//! Fold notes (walls are documented at each seat):
+//! * Ground `class AppIdSession : public snort::FlowData` (h:307). The port
+//!   COMPOSES a `base: FlowData` seat (house precedent: extractor_rate_filter
+//!   composes FlowData; no inheritance substrate exists). Ground ctor
+//!   `FlowData(inspector_id)` (cc:148) folds to `FlowData::new(id)` where the
+//!   id is a thread-local seat from `create_flow_data_id()` (the ONE-home
+//!   census at survivor_flow_data.rs:143) — ground's `static unsigned
+//!   inspector_id` (h:411) initialised by `init()` (h:414).
+//! * `inspector` (h:331, `AppIdInspector&`) — WALL: the port's AppIdInspector
+//!   is an API-record carrier (appid_inspector.rs), not a live inspector
+//!   object. The reference seat is DEFERRED; the ctor body's
+//!   `inspector.add_ref()` (cc:161) has no port face.
+//! * `config` (h:333, `AppIdConfig&`) — WALL: ground takes it from
+//!   `inspector.get_ctxt().config` (cc:150); with the inspector seat deferred,
+//!   the config rides as an owned default until a later unit wires the real
+//!   path. Ground ctor cc:150 `config(inspector.get_ctxt().config)`.
+//! * `flow` (h:334, `snort::Flow*`) — ground sets it post-construction via
+//!   `set_flow`; folded to a raw pointer seat, default null.
+//! * `flow_data` map (h:339) — folded to a HashMap seat; the add/get/free
+//!   bodies ride C3+ units.
+//! * `service_detector` / `service_candidates` (h:344-345) — WALL: the
+//!   ServiceDetector trait face is unported. Deferred seats.
+//! * `client_detector` / `client_candidates` (h:361-362) — WALL: same.
+//! * `tsession` (h:364, TlsSession*) / `tpsession` (h:367,
+//!   ThirdPartyAppIdSession*) — WALL: both classes unported. Raw pointer
+//!   seats, default null.
+//! * `length_sequence` (h:388) — ported via LengthKey (C0).
+//! * `misc_app_id` / `expected_external_app_id` (h:346/358) — AppId
+//!   members, default APP_ID_NONE (application_ids.rs:25).
+//! * ctor body cc:160-161: `inspector.add_ref()` WALLS (inspector seat
+//!   deferred); `appid_stats.total_sessions++` WALLS (appid_stats.rs is an
+//!   11-L stub). Both are DOCUMENTED-DEFERRED seats below.
 
-pub struct AppidSession {
-    // Stub: C integration point.
+use std::collections::HashMap;
+
+use crate::framework::codec::ip_protocol::IpProtocol;
+use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
+use crate::framework::survivor_flow_data::create_flow_data_id;
+use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
+use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
+use crate::network_inspectors::appid::appid_session_api::AppIdSessionApi;
+use crate::network_inspectors::appid::appid_types::{
+    AppIdDiscoveryState, FirstPktAppIdDiscovered, MatchedTlsType, SessionServiceSearchState,
+};
+use crate::network_inspectors::appid::app_info_table::APP_ID_NONE;
+use crate::network_inspectors::appid::application_ids::AppId;
+use crate::network_inspectors::appid::length_app_cache::LengthKey;
+use crate::network_inspectors::appid::user_data_map::UserDataMap;
+use crate::sfip::sf_ip::SfIp;
+use crate::flow::flow_data::FlowData;
+
+/// Ground `static unsigned inspector_id = 0` (h:411) + `init()` (h:414).
+/// The port folds the one-time `FlowData::create_flow_data_id()` allocation
+/// to a thread-local seat (house precedent: extractor_rate_filter.rs:118-120).
+fn appid_inspector_id() -> u32 {
+    use std::sync::OnceLock;
+    static INSPECTOR_ID: OnceLock<u32> = OnceLock::new();
+    *INSPECTOR_ID.get_or_init(create_flow_data_id)
 }
 
-impl AppidSession {
-    pub fn new() -> Self {
-        Self {}
+/// Port of the ground `class AppIdSession : public snort::FlowData`
+/// (appid_session.h:307). Member layout mirrors ground h:330-390; walls and
+/// deferred seats are documented per-field.
+pub struct AppIdSession {
+    /// Ground h:330 `snort::FlowData` base — composed seat.
+    pub base: FlowData,
+    /// Ground h:331 `AppIdInspector& inspector` — WALL (deferred seat).
+    /// The port AppIdInspector is an API-record carrier; the reference and
+    /// the ctor's add_ref() ride a later unit.
+    pub _inspector_seat: (),
+    /// Ground h:332 `snort::Flow* flow` — post-ctor set_flow seat, null default.
+    pub flow: *mut crate::flow::flow::Flow,
+    /// Ground h:333 `AppIdConfig& config` — owned-default fold (ground reads
+    /// inspector.get_ctxt().config; inspector seat deferred).
+    pub config: AppIdConfig,
+    /// Ground h:335-337 `#ifndef DISABLE_TENANT_ID uint32_t tenant_id`
+    /// (h:336) — folded in (the port does not define DISABLE_TENANT_ID).
+    pub tenant_id: u32,
+    /// Ground h:338 `uint32_t asid = 0`.
+    pub asid: u32,
+    /// Ground h:339 `std::unordered_map<unsigned, AppIdFlowData*> flow_data`
+    /// — folded to a HashMap seat; add/get/free bodies ride C3+.
+    pub flow_data: HashMap<u32, *mut AppIdFlowData>,
+    /// Ground h:340 `uint64_t flags = 0` — the APPID_SESSION_* vocabulary
+    /// (appid_types.rs flags seat, appid_session_api.h:43-99).
+    pub flags: u64,
+    /// Ground h:341 `uint32_t odp_ctxt_version = 0` — ctor cc:158
+    /// `odp_ctxt_version(odp_ctxt.get_version())`.
+    pub odp_ctxt_version: u32,
+    /// Ground h:342 `APPID_DISCOVERY_STATE client_disco_state =
+    /// APPID_DISCO_STATE_NONE` (h:342).
+    pub client_disco_state: AppIdDiscoveryState,
+    /// Ground h:343 `SESSION_SERVICE_SEARCH_STATE service_search_state =
+    /// START` (h:343; service_discovery.h:56).
+    pub service_search_state: SessionServiceSearchState,
+    /// Ground h:344 `ServiceDetector* service_detector = nullptr` — WALL
+    /// (ServiceDetector trait face unported); null seat.
+    pub service_detector: *mut (),
+    /// Ground h:345 `std::vector<ServiceDetector*> service_candidates` —
+    /// WALL; empty seat.
+    pub service_candidates: Vec<*mut ()>,
+    /// Ground h:346 `AppId misc_app_id = APP_ID_NONE` (h:346).
+    pub misc_app_id: AppId,
+    /// Ground h:356 `FirstPktAppIdDiscovered first_pkt_appid_prefix =
+    /// NO_APPID_FOUND`.
+    pub first_pkt_appid_prefix: FirstPktAppIdDiscovered,
+    /// Ground h:353-355 `AppId first_pkt_service_id/payload_id/client_id = 0`.
+    pub first_pkt_service_id: AppId,
+    pub first_pkt_payload_id: AppId,
+    pub first_pkt_client_id: AppId,
+    /// Ground h:358 `AppId expected_external_app_id = APP_ID_NONE`.
+    pub expected_external_app_id: AppId,
+    /// Ground h:363 `MatchedTlsType matched_tls_type = MATCHED_TLS_NONE`.
+    pub matched_tls_type: MatchedTlsType,
+    /// Ground h:361 `ClientDetector* client_detector = nullptr` — WALL; null seat.
+    pub client_detector: *mut (),
+    /// Ground h:362 `std::vector<ClientDetector*> client_candidates` — WALL.
+    pub client_candidates: Vec<*mut ()>,
+    /// Ground h:364 `TlsSession* tsession = nullptr` — WALL; null seat.
+    pub tsession: *mut (),
+    /// Ground h:365 `bool is_external_server = false`.
+    pub is_external_server: bool,
+    /// Ground h:366 `bool is_tp_app_id_available = false`.
+    pub is_tp_app_id_available: bool,
+    /// Ground h:367 `ThirdPartyAppIdSession* tpsession = nullptr` — WALL; null seat.
+    pub tpsession: *mut (),
+    /// Ground h:368 `bool is_tp_processing_done = false`.
+    pub is_tp_processing_done: bool,
+    /// Ground h:369 `bool is_tp_appid_done = false`.
+    pub is_tp_appid_done: bool,
+    /// Ground h:370 `AppId tp_app_id = APP_ID_NONE`.
+    pub tp_app_id: AppId,
+    /// Ground h:371 `AppId tp_payload_app_id = APP_ID_NONE`.
+    pub tp_payload_app_id: AppId,
+    /// Ground h:372 `bool tp_app_id_deferred = false`.
+    pub tp_app_id_deferred: bool,
+    /// Ground h:373 `bool tp_payload_app_id_deferred = false`.
+    pub tp_payload_app_id_deferred: bool,
+    /// Ground h:374 `ThirdPartyAppIdContext* tp_appid_ctxt` — ctor cc:157
+    /// `tp_appid_ctxt(pkt_thread_tp_appid_ctxt)`; the thread-local context
+    /// seat is unported. Null seat.
+    pub tp_appid_ctxt: *mut (),
+    /// Ground h:375 `SnortProtocolId snort_protocol_id =
+    /// UNKNOWN_PROTOCOL_ID` (h:375) — folded to u32; UNKNOWN_PROTOCOL_ID = 0.
+    pub snort_protocol_id: u32,
+    /// Ground h:376 `bool is_sip_inv_transaction = false`.
+    pub is_sip_inv_transaction: bool,
+    /// Ground h:387 `uint16_t initiator_port = 0`.
+    pub initiator_port: u16,
+    /// Ground h:359 `IpProtocol protocol = PROTO_NOT_SET`.
+    pub protocol: IpProtocol,
+    /// Ground h:380 `OdpContext& odp_ctxt` — owned-default fold (ground takes
+    /// the ctor reference; see config fold above).
+    pub odp_ctxt: OdpContext,
+    /// Ground h:381 `uint16_t my_inferred_svcs_ver = 0` + static
+    /// `inferred_svcs_ver` (h:412-413, cc:61) — the per-session mirror.
+    pub my_inferred_svcs_ver: u16,
+    /// Ground h:382 `AppIdSessionApi api` — ctor cc:154
+    /// `api(*(new AppIdSessionApi(this, *ip)))`.
+    pub api: AppIdSessionApi,
+    /// Ground h:383 `std::unordered_map<std::string, AppIdFlowData*>
+    /// user_data_map` — folded to the UserDataMap seat (user_data_map.rs).
+    pub user_data_map: UserDataMap,
+    /// Ground h:388 `LengthKey length_sequence` (C0 port).
+    pub length_sequence: LengthKey,
+    /// Ground h:389 `struct { ... }` stats block (cc:200-203 usage) —
+    /// WALL (appid_stats seat unported); empty seat.
+    pub _stats_seat: (),
+}
+
+impl AppIdSession {
+    /// Ground ctor (cc:140-162): `AppIdSession(IpProtocol proto, const SfIp* ip,
+    /// uint16_t port, AppIdInspector&, OdpContext&, uint32_t asid [, uint32_t
+    /// tenant_id])`.
+    ///
+    /// Wall notes:
+    /// * `inspector` param (h:310) — the reference seat is deferred (see the
+    ///   `_inspector_seat` field); the ctor body's `inspector.add_ref()`
+    ///   (cc:161) is DOCUMENTED-DEFERRED.
+    /// * `appid_stats.total_sessions++` (cc:161) — DOCUMENTED-DEFERRED
+    ///   (appid_stats.rs stub).
+    /// * `tenant_id` (h:336) — ground takes it as a trailing param under
+    ///   `#ifndef DISABLE_TENANT_ID`; folded as a field defaulting to 0
+    ///   (the port does not define DISABLE_TENANT_ID).
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        proto: IpProtocol,
+        ip: &SfIp,
+        port: u16,
+        odp_ctxt: &OdpContext,
+        asid: u32,
+    ) -> Self {
+        Self {
+            base: FlowData::new(appid_inspector_id()),
+            _inspector_seat: (),
+            flow: std::ptr::null_mut(),
+            config: AppIdConfig::new(),
+            tenant_id: 0,
+            asid,
+            flow_data: HashMap::new(),
+            flags: 0,
+            odp_ctxt_version: odp_ctxt.get_version(),
+            client_disco_state: AppIdDiscoveryState::default(),
+            service_search_state: SessionServiceSearchState::default(),
+            service_detector: std::ptr::null_mut(),
+            service_candidates: Vec::new(),
+            misc_app_id: APP_ID_NONE,
+            first_pkt_appid_prefix: FirstPktAppIdDiscovered::default(),
+            first_pkt_service_id: 0,
+            first_pkt_payload_id: 0,
+            first_pkt_client_id: 0,
+            expected_external_app_id: APP_ID_NONE,
+            matched_tls_type: MatchedTlsType::default(),
+            client_detector: std::ptr::null_mut(),
+            client_candidates: Vec::new(),
+            tsession: std::ptr::null_mut(),
+            is_external_server: false,
+            is_tp_app_id_available: false,
+            tpsession: std::ptr::null_mut(),
+            is_tp_processing_done: false,
+            is_tp_appid_done: false,
+            tp_app_id: APP_ID_NONE,
+            tp_payload_app_id: APP_ID_NONE,
+            tp_app_id_deferred: false,
+            tp_payload_app_id_deferred: false,
+            tp_appid_ctxt: std::ptr::null_mut(),
+            snort_protocol_id: 0,
+            is_sip_inv_transaction: false,
+            initiator_port: port,
+            protocol: proto,
+            odp_ctxt: OdpContext::default(),
+            my_inferred_svcs_ver: 0,
+            api: AppIdSessionApi::with_ip(ip.clone()),
+            user_data_map: UserDataMap {},
+            length_sequence: LengthKey::default(),
+            _stats_seat: (),
+        }
     }
 }
