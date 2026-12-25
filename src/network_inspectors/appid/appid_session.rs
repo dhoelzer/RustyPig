@@ -42,7 +42,7 @@ use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::framework::survivor_flow_data::create_flow_data_id;
 use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
-use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, APP_ID_QUIC};
+use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_QUIC};
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, FirstPktAppIdDiscovered, MatchedTlsType, SessionServiceSearchState,
     APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL,
@@ -470,5 +470,36 @@ impl AppIdSession {
     /// Ground cc:789-792 `bool is_midstream_svc_taking_too_much_time() const`.
     pub fn is_midstream_svc_taking_too_much_time(&self) -> bool {
         self.srv_midstream_packet_inspected >= self.odp_ctxt.max_midstream_packet_before_service_fail
+    }
+
+    /// Ground cc:1169-1175 `AppIdHttpSession* get_http_session(uint32_t stream_index) const`.
+    /// Returns None if stream_index is out of range.
+    ///
+    /// Wall note: the ground returns `AppIdHttpSession*` (a full session object);
+    /// the port's hsessions vector holds `HttpSessionIds` (the ids fold). The
+    /// returned seat is the ids entry; the full AppIdHttpSession object is
+    /// DOCUMENTED-DEFERRED (appid_http_session.rs is an 11-L stub).
+    pub fn get_http_session(&self, stream_index: u32) -> Option<&HttpSessionIds> {
+        if (stream_index as usize) < self.api.hsessions.len() {
+            Some(&self.api.hsessions[stream_index as usize])
+        } else {
+            None
+        }
+    }
+
+    /// Ground cc:1189-1207 `AppIdHttpSession* get_matching_http_session(int64_t stream_id,
+    /// uint32_t& matched_stream_index) const`. Returns None if no match.
+    pub fn get_matching_http_session(&self, stream_id: i64) -> Option<(usize, &HttpSessionIds)> {
+        for (idx, hs) in self.api.hsessions.iter().enumerate() {
+            if stream_id == hs.stream_id {
+                return Some((idx, hs));
+            }
+        }
+        None
+    }
+
+    /// Ground cc:1226-1228 `void delete_all_http_sessions() { api.delete_all_http_sessions(); }`
+    pub fn delete_all_http_sessions(&mut self) {
+        self.api.delete_all_http_sessions();
     }
 }

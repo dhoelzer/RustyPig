@@ -5,6 +5,7 @@
 use snort3::framework::codec::ip_protocol::PROTO_NOT_SET;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
 use snort3::network_inspectors::appid::appid_flow_data::AppIdFlowData;
+use snort3::network_inspectors::appid::appid_session_api::HttpSessionIds;
 use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL};
 use snort3::network_inspectors::appid::appid_session::{APP_ID_HTTP, APP_ID_SSL_CLIENT};
 use snort3::network_inspectors::appid::appid_config::OdpContext;
@@ -295,6 +296,47 @@ fn session_is_midstream_svc_taking_too_much_time() {
     assert!(!s.is_midstream_svc_taking_too_much_time(), "cc:791 default 0 >= max is false when max > 0");
     s.srv_midstream_packet_inspected = odp.max_midstream_packet_before_service_fail;
     assert!(s.is_midstream_svc_taking_too_much_time(), "cc:791 at threshold");
+}
+
+/// Ground cc:1169-1175 get_http_session: None if out of range.
+#[test]
+fn session_get_http_session() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(s.get_http_session(0).is_none(), "cc:1173 empty hsessions");
+
+    s.api.hsessions.push(HttpSessionIds::new());
+    assert!(s.get_http_session(0).is_some(), "cc:1171 present");
+    assert!(s.get_http_session(1).is_none(), "cc:1173 out of range");
+}
+
+/// Ground cc:1189-1207 get_matching_http_session: matches on stream_id.
+#[test]
+fn session_get_matching_http_session() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    let mut hs = HttpSessionIds::new();
+    hs.stream_id = 42;
+    s.api.hsessions.push(hs);
+
+    assert!(s.get_matching_http_session(99).is_none(), "cc:1206 no match");
+    let (idx, m) = s.get_matching_http_session(42).expect("cc:1201 match");
+    assert_eq!(idx, 0);
+    assert_eq!(m.stream_id, 42);
+}
+
+/// Ground cc:1226-1228 delete_all_http_sessions: clears hsessions.
+#[test]
+fn session_delete_all_http_sessions() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.api.hsessions.push(HttpSessionIds::new());
+    s.api.hsessions.push(HttpSessionIds::new());
+    assert_eq!(s.api.hsessions.len(), 2);
+
+    s.delete_all_http_sessions();
+    assert!(s.api.hsessions.is_empty(), "cc:1227 cleared");
 }
 
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
