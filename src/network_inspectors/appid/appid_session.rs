@@ -354,6 +354,36 @@ impl AppIdSession {
         self.client_inferred_service_id
     }
 
+    /// Ground h:558-561 `void set_service_id(AppId id, OdpContext &context)` —
+    /// delegates to `api.service.set_id(id, context)` (the 2-arg ServiceAppDescriptor
+    /// overload; folded to `set_id_with_odp_context` in Rust because the 1-arg base
+    /// overload `set_id(app_id)` already exists on ApplicationDescriptor).
+    ///
+    /// DEVIATION (E0502): ground takes an explicit `OdpContext&` param, but all 28
+    /// ground call sites pass `asd.get_odp_ctxt()` (the session's own context).
+    /// The explicit-param form `asd.set_service_id(id, &asd.odp_ctxt)` triggers
+    /// E0502 (mutable + immutable borrow of `asd` simultaneously). The fold reads
+    /// `self.odp_ctxt` internally via disjoint fields (the V2 borrow-probe pattern),
+    /// which is semantically equivalent and compiles.
+    pub fn set_service_id(&mut self, id: AppId) {
+        self.api.service.set_id_with_odp_context(id, &self.odp_ctxt);
+    }
+
+    /// Ground h:611-614 `void set_client_id(AppId id)` — delegates to
+    /// `api.client.set_id(id)`.
+    pub fn set_client_id(&mut self, id: AppId) {
+        self.api.client.set_id(id);
+    }
+
+    /// Ground h:739-743 `void set_server_info(const snort::SfIp& ip, uint16_t port,
+    /// int16_t group = DAQ_PKTHDR_UNKNOWN)` — delegates the three AppIdDescriptor
+    /// setters: set_service_ip, set_service_port, set_service_group.
+    pub fn set_server_info(&mut self, ip: SfIp, port: u16, group: i16) {
+        self.api.service.set_service_ip(ip);
+        self.api.service.set_service_port(port);
+        self.api.service.set_service_group(group);
+    }
+
     /// Ground h:797-800 `void set_client_info_unpublished(bool val)`.
     pub fn set_client_info_unpublished(&mut self, val: bool) {
         self.client_info_unpublished = val;
