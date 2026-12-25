@@ -1,13 +1,48 @@
 // appid_inspector helpers - ported from network_inspectors/appid/appid_inspector.h
 
-pub struct AppidInspector {
-    // Stub: C integration point.
+/// Ground appid_inspector.h:35 `class AppIdInspector : public snort::Inspector`.
+///
+/// The port's Inspector base is a placeholder struct (framework/inspector.rs:123);
+/// AppIdInspector does NOT inherit it. The inspector's configure/show/tinit/tterm/
+/// tear_down/eval methods need Packet/SnortConfig/InspectorManager — DOCUMENTED-DEFERRED.
+pub struct AppIdInspector {
+    /// Ground h:64 `AppIdConfig* config = nullptr;`.
+    pub config: Option<crate::network_inspectors::appid::appid_config::AppIdConfig>,
+    /// Ground h:65 `AppIdContext ctxt;` — DOCUMENTED-DEFERRED (AppIdContext not ported).
+    /// Ground h:66 `bool enable_shadow_traffic_requested = false;`.
+    pub enable_shadow_traffic_requested: bool,
+    // Ground h:68 `static unsigned cached_global_pub_id;` — DOCUMENTED-DEFERRED (needs DataBus pub_id registration).
+    // Ground h:69 `static unsigned cached_shadowtraffic_pub_id;` — DOCUMENTED-DEFERRED.
 }
 
-impl AppidInspector {
+impl AppIdInspector {
+    /// Ground cc:39-41 `AppIdInspector(AppIdModule&)`.
     pub fn new() -> Self {
-        Self {}
+        Self {
+            config: None,
+            enable_shadow_traffic_requested: false,
+        }
     }
+
+    // Ground h:50 `AppIdContext& get_ctxt()` — DOCUMENTED-DEFERRED (AppIdContext not ported).
+
+    /// Ground h:53 `const AppIdConfig& get_config() const`.
+    pub fn get_config(&self) -> Option<&crate::network_inspectors::appid::appid_config::AppIdConfig> {
+        self.config.as_ref()
+    }
+
+    /// Ground h:57 `void request_shadow_traffic(bool b)`.
+    pub fn request_shadow_traffic(&mut self, b: bool) {
+        self.enable_shadow_traffic_requested = b;
+    }
+
+    /// Ground h:60 `bool shadow_traffic_was_requested() const`.
+    pub fn shadow_traffic_was_requested(&self) -> bool {
+        self.enable_shadow_traffic_requested
+    }
+
+    // Ground cc:295-298 `static unsigned get_pub_id()` — DOCUMENTED-DEFERRED (needs DataBus registration).
+    // Ground cc:300-303 `static unsigned get_shadowtraffic_pub_id()` — DOCUMENTED-DEFERRED.
 }
 
 // ============================================================================
