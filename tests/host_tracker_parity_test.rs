@@ -597,7 +597,7 @@ fn host_tracker_proto_sets() {
 
     // NOTE: the cc:80-81 invisible branch (proto.second false -> set true,
     // true) is UNREACHABLE in U2 — the only setter that could flip
-    // second=false is set_network_proto_visibility cc:936 (deferred, U3).
+    // second=false is set_network_proto_visibility cc:936 (LANDED at U4).
 }
 
 // ---------------------------------------------------------------------------
@@ -1175,4 +1175,496 @@ fn u3_get_appid_wildcard_quirk() {
     // THE QUIRK (cc:500): wildcard ignores port/proto entirely
     assert_eq!(ht.get_appid(999, 17, false, true), 42, "cc:500 wildcard");
     assert_eq!(ht.get_appid(999, 17, false, false), APP_ID_NONE, "cc:504 no wildcard");
+}
+
+// ===========================================================================
+// U4 — the HostTracker VLAN / copy_data / device-name / visibility /
+// service+client visibility / flow / cache-interface / stringify method
+// twin (src/host_tracker/host_tracker.rs U4 landing; ground
+// host_tracker.cc 1405 L / md5 ce10485e6188da6f2df6c8ad72aed4a3, pinned
+// above). These tests drive the LANDED faces ONLY — HostCache is a stub, so
+// the visibility faces fold container_id/invalid_id to the U2 seed 0 (the
+// cc:880/932 host_cache.get_valid_id deferral; the U2 ctor :664 precedent).
+// Clock: ONLY u4_stringify_ground_literal drives packet_time_update (to the
+// ground gtest's absolute 2019 epochs, so the gmtime render matches the
+// literal verbatim); every other U4 test is clock-independent. The forward-
+// only clamp (packet_time.rs:96-106) never bites here: no test in this
+// binary pushes the thread clock above a few seconds, so the 2019 anchor
+// (1_562_198_400) is always ahead of it.
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// (U4-a) VLAN cluster: update_vlan (cc:311-317) / has_same_vlan (cc:319-323)
+// / get_vlan_details (cc:325-331, the 3 out-params -> (u8,u8,u16) tuple).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_update_vlan_has_same_vlan_get_vlan_details() {
+    let ht = HostTracker::new();
+    // fresh: vlan_tag_present false -> has_same_vlan short-circuits false (cc:321)
+    assert!(!ht.has_same_vlan(0x643A), "fresh: vlan_tag_present false (cc:321)");
+    // get_vlan_details on the zeroed tag (VlanTagHdr {0,0}) -> all-zero decode
+    assert_eq!(
+        ht.get_vlan_details(),
+        (0u8, 0u8, 0u16),
+        "zeroed vlan_tag decode (cc:325-331)"
+    );
+
+    // update_vlan stores the RAW word (NO byteswap — the rna caller swaps)
+    ht.update_vlan(0x643A, 0x8100);
+    // has_same_vlan compares the RAW stored word (cc:322)
+    assert!(ht.has_same_vlan(0x643A), "raw word match (cc:322)");
+    assert!(!ht.has_same_vlan(0x1234), "raw word mismatch");
+
+    // get_vlan_details decodes via VlanTagHdr (rna_mac_cache.rs:113):
+    // raw 0x643A -> ntohs 0x3A64 -> priority=1, cfi=1, vid=2660
+    assert_eq!(
+        ht.get_vlan_details(),
+        (1u8, 1u8, 2660u16),
+        "decode raw 0x643A (VlanTagHdr)"
+    );
+    // raw 0x1F5E -> ntohs 0x5E1F -> priority=2, cfi=1, vid=3615
+    ht.update_vlan(0x1F5E, 0x0800);
+    assert_eq!(
+        ht.get_vlan_details(),
+        (1u8, 2u8, 3615u16),
+        "decode raw 0x1F5E (VlanTagHdr)"
+    );
+    // raw 0x3A64 -> ntohs 0x643A -> priority=3, cfi=0, vid=1082 (the cfi=0 face)
+    ht.update_vlan(0x3A64, 0x0800);
+    assert_eq!(
+        ht.get_vlan_details(),
+        (0u8, 3u8, 1082u16),
+        "decode raw 0x3A64 (cfi=0 face)"
+    );
+    assert!(ht.has_same_vlan(0x3A64), "last update wins (cc:314)");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-b) copy_data (cc:333-340): the (p_hops, p_last_seen, p_macs) out-params
+// -> (u8, u32, Option<Vec<HostMac_t>>) tuple. The `new list<HostMac>(...)`
+// raw-pointer face folds to the owned Some(clone)/None (ground leaves the
+// pointer UNTOUCHED when macs is empty; test/host_tracker_test.cc:337-339).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_copy_data_out_param_fold() {
+    let ht = HostTracker::new();
+    // fresh: hops NSDMI 255, no macs -> p_macs None (cc:338 empty guard)
+    let (hops, last_seen, macs) = ht.copy_data();
+    assert_eq!(hops, 255, "hops NSDMI ~0 (h:450)");
+    assert_eq!(last_seen, ht.get_last_seen(), "last_seen passthrough (cc:336)");
+    assert!(
+        macs.is_none(),
+        "empty macs -> None; ground leaves p_macs untouched (cc:338)"
+    );
+
+    // after add_mac: Some(Vec<HostMac_t>) — the `new list<HostMac>` fold
+    let mac = [254u8, 237, 222, 173, 190, 239];
+    assert!(ht.add_mac(&mac, 50, 1), "cc:158 new mac");
+    let (hops2, _ls2, macs2) = ht.copy_data();
+    assert_eq!(hops2, 255, "hops unchanged");
+    let vec = macs2.unwrap_or_default(); // house unwrap_or_default (no bare unwrap)
+    assert_eq!(vec.len(), 1, "cc:336 p_macs->size() == 1");
+    assert_eq!(vec[0].inner.ttl, 50, "cc:337 ttl");
+    assert_eq!(vec[0].inner.primary, 1, "cc:337 primary");
+    assert_eq!(vec[0].inner.mac, mac, "cc:339 memcmp(mac)");
+    assert_eq!(vec[0].inner.last_seen, ht.get_last_seen(), "cc:338 last_seen");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-c) device name + hardware: set_device_name (cc:817-830),
+// get_deviceinfo_hardware (cc:847-851), set_deviceinfo_hardware (cc:853-868).
+// The brief's "set_priority_device_name"/"set_priority_hardware" do NOT exist
+// in ground — `priority` is an ARGUMENT (measured; the twin pins the real
+// faces). The priority latch blocks later non-priority stores (cc:864-866).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_device_name_and_hardware_faces() {
+    let ht = HostTracker::new();
+    // cc:819 null name -> false
+    assert!(!ht.set_device_name(None, false), "null name -> false (cc:819)");
+    // first non-priority name -> true (device_name != name, cc:826)
+    assert!(ht.set_device_name(Some("dev1"), false), "cc:826 first name");
+    // same name again -> false (device_name == name)
+    assert!(
+        !ht.set_device_name(Some("dev1"), false),
+        "cc:826 same name -> false"
+    );
+    // priority name overwrites + latches priority_device_name (cc:823)
+    assert!(ht.set_device_name(Some("dev2"), true), "cc:823-826 priority");
+
+    // hardware (cc:847-868)
+    assert_eq!(
+        ht.get_deviceinfo_hardware(),
+        "",
+        "fresh hardware empty (cc:847-851)"
+    );
+    assert!(
+        ht.set_deviceinfo_hardware("hw1", false),
+        "cc:861 non-priority store"
+    );
+    assert_eq!(ht.get_deviceinfo_hardware(), "hw1");
+    // priority latches priority_hardware (cc:857-860)
+    assert!(
+        ht.set_deviceinfo_hardware("hw2", true),
+        "cc:857-860 priority store"
+    );
+    // the latch blocks a later non-priority store (cc:864-866)
+    assert!(
+        !ht.set_deviceinfo_hardware("hw3", false),
+        "cc:864-866 latch blocks"
+    );
+    assert_eq!(ht.get_deviceinfo_hardware(), "hw2", "latched value kept");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-d) set_visibility (cc:877-927) clear-everything + the cc:927 return,
+// and is_visible (cc:929-932). The visibility=0 fold (container_id/invalid_id
+// -> 0, cc:880/883 host_cache stub) means set_visibility ALONE cannot change
+// visibility, so the clear-everything block is exercised via init_visibility
+// (h:395 — ground's own face for assigning a tracker to a container). The
+// block does NOT clear hardware/priority_hardware (ground's verbatim
+// omission, cc:923-926) — pinned below.
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_set_visibility_clear_everything_and_return() {
+    let ht = HostTracker::new();
+    // populate every container the clear block (cc:884-926) touches
+    ht.add_service(80, 6, 42, false, None);
+    ht.add_service(443, 6, 43, false, None);
+    let mut is_new = false;
+    ht.find_or_add_client(1, Some("one"), 100, &mut is_new);
+    let mac = [254u8, 237, 222, 173, 190, 239];
+    ht.add_mac(&mac, 9, 0);
+    ht.add_network_proto(6);
+    ht.add_xport_proto(6);
+    assert!(ht.set_device_name(Some("devX"), false));
+    assert!(ht.set_deviceinfo_hardware("hwX", true));
+    assert_eq!(ht.get_service_count(), 2, "2 services before the clear");
+    assert_eq!(ht.get_client_count(), 1, "1 client before the clear");
+
+    // init_visibility (h:395) assigns the container id (ground get_valid_id
+    // >= 1); the visibility=0 fold substitutes it here.
+    ht.init_visibility(5);
+    assert_eq!(ht.get_visibility(), 5, "init_visibility stores (h:395)");
+    // init_visibility only sets visibility — the counts are untouched
+    assert_eq!(ht.get_service_count(), 2, "init_visibility keeps counts");
+
+    // set_visibility(false): old=5, new=0 -> the clear block fires (cc:884-926)
+    let ret = ht.set_visibility(false);
+    assert!(!ret, "return old==new = 5==0 = false (cc:927)");
+    // clear-everything:
+    assert_eq!(ht.get_service_count(), 0, "cc:916 num_visible_services=0");
+    assert_eq!(ht.get_client_count(), 0, "cc:922 num_visible_clients=0");
+    // hardware is NOT cleared (ground's verbatim omission, cc:923-926)
+    assert_eq!(
+        ht.get_deviceinfo_hardware(),
+        "hwX",
+        "hardware survives the clear (ground omission)"
+    );
+    // device_name IS cleared (cc:924) — observable only through stringify
+    assert!(
+        !ht.stringify().contains("device name: devX"),
+        "device_name cleared (cc:924)"
+    );
+    // visibility back to 0 -> is_visible fold true
+    assert_eq!(ht.get_visibility(), 0, "visibility reset to 0");
+    assert!(ht.is_visible(), "is_visible: visibility==0 (cc:929-932 fold)");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-e) is_visible (cc:929-932) fold: `visibility == host_cache.get_valid_id`
+// -> the Rust `visibility == 0` substitute. Fresh tracker (visibility=0, the
+// U2 seed) is visible; a nonzero container id is not; set_visibility(true)
+// from a nonzero id drives visibility back to 0 (container_id fold) and fires
+// the clear block.
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_is_visible_fold() {
+    let ht = HostTracker::new();
+    // fresh visibility=0 (U2 seed, cc:53 substitute) -> is_visible fold true
+    assert!(ht.is_visible(), "visibility==0 -> true (cc:929-932 fold)");
+    ht.init_visibility(3);
+    assert!(!ht.is_visible(), "visibility != 0 -> false");
+    // set_visibility(true): new = container_id = 0 (fold), old=3 -> clear fires
+    assert!(!ht.set_visibility(true), "old=3 new=0 -> return false (cc:927)");
+    assert!(ht.is_visible(), "visibility back to 0 -> visible");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-f) proto visibility setters: set_network_proto_visibility (cc:936-948)
+// / set_xproto_visibility (cc:950-962). Found -> set UNCONDITIONALLY (no
+// `!= v` guard, cc:944/958) + return true; no match -> false. These setters
+// touch NO count face (unlike the service/client setters).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_proto_visibility_setters() {
+    let ht = HostTracker::new();
+    ht.add_network_proto(6);
+    ht.add_xport_proto(17);
+    // network: found -> set (no guard, cc:944)
+    assert!(
+        ht.set_network_proto_visibility(6, false),
+        "found -> true (cc:945)"
+    );
+    assert!(
+        !ht.set_network_proto_visibility(999, false),
+        "no match -> false (cc:947)"
+    );
+    // xport: found -> set (cc:958)
+    assert!(ht.set_xproto_visibility(17, false), "found -> true (cc:959)");
+    assert!(
+        !ht.set_xproto_visibility(255, false),
+        "no match -> false (cc:961); 255 = PROTO_NOT_SET"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// (U4-g) set_service_visibility (cc:980-1010): the found face flips
+// .visibility + the num_visible_services count (the NDEBUG-compiled-out
+// assert folds to the plain -=, guarded by s.visibility so the count cannot
+// underflow); no match -> false.
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_set_service_visibility_faces() {
+    let ht = HostTracker::new();
+    ht.add_service(80, 6, 42, false, None);
+    assert_eq!(ht.get_service_count(), 1, "cc:377 count=1");
+
+    // hide: num_visible_services-- (cc:987-989)
+    assert!(ht.set_service_visibility(80, 6, false), "found -> true (cc:1008)");
+    assert_eq!(ht.get_service_count(), 0, "count decremented (cc:988)");
+    // found face returns true EVEN when already hidden, but the count stays 0
+    // (the s.visibility guard keeps it from going negative)
+    assert!(
+        ht.set_service_visibility(80, 6, false),
+        "found face -> true even when already hidden"
+    );
+    assert_eq!(ht.get_service_count(), 0, "count guarded, stays 0");
+    // no such service -> false (cc:1009)
+    assert!(
+        !ht.set_service_visibility(999, 6, false),
+        "no match -> false (cc:1009)"
+    );
+    // re-show: num_visible_services++ (cc:995-997)
+    assert!(ht.set_service_visibility(80, 6, true), "found -> true");
+    assert_eq!(ht.get_service_count(), 1, "count incremented (cc:996)");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-h) set_client_visibility (cc:1012-1030): matches on id+service ONLY
+// (HostClient::operator==, twin :256-272); returns `deleted` (true iff ANY
+// client matched). Ground's loop has NO break — every matching client flips.
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_set_client_visibility_faces() {
+    let ht = HostTracker::new();
+    let mut is_new = false;
+    let c = ht.find_or_add_client(1, Some("one"), 100, &mut is_new);
+    assert_eq!(ht.get_client_count(), 1, "cc:1109 count=1");
+
+    // hide by the id+service match
+    assert!(
+        ht.set_client_visibility(&c, false),
+        "match -> deleted=true (cc:1028)"
+    );
+    assert_eq!(ht.get_client_count(), 0, "count-- (cc:1020)");
+    // a standalone client whose id+service is absent -> no match -> false
+    let probe = HostClient::new(999, None, 999);
+    assert!(
+        !ht.set_client_visibility(&probe, false),
+        "no match -> deleted=false (cc:1029)"
+    );
+    // re-show: count++ (cc:1023-1024)
+    assert!(ht.set_client_visibility(&c, true), "re-show -> true");
+    assert_eq!(ht.get_client_count(), 1, "count++ (cc:1024)");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-i) flows: add_flow (cc:1127-1131) / remove_flow (cc:1133-1137) /
+// remove_flows (cc:1139-1170). The raw-pointer seat: RNAFlow is unported, so
+// the faces take an opaque `*mut c_void` and NEVER dereference it (the C46
+// heap_interface.rs:99 precedent). The pointers below are distinct static
+// addresses (safe pointer casts — no deref, no unsafe). remove_flow matches
+// by ptr::eq (one occurrence); remove_flows locks flows_lock ONLY (the
+// cc:1140-1168 deadlock-avoidance rationale rides the doc comment).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_add_flow_remove_flow_remove_flows() {
+    let ht = HostTracker::new();
+    // fresh flows seat empty
+    assert_eq!(ht.flows_count(), 0, "fresh flows empty (h:472)");
+
+    static FA: u8 = 0;
+    static FB: u8 = 1;
+    static FC: u8 = 2;
+    let pa = &FA as *const u8 as *mut std::os::raw::c_void;
+    let pb = &FB as *const u8 as *mut std::os::raw::c_void;
+    let pc = &FC as *const u8 as *mut std::os::raw::c_void;
+
+    ht.add_flow(pa); // cc:1127-1131 flows_lock + insert (h:472 unordered_set)
+    ht.add_flow(pb);
+    assert_eq!(ht.flows_count(), 2, "two flows added");
+
+    // h:472 unordered_set::insert is IDEMPOTENT: re-adding the SAME pointer
+    // does not grow the set (the Vec seat folds this with a ptr::eq check).
+    ht.add_flow(pa);
+    assert_eq!(ht.flows_count(), 2, "re-add same ptr -> idempotent (h:472)");
+
+    ht.remove_flow(pa); // cc:1133-1137 erase one (ptr::eq match)
+    assert_eq!(ht.flows_count(), 1, "remove_flow(pa) -> 1");
+
+    // remove_flow on an absent pointer is a no-op (position() -> None)
+    ht.remove_flow(pc);
+    assert_eq!(ht.flows_count(), 1, "absent pointer no-op");
+
+    ht.remove_flows(); // cc:1139-1170 clear-all
+    assert_eq!(ht.flows_count(), 0, "remove_flows clears all");
+
+    // remove_flow on the empty seat: no panic, stays 0
+    ht.remove_flow(pa);
+    assert_eq!(ht.flows_count(), 0, "empty seat no-op");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-j) cache interface: get_cache_interface (h:444, the raw seat — null
+// under the host_cache stub) + update_cache_interface (cc:1173-1194). The
+// early return fires when idx == cache_idx AND the seat is null; a different
+// idx clears the containers (the update_allocator/update_set_allocator erase
+// fold, host_cache_segmented.h:385-401).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_cache_interface_faces() {
+    let ht = HostTracker::new();
+    let mac = [254u8, 237, 222, 173, 190, 239];
+    ht.add_mac(&mac, 9, 0);
+    // get_cache_interface: the raw seat is null (host_cache stub; h:444)
+    assert!(
+        ht.get_cache_interface().is_null(),
+        "null raw seat (h:444 fold)"
+    );
+
+    // update_cache_interface(0): idx == ctor cache_idx (0) AND seat null ->
+    // early return (cc:1174-1176), containers KEPT.
+    ht.update_cache_interface(0);
+    assert!(
+        ht.stringify().contains("mac: FE:ED:DE:AD:BE:EF"),
+        "early-return keeps macs (cc:1174-1176)"
+    );
+
+    // update_cache_interface(1): a different idx -> clears the containers
+    ht.update_cache_interface(1);
+    assert_eq!(ht.get_cache_idx(), 1, "cache_idx stored (cc:1178)");
+    assert!(
+        !ht.stringify().contains("mac: FE:ED:DE:AD:BE:EF"),
+        "macs container cleared (cc:1186-1191 fold)"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// (U4-k) stringify (cc:1234-1405) — the EXACT ground gtest literal
+// (test/host_tracker_test.cc:402-412). This is the ONE test that drives the
+// thread clock: the ground pins test_time to absolute 2019 epochs so the
+// gmtime render matches. packet_time_update is forward-only (packet_time.rs:
+// 96-106) and no test in this binary pushes the clock above a few seconds, so
+// the 1_562_198_400 anchor is always ahead (the assert below pins that
+// precondition). The Rust face RETURNS the String (the owned fold of the
+// ground `string& str` out-param, h:343).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_stringify_ground_literal() {
+    use snort3::file_api::file_lib::TimeVal;
+    use snort3::time::packet_time::{packet_time, packet_time_update};
+
+    let base = packet_time();
+    let anchor: i64 = 1_562_198_400; // 2019-07-04 00:00:00 UTC (ground test_time)
+    assert!(
+        base < anchor,
+        "thread clock must sit below the 2019 anchor for the forward-only clamp"
+    );
+
+    let ht = HostTracker::new();
+    let mac1 = [254u8, 237, 222, 173, 190, 239];
+    let mac2 = [202u8, 254, 192, 255, 238, 0];
+
+    // test_time = 1562198404; update_last_seen; add_mac(mac1, 9, 0)
+    packet_time_update(&TimeVal {
+        tv_sec: anchor + 4,
+        tv_usec: 0,
+    });
+    ht.update_last_seen();
+    assert!(ht.add_mac(&mac1, 9, 0), "cc:158 mac1");
+
+    // test_time = 1562198407; update_last_seen; add_mac(mac2, 3, 1)
+    packet_time_update(&TimeVal {
+        tv_sec: anchor + 7,
+        tv_usec: 0,
+    });
+    ht.update_last_seen();
+    assert!(ht.add_mac(&mac2, 3, 1), "cc:158 mac2");
+
+    ht.add_service(80, 6, 676, true, None); // appid 676, inferred
+
+    // test_time = 1562198409; update_last_seen; add_service(443, 1122)
+    packet_time_update(&TimeVal {
+        tv_sec: anchor + 9,
+        tv_usec: 0,
+    });
+    ht.update_last_seen();
+    ht.add_service(443, 6, 1122, false, None);
+
+    let s = ht.stringify();
+    // the EXACT ground gtest literal (test/host_tracker_test.cc:402-412)
+    let expected = "\n    type: Host, ttl: 0, hops: 255, time: 2019-07-04 00:00:09"
+        .to_string()
+        + "\nmacs size: 2"
+        + "\n    mac: FE:ED:DE:AD:BE:EF, ttl: 9, primary: 0, time: 2019-07-04 00:00:04"
+        + "\n    mac: CA:FE:C0:FF:EE:00, ttl: 3, primary: 1, time: 2019-07-04 00:00:07"
+        + "\nservices size: 2"
+        + "\n    port: 80, proto: 6, appid: 676, inferred"
+        + "\n    port: 443, proto: 6, appid: 1122";
+    assert_eq!(s, expected, "stringify == ground gtest literal (cc:1234-1405)");
+}
+
+// ---------------------------------------------------------------------------
+// (U4-l) stringify STRUCTURE for the sections the ground literal above does
+// not reach: clients (no time field -> clock-independent), the REVERSE
+// network/xport proto join (cc:1329-1355), the device-name/hardware tails
+// (cc:1399-1404), and the empty-macs suppression (cc:1241 `!macs.empty()`).
+// ---------------------------------------------------------------------------
+#[test]
+fn u4_stringify_structure_clients_protos_fingerprints() {
+    let ht = HostTracker::new();
+    // clients (the stringify client line carries NO time field)
+    let mut is_new = false;
+    ht.find_or_add_client(2, Some("one"), 200, &mut is_new);
+    // network + xport protos (REVERSE iteration join, cc:1342-1352)
+    ht.add_network_proto(6);
+    ht.add_network_proto(17);
+    ht.add_xport_proto(6);
+    // device name + hardware tails
+    assert!(ht.set_device_name(Some("devT"), false));
+    assert!(ht.set_deviceinfo_hardware("hwT", true));
+
+    let s = ht.stringify();
+    // clients block (cc:1292-1323): size + the id/service/version line
+    assert!(s.contains("\nclients size: 1"), "clients size (cc:1292)");
+    assert!(
+        s.contains("\n    id: 2, service: 200, version: one"),
+        "client line (cc:1300-1310)"
+    );
+    // network protos REVERSE: container [6, 17] -> printed [17, 6]
+    assert!(
+        s.contains("\nnetwork proto: 17, 6"),
+        "network protos reverse join (cc:1342-1345)"
+    );
+    // xport protos
+    assert!(s.contains("\ntransport proto: 6"), "xport proto (cc:1349-1352)");
+    // device tails (cc:1399-1404)
+    assert!(s.contains("\ndevice name: devT"), "device name tail (cc:1399)");
+    assert!(s.contains("\nhardware: hwT"), "hardware tail (cc:1404)");
+    // NO macs -> the macs block is skipped entirely (cc:1241)
+    assert!(
+        !s.contains("macs size:"),
+        "empty macs suppress the macs block (cc:1241)"
+    );
 }
