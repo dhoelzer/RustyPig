@@ -8,9 +8,23 @@
 //! - `SnortConfig`, `Packet`, `Inspector`, `InspectApi`, `Module` — folded as raw pointers per the KD sections.
 //! - `PlugInterface`, `GlobalPig`, `ServicePig`, `TrafficPig`, `InspectorVector` — folded as raw pointers per the KD sections.
 //! - Static methods — represented as associated functions per the KD sections.
+//! - C43: the curr_iv/prev_iv seats (cc:494-495) + the PolicyInspectorGroup
+//!   old-policy-id statics (cc:899-900) + the get_inspector /
+//!   get_new_inspector / get_old_inspector / get_file_inspector lookup faces
+//!   (cc:1900-1937) + the pure seat-shuffle map faces (new_map/prepare_map/
+//!   revert_map/restore_map/abort_map/cleanup/update_map, cc:527-594) +
+//!   InspectorVector::clear_init (cc:474-478) + InspectorKey::from_usage
+//!   (cc:170-187) are LANDED. DOCUMENT-DEFERRED: tear_down (cc:542-545) +
+//!   reconcile_map (cc:596-695) (unported Inspector vtable + RSS/policy_map);
+//!   acquire_file_inspector (cc:1905-1918) + release (cc:1939-1943) (the
+//!   Inspector refcount legs — framework/inspector.rs:184-192 no-arg
+//!   placeholders); InspectorKey::from_usage CONTEXT/INSPECT arms (cc:174-180,
+//!   no record-level user_policy_id read face — main/policy.rs:1106).
 
 use std::os::raw::c_void;
+use std::sync::atomic::Ordering;
 
+use crate::codecs::codec_module::{C_USAGE_CONTEXT, C_USAGE_GLOBAL, C_USAGE_INSPECT};
 use crate::file_api::file_inspect::InspectApiRecord;
 use crate::managers::plug_interface::PlugInterface;
 
@@ -76,6 +90,206 @@ impl PlugInspect {
     }
 }
 
+// ============================================================================
+// C43 SEATS — the inspector-vector seats (cc:494-495) + the
+// PolicyInspectorGroup old-policy-id statics (cc:899-900).
+//
+// GROUND DECLS (verbatim):
+//   cc:494  static THREAD_LOCAL InspectorVector* curr_iv = nullptr;
+//   cc:495  static InspectorVector* prev_iv = nullptr;
+//   cc:899  static uint64_t old_np_id;
+//   cc:900  static uint64_t old_ip_id;
+//   cc:908-909  uint64_t PolicyInspectorGroup::old_np_id = 0;
+//               uint64_t PolicyInspectorGroup::old_ip_id = 0;
+//
+// MECHANISM: the house raw-pointer-seat precedent (memory/heap_interface.rs
+// :99-112: `static mut HEAP_INSTANCE: *mut c_void` + unsafe get/set pair;
+// managers/ips_manager.rs:75-78 is the same shape). `*mut InspectorVector`
+// is NOT Sync, so a thread_local! value seat cannot represent the ground's
+// POINTER seat faithfully; the static-mut seat keeps the pointer identity
+// (the ground's curr_iv/prev_iv ARE pointers, cc:494-495).
+//
+// THREADING NOTE: ground marks ONLY curr_iv THREAD_LOCAL (cc:494); prev_iv
+// is a plain file-static (cc:495). The Rust twin keeps that asymmetry:
+// curr_iv is a per-thread seat, prev_iv is process-wide. Callers outside a
+// packet thread must guard the curr_iv read themselves — the ground pushes
+// that to its callers too (cc:1906-1908: "this check required for
+// FileCacheShare events from non-packet threads").
+// ============================================================================
+
+// cc:494 `static THREAD_LOCAL InspectorVector* curr_iv = nullptr;` — the
+// per-thread current inspector-vector seat. (`//` not `///`: a doc comment
+// cannot attach to the thread_local! macro expansion — unused_doc_comment.)
+thread_local! {
+    static CURR_IV: std::cell::Cell<*mut InspectorVector> =
+        const { std::cell::Cell::new(std::ptr::null_mut()) };
+}
+
+/// cc:495 `static InspectorVector* prev_iv = nullptr;` — the process-wide
+/// previous inspector-vector seat (a plain file-static in the ground, NOT
+/// thread-local). The house raw-pointer-seat mechanism (heap_interface.rs:99).
+static mut PREV_IV: *mut InspectorVector = std::ptr::null_mut();
+
+/// cc:899 `static uint64_t old_np_id;` — the outgoing network-policy id the
+/// previous PolicyInspectorGroup recorded for its inspectors. CITED-DEV:
+/// PolicyInspectorGroup is NOT ported (0 hits in the port src tree); the
+/// seat lands here so the cc:1928 get_new_inspector face is faithful. The
+/// ground's only writers are ~PolicyInspectorGroup (cc:860-861).
+pub static OLD_NP_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// cc:900 `static uint64_t old_ip_id;` — see OLD_NP_ID.
+pub static OLD_IP_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+impl InspectorManager {
+    /// Seat read (cc:494): the per-thread curr_iv pointer.
+    pub fn curr_iv() -> *mut InspectorVector {
+        CURR_IV.with(|c| c.get())
+    }
+
+    /// Seat write (cc:494).
+    pub fn set_curr_iv(iv: *mut InspectorVector) {
+        CURR_IV.with(|c| c.set(iv));
+    }
+
+    /// Seat read (cc:495): the process-wide prev_iv pointer.
+    pub fn prev_iv() -> *mut InspectorVector {
+        unsafe { PREV_IV }
+    }
+
+    /// Seat write (cc:495).
+    pub fn set_prev_iv(iv: *mut InspectorVector) {
+        unsafe {
+            PREV_IV = iv;
+        }
+    }
+
+    /// cc:527-535 `void new_map()` — swap seats and allocate the fresh
+    /// incoming vector. Ground:
+    ///
+    /// ```text
+    /// void InspectorManager::new_map()
+    /// {
+    ///     if ( curr_iv )
+    ///     {
+    ///         assert(!prev_iv);
+    ///         prev_iv = curr_iv;
+    ///     }
+    ///     curr_iv = new InspectorVector;
+    /// }
+    /// ```
+    ///
+    /// The ground assert(!prev_iv) (cc:531) carries no ported assert face
+    /// (the house assert style is the debug_assert-free comment cite used in
+    /// this file's InspectorVector faces); the seat shuffle is faithful.
+    pub fn new_map() {
+        if !Self::curr_iv().is_null() {
+            Self::set_prev_iv(Self::curr_iv());
+        }
+        Self::set_curr_iv(Box::into_raw(Box::new(InspectorVector::new())));
+    }
+
+    /// cc:537-540 `void prepare_map()` — fill the incoming map.
+    /// Ground: `curr_iv->fill_map();`
+    pub fn prepare_map() {
+        let iv = Self::curr_iv();
+        if iv.is_null() {
+            return;
+        }
+        // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+        unsafe {
+            (*iv).fill_map();
+        }
+    }
+
+    /// cc:547-552 `void abort_map()` — discard the incoming vector, keep the
+    /// outgoing one. Ground: `delete curr_iv; curr_iv = prev_iv; prev_iv = nullptr;`
+    pub fn abort_map() {
+        let curr = Self::curr_iv();
+        if !curr.is_null() {
+            // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+            drop(unsafe { Box::from_raw(curr) });
+        }
+        Self::set_curr_iv(Self::prev_iv());
+        Self::set_prev_iv(std::ptr::null_mut());
+    }
+
+    /// cc:563-566 `InspectorVector* get_map()` — the curr_iv seat pointer.
+    pub fn get_map() -> *mut c_void {
+        Self::curr_iv() as *mut c_void
+    }
+
+    /// cc:568-571 `void set_map(InspectorVector* iv)` — replace the seat.
+    pub fn set_map(map: *mut c_void) {
+        Self::set_curr_iv(map as *mut InspectorVector);
+    }
+
+    /// cc:573-578 `void revert_map()` — swap the seats. Ground:
+    /// `InspectorVector* tmp = curr_iv; curr_iv = prev_iv; prev_iv = tmp;`
+    pub fn revert_map() {
+        let tmp = Self::curr_iv();
+        Self::set_curr_iv(Self::prev_iv());
+        Self::set_prev_iv(tmp);
+    }
+
+    /// cc:580-589 `void restore_map()` — revert the seats, clear the
+    /// incoming flags, free the outgoing vector. Ground:
+    ///
+    /// ```text
+    /// void InspectorManager::restore_map()
+    /// {
+    ///     revert_map();
+    ///     curr_iv->clear_init();
+    ///     delete prev_iv;
+    ///     prev_iv = nullptr;
+    /// }
+    /// ```
+    pub fn restore_map() {
+        Self::revert_map();
+        let curr = Self::curr_iv();
+        if !curr.is_null() {
+            // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+            unsafe {
+                (*curr).clear_init();
+            }
+        }
+        let prev = Self::prev_iv();
+        if !prev.is_null() {
+            // SAFETY: the seat is set by new_map() to a live Box.
+            drop(unsafe { Box::from_raw(prev) });
+        }
+        Self::set_prev_iv(std::ptr::null_mut());
+    }
+
+    /// cc:591-594 `void update_map()` — clear the incoming init flags.
+    /// Ground: `curr_iv->clear_init();`
+    pub fn update_map() {
+        let curr = Self::curr_iv();
+        if !curr.is_null() {
+            // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+            unsafe {
+                (*curr).clear_init();
+            }
+        }
+    }
+
+    /// cc:554-561 `void cleanup()` — free both seats. Ground:
+    /// `delete curr_iv; curr_iv = nullptr; delete prev_iv; prev_iv = nullptr;`
+    pub fn cleanup() {
+        let curr = Self::curr_iv();
+        if !curr.is_null() {
+            // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+            drop(unsafe { Box::from_raw(curr) });
+        }
+        Self::set_curr_iv(std::ptr::null_mut());
+        let prev = Self::prev_iv();
+        if !prev.is_null() {
+            // SAFETY: the seat is set by new_map() to a live Box.
+            drop(unsafe { Box::from_raw(prev) });
+        }
+        Self::set_prev_iv(std::ptr::null_mut());
+    }
+}
+
 /// `InspectorManager` (inspector_manager.h:45-137).
 /// Factory for Inspectors. Also provides packet evaluation.
 pub struct InspectorManager {
@@ -104,59 +318,20 @@ impl InspectorManager {
         Box::into_raw(Box::new(PlugInspect::new(api as *const InspectApiRecord))) as *mut c_void
     }
 
-    /// `new_map` (inspector_manager.h:50).
-    pub fn new_map() {
-        // Stub: C integration point.
-    }
-
-    /// `abort_map` (inspector_manager.h:51).
-    pub fn abort_map() {
-        // Stub: C integration point.
-    }
-
-    /// `update_map` (inspector_manager.h:52).
-    pub fn update_map() {
-        // Stub: C integration point.
-    }
-
-    /// `revert_map` (inspector_manager.h:53).
-    pub fn revert_map() {
-        // Stub: C integration point.
-    }
-
-    /// `restore_map` (inspector_manager.h:54).
-    pub fn restore_map() {
-        // Stub: C integration point.
-    }
-
-    /// `prepare_map` (inspector_manager.h:55).
-    pub fn prepare_map() {
-        // Stub: C integration point.
-    }
-
     /// `reconcile_map` (inspector_manager.h:56).
+    /// Ground cc:596-695. DOCUMENT-DEFERRED (C43): drives the unported
+    /// Inspector vtable (copy_thread_storage cc:612 / install_reload_handler
+    /// cc:613 are no-arg placeholders, framework/inspector.rs) + the RSS /
+    /// policy_map machinery (register_ + reload survivor handler +
+    /// ReconciliationGuard — 0 hits in the port src tree). Left deferred.
     pub fn reconcile_map(_config: *mut c_void) {
         // Stub: C integration point.
     }
 
-    /// `get_map` (inspector_manager.h:58).
-    pub fn get_map() -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
-    }
-
-    /// `set_map` (inspector_manager.h:59).
-    pub fn set_map(_map: *mut c_void) {
-        // Stub: C integration point.
-    }
-
     /// `tear_down` (inspector_manager.h:61).
+    /// Ground cc:542-545 `curr_iv->tear_down(sc);`. DOCUMENT-DEFERRED (C43):
+    /// Inspector::tear_down is unported (0 hits in framework/inspector.rs).
     pub fn tear_down(_config: *mut c_void) {
-        // Stub: C integration point.
-    }
-
-    /// `cleanup` (inspector_manager.h:62).
-    pub fn cleanup() {
         // Stub: C integration point.
     }
 
@@ -312,15 +487,25 @@ impl InspectorManager {
     }
 
     /// `acquire_file_inspector` (inspector_manager.h:111).
+    /// Ground cc:1905-1918. DOCUMENT-DEFERRED (C43): the defining leg is
+    /// `pi->add_global_ref()` (cc:1914) — the ported Inspector refcount faces
+    /// are no-arg no-op placeholders (framework/inspector.rs:184-187), so the
+    /// acquire-ref cannot be wired to a specific Inspector pin. The curr_iv
+    /// guard (cc:1907-1908) + get_file_inspector() leg (cc:1911) are portable,
+    /// but the face is left deferred rather than landed half-faithful (an
+    /// "acquire" that does not ref is semantically wrong).
     pub fn acquire_file_inspector() -> *mut c_void {
         // Stub: C integration point.
         std::ptr::null_mut()
     }
 
     /// `get_file_inspector` (inspector_manager.h:112).
+    /// Ground cc:1900-1903: `return get_inspector(file_id, Module::GLOBAL);`.
+    /// file_id = "file_inspect" (cc:69 `#define file_id "file_inspect"`; the
+    /// port's FILE_ID_NAME const, file_config.rs:91). The c"..." literal is the
+    /// NUL-terminated CStr the get_inspector face's CStr::from_ptr leg needs.
     pub fn get_file_inspector(_config: *const c_void) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+        Self::get_inspector(c"file_inspect".as_ptr() as *const i8, C_USAGE_GLOBAL)
     }
 
     /// `get_service_inspector` (by protocol id) (inspector_manager.h:114).
@@ -336,21 +521,112 @@ impl InspectorManager {
     }
 
     /// `get_inspector` (inspector_manager.h:118).
-    pub fn get_inspector(_key: *const i8, _usage: u32) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground cc:1919-1923 — the WHOLE body (the "use_current_only /
+    /// fallback-chain / usage-guard / Module::UNSPECIFIED" shape described in
+    /// the C43 brief does NOT exist in the ground: `use_current_only`,
+    /// `INSPECTOR_DOES_NOT_NEED_RELOAD` and `Module::UNSPECIFIED` have 0
+    /// occurrences tree-wide, and `Module::Usage` (framework/module.h:216)
+    /// is exactly {GLOBAL, CONTEXT, INSPECT, DETECT} — no UNSPECIFIED member):
+    ///
+    /// ```text
+    /// Inspector* InspectorManager::get_inspector(const char* s, Module::Usage use)
+    /// {
+    ///     InspectorKey ink(s, use);
+    ///     return curr_iv->get_inspector(ink);
+    /// }
+    /// ```
+    ///
+    /// The key is built by the usage ctor (cc:170-187 -> from_usage, whose
+    /// CONTEXT/INSPECT policy-id legs are DOCUMENT-DEFERRED there) and the
+    /// lookup rides the per-thread curr_iv seat (cc:494).
+    /// CITED-DEV (C43): the ground derefs curr_iv UNGUARDED (cc:1922 — a null
+    /// seat is UB there; the ground pushes the guard to its callers, cc:1906-
+    /// 1908's comment documents that posture for the FileCacheShare leg).
+    /// The Rust face yields null on a null seat instead of dereferencing —
+    /// the sound-pointer posture the house raw-seat faces take
+    /// (heap_interface.rs:104-108 / ips_manager.rs:99-114 read-then-check);
+    /// observable behavior differs only on the UB input the ground cannot
+    /// take safely.
+    /// RAW-POINTER LAW: explicit `unsafe { CStr::from_ptr(...) }` (the
+    /// module_manager.rs:273-278 precedent shape).
+    pub fn get_inspector(key: *const i8, usage: u32) -> *mut c_void {
+        if key.is_null() {
+            return std::ptr::null_mut();
+        }
+        // RAW-POINTER LAW: explicit unsafe CStr read.
+        let name = unsafe { std::ffi::CStr::from_ptr(key) }.to_string_lossy();
+        let ink = InspectorKey::from_usage(&name, usage);
+        let curr = Self::curr_iv();
+        if curr.is_null() {
+            return std::ptr::null_mut();
+        }
+        // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+        unsafe { (*curr).get_inspector(&ink) }
     }
 
     /// `get_new_inspector` (inspector_manager.h:121).
-    pub fn get_new_inspector(_key: *const i8) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground cc:1925-1930 — "only valid during swap when curr_iv is outgoing
+    /// and prev_iv is incoming" (the h:120-121 comment):
+    ///
+    /// ```text
+    /// Inspector* InspectorManager::get_new_inspector(const char* s)
+    /// {
+    ///     InspectorKey ink(s, PolicyInspectorGroup::old_np_id,
+    ///                      PolicyInspectorGroup::old_ip_id);
+    ///     return prev_iv ? prev_iv->get_inspector(ink) : nullptr;
+    /// }
+    /// ```
+    ///
+    /// The key uses the explicit-id ctor (cc:189-194 -> InspectorKey::new)
+    /// with the outgoing policy ids (cc:899-900 -> the OLD_NP_ID/OLD_IP_ID
+    /// CITED-DEV seats). The prev_iv null-guard (cc:1929) is the ground's own
+    /// face and lands verbatim.
+    pub fn get_new_inspector(key: *const i8) -> *mut c_void {
+        if key.is_null() {
+            return std::ptr::null_mut();
+        }
+        // RAW-POINTER LAW: explicit unsafe CStr read.
+        let name = unsafe { std::ffi::CStr::from_ptr(key) }.to_string_lossy();
+        let ink = InspectorKey::new(
+            &name,
+            OLD_NP_ID.load(Ordering::Relaxed), // cc:1928 old_np_id
+            OLD_IP_ID.load(Ordering::Relaxed),  // cc:1928 old_ip_id
+        );
+        let prev = Self::prev_iv();
+        if prev.is_null() {
+            return std::ptr::null_mut(); // cc:1929 ternary null arm
+        }
+        // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+        unsafe { (*prev).get_inspector(&ink) }
     }
 
     /// `get_old_inspector` (inspector_manager.h:124).
-    pub fn get_old_inspector(_key: *const i8, _usage: u32) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    /// Ground cc:1932-1937 — "only valid during configure when curr_iv is
+    /// incoming and prev_iv is outgoing" (the h:123-124 comment):
+    ///
+    /// ```text
+    /// Inspector* InspectorManager::get_old_inspector(const char* s, Module::Usage use)
+    /// {
+    ///     InspectorKey ink(s, use);
+    ///     return prev_iv ? prev_iv->get_inspector(ink) : nullptr;
+    /// }
+    /// ```
+    ///
+    /// Same usage-ctor key build as get_inspector (cc:170-187 -> from_usage);
+    /// the seat is prev_iv with the ground's own null-guard (cc:1936).
+    pub fn get_old_inspector(key: *const i8, usage: u32) -> *mut c_void {
+        if key.is_null() {
+            return std::ptr::null_mut();
+        }
+        // RAW-POINTER LAW: explicit unsafe CStr read.
+        let name = unsafe { std::ffi::CStr::from_ptr(key) }.to_string_lossy();
+        let ink = InspectorKey::from_usage(&name, usage);
+        let prev = Self::prev_iv();
+        if prev.is_null() {
+            return std::ptr::null_mut(); // cc:1936 ternary null arm
+        }
+        // SAFETY: the seat is set by new_map()/set_map() to a live Box.
+        unsafe { (*prev).get_inspector(&ink) }
     }
 
     /// `release` (inspector_manager.h:126).
@@ -468,6 +744,63 @@ impl InspectorKey {
             ip_id,
         }
     }
+
+    /// cc:170-187 `InspectorKey(const char* s, Module::Usage use)` — the
+    /// usage ctor. Ground:
+    ///
+    /// ```text
+    /// InspectorKey::InspectorKey(const char* s, Module::Usage use)
+    /// {
+    ///     switch ( use )
+    ///     {
+    ///     case Module::CONTEXT:
+    ///         np_id = get_network_policy()->user_policy_id;
+    ///         break;
+    ///
+    ///     case Module::INSPECT:
+    ///         np_id = get_network_policy()->user_policy_id;
+    ///         ip_id = get_inspection_policy()->user_policy_id;
+    ///         break;
+    ///
+    ///     default:
+    ///         break;
+    ///     }
+    ///     name = s; }
+    /// ```
+    ///
+    /// CITED-DEV (C43): the CONTEXT (cc:174-175) and INSPECT (cc:178-180)
+    /// policy-id legs are DOCUMENT-DEFERRED — the ground reads
+    /// `get_network_policy()->user_policy_id` /
+    /// `get_inspection_policy()->user_policy_id` straight off the RECORD, and
+    /// the port has NO free-function record-level user_policy_id read face
+    /// (the policy.rs:1106 note: "There is no global `PolicyMap` in the
+    /// free-function world to resolve a slot to a `&NetworkPolicy`"; the
+    /// public surface exposes only the slot leases get_network_policy() ->
+    /// Option<usize> (policy.rs:1079) / get_inspection_policy() ->
+    /// Option<(usize, usize)> (policy.rs:1087) + the hs_timeout-only record
+    /// read active_network_policy_hs_timeout (policy.rs:1125)). policy.rs is
+    /// NOT edited by C43 (token-dirty; a new read face is a later unit). So
+    /// the np_id/ip_id legs stay at their NSDMI 0 here — the ground's
+    /// default: arm (cc:184-185) IS this shape, so GLOBAL (C_USAGE_GLOBAL) and
+    /// any unhandled usage are byte-faithful; CONTEXT/INSPECT differ only by
+    /// the deferred policy-id read. name = s (cc:186) lands faithfully.
+    pub fn from_usage(name: &str, usage: u32) -> Self {
+        // `mut` returns with the CONTEXT/INSPECT arms when the record-level
+        // user_policy_id read face lands (the deferred legs above write it).
+        let key = Self::new(name, 0, 0);
+        match usage {
+            // cc:174-175 np_id = get_network_policy()->user_policy_id;
+            // DOCUMENT-DEFERRED: no record-level user_policy_id read face
+            // (policy.rs:1106). np_id stays NSDMI 0.
+            C_USAGE_CONTEXT => {}
+            // cc:178-180 np_id/ip_id = get_*_policy()->user_policy_id;
+            // DOCUMENT-DEFERRED (same face). np_id/ip_id stay NSDMI 0.
+            C_USAGE_INSPECT => {}
+            // cc:184-185 default: break — GLOBAL (C_USAGE_GLOBAL) + others.
+            _ => {}
+        }
+        key
+    }
 }
 
 /// cc:196-207 `struct IdComp` — the map ordering: np_id, then ip_id, then
@@ -549,6 +882,22 @@ impl InspectorVector {
         match self.im.get(ink) {
             Some(&iid) => self.get_pin(iid),
             None => std::ptr::null_mut(),
+        }
+    }
+
+    /// cc:474-478 `void clear_init()` — clear the per-slot needs_tinit flags.
+    /// Ground:
+    ///
+    /// ```text
+    /// void clear_init()
+    /// {
+    ///     for ( auto& insd : iv )
+    ///     { insd.needs_tinit = false; }
+    /// }
+    /// ```
+    pub fn clear_init(&mut self) {
+        for insd in self.iv.iter_mut() {
+            insd.needs_tinit = false; // cc:476
         }
     }
 }
