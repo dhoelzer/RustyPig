@@ -153,6 +153,7 @@ pub fn make_service(
     // deferred seat).
     match cfg.service.value() {
         ServiceValue::Ssh => make_service_ssh_arm(cfg),
+        ServiceValue::Conn => make_service_conn_arm(cfg),
         _ => None,
     }
 }
@@ -970,6 +971,50 @@ pub fn make_service_ssh_arm(
         ServiceValue::Ssh => Some(Box::new(make_ssh_service(cfg))),
         // The other protocol arms (HTTP/FTP/...) are units 12+ (documented
         // deferred seat, extractor_service.rs:158-172).
+        _ => None,
+    }
+}
+
+use crate::network_inspectors::extractor::extractor_conn::ConnExtractor;
+
+/// Ground extractor_service.cc:534-543 the ConnExtractorService ctor's
+/// handler-population loop, as a free fn over the port's concrete
+/// ExtractorService. For each event in `events`: "eof" -> a ConnExtractor
+/// pushed into `handlers`. The events/fields are cloned first to avoid the
+/// overlapping borrow (E0502; the ground's get_events() is const).
+pub fn make_conn_service(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> crate::network_inspectors::extractor::extractor_service::ExtractorService {
+    use crate::network_inspectors::extractor::extractor_service::ExtractorService;
+    let mut svc = ExtractorService::new(
+        cfg.tenant_id,
+        cfg.fields.clone(),
+        cfg.on_events.clone(),
+        cfg.service,
+    );
+    // cc:538-542  for (const auto& event : get_events()) { if (!strcmp("eof",
+    // event.c_str())) handlers.push_back(new ConnExtractor(ins, tenant_id,
+    // get_fields())); }
+    let events = svc.events.clone();
+    let fields = svc.fields.clone();
+    let tenant = svc.tenant_id;
+    for event in &events {
+        if event == "eof" {
+            let h = ConnExtractor::new(tenant, &fields);
+            svc.handlers.push(Box::new(h));
+        }
+    }
+    svc
+}
+
+/// The make_service CONN arm dispatch (ground cc:141-143
+/// `case ServiceType::CONN: srv = new ConnExtractorService(...)`).
+pub fn make_service_conn_arm(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> Option<Box<crate::network_inspectors::extractor::extractor_service::ExtractorService>> {
+    match cfg.service.value() {
+        crate::network_inspectors::extractor::extractor_enums::ServiceValue::Conn =>
+            Some(Box::new(make_conn_service(cfg))),
         _ => None,
     }
 }
