@@ -50,6 +50,7 @@ use crate::network_inspectors::appid::appid_types::{
     APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
     APPID_SESSION_FIRST_PKT_CACHE_MATCHED, APPID_SESSION_NO_TPI, APPID_SESSION_CONTINUE,
     APPID_SESSION_STICKY_SERVICE, APPID_SESSION_SSL_SESSION, APPID_SESSION_HTTP_SESSION,
+    APPID_SESSION_DO_NOT_DECRYPT,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -214,6 +215,9 @@ pub struct AppIdSession {
     pub _stats_seat: (),
     /// Ground h:910 `bool client_info_unpublished = false` — folded in.
     pub client_info_unpublished: bool,
+
+    /// Ground h:907 `bool consumed_ha_data = false;`.
+    pub consumed_ha_data: bool,
     /// Ground h:915 `AppId client_inferred_service_id = APP_ID_NONE` — folded in.
     pub client_inferred_service_id: AppId,
     /// Ground h:341 `uint16_t init_pkts_without_reply = 0` — folded in.
@@ -328,6 +332,7 @@ impl AppIdSession {
             length_sequence: LengthKey::default(),
             _stats_seat: (),
             client_info_unpublished: false,
+            consumed_ha_data: false,
             client_inferred_service_id: APP_ID_NONE,
             init_pkts_without_reply: 0,
             resp_pkts_before_init: 0,
@@ -1193,6 +1198,41 @@ impl AppIdSession {
             self.misc_app_id = ApplicationIds::POP3S as AppId;
         } else if service_id == APP_ID_HTTP3 || service_id == APP_ID_SMB_OVER_QUIC {
             self.misc_app_id = APP_ID_QUIC;
+        }
+    }
+
+    /// Ground h:772-775 `void set_consumed_ha_data(bool val)`.
+    pub fn set_consumed_ha_data(&mut self, val: bool) {
+        self.consumed_ha_data = val;
+    }
+
+    /// Ground cc:1423-1483 `void publish_appid_event(AppidChangeBits&, const Packet&, bool, uint32_t)` — flag-setting legs only.
+    ///
+    /// Wall notes: `p.flow->set_attr(STASH_APPID_DATA, &api)` needs Packet
+    /// (DOCUMENTED-DEFERRED); `DataBus::publish(AppIdEventIds::ANY_CHANGE, ...)`
+    /// needs `AppIdInspector::get_pub_id()` (DOCUMENTED-DEFERRED);
+    /// `tsession->set_tls_host_published(true)` needs TlsSession
+    /// (DOCUMENTED-DEFERRED); APPID_LOG legs DOCUMENTED-DEFERRED.
+    pub fn publish_appid_event_flags(&mut self, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        if !self.api.flags.published {
+            change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_CREATED_BIT as usize] = true;
+            self.api.flags.published = true;
+        }
+
+        if self.consumed_ha_data {
+            // consumed_ha_data leg: get_http_session + get_tls_host — DOCUMENTED-DEFERRED
+            self.consumed_ha_data = false;
+        }
+
+        if !self.api.flags.finished {
+            // ground: !(api.flags.finished || api.is_appid_inspecting_session())
+            // is_appid_inspecting_session is DOCUMENTED-DEFERRED (cc:253-313).
+            change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_DISCOVERY_FINISHED_BIT as usize] = true;
+            self.api.flags.finished = true;
+        }
+
+        if (self.flags & APPID_SESSION_DO_NOT_DECRYPT) != 0 {
+            self.clear_session_flags(APPID_SESSION_DO_NOT_DECRYPT);
         }
     }
 }
