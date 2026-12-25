@@ -158,6 +158,7 @@ pub fn make_service(
         ServiceValue::Dns => make_service_dns_arm(cfg),
         ServiceValue::Http => make_service_http_arm(cfg),
         ServiceValue::Ssl => make_service_ssl_arm(cfg),
+        ServiceValue::Quic => make_service_quic_arm(cfg),
         _ => None,
     }
 }
@@ -1191,6 +1192,49 @@ pub fn make_service_ssl_arm(
     match cfg.service.value() {
         crate::network_inspectors::extractor::extractor_enums::ServiceValue::Ssl =>
             Some(Box::new(make_ssl_service(cfg))),
+        _ => None,
+    }
+}
+
+// ============================================================================
+// A3.12 service arm — the make_service QUIC arm (ground cc:~149 +
+// QuicExtractorService ctor cc:513-522). Appended to extractor_service.rs.
+// ============================================================================
+
+/// Ground QuicExtractorService ctor's handler-population loop (the quic service
+/// pushes one QuicExtractor per "handshake" event). As a free fn over the port's
+/// concrete ExtractorService. The events/fields are cloned first to avoid the
+/// overlapping borrow (E0502).
+pub fn make_quic_service(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> crate::network_inspectors::extractor::extractor_service::ExtractorService {
+    use crate::network_inspectors::extractor::extractor_quic::QuicExtractor;
+    let mut svc = ExtractorService::new(
+        cfg.tenant_id,
+        cfg.fields.clone(),
+        cfg.on_events.clone(),
+        cfg.service,
+    );
+    let events = svc.events.clone();
+    let fields = svc.fields.clone();
+    let tenant = svc.tenant_id;
+    for event in &events {
+        if event == "handshake" {
+            let h = QuicExtractor::new(tenant, &fields);
+            svc.handlers.push(Box::new(h));
+        }
+    }
+    svc
+}
+
+/// The make_service QUIC arm dispatch (ground `case ServiceType::QUIC:
+/// srv = new QuicExtractorService(...)`).
+pub fn make_service_quic_arm(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> Option<Box<crate::network_inspectors::extractor::extractor_service::ExtractorService>> {
+    match cfg.service.value() {
+        crate::network_inspectors::extractor::extractor_enums::ServiceValue::Quic =>
+            Some(Box::new(make_quic_service(cfg))),
         _ => None,
     }
 }
