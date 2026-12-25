@@ -48,7 +48,7 @@ use crate::network_inspectors::appid::appid_types::{
     SessionServiceSearchState, APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT,
     APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
     APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
-    APPID_SESSION_FIRST_PKT_CACHE_MATCHED,
+    APPID_SESSION_FIRST_PKT_CACHE_MATCHED, APPID_SESSION_NO_TPI, APPID_SESSION_CONTINUE,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -104,6 +104,10 @@ pub struct AppIdSession {
     /// Ground h:342 `APPID_DISCOVERY_STATE client_disco_state =
     /// APPID_DISCO_STATE_NONE` (h:342).
     pub client_disco_state: AppIdDiscoveryState,
+
+    /// Ground h:363 `APPID_DISCOVERY_STATE service_disco_state =
+    /// APPID_DISCO_STATE_NONE;`.
+    pub service_disco_state: AppIdDiscoveryState,
     /// Ground h:343 `SESSION_SERVICE_SEARCH_STATE service_search_state =
     /// START` (h:343; service_discovery.h:56).
     pub service_search_state: SessionServiceSearchState,
@@ -252,6 +256,7 @@ impl AppIdSession {
             flags: 0,
             odp_ctxt_version: odp_ctxt.get_version(),
             client_disco_state: AppIdDiscoveryState::default(),
+            service_disco_state: AppIdDiscoveryState::default(),
             service_search_state: SessionServiceSearchState::default(),
             service_detector: std::ptr::null_mut(),
             service_candidates: Vec::new(),
@@ -885,5 +890,48 @@ impl AppIdSession {
     /// Ground cc:1128-1133 `void set_application_ids_service(AppId service_id, AppidChangeBits&)`.
     pub fn set_application_ids_service(&mut self, service_id: AppId, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
         self.api.set_application_ids_service(service_id, change_bits);
+    }
+
+    /// Ground cc:794-803 `void delete_session_data()`.
+    ///
+    /// Wall note: ground `delete tsession; tsession = nullptr;` is
+    /// DOCUMENTED-DEFERRED (TlsSession unported).
+    pub fn delete_session_data(&mut self) {
+        self.api.service.reset();
+        self.api.client.reset();
+        self.api.payload.reset();
+    }
+
+    /// Ground cc:1135-1150 `void reset_session_data(AppidChangeBits&)`.
+    ///
+    /// Wall note: `delete_session_data()` is ported; `tpsession->reset()` /
+    /// `tpsession->set_state(TP_STATE_TERMINATED)` are DOCUMENTED-DEFERRED
+    /// (ThirdPartyAppIdSession unported); `api.hsessions.clear()` is folded.
+    pub fn reset_session_data(&mut self, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+        self.delete_session_data();
+        self.api.hsessions.clear();
+
+        self.tp_payload_app_id = APP_ID_UNKNOWN;
+        self.tp_app_id = APP_ID_UNKNOWN;
+
+        change_bits.iter_mut().for_each(|b| *b = false);
+        change_bits[crate::pub_sub::appid_events::AppidChangeBit::APPID_RESET_BIT as usize] = true;
+    }
+
+    /// Ground cc:870-892 `void stop_service_inspection(Packet* p, AppIdSessionDirection direction)`.
+    ///
+    /// Wall note: the `set_service_ip`/`set_service_port` legs need `Packet`
+    /// and are DOCUMENTED-DEFERRED; the direction-agnostic core is ported.
+    pub fn stop_service_inspection_core(&mut self) {
+        self.service_disco_state = AppIdDiscoveryState::AppIdDiscoStateFinished;
+
+        if self.api.payload.get_id() <= APP_ID_NONE
+            && (self.is_tp_appid_available() || (self.flags & APPID_SESSION_NO_TPI) != 0)
+        {
+            self.api.payload.set_id(APP_ID_UNKNOWN);
+        }
+
+        self.set_session_flags(APPID_SESSION_SERVICE_DETECTED);
+        self.clear_session_flags(APPID_SESSION_CONTINUE);
     }
 }
