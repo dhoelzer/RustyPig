@@ -306,3 +306,138 @@ pub fn sub_getters() -> Vec<(&'static str, ExtractorHttpGetter)> {
         ("info_msg", ExtractorHttpGetter::InfoMsg),
     ]
 }
+
+// ============================================================================
+// A3.10 — the HttpExtractor handler class (ground extractor_http.cc:171-190 +
+// extractor_http.h:27). Unblocked by the A3.5-A3.9 handler-class +
+// service-factory idiom.
+//
+// SHAPE: composition seat over the base ExtractorEvent. The ctor runs the base
+// append-loop + subscribes one `Eot` handler on http_pub_key
+// (END_OF_TRANSACTION).
+//
+// DEVIATIONS (all cited):
+//   - The ground's `Extractor& i` owner seat rides nothing (A3.5 wall).
+//   - The sub_num/sub_buf/sub append legs (cc:181-186) are a WALL: the port's
+//     http getters are (name, ExtractorHttpGetter) tables
+//     (extractor_http.rs:267-309), NOT `fn(&dyn DataEvent, &Flow) -> Ret`, so
+//     they have no DataField target (LAW #37). Only the three BASE append legs
+//     (nts/sip/num) are wired.
+//   - The Eot handler's owner leg + record emission ride nothing (A3.3c-y
+//     typed-handler idiom; handle() leg is a separate unit).
+//   - The subscribe_global 4th arg (SnortConfig) threads through GLOBAL_DBUS.
+//   - http_pub_key name is "http_inspect" (http_event_ids.h:47 — NOT "http"),
+//     num_ids = 8 (HttpEventIds::HTTP_EVENT_IDS_NUM_IDS).
+// ============================================================================
+
+use crate::framework::data_bus::{DataBus, DataEvent, DataHandler, PubKey};
+use crate::network_inspectors::extractor::extractors::{ExtractorEvent, NUM_GETTERS, SIP_GETTERS, NTS_GETTERS};
+use crate::pub_sub::http_event_ids::HttpEventIds;
+
+/// Ground extractor_http.cc:171-190 + extractor_http.h:27. Composition seat over
+/// the base ExtractorEvent (the ground's inheritance has no Rust equivalent).
+pub struct HttpExtractor {
+    /// The base ExtractorEvent (service_type/pick_by_default/tenant_id +
+    /// nts_fields/sip_fields/num_fields/...).
+    pub base: ExtractorEvent,
+    /// The Eot DataHandler box, boxed for the subscribe_global call.
+    pub eot: Option<Box<HttpEotHandler>>,
+}
+
+/// Ground extractor_http.h `using Eot = Handler<HttpExtractor>;` + the generic
+/// Handler<T> template (extractors.h:92-97). The port's typed-handler idiom is
+/// a concrete DataHandler struct with a callable handle seat (A3.3c-y); the
+/// owner leg is a documented wall.
+pub struct HttpEotHandler {
+    module_name: *const i8,
+}
+
+impl HttpEotHandler {
+    pub fn new(module_name: *const i8) -> Self {
+        Self { module_name }
+    }
+}
+
+impl DataHandler for HttpEotHandler {
+    fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut std::ffi::c_void) {}
+}
+
+impl HttpExtractor {
+    /// Ground extractor_http.cc:171-189 the ctor. DEVIATIONS: the `Extractor&`
+    /// owner seat rides nothing (block header); the sub-getter append legs are
+    /// a documented wall (block header — LAW #37).
+    pub fn new(tenant: u32, fields: &[String]) -> Self {
+        // cc:172  : ExtractorEvent(ServiceType::HTTP, i, t)
+        // ServiceType::HTTP rides ServiceType::new() (the port's ServiceType has
+        // no HTTP const face; new() is the default seat — cited deviation).
+        let base = ExtractorEvent::new(
+            crate::network_inspectors::extractor::extractor_enums::ServiceType::new(),
+            false,
+            tenant,
+        );
+
+        let mut ex = HttpExtractor { base, eot: None };
+
+        // cc:174-187  for (const auto& f : fields) { append(nts/sip/num, ...) }
+        // The three base append legs ride the landed getter maps. The sub legs
+        // are a documented wall (block header — LAW #37).
+        for f in fields {
+            if ExtractorEvent::append(&mut ex.base.nts_fields, &NTS_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.sip_fields, &SIP_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.num_fields, &NUM_GETTERS, f) {
+                continue;
+            }
+        }
+
+        // cc:188-189  DataBus::subscribe_global(http_pub_key,
+        // HttpEventIds::END_OF_TRANSACTION, new Eot(*this, S_NAME), ...).
+        ex.subscribe_http_eot_handler();
+        ex
+    }
+
+    /// cc:188-189 — build the http PubKey + subscribe the Eot handler box.
+    fn subscribe_http_eot_handler(&mut self) {
+        // The http publisher name is "http_inspect" (http_event_ids.h:47 —
+        // http_pub_key = { "http_inspect", HttpEventIds::num_ids }); the
+        // NUL-terminated seat is a thread_local RefCell<CString>.
+        thread_local! {
+            static HTTP_PUB_NAME: std::cell::RefCell<std::ffi::CString> =
+                std::cell::RefCell::new(std::ffi::CString::new("http_inspect").unwrap_or_default());
+        }
+        let pub_ptr: *const i8 = HTTP_PUB_NAME.with(|c| c.borrow().as_ptr());
+        let key = PubKey {
+            publisher: pub_ptr,
+            num_events: HttpEventIds::HTTP_EVENT_IDS_NUM_IDS, // ground num_ids = 8
+        };
+
+        let mut eot = Box::new(HttpEotHandler::new(
+            HTTP_HANDLER_MODULE_NAME.as_ptr() as *const i8,
+        ));
+        DataBus::subscribe_global(
+            &key,
+            HttpEventIds::END_OF_TRANSACTION,
+            &mut *eot as *mut dyn DataHandler,
+        );
+        self.eot = Some(eot);
+    }
+}
+
+/// Ground extractor_http.h — the S_NAME-equivalent module name for the http
+/// extractor's handler (the ground rides S_NAME = "extractor", extractor.h:36).
+pub const HTTP_HANDLER_MODULE_NAME: &[u8] = b"extractor\0";
+
+/// The HttpExtractor's ExtractorEventDispatch impl (the ground's get_field_names
+/// is inherited from ExtractorEvent — extractor_http.h declares no override, so
+/// the base's get_field_names is what the handlers vector surfaces). The port
+/// rides the base's get_field_names (the sub-getter legs are a documented wall).
+impl crate::network_inspectors::extractor::extractor_service::ExtractorEventDispatch
+    for HttpExtractor
+{
+    fn get_field_names(&mut self) -> Vec<&'static str> {
+        self.base.get_field_names()
+    }
+}

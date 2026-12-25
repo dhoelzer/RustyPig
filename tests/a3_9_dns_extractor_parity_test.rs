@@ -79,11 +79,11 @@ fn dns_handler_loop_pushes_one_per_response() {
 #[test]
 fn dns_arm_not_taken_for_other_protocol() {
     let cfg = SC2 {
-        service: St2::from_value(Sv2::Http),
+        service: St2::from_value(Sv2::Ssl),
         tenant_id: 5,
         on_events: vec!["response".to_string()],
         fields: vec![],
         sampling: Default::default(),
     };
-    assert!(make_service2(&(), &cfg).is_none(), "http arm is units 12+");
+    assert!(make_service2(&(), &cfg).is_none(), "ssl arm is a later unit");
 }
