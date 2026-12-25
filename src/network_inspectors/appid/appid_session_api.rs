@@ -60,6 +60,12 @@ pub struct AppIdDescriptor {
     /// ground appid_app_descriptor.h:409 `uint16_t service_port = 0;` — the
     /// ServiceAppDescriptor member, folded into the flat descriptor seat.
     pub service_port: u16,
+    /// ground appid_app_descriptor.h:390 `AppId alpn_service_app_id = APP_ID_NONE;`
+    pub alpn_service_app_id: AppId,
+    /// ground appid_app_descriptor.h:404 `bool deferred = false;`
+    pub deferred: bool,
+    /// ground appid_app_descriptor.h:402 `AppId port_service_id = APP_ID_NONE;`
+    pub port_service_id: AppId,
 }
 
 impl AppIdDescriptor {
@@ -70,6 +76,9 @@ impl AppIdDescriptor {
             my_id: APP_ID_NONE,
             my_version: None,
             service_port: 0,
+            alpn_service_app_id: APP_ID_NONE,
+            deferred: false,
+            port_service_id: APP_ID_NONE,
         }
     }
 
@@ -108,6 +117,9 @@ impl AppIdDescriptor {
         self.my_id = APP_ID_NONE;
         self.my_version = None;
         self.service_port = 0;
+        self.alpn_service_app_id = APP_ID_NONE;
+        self.deferred = false;
+        self.port_service_id = APP_ID_NONE;
     }
 
     /// ground appid_app_descriptor.h:253-256 `virtual void update(AppId id, const char*
@@ -125,6 +137,33 @@ impl AppIdDescriptor {
     /// ground appid_app_descriptor.h:376-379 `uint16_t get_service_port() const`.
     pub fn get_service_port_desc(&self) -> u16 {
         self.service_port
+    }
+
+    /// ground appid_app_descriptor.h:396-399 `AppId get_alpn_service_app_id() const`.
+    pub fn get_alpn_service_app_id(&self) -> AppId {
+        self.alpn_service_app_id
+    }
+
+    /// ground appid_app_descriptor.h:391-394 `void set_alpn_service_app_id(AppId id)`.
+    pub fn set_alpn_service_app_id(&mut self, id: AppId) {
+        self.alpn_service_app_id = id;
+    }
+
+    /// ground appid_app_descriptor.h:318-321 `bool get_deferred() const`.
+    pub fn get_deferred(&self) -> bool {
+        self.deferred
+    }
+
+    /// ground appid_app_descriptor.h:311-314 `AppId get_port_service_id() const`.
+    pub fn get_port_service_id(&self) -> AppId {
+        self.port_service_id
+    }
+
+    /// ground appid_app_descriptor.h:316 `void set_port_service_id(AppId id)` —
+    /// the .cc body (appid_app_descriptor.cc:36-40) also sets port_service_id
+    /// from the session; folded here.
+    pub fn set_port_service_id(&mut self, id: AppId) {
+        self.port_service_id = id;
     }
 }
 

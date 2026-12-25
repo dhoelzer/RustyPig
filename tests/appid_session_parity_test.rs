@@ -384,6 +384,63 @@ fn session_clear_http_data() {
     assert_eq!(s.api.hsessions[0].payload.get_id(), 0, "cc:1166 payload reset");
 }
 
+/// Ground h:419-425 set_service_detected / is_service_detected etc.
+#[test]
+fn session_detection_flags() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(!s.is_service_detected(), "h:420 default false");
+    s.set_service_detected();
+    assert!(s.is_service_detected(), "h:419 set");
+    assert!(!s.is_client_detected(), "h:423 default false");
+    s.set_client_detected();
+    assert!(s.is_client_detected(), "h:422 set");
+    assert!(!s.is_decrypted(), "h:425 default false");
+}
+
+/// Ground cc:893-955 pick_service_app_id: alpn wins first.
+#[test]
+fn session_pick_service_app_id_alpn() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.api.service.set_alpn_service_app_id(676);
+    assert_eq!(s.pick_service_app_id(), 676, "cc:897 alpn wins");
+}
+
+/// Ground cc:900-913 pick_service_app_id: service detected branch.
+#[test]
+fn session_pick_service_app_id_detected() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.set_service_detected();
+    s.api.service.set_id(80);
+    assert_eq!(s.pick_service_app_id(), 80, "cc:904 service id wins");
+
+    // No service id: falls to first_pkt_service_id
+    let mut s2 = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s2.set_service_detected();
+    s2.first_pkt_service_id = 443;
+    assert_eq!(s2.pick_service_app_id(), 443, "cc:906 first_pkt wins");
+}
+
+/// Ground cc:940-950 pick_service_app_id: encrypted fallback.
+#[test]
+fn session_pick_service_app_id_encrypted() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.set_service_detected();
+    s.encrypted.service_id = 22;
+    assert_eq!(s.pick_service_app_id(), 22, "cc:949 encrypted fallback");
+}
+
+/// Ground cc:915-925 is_tp_appid_available: true when no ctxt.
+#[test]
+fn session_is_tp_appid_available() {
+    let odp = OdpContext::default();
+    let s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(s.is_tp_appid_available(), "cc:924 no ctxt -> true");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]

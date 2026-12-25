@@ -42,11 +42,12 @@ use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::framework::survivor_flow_data::create_flow_data_id;
 use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
-use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_QUIC};
+use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_QUIC, APP_ID_UNKNOWN};
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, FirstPktAppIdDiscovered, MatchedTlsType, SessionServiceSearchState,
     APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL,
     APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
+    APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -190,6 +191,31 @@ pub struct AppIdSession {
     pub init_bytes_without_reply: u64,
     /// Ground h:351 `uint16_t srv_midstream_packet_inspected = 0` — folded in.
     pub srv_midstream_packet_inspected: u16,
+    /// Ground h:402-409 anonymous `encrypted` struct — appIds picked from an
+    /// encrypted session; all APP_ID_NONE.
+    pub encrypted: EncryptedIds,
+}
+
+/// Ground appid_session.h:402-409 anonymous struct `encrypted`.
+#[derive(Clone, Copy, Debug)]
+pub struct EncryptedIds {
+    pub service_id: AppId,
+    pub client_id: AppId,
+    pub payload_id: AppId,
+    pub misc_id: AppId,
+    pub referred_id: AppId,
+}
+
+impl Default for EncryptedIds {
+    fn default() -> Self {
+        Self {
+            service_id: APP_ID_NONE,
+            client_id: APP_ID_NONE,
+            payload_id: APP_ID_NONE,
+            misc_id: APP_ID_NONE,
+            referred_id: APP_ID_NONE,
+        }
+    }
 }
 
 impl AppIdSession {
@@ -264,6 +290,7 @@ impl AppIdSession {
             resp_pkts_before_init: 0,
             init_bytes_without_reply: 0,
             srv_midstream_packet_inspected: 0,
+            encrypted: EncryptedIds::default(),
         }
     }
 
@@ -536,5 +563,111 @@ impl AppIdSession {
         self.api.hsessions[0].payload.reset();
         self.api.hsessions[0].referred_payload_app_id = APP_ID_NONE;
         self.api.hsessions[0].misc_app_id = APP_ID_NONE;
+    }
+
+    /// Ground h:419 `void set_service_detected() { flags |= APPID_SESSION_SERVICE_DETECTED; }`.
+    pub fn set_service_detected(&mut self) {
+        self.flags |= APPID_SESSION_SERVICE_DETECTED;
+    }
+
+    /// Ground h:420-421 `bool is_service_detected() const`.
+    pub fn is_service_detected(&self) -> bool {
+        (self.flags & APPID_SESSION_SERVICE_DETECTED) != 0
+    }
+
+    /// Ground h:422 `void set_client_detected() { flags |= APPID_SESSION_CLIENT_DETECTED; }`.
+    pub fn set_client_detected(&mut self) {
+        self.flags |= APPID_SESSION_CLIENT_DETECTED;
+    }
+
+    /// Ground h:423-424 `bool is_client_detected() const`.
+    pub fn is_client_detected(&self) -> bool {
+        (self.flags & APPID_SESSION_CLIENT_DETECTED) != 0
+    }
+
+    /// Ground h:425 `bool is_decrypted() const`.
+    pub fn is_decrypted(&self) -> bool {
+        (self.flags & APPID_SESSION_DECRYPTED) != 0
+    }
+
+    /// Ground cc:893-955 `AppId pick_service_app_id() const`.
+    ///
+    /// Wall note: the `encrypted.service_id` fallback (cc:948-950) is ported via
+    /// the encrypted seat. `is_tp_appid_available()` is DOCUMENTED-DEFERRED
+    /// (ThirdPartyAppIdSession unported) — folded to the is_tp_app_id_available
+    /// flag seat.
+    pub fn pick_service_app_id(&self) -> AppId {
+        let mut rval = APP_ID_NONE;
+
+        if self.api.service.get_alpn_service_app_id() > APP_ID_NONE {
+            return self.api.service.get_alpn_service_app_id();
+        }
+
+        if self.tp_appid_ctxt.is_null() {
+            if self.is_service_detected() {
+                if self.api.service.get_id() > APP_ID_NONE {
+                    return self.api.service.get_id();
+                } else if self.first_pkt_service_id > APP_ID_NONE {
+                    return self.first_pkt_service_id;
+                } else {
+                    rval = APP_ID_UNKNOWN;
+                }
+            } else if self.first_pkt_service_id > APP_ID_NONE {
+                return self.first_pkt_service_id;
+            }
+        } else {
+            if self.is_service_detected() {
+                let deferred = self.api.service.get_deferred() || self.tp_app_id_deferred;
+
+                if self.api.service.get_id() > APP_ID_NONE && !deferred {
+                    return self.api.service.get_id();
+                }
+                if self.first_pkt_service_id > APP_ID_NONE {
+                    return self.first_pkt_service_id;
+                }
+
+                if self.is_tp_appid_available() {
+                    if self.tp_app_id > APP_ID_NONE {
+                        return self.tp_app_id;
+                    } else if deferred {
+                        return self.api.service.get_id();
+                    } else {
+                        rval = APP_ID_UNKNOWN;
+                    }
+                } else {
+                    rval = self.tp_app_id;
+                }
+            } else if self.tp_app_id > APP_ID_NONE {
+                return self.tp_app_id;
+            } else if self.first_pkt_service_id > APP_ID_NONE {
+                return self.first_pkt_service_id;
+            }
+        }
+
+        if self.client_inferred_service_id > APP_ID_NONE {
+            return self.client_inferred_service_id;
+        }
+
+        if self.api.service.get_port_service_id() > APP_ID_NONE {
+            return self.api.service.get_port_service_id();
+        }
+
+        if rval == APP_ID_NONE
+            || (rval == APP_ID_UNKNOWN && self.encrypted.service_id > APP_ID_NONE)
+        {
+            return self.encrypted.service_id;
+        }
+
+        rval
+    }
+
+    /// Ground cc:915-925 `bool is_tp_appid_available() const` — the port folds
+    /// the ThirdPartyAppIdSession state check to the is_tp_app_id_available
+    /// flag seat (DOCUMENTED-DEFERRED: tpsession unported).
+    pub fn is_tp_appid_available(&self) -> bool {
+        if !self.tp_appid_ctxt.is_null() {
+            return self.is_tp_app_id_available;
+        }
+        true
     }
 }
