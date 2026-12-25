@@ -2,9 +2,11 @@
 //! + `host_tracker/host_tracker.cc` (1405 L, md5 `ce10485e6188da6f2df6c8ad72aed4a3`).
 //!
 //! U1 of the host_tracker substrate campaign: the DATA STRUCTS + consts of
-//! ground h:49-193. The `HostTracker` CLASS itself (h:202-519) and its lock
-//! logic land in a LATER unit — this file lands the dependency-light data
-//! foundation the class + the walled rna faces build on.
+//! ground h:49-193. The `HostTracker` CLASS itself (h:202-519) landed in the
+//! later units of this campaign — U2 (class core + locks + state), U3
+//! (service/application/client method groups), U4 (vlan/device-name/
+//! visibility/flows/cache-interface/copy_data/stringify) — this unit lands
+//! the dependency-light data foundation they build on.
 //!
 //! Ground: `/opt/data/snort3-src/src/host_tracker/host_tracker.h` (READ-ONLY).
 //!
@@ -89,14 +91,21 @@
 //!      num_visible_payloads/visibility. Ported EXACTLY as a manual
 //!      `PartialEq` (NOT a derived field-wise eq, which would be WRONG).
 //!  10. The `HostTracker` CLASS (h:202-519: the macs/services/clients caches,
-//!      the lock, find_or_add_*, add_service, etc.) is a LATER unit. The
-//!      removed stub's name seat is documented here; no placeholder struct is
-//!      kept (grep-verified: zero external references to the stub).
+//!      the lock, find_or_add_*, add_service, etc.) landed in U2-U4 of this
+//!      campaign (this file). The removed stub's name seat is documented
+//!      here; no placeholder struct is kept (grep-verified: zero external
+//!      references to the stub).
 
 use crate::framework::codec::ip_protocol::{IpProtocol, PROTO_NOT_SET};
 use crate::network_inspectors::appid::appid_session_api::APP_ID_NONE;
 use crate::network_inspectors::appid::application_ids::AppId;
 use crate::utils::util_cstring::snort_strncpy;
+// U4 note: nothing new imports here — the ctor/update_last_seen clock
+// reads ride the existing `use crate::time::packet_time::packet_time;`
+// below (module import block), and stringify's civil-date face is the local
+// helper u4_civil_from_days (:2490, feeding u4_time_string :2504) at the
+// bottom of this file, NOT the shared utils/util.rs `civil_from_days`
+// (util.rs:71; file-private there, so the U4 twin relies on the local copy).
 
 // Dev 3: MAC_SIZE (h:50) + HostType (h:167-174) REUSED from the C47-landed
 // rna_mac_cache seats (single home; the re-export makes
@@ -477,14 +486,14 @@ use crate::time::packet_time::packet_time;
 /// field below sits behind `mutable std::mutex host_tracker_lock` h:448).
 /// `flows` (h:472) is NOT here: it rides the separate flows_lock (dev B).
 ///
-/// `#[allow(dead_code)]`: several fields (services/clients/fpids/ua_fps/
-/// device_name/hardware/priority_*/vlan_*/ip_ttl/nat_*/visibility/
-/// cache_idx/num_visible_services/num_visible_clients/cache_interface)
-/// have NO reader/writer in THIS unit — their method groups are a LATER
-/// unit (services/clients/fingerprints = U3, cite dev-10 below; vlan/nat/
-/// visibility/cache_interface = later). The fields land NOW as empty/zero
-/// seats (brief scope A) so the container shape is complete; the house
-/// structural-port precedent is loggers/alert_json.rs:2.
+/// `#[allow(dead_code)]`: a few fields (nat_count/nat_count_start) still
+/// have NO reader/writer in THIS unit — their scalar accessors are a LATER
+/// unit (the h:345-382 inline NAT/IP_TTL faces, cite dev-10 below). The
+/// method groups for services/clients/fingerprints LANDED at U3, and the
+/// vlan/visibility/device-name/flows/cache-interface/copy_data/stringify
+/// groups LANDED at U4. The fields land NOW as empty/zero seats (brief
+/// scope A) so the container shape is complete; the house structural-port
+/// precedent is loggers/alert_json.rs:2.
 #[allow(dead_code)]
 struct HostTrackerState {
     /// h:450 `uint8_t hops = ~0;` — hops from the snort inspector (~0 == 255)
@@ -507,25 +516,26 @@ struct HostTrackerState {
     /// `std::pair<uint8_t, bool>`.
     xport_protos: Vec<(u8, bool)>,
     /// h:458 `std::vector<HostApplication, HostAppAllocator> services;`
-    /// — service/application tracking (U3 method group, deferred; dev-10).
+    /// — service/application tracking (U3 method group LANDED; dev-10).
     services: Vec<HostApplication>,
     /// h:459 `std::vector<HostClient, HostClientAllocator> clients;`
-    /// — client tracking (U3 method group, deferred; dev-10).
+    /// — client tracking (U3 method group LANDED; dev-10).
     clients: Vec<HostClient>,
     /// h:460 `std::set<uint32_t, std::less<uint32_t>, HostCacheAllocIp<...>>
     /// tcp_fpids;` — ordered set face (std::set == BTreeSet; the allocator
-    /// is NOT landed, dev 2). U3 method group (deferred; dev-10).
+    /// is NOT landed, dev 2). U3 method group LANDED (cleared by the U4
+    /// set_visibility + update_cache_interface faces).
     tcp_fpids: BTreeSet<u32>,
-    /// h:461 `udp_fpids` (set face, U3 deferred)
+    /// h:461 `udp_fpids` (set face, U3 LANDED; U4 clears)
     udp_fpids: BTreeSet<u32>,
-    /// h:462 `smb_fpids` (set face, U3 deferred)
+    /// h:462 `smb_fpids` (set face, U3 LANDED; U4 clears)
     smb_fpids: BTreeSet<u32>,
-    /// h:463 `cpe_fpids` (set face, U3 deferred)
+    /// h:463 `cpe_fpids` (set face, U3 LANDED; U4 clears)
     cpe_fpids: BTreeSet<u32>,
-    /// h:464 `deviceinfo_fpids` (set face, U3 deferred)
+    /// h:464 `deviceinfo_fpids` (set face, U3 LANDED; U4 clears)
     deviceinfo_fpids: BTreeSet<u32>,
     /// h:465 `std::vector<DeviceFingerprint, HostDeviceFpAllocator> ua_fps;`
-    /// — UA fingerprints (U3 method group, deferred; dev-10).
+    /// — UA fingerprints (U3 method group LANDED; U4 clears).
     ua_fps: Vec<DeviceFingerprint>,
     /// h:466 `std::string device_name;`
     device_name: String,
@@ -551,8 +561,8 @@ struct HostTrackerState {
     /// (ctor cc:52 seeds it from packet_time()).
     nat_count_start: u32,
     /// h:481 `size_t visibility;` — ctor cc:53 seeds from
-    /// host_cache.get_valid_id(0); substituted 0 (host_cache = later unit,
-    /// dev-10 below).
+    /// host_cache.get_valid_id(0); substituted 0 (host_cache = stub; the
+    /// U4 set_visibility cc:880 fold cites the same substitute).
     visibility: usize,
     /// h:482 `uint8_t cache_idx = 0;`
     cache_idx: u8,
@@ -563,8 +573,9 @@ struct HostTrackerState {
     /// h:486 `uint32_t num_visible_macs = 0;`
     num_visible_macs: u32,
     /// h:488 `CacheInterface * cache_interface = nullptr;` — STUB raw seat
-    /// (LATER unit; the walled faces' cache wiring). Raw pointer, never
-    /// dereferenced here (dev-10; C46 raw *mut seat precedent).
+    /// (U4 landed the cache-interface faces over it: update_cache_interface
+    /// stores idx + null, get_cache_interface returns the seat). Raw
+    /// pointer, never dereferenced (C46 raw *mut seat precedent).
     cache_interface: *mut CacheInterface,
 }
 
@@ -584,9 +595,10 @@ fn state_lock(inner: &Mutex<HostTrackerState>) -> std::sync::MutexGuard<'_, Host
 /// face holds; move is fundamental in Rust and is NOT deletable without a
 /// PhantomData trick (documented, not landed).
 ///
-/// `#[allow(dead_code)]`: `flows_lock` has no landed reader/writer (the
-/// add_flow/remove_flow/remove_flows methods cc:1127-1171 are a LATER unit
-/// with the RNAFlow dependency; dev-10 below).
+/// `#[allow(dead_code)]`: `flows_lock` is read/written by the U4-landed
+/// add_flow/remove_flow/remove_flows faces (cc:1127-1170) + the twin-
+/// observable flows_count; RNAFlow remains unported (the raw pointers are
+/// opaque, never dereferenced).
 #[allow(dead_code)]
 pub struct HostTracker {
     /// h:448 `mutable std::mutex host_tracker_lock;` — guards the whole
@@ -596,8 +608,8 @@ pub struct HostTracker {
     /// `std::unordered_set<RNAFlow*> flows;` STUBBED: the seat rides
     /// `Vec<*mut c_void>` (RNAFlow is a LATER unit; brief scope A sanctions
     /// the stub; C46 raw *mut c_void seat precedent heap_interface.rs:99).
-    /// add_flow/remove_flow/remove_flows (cc:1127-1171) are deferred
-    /// (dev-10).
+    /// add_flow/remove_flow/remove_flows (cc:1127-1170) LANDED at U4 over
+    /// this seat (the raw pointers are never dereferenced — opaque tokens).
     flows_lock: Mutex<Vec<*mut c_void>>,
 }
 
@@ -608,8 +620,9 @@ pub struct HostTracker {
 // pointers; the house precedent for an opaque raw-pointer seat is
 // control/control_mgmt.rs:85-86 (`unsafe impl Send/Sync for SendPtr`) and
 // C46 (heap_interface.rs:99). SAFETY: the raw seats are NEVER dereferenced
-// by this crate's landed code (the cache_interface + flow method groups are
-// deferred, dev-10), so they are opaque tokens; every mutable field is
+// by this crate's landed code (U4 landed the cache_interface + flow faces
+// over them — the pointers are only stored/compared-removed/cleared, never
+// dereferenced), so they are opaque tokens; every mutable field is
 // behind a Mutex and every accessor locks (host_tracker_lock via state_lock
 // for state, flows_lock for flows) — exactly ground's two-mutex design
 // (h:448-449). Sending/sharing HostTracker therefore only moves opaque
@@ -1740,6 +1753,831 @@ fn client_version_matches(c: &HostClient, version: Option<&str>) -> bool {
         Some(v) => strn_eq_buf(v, &c.version), // cc:1093 strncmp(c.version, version, INFO_SIZE-1)
     }
 }
+// =========================================================================
+// U4: the remaining method group (VLAN cluster, copy_data, device-name,
+// visibility faces, flows, cache interface, stringify). Ground faces:
+//   update_vlan      cc:311-317 / h:293
+//   has_same_vlan    cc:319-323 / h:294
+//   get_vlan_details cc:325-331 / h:295
+//   copy_data        cc:333-340 / h:298
+//   set_device_name  cc:817-830 / h:406  (`bool priority = false` arg —
+//                    the brief's "set_priority_device_name" premise does
+//                    NOT match ground; there is no such method.)
+//   set_deviceinfo_hardware cc:853-868 / h:340 (the "priority_hardware"
+//                    face is the same method with `priority = true`;
+//                    there is no standalone set_priority_hardware in cc)
+//   get_deviceinfo_hardware cc:847-851 (read face, landed for symmetry)
+//   set_payload_visibility_no_lock cc:964-978 / h:504 (the _no_lock seat
+//                    U4 needs — NOT landed before this unit)
+//   set_visibility   cc:877-927 / h:408 (`bool v = true`)
+//   is_visible       cc:929-932 / h:413 (`const`)
+//   get_visibility   h:410 inline (`const`; the brief's inline-face
+//                    premise confirmed)
+//   init_visibility  h:395 inline (lock_guard + visibility = v)
+//   get_cache_idx    h:401 inline (const; NO lock in ground)
+//   set_cache_idx    h:389 inline (lock_guard + cache_idx = idx)
+//   set_network_proto_visibility cc:936-948 / h:417 (`bool v = true`)
+//   set_xproto_visibility      cc:950-962 / h:418 (`bool v = true`)
+//   set_service_visibility cc:980-1010 / h:419
+//   set_client_visibility  cc:1012-1030 / h:420
+//   add_flow         cc:1127-1131 / h:438
+//   remove_flow      cc:1133-1137 / h:440
+//   remove_flows     cc:1139-1170 / h:439 (the 30-line locking comment
+//                    cc:1140-1168 rides as a doc comment)
+//   update_cache_interface cc:1173-1194 / h:442
+//   get_cache_interface    h:444 inline (`return cache_interface;`)
+//   stringify        cc:1234-1405 / h:343 + the static string helpers
+//                    to_host_type_string/to_time_string/to_mac_string/
+//                    host_types cc:1219-1232 (file-private statics in
+//                    ground cc; they land as private helpers here)
+//
+// STUB FOLDS (all cited inline; host_cache is a 14-line stub —
+// host_cache.rs:1-14):
+//   - visibility: ground cc:880 `host_cache.get_valid_id(cache_idx)`
+//     -> the U2 ctor seed `0` (host_tracker.rs:562 field cite; the
+//     ctor cc:53 `host_cache.get_valid_id(0)` substituted 0 at U2).
+//   - flows: ground h:472 `std::unordered_set<RNAFlow*> flows;` -> the
+//     U2 seat `flows_lock: Mutex<Vec<*mut c_void>>` (host_tracker.rs:607);
+//     RNAFlow is unported (grep: no Rust RNAFlow type), so the seat holds
+//     opaque raw pointers, never dereferenced (C46 raw *mut precedent;
+//     no unsafe here — the pointers are only pushed/stored/removed).
+//   - cache_interface: h:488 `CacheInterface * cache_interface = nullptr;`
+//     -> the U2 raw seat (:574), stored only, never dereferenced;
+//     ground's `host_cache.seg_list[idx]` lookup folds to "store idx and
+//     null" (the seg_list is part of the host_cache stub).
+//   - num_visible_macs: ground increments at cc:133/151/156 (add_mac's
+//     three visible-face branches), zeroes in the clear block cc:896, and
+//     reads in stringify cc:1243 — the landed add_mac mirrors the three
+//     increment sites and set_visibility the clear (no quirk: the earlier
+//     draft comment claiming "no incrementer exists" was WRONG; re-measured).
+// =========================================================================
+
+impl HostTracker {
+    /// h:293 / cc:311-317 — `vlan_tag_present = true;` + store the two raw
+    /// u16 fields AS RECEIVED (ground does NOT byteswap here — the rna
+    /// caller swaps before calling; verbatim).
+    pub fn update_vlan(&self, vth_pri_cfi_vlan: u16, vth_proto: u16) {
+        let mut st = state_lock(&self.inner);
+        st.vlan_tag_present = true;
+        st.vlan_tag.vth_pri_cfi_vlan = vth_pri_cfi_vlan;
+        st.vlan_tag.vth_proto = vth_proto;
+    }
+
+    /// h:294 / cc:319-323 — `vlan_tag_present && vlan_tag.vth_pri_cfi_vlan
+    /// == pvlan`. The `and` short-circuit folds to Rust `&&`.
+    pub fn has_same_vlan(&self, pvlan: u16) -> bool {
+        let st = state_lock(&self.inner);
+        st.vlan_tag_present && (st.vlan_tag.vth_pri_cfi_vlan == pvlan)
+    }
+
+    /// h:295 / cc:325-331 — the THREE out-params (`uint8_t& cfi,
+    /// uint8_t& priority, uint16_t& vid`) fold to a RETURN TUPLE
+    /// `(u8, u8, u16)` — Rust has no out-param idiom, and a tuple keeps
+    /// the three values atomic under the one lock hold (ground writes all
+    /// three from one locked read). The `uint8_t` narrowing folds with
+    /// `as u8` (cfi/priority are 1-bit masks at VlanTagHdr, so the
+    /// narrowing is lossless).
+    pub fn get_vlan_details(&self) -> (u8, u8, u16) {
+        let st = state_lock(&self.inner);
+        (
+            st.vlan_tag.cfi() as u8,
+            st.vlan_tag.priority() as u8,
+            st.vlan_tag.vid(),
+        )
+    }
+
+    /// h:298 / cc:333-340 — the out-params `(uint8_t& p_hops,
+    /// uint32_t& p_last_seen, list<HostMac>*& p_macs)` fold to a RETURN
+    /// TUPLE `(u8, u32, Option<Vec<HostMac_t>>)`. The RAW-PARAM fold:
+    /// ground ALLOCATES `new list<HostMac>(macs.begin(), macs.end())`
+    /// (caller `delete`s it — test/host_tracker_test.cc:337-339) and only
+    /// when `!macs.empty()` (the pointer stays untouched otherwise); the
+    /// Rust fold is the owned `Some(Vec<HostMac_t> clone)` / `None`, the
+    /// lifetime fold of the heap list. The `static_cast<HostMac>` slice
+    /// (host_mac_t -> base) folds to a clone of the composed `HostMac_t`
+    /// (the visibility field rides along — ground's cast would drop it;
+    /// the twin asserts the base-HostMac faces ground reads: ttl/primary/
+    /// last_seen/mac).
+    pub fn copy_data(&self) -> (u8, u32, Option<Vec<HostMac_t>>) {
+        let st = state_lock(&self.inner);
+        let p_macs = if !st.macs.is_empty() {
+            Some(st.macs.clone())
+        } else {
+            None
+        };
+        (st.hops, st.last_seen, p_macs)
+    }
+
+    /// h:406 / cc:817-830 — `priority` is the ARGUMENT (the brief's
+    /// "set_priority_device_name" does not exist in ground). The ground
+    /// compares `device_name != name` (std::string ==); the Rust face
+    /// takes `&str` and compares string-to-string. The `device_name =
+    /// name` store folds to `to_string()` (owned String field).
+    pub fn set_device_name(&self, name: Option<&str>, priority: bool) -> bool {
+        let Some(name) = name else { return false };
+        let mut st = state_lock(&self.inner);
+        if priority {
+            st.priority_device_name = true;
+        }
+        if (priority || !st.priority_device_name) && st.device_name != name {
+            st.device_name = name.to_string();
+            return true;
+        }
+        false
+    }
+
+    /// cc:847-851 — the read face (ground's inline getter; lock_guard +
+    /// return hardware).
+    pub fn get_deviceinfo_hardware(&self) -> String {
+        let st = state_lock(&self.inner);
+        st.hardware.clone()
+    }
+
+    /// h:340 / cc:853-868 — `priority = true` stores + latches
+    /// priority_hardware; `priority = false` stores ONLY while the latch
+    /// is clear (verbatim branch shape).
+    pub fn set_deviceinfo_hardware(&self, device: &str, priority: bool) -> bool {
+        let mut st = state_lock(&self.inner);
+        if priority {
+            st.hardware = device.to_string();
+            st.priority_hardware = true;
+            return true;
+        }
+        if !st.priority_hardware {
+            st.hardware = device.to_string();
+            return true;
+        }
+        false
+    }
+
+    // h:504 / cc:964-978 set_payload_visibility_no_lock lands as a
+    // MODULE-PRIVATE FREE fn (ground's private _no_lock group, h:504; the
+    // U3 free-fn pattern find_service_no_lock:1524 / add_payload_no_lock:1548)
+    // — see the free-fn block at the bottom of this file. The visibility
+    // faces below call it with the state guard held.
+
+    /// h:408 / cc:877-927 — the visibility setter + the clear-everything
+    /// block. Ground cc:880 `container_id = host_cache.get_valid_id(cache_idx)`:
+    /// host_cache is a STUB (no get_valid_id), so container_id folds to the
+    /// U2 seed `0` (ctor :664 substitute, cc:53 cite). cc:883
+    /// `visibility = v ? container_id : HostCacheIp::invalid_id` folds to
+    /// `v ? 0 : 0` (invalid_id = 0, host_cache.h:173), so visibility stays 0
+    /// through set_visibility ALONE. The clear block (cc:884-926) is live
+    /// ground code and fires whenever visibility CHANGES — reachable via
+    /// init_visibility (h:395), the ground's own face for assigning a tracker
+    /// to a container; the twin exercises the block that way. The `return
+    /// old == visibility` face (cc:927) is verbatim. The block does NOT clear
+    /// hardware/priority_hardware (ground's verbatim omission; the twin pins
+    /// it). Single lock hold (ground holds host_tracker_lock across the body).
+    pub fn set_visibility(&self, v: bool) -> bool {
+        let mut st = state_lock(&self.inner);
+        let container_id: usize = 0; // cc:880 host_cache.get_valid_id fold (stub)
+        let old_visibility = st.visibility;
+        // cc:883: visibility = v ? container_id : HostCacheIp::invalid_id
+        let new_visibility = if v { container_id } else { 0 };
+        st.visibility = new_visibility;
+        if old_visibility != new_visibility {
+            // cc:887-890 network_protos
+            for np in &mut st.network_protos {
+                np.1 = false;
+            }
+            // cc:891-894 xport_protos
+            for xp in &mut st.xport_protos {
+                xp.1 = false;
+            }
+            // cc:895-898 macs
+            for mac_t in &mut st.macs {
+                mac_t.visibility = false;
+            }
+            st.num_visible_macs = 0; // cc:896
+            // cc:900-915 services
+            for s in &mut st.services {
+                s.visibility = false;
+                for info in &mut s.info {
+                    info.visibility = false;
+                }
+                u4_set_info_str_empty(&mut s.user); // cc:907 s.user[0] = '\0'
+                // cc:908-911 set_payload_visibility_no_lock(s.payloads,
+                // false, s.num_visible_payloads)
+                set_payload_visibility_no_lock(&mut s.payloads, false, &mut s.num_visible_payloads);
+            }
+            st.num_visible_services = 0; // cc:916
+            // cc:917-921 clients
+            for c in &mut st.clients {
+                c.visibility = false;
+                // cc:920 set_payload_visibility_no_lock(c.payloads, false,
+                // c.num_visible_payloads)
+                set_payload_visibility_no_lock(&mut c.payloads, false, &mut c.num_visible_payloads);
+            }
+            st.num_visible_clients = 0; // cc:922
+            // cc:923-926 fingerprint sets + device name + host type (NOT
+            // hardware/priority_hardware — ground's verbatim omission)
+            st.tcp_fpids.clear();
+            st.ua_fps.clear();
+            st.udp_fpids.clear();
+            st.smb_fpids.clear();
+            st.device_name.clear();
+            st.priority_device_name = false;
+            st.cpe_fpids.clear();
+            st.deviceinfo_fpids.clear();
+            st.host_type = HostType::Host;
+        }
+        old_visibility == new_visibility // cc:927 return old_visibility == visibility
+    }
+
+    /// h:413 / cc:929-932 — `visibility == host_cache.get_valid_id(cache_idx)`
+    /// -> the `0`-substitute face: with the U2 seed 0 and no cache, ground
+    /// `get_valid_id(cache_idx)` >= 1 for a live segment, so the fold
+    /// `visibility == 0` is TRUE for a constructed (never-cleared)
+    /// tracker only when visibility IS 0 — the twin pins the fold shape.
+    pub fn is_visible(&self) -> bool {
+        let st = state_lock(&self.inner);
+        st.visibility == 0
+    }
+
+    /// h:410 inline — `get_visibility() const { return visibility; }`.
+    pub fn get_visibility(&self) -> usize {
+        let st = state_lock(&self.inner);
+        st.visibility
+    }
+
+    /// h:395 inline — `init_visibility(size_t v)` = lock + store.
+    pub fn init_visibility(&self, v: usize) {
+        let mut st = state_lock(&self.inner);
+        st.visibility = v;
+    }
+
+    /// h:401 inline — `get_cache_idx() const { return cache_idx; }`.
+    /// Ground reads WITHOUT the lock (inline const); the Rust seat is
+    /// the same Mutex field, so the read rides state_lock (the lock is
+    /// the only face the field has; documented deviation, no behavior
+    /// change — a single u8 load).
+    pub fn get_cache_idx(&self) -> u8 {
+        let st = state_lock(&self.inner);
+        st.cache_idx
+    }
+
+    /// h:389 inline — `set_cache_idx(uint8_t idx)` = lock + store.
+    pub fn set_cache_idx(&self, idx: u8) {
+        let mut st = state_lock(&self.inner);
+        st.cache_idx = idx;
+    }
+
+    /// h:417 / cc:936-948 — find_if the network proto face by proto; on a
+    /// hit set `.second = v` UNCONDITIONALLY (ground cc:944
+    /// `(*it).second = v;` has NO `!= v` guard) and return true; no hit ->
+    /// false. The proto-visibility setters touch NO count face (unlike the
+    /// service/client setters).
+    pub fn set_network_proto_visibility(&self, proto: u16, v: bool) -> bool {
+        let mut st = state_lock(&self.inner);
+        for np in &mut st.network_protos {
+            if np.0 == proto {
+                np.1 = v; // cc:944 (no guard)
+                return true;
+            }
+        }
+        false
+    }
+
+    /// h:418 / cc:950-962 — same face for xport protos (u8 proto; ground
+    /// cc:958 `(*it).second = v;`, no guard).
+    pub fn set_xproto_visibility(&self, proto: u8, v: bool) -> bool {
+        let mut st = state_lock(&self.inner);
+        for xp in &mut st.xport_protos {
+            if xp.0 == proto {
+                xp.1 = v; // cc:958 (no guard)
+                return true;
+            }
+        }
+        false
+    }
+
+    /// h:419 / cc:980-1010 — service visibility. The found face flips
+    /// `.visibility` + the num_visible_services count (ground's
+    /// `assert(num_visible_services > 0)` cc:988 compiles out under
+    /// NDEBUG; the plain -= is the release fold, guarded by
+    /// `s.visibility` so the count cannot underflow), clears the info
+    /// faces + `user[0]` + banner_updated on hide (cc:999-1003 verbatim),
+    /// and folds the payload face through the _no_lock seat (cc:1006).
+    pub fn set_service_visibility(&self, port: Port, proto: IpProtocol, v: bool) -> bool {
+        let mut guard = state_lock(&self.inner);
+        // Bind the inner state once so the count update (a disjoint field
+        // of st) does not re-borrow the MutexGuard while st.services is
+        // iterated (two DerefMut borrows of the guard = E0499; disjoint
+        // fields of one &mut HostTrackerState are legal).
+        let st: &mut HostTrackerState = &mut *guard;
+        for s in &mut st.services {
+            if s.port == port && s.proto == proto {
+                if s.visibility && !v {
+                    // cc:987-989: assert(num_visible_services > 0) then
+                    // num_visible_services--. The <cassert> assert compiles
+                    // out under NDEBUG (release); the plain -= is the release
+                    // fold (the `s.visibility` guard keeps the count >= 1).
+                    st.num_visible_services -= 1;
+                } else if !s.visibility && v {
+                    // cc:995-997: num_visible_services++ (no assert)
+                    st.num_visible_services += 1;
+                }
+                s.visibility = v;
+                if !s.visibility {
+                    // cc:999-1003 verbatim
+                    for info in &mut s.info {
+                        info.visibility = false;
+                    }
+                    u4_set_info_str_empty(&mut s.user);
+                    s.banner_updated = false;
+                }
+                // cc:1006: set_payload_visibility_no_lock(s.payloads, v,
+                // s.num_visible_payloads)
+                set_payload_visibility_no_lock(&mut s.payloads, v, &mut s.num_visible_payloads);
+                return true;
+            }
+        }
+        false
+    }
+
+    /// h:420 / cc:1012-1030 — client visibility. NOTE ground's loop has
+    /// NO `break` (cc:1017-1028): it flips EVERY client matching the
+    /// `==` (id+service only — HostClient::operator==, twin :256-272) and
+    /// returns `deleted` (true if ANY matched). Ported verbatim incl. the
+    /// no-break quirk (the twin pins it: two clients with the same
+    /// id+service both flip).
+    pub fn set_client_visibility(&self, hc: &HostClient, v: bool) -> bool {
+        let mut guard = state_lock(&self.inner);
+        let st: &mut HostTrackerState = &mut *guard; // disjoint-field borrows (see set_service_visibility)
+        let mut deleted = false;
+        for c in &mut st.clients {
+            if c.id == hc.id && c.service == hc.service {
+                if c.visibility && !v {
+                    // cc:1019-1021: assert(num_visible_clients > 0) then --
+                    // (assert compiles out under NDEBUG; the `c.visibility`
+                    // guard keeps the count >= 1).
+                    st.num_visible_clients -= 1;
+                } else if !c.visibility && v {
+                    // cc:1023-1024: num_visible_clients++ (no assert)
+                    st.num_visible_clients += 1;
+                }
+                c.visibility = v;
+                // cc:1027: set_payload_visibility_no_lock(c.payloads, v,
+                // c.num_visible_payloads)
+                set_payload_visibility_no_lock(&mut c.payloads, v, &mut c.num_visible_payloads);
+                deleted = true;
+            }
+        }
+        deleted
+    }
+
+    /// h:438 / cc:1127-1131 — flows_lock + insert. The raw-pointer seat:
+    /// RNAFlow is unported (no Rust RNAFlow type — grep), so the face
+    /// takes an opaque `*mut c_void` (the U2 seat's element type) and
+    /// NEVER dereferences it (no unsafe; pointer is only stored). The
+    /// ground set is h:472 `std::unordered_set<RNAFlow*>` — whose
+    /// `insert` is IDEMPOTENT (re-adding an existing pointer does not
+    /// grow the set) — so the Vec seat folds that face with a `ptr::eq`
+    /// presence check (pointers compared, never dereferenced).
+    pub fn add_flow(&self, flow: *mut c_void) {
+        let mut flows = self.flows_lock.lock().unwrap_or_else(|e| e.into_inner());
+        if flows.iter().any(|f| std::ptr::eq(*f, flow)) {
+            return;
+        }
+        flows.push(flow);
+    }
+
+    /// h:440 / cc:1133-1137 — flows_lock + remove (first match; ground's
+    /// `erase(ptr)` removes ONE occurrence from the unordered_set).
+    pub fn remove_flow(&self, flow: *mut c_void) {
+        let mut flows = self.flows_lock.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(pos) = flows.iter().position(|f| std::ptr::eq(*f, flow)) {
+            flows.remove(pos);
+        }
+    }
+
+    /// h:439 / cc:1139-1170 — the clear-all face. The ground's 30-line
+    /// locking comment (cc:1140-1168) rides verbatim as a doc comment:
+    /// this face locks flows_lock and NOT host_tracker_lock, because
+    /// ground reaches it from LRU::update() which the allocator calls
+    /// from an add_<> op that ALREADY holds the host_tracker_lock
+    /// (locking it here would deadlock); the separate mutex protects the
+    /// flows set only. The `rna_flow->clear_ht(*this)` loop has NO Rust
+    /// callable (RNAFlow unported) — the face folds to the clear (the
+    /// documented deviation; the count face `flows_count` exposes the
+    /// set size for the twin).
+    ///
+    /// # Safety contract
+    /// `flow` pointers are opaque seats; this face never dereferences
+    /// them (no unsafe in the landed face — the pointers only move).
+    pub fn remove_flows(&self) {
+        let mut flows = self.flows_lock.lock().unwrap_or_else(|e| e.into_inner());
+        flows.clear();
+    }
+
+    /// Twin-observable count face for the flows seat (ground h:472
+    /// `flows.size()` has no public getter — the twin needs a face; the
+    /// count rides the same flows_lock, no extra lock order).
+    pub fn flows_count(&self) -> usize {
+        let flows = self.flows_lock.lock().unwrap_or_else(|e| e.into_inner());
+        flows.len()
+    }
+
+    /// h:442 / cc:1173-1194 — update_cache_interface. Ground:
+    /// early-return when `idx == cache_idx and cache_interface ==
+    /// host_cache.seg_list[idx]`; else store idx + fetch the seg +
+    /// update_allocator (x6: macs/network_protos/xport_protos/services/
+    /// clients/ua_fps) + update_set_allocator (x5: tcp/udp/smb/cpe/
+    /// deviceinfo_fpids) on the 11 containers
+    /// (host_cache_segmented.h:385-401: "erase it for speed" — the
+    /// containers are REPLACED with allocator-bound empties). The Rust
+    /// fold: store `cache_idx` + set `cache_interface` to the raw seat
+    /// (null — the seg_list is part of the host_cache stub; the raw seat
+    /// is stored, never dereferenced) + clear the 11 containers (the
+    /// ground's erase-to-empty fold; the containers are plain Vec/
+    /// BTreeSet seats with no allocator binding to move; clear ORDER
+    /// deviates from ground — final state identical). The early
+    /// return compares `idx == cache_idx and cache_interface == null`
+    /// (the seg_list face's fold: a null seat == "no segment fetched").
+    pub fn update_cache_interface(&self, idx: u8) {
+        let mut st = state_lock(&self.inner);
+        if idx == st.cache_idx && st.cache_interface.is_null() {
+            return;
+        }
+        st.cache_idx = idx;
+        st.cache_interface = std::ptr::null_mut();
+        // cc:1183-1193: update_allocator x6 + update_set_allocator x5 = 11
+        // containers (host_cache_segmented.h:385-401 erases the containers;
+        // the Rust plain-container seats fold to clear()).
+        st.macs.clear();
+        st.network_protos.clear();
+        st.xport_protos.clear();
+        st.services.clear();
+        st.clients.clear();
+        st.tcp_fpids.clear();
+        st.udp_fpids.clear();
+        st.smb_fpids.clear();
+        st.cpe_fpids.clear();
+        st.deviceinfo_fpids.clear();
+        st.ua_fps.clear();
+    }
+
+    /// h:444 inline — `get_cache_interface() { return cache_interface; }`
+    /// (ground: NO lock — inline). The Rust seat is the raw field; the
+    /// read rides state_lock (same single-load deviation as get_cache_idx).
+    pub fn get_cache_interface(&self) -> *mut CacheInterface {
+        let st = state_lock(&self.inner);
+        st.cache_interface
+    }
+
+    /// h:343 / cc:1234-1405 — the full stringify face. The ground appends
+    /// to an out `string&`; the Rust face RETURNS the String (the owned
+    /// fold of the out-param; the twin asserts the ground gtest literals
+    /// verbatim — test/host_tracker_test.cc:402-412 + :425-442). Every
+    /// face below is verbatim: the comma-join `--total ? ", " : ""`
+    /// idiom, the REVERSE iteration over network/xport protos
+    /// (crbegin->crend, cc:1342-1345/1349-1352), the `(uint8_t)s.proto`
+    /// cast face (cc:1261), the `s.inferred_appid` "inferred" tag
+    /// (cc:1266-1268), the payload-count string face (cc:1275-1285), and
+    /// the device-name/hardware tails (cc:1399-1404). The `to_*_string`
+    /// helpers are the file-private statics cc:1219-1232 (they land as
+    /// the private helpers below, NOT re-declared here).
+    pub fn stringify(&self) -> String {
+        let st = state_lock(&self.inner);
+        let mut out = String::new();
+        // cc:1238-1239
+        out.push_str("\n    type: ");
+        out.push_str(u4_host_type_string(st.host_type));
+        out.push_str(", ttl: ");
+        out.push_str(&st.ip_ttl.to_string());
+        out.push_str(", hops: ");
+        out.push_str(&st.hops.to_string());
+        out.push_str(", time: ");
+        out.push_str(&u4_time_string(st.last_seen));
+        // cc:1241-1252 macs
+        if !st.macs.is_empty() {
+            out.push_str("\nmacs size: ");
+            out.push_str(&st.num_visible_macs.to_string());
+            for m in &st.macs {
+                if m.visibility {
+                    out.push_str("\n    mac: ");
+                    out.push_str(&u4_mac_string(&m.inner.mac));
+                    out.push_str(", ttl: ");
+                    out.push_str(&m.inner.ttl.to_string());
+                    out.push_str(", primary: ");
+                    out.push_str(&m.inner.primary.to_string());
+                    out.push_str(", time: ");
+                    out.push_str(&u4_time_string(m.inner.last_seen));
+                }
+            }
+        }
+        // cc:1254-1290 services
+        if st.num_visible_services > 0 {
+            out.push_str("\nservices size: ");
+            out.push_str(&st.num_visible_services.to_string());
+            for s in &st.services {
+                if !s.visibility {
+                    continue;
+                }
+                out.push_str("\n    port: ");
+                out.push_str(&s.port.to_string());
+                out.push_str(", proto: ");
+                out.push_str(&((s.proto as u8).to_string()));
+                if s.appid != APP_ID_NONE {
+                    out.push_str(", appid: ");
+                    out.push_str(&s.appid.to_string());
+                    if s.inferred_appid {
+                        out.push_str(", inferred");
+                    }
+                }
+                // cc:1275-1284 (dump 41-51): per-info visibility skip
+                // (cc:1277 `if (!i.visibility) continue;`) + first-byte
+                // NUL guards (i.vendor[0] / i.version[0] != '\0');
+                // u4_info_str truncates at the first NUL (matches the
+                // C++ string(buf) ctor face).
+                for i in &s.info {
+                    if !i.visibility {
+                        continue;
+                    }
+                    if i.vendor[0] != 0 {
+                        out.push_str(", vendor: ");
+                        out.push_str(&u4_info_str(&i.vendor));
+                    }
+                    if i.version[0] != 0 {
+                        out.push_str(", version: ");
+                        out.push_str(&u4_info_str(&i.version));
+                    }
+                }
+                // cc:1286-1295 (dump 53-62): `--vis_payloads ? ", " : ""`
+                // pre-decrement join — the separator rides iff the
+                // DECREMENTED count != 0 (a stale num_visible_payloads
+                // larger than the visible count leaves a trailing
+                // ", "). wrapping_sub matches the C++ size_t wrap (no
+                // panic face; release overflow-checks off).
+                let mut vis_payloads = s.num_visible_payloads;
+                if vis_payloads > 0 {
+                    out.push_str(", payload");
+                    if vis_payloads > 1 {
+                        out.push_str("s: ");
+                    } else {
+                        out.push_str(": ");
+                    }
+                    for p in &s.payloads {
+                        if p.1 {
+                            out.push_str(&p.0.to_string());
+                            vis_payloads = vis_payloads.wrapping_sub(1);
+                            if vis_payloads != 0 {
+                                out.push_str(", ");
+                            }
+                        }
+                    }
+                }
+                let user = u4_info_str(&s.user);
+                if !user.is_empty() {
+                    out.push_str(", user: ");
+                    out.push_str(&user);
+                }
+            }
+        }
+        // cc:1292-1323 clients
+        if st.num_visible_clients > 0 {
+            out.push_str("\nclients size: ");
+            out.push_str(&st.num_visible_clients.to_string());
+            for c in &st.clients {
+                if !c.visibility {
+                    continue;
+                }
+                out.push_str("\n    id: ");
+                out.push_str(&c.id.to_string());
+                out.push_str(", service: ");
+                out.push_str(&c.service.to_string());
+                let version = u4_info_str(&c.version);
+                if !version.is_empty() {
+                    out.push_str(", version: ");
+                    out.push_str(&version);
+                }
+                // cc:1315-1322 (dump 82-91): same --vis_payloads join.
+                let mut vis_payloads = c.num_visible_payloads;
+                if vis_payloads > 0 {
+                    out.push_str(", payload");
+                    if vis_payloads > 1 {
+                        out.push_str("s: ");
+                    } else {
+                        out.push_str(": ");
+                    }
+                    for p in &c.payloads {
+                        if p.1 {
+                            out.push_str(&p.0.to_string());
+                            vis_payloads = vis_payloads.wrapping_sub(1);
+                            if vis_payloads != 0 {
+                                out.push_str(", ");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // cc:1329-1339 (dump 96-106): network protos, REVERSE iteration
+        // (crbegin->crend). Ground's `total` is the FULL container size
+        // (cc:1333) and decrements per PRINTED entry only — the stale
+        // quirk rides verbatim (invisible entries leave a trailing
+        // ", " after the last visible proto).
+        let has_net = st.network_protos.iter().any(|(_, vis)| *vis);
+        if has_net {
+            out.push_str("\nnetwork proto: ");
+            let mut total = st.network_protos.len();
+            for proto in st.network_protos.iter().rev() {
+                if proto.1 {
+                    out.push_str(&proto.0.to_string());
+                    total = total.wrapping_sub(1);
+                    if total != 0 {
+                        out.push_str(", ");
+                    }
+                }
+            }
+        }
+        // cc:1341-1355 (dump 108-118): xport protos, REVERSE, same
+        // full-size --total join.
+        let has_x = st.xport_protos.iter().any(|(_, vis)| *vis);
+        if has_x {
+            out.push_str("\ntransport proto: ");
+            let mut total = st.xport_protos.len();
+            for proto in st.xport_protos.iter().rev() {
+                if proto.1 {
+                    out.push_str(&proto.0.to_string());
+                    total = total.wrapping_sub(1);
+                    if total != 0 {
+                        out.push_str(", ");
+                    }
+                }
+            }
+        }
+        // cc:1357-1360 tcp fpids
+        if !st.tcp_fpids.is_empty() {
+            out.push_str("\ntcp fingerprint: ");
+            let total = st.tcp_fpids.len();
+            for (i, fp) in st.tcp_fpids.iter().enumerate() {
+                out.push_str(&fp.to_string());
+                if i + 1 < total {
+                    out.push_str(", ");
+                }
+            }
+        }
+        // cc:1362-1382 ua fps
+        if !st.ua_fps.is_empty() {
+            out.push_str("\nua fingerprint: ");
+            let total = st.ua_fps.len();
+            for (i, fp) in st.ua_fps.iter().enumerate() {
+                out.push_str(&fp.fpid.to_string());
+                out.push_str(" (type: ");
+                out.push_str(&fp.fp_type.to_string());
+                if fp.jail_broken {
+                    out.push_str(", jail-broken");
+                }
+                if fp.device[0] != 0 { // cc:1370 (dump 137): device[0] != '\0'
+                    out.push_str(", device: ");
+                    out.push_str(&u4_info_str(&fp.device));
+                }
+                out.push(')');
+                if i + 1 < total {
+                    out.push_str(", ");
+                }
+            }
+        }
+        // cc:1384-1387 udp fpids
+        if !st.udp_fpids.is_empty() {
+            out.push_str("\nudp fingerprint: ");
+            let total = st.udp_fpids.len();
+            for (i, fp) in st.udp_fpids.iter().enumerate() {
+                out.push_str(&fp.to_string());
+                if i + 1 < total {
+                    out.push_str(", ");
+                }
+            }
+        }
+        // cc:1389-1397 smb + deviceinfo fpids
+        if !st.smb_fpids.is_empty() {
+            out.push_str("\nsmb fingerprint: ");
+            let total = st.smb_fpids.len();
+            for (i, fp) in st.smb_fpids.iter().enumerate() {
+                out.push_str(&fp.to_string());
+                if i + 1 < total {
+                    out.push_str(", ");
+                }
+            }
+        }
+        if !st.deviceinfo_fpids.is_empty() {
+            out.push_str("\ndeviceinfo fingerprint: ");
+            let total = st.deviceinfo_fpids.len();
+            for (i, fp) in st.deviceinfo_fpids.iter().enumerate() {
+                out.push_str(&fp.to_string());
+                if i + 1 < total {
+                    out.push_str(", ");
+                }
+            }
+        }
+        // cc:1399-1404 device name + hardware tails
+        if !st.device_name.is_empty() {
+            out.push_str("\ndevice name: ");
+            out.push_str(&st.device_name);
+        }
+        if !st.hardware.is_empty() {
+            out.push_str("\nhardware: ");
+            out.push_str(&st.hardware);
+        }
+        out
+    }
+}
+
+/// cc:1229-1232 — to_host_type_string (the `host_types[type]` array face;
+/// the local static array below indexes by the u32 discriminant — the
+/// `assert` face folds to the 5-entry bound, HOST_TYPES[..4], the same
+/// span ground's array covers; no panic face — out-of-range cannot
+/// occur for a landed HostType).
+fn u4_host_type_string(t: HostType) -> &'static str {
+    const HOST_TYPES: [&str; 5] = ["Host", "Router", "Bridge", "NAT", "Load Balancer"];
+    let idx = t as usize;
+    if idx < HOST_TYPES.len() {
+        HOST_TYPES[idx]
+    } else {
+        ""
+    }
+}
+
+/// cc:1210-1217 — to_time_string: `gmtime` + `strftime("%F %T")` =
+/// "YYYY-MM-DD HH:MM:SS" UTC. The civil-date face is a LOCAL copy of the
+/// utils/util.rs:71 `civil_from_days` algorithm (that face is file-
+/// private in a pinned shared file; the twin pins this copy instead —
+/// see the import-block note). `p_time` is a uint32_t epoch second.
+fn u4_civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (y + if m <= 2 { 1 } else { 0 }, m, d)
+}
+
+/// cc:1210-1217 — the formatted face ("YYYY-MM-DD HH:MM:SS", UTC).
+fn u4_time_string(p_time: u32) -> String {
+    let days = (p_time / 86400) as i64;
+    let secs = (p_time % 86400) as u32;
+    let (y, m, d) = u4_civil_from_days(days);
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+        y,
+        m,
+        d,
+        secs / 3600,
+        (secs / 60) % 60,
+        secs % 60
+    )
+}
+
+/// cc:1219-1225 — to_mac_string: "%02X:%02X:%02X:%02X:%02X:%02X".
+fn u4_mac_string(mac: &[u8; MAC_SIZE]) -> String {
+    mac.iter()
+        .map(|b| format!("{:02X}", b))
+        .collect::<Vec<String>>()
+        .join(":")
+}
+
+/// The NUL-trimmed view of an INFO_SIZE face (the ground's `*s.user` /
+/// `i.vendor[0]` / `c.version[0]` guards + `string(...)` ctor reads up
+/// to the NUL). Module-private (the NUL-str faces are module-private in
+/// U3 too — extractors.rs:652 precedent).
+fn u4_info_str(buf: &[u8; INFO_SIZE]) -> String {
+    let end = buf.iter().position(|b| *b == 0).unwrap_or(INFO_SIZE);
+    String::from_utf8_lossy(&buf[..end]).into_owned()
+}
+
+/// The `s.user[0] = '\0';` clear face (cc:907/1002).
+fn u4_set_info_str_empty(buf: &mut [u8; INFO_SIZE]) {
+    buf[0] = 0;
+}
+
+/// h:504 / cc:964-978 — set_payload_visibility_no_lock: ground's private
+/// `_no_lock` seat (`std::for_each` + the `[v,&num_vis]` lambda). Each flip
+/// of a payload's visibility moves the in/out count by exactly 1 (ground's
+/// `size_t& num_vis` folds to the owned `&mut usize`; the `++`/`--` ride
+/// plain arithmetic — the `p.second != v` guard plus the count invariant
+/// keep it in range, and release overflow-checks are off). MODULE-PRIVATE
+/// (ground h:504 `_no_lock` group; the U3 free-fn pattern
+/// find_service_no_lock:1524 / add_payload_no_lock:1548); callers hold the
+/// state guard.
+fn set_payload_visibility_no_lock(pv: &mut PayloadVector, v: bool, num_vis: &mut usize) {
+    for p in pv.iter_mut() {
+        if p.1 != v {
+            p.1 = v;
+            if v {
+                *num_vis += 1; // cc:971 num_vis++
+            } else {
+                *num_vis -= 1; // cc:973 num_vis--
+            }
+        }
+    }
+}
+
 impl Default for HostTracker {
     /// The ground class has ONE ctor (cc:49-54; copy/move deleted h:509-513),
     /// so Default delegates to `new()` (the house C47 rna_mac_cache.rs:376
@@ -1751,7 +2589,10 @@ impl Default for HostTracker {
 
 // ===========================================================================
 // DOCUMENT-DEFERRED (LATER units) — the ground faces NOT landed here, with
-// measured cites (host_tracker.cc / host_tracker.h at HEAD 4ae3f558):
+// measured cites (host_tracker.cc / host_tracker.h at HEAD 75864ffa; the
+// U4 landing discharged the VLAN / device-name / visibility / flows /
+// cache-interface / copy_data / stringify groups — those bullets below now
+// read "LANDED (U4)" and cite the landing):
 //
 //  - SERVICE / APPLICATION / CLIENT group (U3 LANDED): add_client_payload
 //    cc:399, add_service(cc:343, cc:450, cc:617), clear_service cc:385,
@@ -1764,30 +2605,40 @@ impl Default for HostTracker {
 //    cluster: update_service_banner cc:736, update_service_user cc:754,
 //    remove_inferred_services cc:791, add_tcp_fingerprint cc:803,
 //    add_udp_fingerprint cc:810, add_smb_fingerprint cc:832,
-//    add_deviceinfo_fingerprint cc:839, get_deviceinfo_hardware cc:847,
-//    set_deviceinfo_hardware cc:853, add_cpe_os_hash cc:870,
-//    add_ua_fingerprint cc:1046, set_payload_visibility_no_lock (h:504,
-//    cc:964 — its callers cc:904/911/1006/1029 are the deferred visibility
-//    cluster below).
-//  - DEVICE NAME: set_device_name cc:817 (deferred; device_name/priority_*
-//    fields land as seats).
-//  - VLAN: update_vlan cc:311, has_same_vlan cc:319, get_vlan_details
-//    cc:325 (the vlan_tag/vlan_tag_present fields land as seats; VlanTagHdr
-//    REUSED from rna_mac_cache.rs:113).
-//  - VISIBILITY / NAT / CACHE_IDX / IP_TTL scalar accessors: get_ip_ttl
-//    h:345, set_ip_ttl h:351, get_nat_count_start h:357, set_nat_count_start
-//    h:363, get_nat_count h:370, set_nat_count h:376, inc_nat_count h:382,
-//    set_cache_idx h:389, init_visibility h:395, get_cache_idx h:401,
-//    get_visibility h:410, set_visibility cc:877, is_visible cc:929,
-//    set_network_proto_visibility cc:936, set_xproto_visibility cc:950,
-//    set_service_visibility cc:980, set_client_visibility cc:1012. (The
-//    visibility cluster depends on host_cache — cc:880/932 — a later unit.)
-//  - FLOWS: add_flow cc:1127, remove_flow cc:1133, remove_flows cc:1139
-//    (the flows_lock field lands as a stub seat; RNAFlow is a later unit).
-//  - CACHE INTERFACE: update_cache_interface cc:1173, get_cache_interface
-//    h:444 (the cache_interface field lands as a null raw seat).
-//  - COPY / STRINGIFY: copy_data cc:333 (the C `list<HostMac>*&` out-param +
-//    caller-owns-delete face), stringify cc:1234.
+//    add_deviceinfo_fingerprint cc:839, add_cpe_os_hash cc:870,
+//    add_ua_fingerprint cc:1046. (set_payload_visibility_no_lock h:504/
+//    cc:964 LANDED at U4 as the module-private free fn below — its U3
+//    callers cc:904/911 are now live.)
+//  - DEVICE NAME (LANDED U4): set_device_name cc:817-830,
+//    get_deviceinfo_hardware cc:847-851, set_deviceinfo_hardware cc:853-868.
+//    The brief's "set_priority_device_name"/"set_priority_hardware" do NOT
+//    exist in ground (grep: no such method) — `priority` is an ARGUMENT.
+//  - VLAN (LANDED U4): update_vlan cc:311-317, has_same_vlan cc:319-323,
+//    get_vlan_details cc:325-331 (3 out-params -> the (cfi, priority, vid)
+//    tuple; VlanTagHdr REUSED from rna_mac_cache.rs:113).
+//  - VISIBILITY (LANDED U4, visibility=0 substitute): set_visibility
+//    cc:877-927 (the cc:880 host_cache.get_valid_id fold -> the U2 ctor
+//    seed 0; the clear-everything block ports verbatim), is_visible
+//    cc:929-932 (visibility==0 fold), init_visibility h:395, get_visibility
+//    h:410, set_network_proto_visibility cc:936, set_xproto_visibility
+//    cc:950, set_service_visibility cc:980-1010, set_client_visibility
+//    cc:1012-1030. STILL DEFERRED (no cc: body — header-inline scalars):
+//    get_ip_ttl h:345, set_ip_ttl h:351, get_nat_count_start h:357,
+//    set_nat_count_start h:363, get_nat_count h:370, set_nat_count h:376,
+//    inc_nat_count h:382. (set_cache_idx h:389 + get_cache_idx h:401 LANDED
+//    at U4 beside the cache_interface face — the cache_idx SEAT + accessors.)
+//  - FLOWS (LANDED U4): add_flow cc:1127-1131, remove_flow cc:1133-1137,
+//    remove_flows cc:1139-1170 over the flows_lock: Mutex<Vec<*mut c_void>>
+//    seat. RNAFlow is unported, so `rna_flow->clear_ht(*this)` has no
+//    callable target — remove_flows folds to the clear (the documented
+//    deviation; the twin-observable `flows_count` face exposes the set size).
+//  - CACHE INTERFACE (LANDED U4): update_cache_interface cc:1173-1194
+//    (the ground erase-to-empty fold -> 11 container clears),
+//    get_cache_interface h:444 (the null raw seat).
+//  - COPY / STRINGIFY (LANDED U4): copy_data cc:333-340 (the C
+//    `list<HostMac>*&` out-param -> the owned Some(Vec clone)/None tuple;
+//    the caller-owns-delete face folds away), stringify cc:1234-1405 (the
+//    ground `string& str` out-param -> the RETURNED String).
 // ===========================================================================
 
 // ---------------------------------------------------------------------------
