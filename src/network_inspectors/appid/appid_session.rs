@@ -42,12 +42,13 @@ use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::framework::survivor_flow_data::create_flow_data_id;
 use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
-use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_HTTP2, APP_ID_HTTP3, APP_ID_QUIC, APP_ID_UNKNOWN};
+use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_HTTP2, APP_ID_HTTP3, APP_ID_HTTPS, APP_ID_HTTP_TUNNEL, APP_ID_FTPS, APP_ID_IMAPS, APP_ID_IRCS, APP_ID_QUIC, APP_ID_UNKNOWN};
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, ClientAppDetectType, FirstPktAppIdDiscovered, MatchedTlsType,
     SessionServiceSearchState, APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT,
     APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
     APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
+    APPID_SESSION_FIRST_PKT_CACHE_MATCHED,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -747,5 +748,118 @@ impl AppIdSession {
 
         self.api.client.set_eve_client_app_detect_type(ClientAppDetectType::ClientAppDetectAppid);
         self.encrypted.client_id
+    }
+
+    /// Ground cc:1017-1029 `AppId check_first_pkt_tp_payload_app_id() const`.
+    pub fn check_first_pkt_tp_payload_app_id(&self) -> AppId {
+        if (self.flags & APPID_SESSION_FIRST_PKT_CACHE_MATCHED) != 0
+            && self.api.payload.get_id() <= APP_ID_NONE
+        {
+            if self.first_pkt_payload_id > APP_ID_NONE && self.tp_payload_app_id > APP_ID_NONE {
+                return self.tp_payload_app_id;
+            }
+        }
+        APP_ID_NONE
+    }
+
+    /// Ground appid_api.h:59-73 `bool is_service_http_type(AppId app_id) const` —
+    /// folded as a free function on the session (the port has no AppIdApi seat).
+    pub fn is_service_http_type(app_id: AppId) -> bool {
+        matches!(
+            app_id,
+            APP_ID_HTTP | APP_ID_HTTPS | APP_ID_HTTP2 | APP_ID_FTPS | APP_ID_IMAPS | APP_ID_IRCS
+        )
+    }
+
+    /// Ground cc:1030-1088 `AppId pick_ss_payload_app_id(AppId service_id) const`.
+    ///
+    /// Wall note: `appid_api.is_service_http_type` is folded to the session's
+    /// own free face (the port has no AppIdApi seat).
+    pub fn pick_ss_payload_app_id_with(&self, service_id: AppId) -> AppId {
+        if service_id == APP_ID_HTTP2
+            || (service_id == APP_ID_HTTP3 && !self.api.hsessions.is_empty())
+        {
+            return APP_ID_NONE;
+        }
+
+        if self.tp_payload_app_id_deferred {
+            return self.tp_payload_app_id;
+        }
+
+        let mut tmp_id = APP_ID_NONE;
+        if !self.api.hsessions.is_empty() {
+            tmp_id = self.api.hsessions[0].payload.get_id();
+        }
+        if tmp_id > APP_ID_NONE {
+            if tmp_id == APP_ID_HTTP_TUNNEL {
+                let first_pkt_payload_appid = self.check_first_pkt_tp_payload_app_id();
+                if first_pkt_payload_appid > APP_ID_NONE {
+                    return first_pkt_payload_appid;
+                } else if self.api.payload.get_id() > APP_ID_NONE {
+                    return self.api.payload.get_id();
+                } else if self.tp_payload_app_id > APP_ID_NONE {
+                    return self.tp_payload_app_id;
+                } else if self.first_pkt_payload_id > APP_ID_NONE {
+                    return self.first_pkt_payload_id;
+                }
+            } else {
+                return tmp_id;
+            }
+        }
+
+        let first_pkt_payload_appid = self.check_first_pkt_tp_payload_app_id();
+        if first_pkt_payload_appid > APP_ID_NONE {
+            return first_pkt_payload_appid;
+        }
+
+        if self.api.payload.get_id() > APP_ID_NONE {
+            return self.api.payload.get_id();
+        }
+
+        if self.tp_payload_app_id > APP_ID_NONE {
+            return self.tp_payload_app_id;
+        }
+
+        if self.encrypted.payload_id > APP_ID_NONE {
+            return self.encrypted.payload_id;
+        }
+
+        if self.first_pkt_payload_id > APP_ID_NONE {
+            return self.first_pkt_payload_id;
+        }
+
+        if tmp_id == APP_ID_UNKNOWN {
+            return tmp_id;
+        }
+
+        if self.api.payload.get_id() == APP_ID_UNKNOWN && Self::is_service_http_type(service_id) {
+            return APP_ID_UNKNOWN;
+        }
+
+        APP_ID_NONE
+    }
+
+    /// Ground cc:1090-1094 `AppId pick_ss_payload_app_id() const` — the
+    /// no-arg overload picks the service id first.
+    pub fn pick_ss_payload_app_id(&self) -> AppId {
+        let service_id = self.pick_service_app_id();
+        self.pick_ss_payload_app_id_with(service_id)
+    }
+
+    /// Ground cc:1096-1107 `AppId pick_ss_referred_payload_app_id() const`.
+    pub fn pick_ss_referred_payload_app_id(&self) -> AppId {
+        if self.api.service.get_id() == APP_ID_HTTP2 || self.api.service.get_id() == APP_ID_HTTP3 {
+            return APP_ID_NONE;
+        }
+
+        let mut tmp_id = APP_ID_NONE;
+        if !self.api.hsessions.is_empty() {
+            tmp_id = self.api.hsessions[0].referred_payload_app_id;
+        }
+        if tmp_id > APP_ID_NONE {
+            return tmp_id;
+        }
+
+        self.encrypted.referred_id
     }
 }
