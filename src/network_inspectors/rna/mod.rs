@@ -19,4 +19,5 @@ pub mod rna_mac_cache;
 pub mod rna_module;
 pub mod rna_name;
 pub mod rna_pnd;
+pub mod rna_stats;
 pub mod rna_tracker;
