@@ -368,7 +368,7 @@ fn landmine_naming_faces_stay_clean() {
         .output()
         .unwrap();
     let n: usize = String::from_utf8(out.stdout).unwrap().trim().parse().unwrap();
-    assert_eq!(n, 7, "the occupants (HYGIENE re-pin 6->7 — C48 rna_fingerprint_smb.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:83 duplicate WarningMessage; same systemic landmine-token drift as the act/mods/o-tree walks)");
+    assert_eq!(n, 8, "the occupants (HYGIENE re-pin 7->8 — C50 rna_inspector.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:220 Empty-configuration-items WarningMessage; same systemic landmine-token drift as the act/mods/o-tree walks)");
 }
 
 #[test]
