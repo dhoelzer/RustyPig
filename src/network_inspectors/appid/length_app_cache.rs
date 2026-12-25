@@ -10,12 +10,14 @@
 //! * The ground `operator<` (h:47-:70, map-key ordering) folds to
 //!   `derive(Ord, PartialOrd)` over the field order proto -> sequence_cnt
 //!   -> sequence entries, which matches the ground comparison chain.
-//! * `LengthAppCache` itself stays a stub (its body rides a later unit);
-//!   only the key types land here because AppIdSession embeds a LengthKey.
+//! * `class LengthCache` (h:77-96) folds to `LengthAppCache` with
+//!   find/add over a BTreeMap (C36).
 
 use crate::framework::codec::ip_protocol::IpProtocol;
 use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::network_inspectors::appid::appid_types::AppIdSessionDirection;
+use crate::network_inspectors::appid::app_info_table::APP_ID_NONE;
+use crate::network_inspectors::appid::application_ids::AppId;
 
 /// `LENGTH_SEQUENCE_CNT_MAX` (h:29) = 5.
 pub const LENGTH_SEQUENCE_CNT_MAX: usize = 5;
@@ -59,12 +61,41 @@ impl Default for LengthKey {
     }
 }
 
+/// Port of the ground `class LengthCache` (h:77-96). Ground stores
+/// `std::map<LengthKey, AppId>` keyed by `LengthKey`'s `operator<`;
+/// the Rust seat is a `BTreeMap<LengthKey, AppId>` over the derived
+/// `Ord` (field order proto -> sequence_cnt -> sequence entries, which
+/// matches the ground comparison chain h:47-70).
+#[derive(Debug, Clone, Default)]
 pub struct LengthAppCache {
-    // Stub: C integration point. Cache body rides a later unit.
+    /// Ground h:95 `std::map<LengthKey, AppId> cache`.
+    cache: std::collections::BTreeMap<LengthKey, AppId>,
 }
 
 impl LengthAppCache {
     pub fn new() -> Self {
-        Self {}
+        Self::default()
+    }
+
+    /// Ground `AppId find(const LengthKey& key)` (h:80-87): returns
+    /// APP_ID_NONE when the key is absent, else the mapped AppId.
+    pub fn find(&self, key: &LengthKey) -> AppId {
+        self.cache.get(key).copied().unwrap_or(APP_ID_NONE)
+    }
+
+    /// Ground `bool add(const LengthKey& key, AppId val)` (h:89-92):
+    /// returns true iff the key was newly inserted (ground returns
+    /// `cache.emplace(key, val).second`). Ground `emplace` does NOT
+    /// overwrite an existing key, so the port uses `entry` + `or_insert`
+    /// instead of `insert` (which would clobber).
+    pub fn add(&mut self, key: &LengthKey, val: AppId) -> bool {
+        use std::collections::btree_map::Entry;
+        match self.cache.entry(*key) {
+            Entry::Occupied(_) => false,
+            Entry::Vacant(v) => {
+                v.insert(val);
+                true
+            }
+        }
     }
 }
