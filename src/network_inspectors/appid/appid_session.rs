@@ -46,6 +46,7 @@ use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpS
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, FirstPktAppIdDiscovered, MatchedTlsType, SessionServiceSearchState,
     APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL,
+    APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -501,5 +502,39 @@ impl AppIdSession {
     /// Ground cc:1226-1228 `void delete_all_http_sessions() { api.delete_all_http_sessions(); }`
     pub fn delete_all_http_sessions(&mut self) {
         self.api.delete_all_http_sessions();
+    }
+
+    /// Ground h:416 `void set_session_flags(uint64_t set_flags) { flags |= set_flags; }`.
+    pub fn set_session_flags(&mut self, set_flags: u64) {
+        self.flags |= set_flags;
+    }
+
+    /// Ground h:417 `void clear_session_flags(uint64_t clear_flags) { flags &= ~clear_flags; }`.
+    pub fn clear_session_flags(&mut self, clear_flags: u64) {
+        self.flags &= !clear_flags;
+    }
+
+    /// Ground cc:1152-1160 `void clear_http_flags()`.
+    ///
+    /// Wall note: `this->tpsession->clear_attr(TP_ATTR_CONTINUE_MONITORING)` —
+    /// WALL (ThirdPartyAppIdSession unported); DOCUMENTED-DEFERRED.
+    pub fn clear_http_flags(&mut self) {
+        if self.get_session_flags(APPID_SESSION_SPDY_SESSION) == 0 {
+            self.clear_session_flags(APPID_SESSION_CHP_INSPECTING);
+        }
+    }
+
+    /// Ground cc:1162-1167 `void clear_http_data()`.
+    ///
+    /// Wall note: `api.hsessions[0]->clear_all_fields()` operates on the full
+    /// AppIdHttpSession object (unported); the port resets the ids seat instead.
+    pub fn clear_http_data(&mut self) {
+        if self.api.hsessions.is_empty() {
+            return;
+        }
+        self.api.hsessions[0].client.reset();
+        self.api.hsessions[0].payload.reset();
+        self.api.hsessions[0].referred_payload_app_id = APP_ID_NONE;
+        self.api.hsessions[0].misc_app_id = APP_ID_NONE;
     }
 }
