@@ -155,6 +155,7 @@ pub fn make_service(
         ServiceValue::Ssh => make_service_ssh_arm(cfg),
         ServiceValue::Conn => make_service_conn_arm(cfg),
         ServiceValue::File => make_service_file_arm(cfg),
+        ServiceValue::Dns => make_service_dns_arm(cfg),
         _ => None,
     }
 }
@@ -1059,6 +1060,49 @@ pub fn make_service_file_arm(
     match cfg.service.value() {
         crate::network_inspectors::extractor::extractor_enums::ServiceValue::File =>
             Some(Box::new(make_file_service(cfg))),
+        _ => None,
+    }
+}
+
+// ============================================================================
+// A3.9 service arm — the make_service DNS arm (ground cc:~147 +
+// DnsResponseExtractorService ctor). Appended to extractor_service.rs.
+// ============================================================================
+
+/// Ground DnsResponseExtractorService ctor's handler-population loop (the dns
+/// service pushes one DnsResponseExtractor per "response" event). As a free fn
+/// over the port's concrete ExtractorService. The events/fields are cloned
+/// first to avoid the overlapping borrow (E0502).
+pub fn make_dns_service(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> crate::network_inspectors::extractor::extractor_service::ExtractorService {
+    use crate::network_inspectors::extractor::extractor_dns::DnsResponseExtractor;
+    let mut svc = ExtractorService::new(
+        cfg.tenant_id,
+        cfg.fields.clone(),
+        cfg.on_events.clone(),
+        cfg.service,
+    );
+    let events = svc.events.clone();
+    let fields = svc.fields.clone();
+    let tenant = svc.tenant_id;
+    for event in &events {
+        if event == "response" {
+            let h = DnsResponseExtractor::new(tenant, &fields);
+            svc.handlers.push(Box::new(h));
+        }
+    }
+    svc
+}
+
+/// The make_service DNS arm dispatch (ground `case ServiceType::DNS:
+/// srv = new DnsResponseExtractorService(...)`).
+pub fn make_service_dns_arm(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> Option<Box<crate::network_inspectors::extractor::extractor_service::ExtractorService>> {
+    match cfg.service.value() {
+        crate::network_inspectors::extractor::extractor_enums::ServiceValue::Dns =>
+            Some(Box::new(make_dns_service(cfg))),
         _ => None,
     }
 }

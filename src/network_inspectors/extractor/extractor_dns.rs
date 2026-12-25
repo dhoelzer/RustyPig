@@ -601,3 +601,136 @@ pub fn dns_handle_typed(event: &mut dyn DataEvent, flow: Option<&mut Flow>) {
     // cc:208  logger->close_record(*log_id); — DOCUMENTED-DEFERRED (the
     // Connector::ID seat, cc:164, is not landed; brief Task 3b).
 }
+
+// ============================================================================
+// A3.9 — the DnsResponseExtractor handler class (ground extractor_dns.cc:167-186
+// + extractor_dns.h:25). Unblocked by the A3.5-A3.8 handler-class +
+// service-factory idiom.
+//
+// SHAPE: composition seat over the base ExtractorEvent. The ctor runs the base
+// append-loop + subscribes one `Resp` handler on dns_pub_key (DNS_RESPONSE).
+//
+// DEVIATIONS (all cited):
+//   - The ground's `Extractor& i` owner seat rides nothing (A3.5 wall).
+//   - The sub_num/sub_buf append legs (cc:177-180) are a WALL: the port's dns
+//     getters are (name, ExtractorDnsGetter) tables (extractor_dns.rs:221-247),
+//     NOT `fn(&dyn DataEvent, &Flow) -> Ret`, so they have no DataField target
+//     (LAW #37). Only the three BASE append legs (nts/sip/num) are wired.
+//   - The Resp handler's owner leg + record emission ride nothing (A3.3c-y
+//     typed-handler idiom; handle() leg is a separate unit).
+//   - The subscribe_global 4th arg (SnortConfig) threads through GLOBAL_DBUS.
+//   - dns_pub_key num_ids = 2 (ground DnsEventIds::num_ids; dns_events.h:58).
+// ============================================================================
+
+use crate::framework::data_bus::{DataBus, DataHandler, PubKey};
+use crate::network_inspectors::extractor::extractors::{NUM_GETTERS, SIP_GETTERS, NTS_GETTERS};
+use crate::pub_sub::dns_events::DnsEventIds;
+
+/// Ground extractor_dns.cc:167-186 + extractor_dns.h:25. Composition seat over
+/// the base ExtractorEvent (the ground's inheritance has no Rust equivalent).
+pub struct DnsResponseExtractor {
+    /// The base ExtractorEvent (service_type/pick_by_default/tenant_id +
+    /// nts_fields/sip_fields/num_fields/...).
+    pub base: ExtractorEvent,
+    /// The Resp DataHandler box, boxed for the subscribe_global call.
+    pub resp: Option<Box<DnsRespHandler>>,
+}
+
+/// Ground extractor_dns.h `using Resp = Handler<DnsResponseExtractor>;` + the
+/// generic Handler<T> template (extractors.h:92-97). The port's typed-handler
+/// idiom is a concrete DataHandler struct with a callable handle seat (A3.3c-y);
+/// the owner leg is a documented wall.
+pub struct DnsRespHandler {
+    module_name: *const i8,
+}
+
+impl DnsRespHandler {
+    pub fn new(module_name: *const i8) -> Self {
+        Self { module_name }
+    }
+}
+
+impl DataHandler for DnsRespHandler {
+    fn handle(&mut self, _event: &mut dyn DataEvent, _flow: *mut std::ffi::c_void) {}
+}
+
+impl DnsResponseExtractor {
+    /// Ground extractor_dns.cc:167-185 the ctor. DEVIATIONS: the `Extractor&`
+    /// owner seat rides nothing (block header); the sub-getter append legs are
+    /// a documented wall (block header — LAW #37).
+    pub fn new(tenant: u32, fields: &[String]) -> Self {
+        // cc:168  : ExtractorEvent(ServiceType::DNS, i, t)
+        // ServiceType::DNS rides ServiceType::new() (the port's ServiceType has
+        // no DNS const face; new() is the default seat — cited deviation).
+        let base = ExtractorEvent::new(
+            crate::network_inspectors::extractor::extractor_enums::ServiceType::new(),
+            false,
+            tenant,
+        );
+
+        let mut ex = DnsResponseExtractor { base, resp: None };
+
+        // cc:170-181  for (const auto& f : fields) { append(nts/sip/num, ...) }
+        // The three base append legs ride the landed getter maps. The sub legs
+        // are a documented wall (block header — LAW #37).
+        for f in fields {
+            if ExtractorEvent::append(&mut ex.base.nts_fields, &NTS_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.sip_fields, &SIP_GETTERS, f) {
+                continue;
+            }
+            if ExtractorEvent::append(&mut ex.base.num_fields, &NUM_GETTERS, f) {
+                continue;
+            }
+        }
+
+        // cc:183-184  DataBus::subscribe_global(dns_pub_key,
+        // DnsEventIds::DNS_RESPONSE, new Resp(*this, S_NAME), ...).
+        ex.subscribe_dns_resp_handler();
+        ex
+    }
+
+    /// cc:183-184 — build the dns PubKey + subscribe the Resp handler box.
+    fn subscribe_dns_resp_handler(&mut self) {
+        // The dns publisher name is "dns" (dns_events.h:58 — dns_pub_key =
+        // { "dns", DnsEventIds::num_ids }); the NUL-terminated seat is a
+        // thread_local RefCell<CString>.
+        thread_local! {
+            static DNS_PUB_NAME: std::cell::RefCell<std::ffi::CString> =
+                std::cell::RefCell::new(std::ffi::CString::new("dns").unwrap_or_default());
+        }
+        let pub_ptr: *const i8 = DNS_PUB_NAME.with(|c| c.borrow().as_ptr());
+        let key = PubKey {
+            publisher: pub_ptr,
+            num_events: DnsEventIds::NUM_IDS, // ground DnsEventIds::num_ids = 2 (dns_events.h:54)
+        };
+
+        let mut resp = Box::new(DnsRespHandler::new(
+            DNS_HANDLER_MODULE_NAME.as_ptr() as *const i8,
+        ));
+        DataBus::subscribe_global(
+            &key,
+            DnsEventIds::DNS_RESPONSE,
+            &mut *resp as *mut dyn DataHandler,
+        );
+        self.resp = Some(resp);
+    }
+}
+
+/// Ground extractor_dns.h — the S_NAME-equivalent module name for the dns
+/// extractor's handler (the ground rides S_NAME = "extractor", extractor.h:36).
+pub const DNS_HANDLER_MODULE_NAME: &[u8] = b"extractor\0";
+
+/// The DnsResponseExtractor's ExtractorEventDispatch impl (the ground's
+/// get_field_names is inherited from ExtractorEvent — extractor_dns.h declares
+/// no override, so the base's get_field_names is what the handlers vector
+/// surfaces). The port rides the base's get_field_names (the sub-getter legs
+/// are a documented wall).
+impl crate::network_inspectors::extractor::extractor_service::ExtractorEventDispatch
+    for DnsResponseExtractor
+{
+    fn get_field_names(&mut self) -> Vec<&'static str> {
+        self.base.get_field_names()
+    }
+}
