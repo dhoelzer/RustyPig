@@ -680,6 +680,23 @@ fn session_handle_http2_stream_end_event() {
     assert_eq!(s.api.hsessions[0].stream_id, 99, "cc:1565 remaining stream 99");
 }
 
+/// Ground cc:495-546 update_encrypted_app_id: HTTP->HTTPS, SMTP->SMTPS, etc.
+#[test]
+fn session_update_encrypted_app_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.update_encrypted_app_id(676);  // APP_ID_HTTP
+    assert_eq!(s.misc_app_id, 1122, "cc:509 HTTP->HTTPS");
+    s.update_encrypted_app_id(836);  // APP_ID_SMTP
+    assert_eq!(s.misc_app_id, 1112, "cc:512 SMTP->SMTPS");
+    s.update_encrypted_app_id(1111);  // APP_ID_DDM_SSL guard: HTTP should NOT overwrite
+    // misc_app_id is now 1112 (SMTPS), not DDM_SSL, so HTTP would overwrite
+    // Actually test the guard: set misc to DDM_SSL first
+    s.misc_app_id = 1111;  // APP_ID_DDM_SSL
+    s.update_encrypted_app_id(676);  // APP_ID_HTTP
+    assert_eq!(s.misc_app_id, 1111, "cc:500-505 DDM_SSL guard");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]

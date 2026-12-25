@@ -42,7 +42,7 @@ use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::framework::survivor_flow_data::create_flow_data_id;
 use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
-use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_HTTP2, APP_ID_HTTP3, APP_ID_HTTPS, APP_ID_HTTP_TUNNEL, APP_ID_FTPS, APP_ID_IMAPS, APP_ID_IRCS, APP_ID_QUIC, APP_ID_UNKNOWN};
+use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_HTTP2, APP_ID_HTTP3, APP_ID_HTTPS, APP_ID_HTTP_TUNNEL, APP_ID_FTPS, APP_ID_IMAPS, APP_ID_IRCS, APP_ID_QUIC, APP_ID_UNKNOWN, APP_ID_SMB_OVER_QUIC};
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, ClientAppDetectType, FirstPktAppIdDiscovered, MatchedTlsType,
     SessionServiceSearchState, APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT,
@@ -70,6 +70,24 @@ fn appid_inspector_id() -> u32 {
 
 /// Ground application_ids.h:1002 `APP_ID_HTTP` (ApplicationIds::HTTP = 676).
 pub const APP_ID_HTTP: AppId = ApplicationIds::HTTP as AppId;
+
+/// Ground application_ids.h:868 `APP_ID_SMTP` (ApplicationIds::SMTP = 836).
+pub const APP_ID_SMTP: AppId = ApplicationIds::SMTP as AppId;
+
+/// Ground application_ids.h:893 `APP_ID_TELNET` (ApplicationIds::TELNET = 861).
+pub const APP_ID_TELNET: AppId = ApplicationIds::TELNET as AppId;
+
+/// Ground application_ids.h:208 `APP_ID_FTP_DATA` = 166 (no port enum variant).
+pub const APP_ID_FTP_DATA: AppId = 166;
+
+/// Ground application_ids.h:978 `APP_ID_DDM_SSL` = 1111 (no port enum variant).
+pub const APP_ID_DDM_SSL: AppId = 1111;
+
+/// Ground application_ids.h:987 `APP_ID_MSFT_GC_SSL` = 1120 (no port enum variant).
+pub const APP_ID_MSFT_GC_SSL: AppId = 1120;
+
+/// Ground application_ids.h:988 `APP_ID_SF_APPLIANCE_MGMT` = 1121 (no port enum variant).
+pub const APP_ID_SF_APPLIANCE_MGMT: AppId = 1121;
 /// Ground application_ids.h:993 `APP_ID_SSL_CLIENT` (ApplicationIds::SSLCLIENT = 1296).
 pub const APP_ID_SSL_CLIENT: AppId = ApplicationIds::SSLCLIENT as AppId;
 
@@ -1140,5 +1158,41 @@ impl AppIdSession {
             i += 1;
         }
         // dsessions leg — DOCUMENTED-DEFERRED (no port dsessions map)
+    }
+
+    /// Ground cc:495-546 `void update_encrypted_app_id(AppId service_id)`.
+    pub fn update_encrypted_app_id(&mut self, service_id: AppId) {
+        if service_id == APP_ID_HTTP {
+            if self.misc_app_id == ApplicationIds::NSIIOPS as AppId
+                || self.misc_app_id == APP_ID_DDM_SSL
+                || self.misc_app_id == APP_ID_MSFT_GC_SSL
+                || self.misc_app_id == APP_ID_SF_APPLIANCE_MGMT
+            {
+                return;
+            }
+            self.misc_app_id = APP_ID_HTTPS;
+        } else if service_id == APP_ID_SMTP {
+            self.misc_app_id = ApplicationIds::SMTPS as AppId;
+        } else if service_id == ApplicationIds::NNTP as AppId {
+            self.misc_app_id = ApplicationIds::NNTPS as AppId;
+        } else if service_id == ApplicationIds::IMAP as AppId {
+            self.misc_app_id = ApplicationIds::IMAPS as AppId;
+        } else if service_id == ApplicationIds::SHELL as AppId {
+            self.misc_app_id = ApplicationIds::SSHELL as AppId;
+        } else if service_id == ApplicationIds::LDAP as AppId {
+            self.misc_app_id = ApplicationIds::LDAPS as AppId;
+        } else if service_id == APP_ID_FTP_DATA {
+            self.misc_app_id = ApplicationIds::FTPSDATA as AppId;
+        } else if service_id == ApplicationIds::FTP as AppId {
+            self.misc_app_id = APP_ID_FTPS;
+        } else if service_id == APP_ID_TELNET {
+            self.misc_app_id = ApplicationIds::TELNETS as AppId;
+        } else if service_id == ApplicationIds::IRC as AppId {
+            self.misc_app_id = APP_ID_IRCS;
+        } else if service_id == ApplicationIds::POP3 as AppId {
+            self.misc_app_id = ApplicationIds::POP3S as AppId;
+        } else if service_id == APP_ID_HTTP3 || service_id == APP_ID_SMB_OVER_QUIC {
+            self.misc_app_id = APP_ID_QUIC;
+        }
     }
 }
