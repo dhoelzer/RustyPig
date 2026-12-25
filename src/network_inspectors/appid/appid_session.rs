@@ -45,6 +45,7 @@ use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
 use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, APP_ID_QUIC};
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, FirstPktAppIdDiscovered, MatchedTlsType, SessionServiceSearchState,
+    APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
@@ -180,6 +181,14 @@ pub struct AppIdSession {
     pub client_info_unpublished: bool,
     /// Ground h:915 `AppId client_inferred_service_id = APP_ID_NONE` — folded in.
     pub client_inferred_service_id: AppId,
+    /// Ground h:341 `uint16_t init_pkts_without_reply = 0` — folded in.
+    pub init_pkts_without_reply: u16,
+    /// Ground h:342 `uint16_t resp_pkts_before_init = 0` — folded in.
+    pub resp_pkts_before_init: u16,
+    /// Ground h:350 `uint64_t init_bytes_without_reply = 0` — folded in.
+    pub init_bytes_without_reply: u64,
+    /// Ground h:351 `uint16_t srv_midstream_packet_inspected = 0` — folded in.
+    pub srv_midstream_packet_inspected: u16,
 }
 
 impl AppIdSession {
@@ -250,6 +259,10 @@ impl AppIdSession {
             _stats_seat: (),
             client_info_unpublished: false,
             client_inferred_service_id: APP_ID_NONE,
+            init_pkts_without_reply: 0,
+            resp_pkts_before_init: 0,
+            init_bytes_without_reply: 0,
+            srv_midstream_packet_inspected: 0,
         }
     }
 
@@ -434,5 +447,28 @@ impl AppIdSession {
         self.service_detector = service;
         self.api.service.set_service_port(port);
         0
+    }
+
+    /// Ground h:418 `uint64_t get_session_flags(uint64_t get_flags) const { return
+    /// (flags & get_flags); }`.
+    pub fn get_session_flags(&self, get_flags: u64) -> u64 {
+        self.flags & get_flags
+    }
+
+    /// Ground cc:777-780 `bool is_svc_server_only() const`.
+    pub fn is_svc_server_only(&self) -> bool {
+        self.resp_pkts_before_init > self.odp_ctxt.max_packet_before_server_only
+    }
+
+    /// Ground cc:782-787 `bool is_svc_taking_too_much_time() const`.
+    pub fn is_svc_taking_too_much_time(&self) -> bool {
+        (self.init_pkts_without_reply > self.odp_ctxt.max_packet_service_fail_ignore_bytes
+            || (self.init_pkts_without_reply > self.odp_ctxt.max_packet_before_service_fail
+                && self.init_bytes_without_reply > self.odp_ctxt.max_bytes_before_service_fail))
+    }
+
+    /// Ground cc:789-792 `bool is_midstream_svc_taking_too_much_time() const`.
+    pub fn is_midstream_svc_taking_too_much_time(&self) -> bool {
+        self.srv_midstream_packet_inspected >= self.odp_ctxt.max_midstream_packet_before_service_fail
     }
 }

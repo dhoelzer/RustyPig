@@ -5,6 +5,7 @@
 use snort3::framework::codec::ip_protocol::PROTO_NOT_SET;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
 use snort3::network_inspectors::appid::appid_flow_data::AppIdFlowData;
+use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL};
 use snort3::network_inspectors::appid::appid_session::{APP_ID_HTTP, APP_ID_SSL_CLIENT};
 use snort3::network_inspectors::appid::appid_config::OdpContext;
 use snort3::network_inspectors::appid::appid_session::AppIdSession;
@@ -251,6 +252,49 @@ fn session_add_flow_data_id() {
 
     // Second call returns -1 because service_detector is now set
     assert_eq!(s.add_flow_data_id(80, svc_ptr), -1, "cc:863 already set returns -1");
+}
+
+/// Ground h:418 get_session_flags: returns (flags & get_flags).
+#[test]
+fn session_get_session_flags() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert_eq!(s.get_session_flags(APPID_SESSION_FUTURE_FLOW), 0, "ctor flags = 0");
+    s.flags = APPID_SESSION_FUTURE_FLOW | APPID_SESSION_APP_REINSPECT;
+    assert_eq!(s.get_session_flags(APPID_SESSION_FUTURE_FLOW), APPID_SESSION_FUTURE_FLOW, "h:418 mask");
+    assert_eq!(s.get_session_flags(APPID_SESSION_APP_REINSPECT_SSL), 0, "h:418 not set");
+}
+
+/// Ground cc:777-780 is_svc_server_only: resp_pkts_before_init > max_packet_before_server_only.
+#[test]
+fn session_is_svc_server_only() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(!s.is_svc_server_only(), "cc:779 default 0 > max is false");
+    s.resp_pkts_before_init = odp.max_packet_before_server_only + 1;
+    assert!(s.is_svc_server_only(), "cc:779 above threshold");
+}
+
+/// Ground cc:782-787 is_svc_taking_too_much_time: compound condition.
+#[test]
+fn session_is_svc_taking_too_much_time() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(!s.is_svc_taking_too_much_time(), "cc:784 default false");
+
+    // init_pkts_without_reply > max_packet_service_fail_ignore_bytes
+    s.init_pkts_without_reply = odp.max_packet_service_fail_ignore_bytes + 1;
+    assert!(s.is_svc_taking_too_much_time(), "cc:784 first clause");
+}
+
+/// Ground cc:789-792 is_midstream_svc_taking_too_much_time.
+#[test]
+fn session_is_midstream_svc_taking_too_much_time() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(!s.is_midstream_svc_taking_too_much_time(), "cc:791 default 0 >= max is false when max > 0");
+    s.srv_midstream_packet_inspected = odp.max_midstream_packet_before_service_fail;
+    assert!(s.is_midstream_svc_taking_too_much_time(), "cc:791 at threshold");
 }
 
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
