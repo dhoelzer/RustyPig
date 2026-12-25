@@ -27,7 +27,7 @@ use std::path::Path;
 
 use snort3::host_tracker::host_tracker::{
     set_info_str, DeviceFingerprint, HostApplication, HostApplicationInfo, HostClient, HostMac,
-    HostMac_t, HostType, PayloadVector, INFO_SIZE, MAC_SIZE, ZERO_MAC,
+    HostMac_t, HostTracker, HostType, PayloadVector, INFO_SIZE, MAC_SIZE, ZERO_MAC,
 };
 use snort3::network_inspectors::appid::appid_session_api::APP_ID_NONE;
 use snort3::network_inspectors::appid::application_ids::AppId;
@@ -477,3 +477,306 @@ fn payload_typedef_faces() {
     let _appid: AppId = 0; // AppId = i32 (application_ids.rs:16)
     assert_eq!(APP_ID_NONE, 0, "APP_ID_NONE == 0 (application_ids.h:42 NONE=0)");
 }
+
+// ===========================================================================
+// U2 — the `HostTracker` CLASS twin (src/host_tracker/host_tracker.rs U2
+// landing; ground h:202-519 + the cc bodies). Clock driving follows the
+// rna_mac_cache_parity_test.rs:181-214 face (packet_time_update). All
+// clock values ride `packet_time() + offset` (NOT absolute constants) so
+// the tests hold under ANY libtest thread/order arrangement: the
+// packet_time_update forward-clamp (packet_time.rs:96-106, only moves
+// forward) then never bites. NOTE the cc bodies stamp the HOST's
+// `last_seen` member (cc:127/132/155/285), not the clock — advancing the
+// clock alone does NOT move a mac timestamp; `update_last_seen()` does.
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// (a) ctor: last_seen/nat_count_start from packet_time + NSDMI faces +
+// visibility default (cc:49-54)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_ctor_seeds_from_packet_time() {
+    use snort3::time::packet_time::packet_time;
+
+    let ht = HostTracker::new();
+    // cc:52 `last_seen = nat_count_start = (uint32_t) packet_time();` —
+    // read the clock right after construction (thread-local, no update in
+    // between) so the assert holds on ANY harness thread.
+    let t = packet_time() as u32;
+    assert_eq!(ht.get_last_seen(), t, "ctor last_seen = packet_time() (cc:52)");
+    // the NSDMI faces (h:450-488):
+    assert_eq!(ht.get_hops(), 255, "hops NSDMI ~0 = 255 (h:450)");
+    assert_eq!(ht.get_last_event(), u32::MAX, "last_event NSDMI ~0 = u32::MAX (h:452)");
+    assert_eq!(ht.get_host_type(), HostType::Host, "host_type NSDMI HOST (h:476)");
+    // cc:53 `visibility = host_cache.get_valid_id(0);` — host_cache is a
+    // LATER unit; the landing substitutes visibility=0 with cite (dev-10).
+    // (No public reader in U2; pinned structurally: the landing compiles
+    // with the seat seeded 0.)
+}
+
+// ---------------------------------------------------------------------------
+// (b) update_last_seen advances last_seen from packet_time (cc:56-61)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_update_last_seen_follows_clock() {
+    use snort3::file_api::file_lib::TimeVal;
+    use snort3::time::packet_time::{packet_time, packet_time_update};
+
+    let base = packet_time();
+    packet_time_update(&TimeVal { tv_sec: base + 1, tv_usec: 0 });
+    let ht = HostTracker::new();
+    let t0 = packet_time() as u32;
+    assert_eq!(ht.get_last_seen(), t0, "ctor seeds from clock (cc:52)");
+
+    // cc:58-60 `lock_guard; last_seen = (uint32_t) packet_time();`
+    packet_time_update(&TimeVal { tv_sec: base + 2, tv_usec: 0 });
+    ht.update_last_seen();
+    let t1 = packet_time() as u32;
+    assert!(t1 > t0, "clock moved forward");
+    assert_eq!(ht.get_last_seen(), t1, "update_last_seen = packet_time() (cc:60)");
+}
+
+// ---------------------------------------------------------------------------
+// (c) update_last_event: 0 falls back to last_seen; nonzero takes `time`
+// (cc:63-67)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_update_last_event_faces() {
+    use snort3::file_api::file_lib::TimeVal;
+    use snort3::time::packet_time::{packet_time, packet_time_update};
+
+    let base = packet_time();
+    packet_time_update(&TimeVal { tv_sec: base + 1, tv_usec: 0 });
+    let ht = HostTracker::new();
+
+    // h:218 default arg `time = 0` (Rust face: pass 0 explicitly).
+    // cc:66 `last_event = time ? time : last_seen;` — 0 -> last_seen.
+    ht.update_last_event(0);
+    assert_eq!(ht.get_last_event(), ht.get_last_seen(), "time=0 -> last_seen (cc:66)");
+
+    // nonzero time -> last_event = time (cc:66)
+    ht.update_last_event(999);
+    assert_eq!(ht.get_last_event(), 999, "time=999 -> last_event (cc:66)");
+
+    // the fallback tracks a NEW last_seen: advance clock + re-apply 0
+    packet_time_update(&TimeVal { tv_sec: base + 2, tv_usec: 0 });
+    ht.update_last_seen();
+    assert!(ht.get_last_seen() > (base + 1) as u32, "clock advanced past ctor time");
+    ht.update_last_event(0);
+    assert_eq!(ht.get_last_event(), ht.get_last_seen(), "fallback follows updated last_seen (cc:66)");
+}
+
+// ---------------------------------------------------------------------------
+// (d) get_network_protos / get_xport_protos filter on `.second` (h:225-244)
+// + add_network_proto / add_xport_proto set logic (cc:69-111)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_proto_sets() {
+    let ht = HostTracker::new();
+
+    // cc:87-88 new proto -> push (type, true), return true
+    assert!(ht.add_network_proto(6), "add_network_proto(6) new -> true (cc:88)");
+    assert!(ht.add_network_proto(17), "add_network_proto(17) new -> true (cc:88)");
+    // cc:77-78 already visible -> false
+    assert!(!ht.add_network_proto(6), "add_network_proto(6) visible -> false (cc:78)");
+    // h:227-232 filter: only visible protos (all three are visible here)
+    assert_eq!(ht.get_network_protos(), vec![6u16, 17u16], "get_network_protos (h:232)");
+
+    // xport face (u8 keys; the h:242 emplace_back widens to u16 in the
+    // vector<uint16_t> return)
+    assert!(ht.add_xport_proto(17), "add_xport_proto(17) new -> true (cc:110)");
+    assert!(!ht.add_xport_proto(17), "add_xport_proto(17) visible -> false (cc:100)");
+    assert!(ht.add_xport_proto(6), "add_xport_proto(6) new -> true (cc:110)");
+    assert_eq!(ht.get_xport_protos(), vec![17u16, 6u16], "get_xport_protos (h:243)");
+
+    // NOTE: the cc:80-81 invisible branch (proto.second false -> set true,
+    // true) is UNREACHABLE in U2 — the only setter that could flip
+    // second=false is set_network_proto_visibility cc:936 (deferred, U3).
+}
+
+// ---------------------------------------------------------------------------
+// (e) add_mac / get_hostmac / get_last_seen_mac round-trip
+// (cc:113-159 / cc:202-220 / cc:222-239)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_mac_round_trip() {
+    use snort3::file_api::file_lib::TimeVal;
+    use snort3::time::packet_time::{packet_time, packet_time_update};
+
+    let base = packet_time();
+    packet_time_update(&TimeVal { tv_sec: base + 1, tv_usec: 0 });
+    let ht = HostTracker::new();
+    let mac_a = [0xAAu8, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF];
+    let mac_b = [0x11u8, 0x22, 0x33, 0x44, 0x55, 0x66];
+    let ctor_ls = ht.get_last_seen();
+
+    // cc:115 zero guard: add_mac(zero_mac, ...) -> false
+    assert!(!ht.add_mac(&ZERO_MAC, 5, 0), "add_mac zero_mac -> false (cc:115)");
+    // cc:155-158 new mac -> push + num_visible_macs++, true
+    assert!(ht.add_mac(&mac_a, 5, 0), "add_mac new -> true (cc:158)");
+
+    // cc:202-220 get_hostmac round-trip (base-class slice face, dev 4)
+    let mut hm = HostMac::default();
+    assert!(ht.get_hostmac(&mac_a, &mut hm), "get_hostmac visible match -> true (cc:216)");
+    assert_eq!(hm.ttl, 5, "round-trip ttl (cc:215)");
+    assert_eq!(hm.mac, mac_a, "round-trip mac (cc:215)");
+    assert_eq!(hm.primary, 0, "round-trip primary (cc:215)");
+    assert_eq!(hm.last_seen, ctor_ls, "round-trip last_seen == ctor time (cc:155)");
+
+    // cc:219 no match -> false
+    assert!(!ht.get_hostmac(&mac_b, &mut hm), "get_hostmac no match -> false (cc:219)");
+    // cc:204 zero guard -> false
+    assert!(!ht.get_hostmac(&ZERO_MAC, &mut hm), "get_hostmac zero_mac -> false (cc:204)");
+
+    // cc:125-128: re-add a VISIBLE mac -> false, but last_seen REFRESHES.
+    // NOTE: the stamp rides the HOST's last_seen member, so advance the
+    // clock AND call update_last_seen() (cc:60) to move it.
+    packet_time_update(&TimeVal { tv_sec: base + 2, tv_usec: 0 });
+    ht.update_last_seen();
+    assert!(!ht.add_mac(&mac_a, 9, 1), "re-add visible -> false (cc:128)");
+    let mut hm2 = HostMac::default();
+    assert!(ht.get_hostmac(&mac_a, &mut hm2));
+    assert_eq!(hm2.ttl, 5, "visible re-add does NOT change ttl (cc:127 touches last_seen only)");
+    assert_eq!(hm2.last_seen, ht.get_last_seen(), "visible re-add refreshes last_seen (cc:127)");
+    assert!(hm2.last_seen > ctor_ls, "the refresh actually moved the stamp");
+
+    // cc:222-239 get_last_seen_mac: max last_seen over VISIBLE macs.
+    // mac_a holds the newest stamp now (the only mac) -> it wins.
+    let mut out = [0u8; MAC_SIZE];
+    let r = ht.get_last_seen_mac(&mut out);
+    assert_eq!(r, mac_a, "get_last_seen_mac -> mac_a (newest visible, cc:228)");
+    assert_eq!(out, mac_a, "out-param copied (cc:234)");
+
+    // add mac_b stamped with a NEWER host last_seen -> mac_b wins
+    packet_time_update(&TimeVal { tv_sec: base + 3, tv_usec: 0 });
+    ht.update_last_seen();
+    assert!(ht.add_mac(&mac_b, 3, 0), "add_mac mac_b -> true");
+    let mut out2 = [0u8; MAC_SIZE];
+    assert_eq!(ht.get_last_seen_mac(&mut out2), mac_b, "mac_b stamped newer -> wins (cc:228)");
+
+    // cc:238: an EMPTY tracker returns zero_mac (max_hm == nullptr)
+    let empty = HostTracker::new();
+    let mut out3 = [0u8; MAC_SIZE];
+    assert_eq!(empty.get_last_seen_mac(&mut out3), ZERO_MAC, "empty -> zero_mac (cc:238)");
+    assert_eq!(out3, ZERO_MAC, "zero_mac copied to out-param");
+}
+
+// ---------------------------------------------------------------------------
+// (f) make_primary flips primary false->true; cc:285 refreshes last_seen
+// BEFORE the primary check; second call returns false (cc:263-293)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_make_primary() {
+    use snort3::file_api::file_lib::TimeVal;
+    use snort3::time::packet_time::{packet_time, packet_time_update};
+
+    let base = packet_time();
+    packet_time_update(&TimeVal { tv_sec: base + 1, tv_usec: 0 });
+    let ht = HostTracker::new();
+    let mac = [0x01u8, 0x02, 0x03, 0x04, 0x05, 0x06];
+    let ctor_ls = ht.get_last_seen();
+
+    assert!(!ht.make_primary(&ZERO_MAC), "make_primary zero_mac -> false (cc:265)");
+    assert!(!ht.make_primary(&mac), "make_primary no match -> false (cc:283)");
+    assert!(ht.add_mac(&mac, 4, 0), "add_mac primary=0");
+
+    // cc:285 refreshes last_seen FIRST (to the HOST member — advance the
+    // clock + update_last_seen so the refresh is observable), then
+    // cc:286-289 flips primary
+    packet_time_update(&TimeVal { tv_sec: base + 2, tv_usec: 0 });
+    ht.update_last_seen();
+    assert!(ht.make_primary(&mac), "make_primary false->true -> true (cc:289)");
+    let mut hm = HostMac::default();
+    assert!(ht.get_hostmac(&mac, &mut hm));
+    assert_eq!(hm.primary, 1, "primary flipped to 1 (cc:288)");
+    assert_eq!(hm.last_seen, ht.get_last_seen(), "cc:285 refreshed last_seen");
+    assert!(hm.last_seen > ctor_ls, "the cc:285 refresh actually moved the stamp");
+
+    // cc:286-292: already primary -> false (even though last_seen refreshes)
+    packet_time_update(&TimeVal { tv_sec: base + 3, tv_usec: 0 });
+    ht.update_last_seen();
+    assert!(!ht.make_primary(&mac), "already primary -> false (cc:292)");
+    let mut hm2 = HostMac::default();
+    assert!(ht.get_hostmac(&mac, &mut hm2));
+    assert_eq!(hm2.last_seen, ht.get_last_seen(), "cc:285 refresh happens even on the false face");
+}
+
+// ---------------------------------------------------------------------------
+// (g) update_mac_ttl — THE CODE FACE IS A RAISE (cc:251 `hm.ttl < new_ttl`),
+// NOT the "decreased" the stale h:275 comment claims. This test PINS THE
+// CODE: raise allowed, lower/none/equal rejected (cc:251-257).
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_update_mac_ttl_raises_not_decreases() {
+    let ht = HostTracker::new();
+    let mac = [0xDEu8, 0xAD, 0xBE, 0xEF, 0x00, 0x01];
+    assert!(ht.add_mac(&mac, 5, 0), "add_mac ttl=5");
+
+    // cc:243 zero guard -> false
+    assert!(!ht.update_mac_ttl(&ZERO_MAC, 9), "update_mac_ttl zero_mac -> false (cc:243)");
+    // cc:260 no match -> false
+    assert!(!ht.update_mac_ttl(&[9u8; MAC_SIZE], 9), "update_mac_ttl no match -> false (cc:260)");
+
+    // RAISE face: ttl 5 -> 9 (cc:251 `hm.ttl < new_ttl`) -> true
+    assert!(ht.update_mac_ttl(&mac, 9), "raise 5->9 -> true (cc:251-254)");
+    let mut hm = HostMac::default();
+    assert!(ht.get_hostmac(&mac, &mut hm));
+    assert_eq!(hm.ttl, 9, "ttl raised to 9 (cc:253)");
+
+    // the stale-comment face the h:275 comment would imply: LOWERING is
+    // REJECTED by the code (cc:251 `<` is false, cc:257 -> false)
+    assert!(!ht.update_mac_ttl(&mac, 3), "lower 9->3 rejected (cc:251/257 — h:275 comment is stale)");
+    let mut hm2 = HostMac::default();
+    assert!(ht.get_hostmac(&mac, &mut hm2));
+    assert_eq!(hm2.ttl, 9, "ttl unchanged after rejected lower");
+
+    // equal ttl -> false (strict `<`)
+    assert!(!ht.update_mac_ttl(&mac, 9), "equal ttl -> false (strict <, cc:251)");
+}
+
+// ---------------------------------------------------------------------------
+// (h) set_host_type / get_host_type round-trip (h:246-256)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_host_type_round_trip() {
+    let ht = HostTracker::new();
+    assert_eq!(ht.get_host_type(), HostType::Host, "default HOST (h:476)");
+    ht.set_host_type(HostType::Router);
+    assert_eq!(ht.get_host_type(), HostType::Router, "round-trip Router (h:249/255)");
+    ht.set_host_type(HostType::Lb);
+    assert_eq!(ht.get_host_type(), HostType::Lb, "round-trip Lb");
+}
+
+// ---------------------------------------------------------------------------
+// hops face: update_hops / reset_hops_if_primary (h:264-268 / cc:295-309)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_hops_face() {
+    let ht = HostTracker::new();
+    assert_eq!(ht.get_hops(), 255, "hops NSDMI ~0 (h:450)");
+
+    // cc:299-308: no primary mac -> false, hops untouched
+    assert!(!ht.reset_hops_if_primary(), "no primary -> false (cc:308)");
+    assert_eq!(ht.get_hops(), 255, "hops untouched");
+
+    // cc:299-305: primary+visible mac present, hops != 0 -> hops = 0, true
+    let mac = [0xC0u8, 0xFF, 0xEE, 0x00, 0x00, 0x01];
+    assert!(ht.add_mac(&mac, 1, 0));
+    assert!(ht.make_primary(&mac), "make mac primary");
+    assert!(ht.reset_hops_if_primary(), "primary + hops!=0 -> true (cc:305)");
+    assert_eq!(ht.get_hops(), 0, "hops reset to 0 (cc:304)");
+    // cc:302-303: hops already 0 -> false
+    assert!(!ht.reset_hops_if_primary(), "hops already 0 -> false (cc:303)");
+
+    // update_hops (h:267) then reset again -> true
+    ht.update_hops(3);
+    assert_eq!(ht.get_hops(), 3, "update_hops (h:267)");
+    assert!(ht.reset_hops_if_primary(), "primary still present -> true (cc:305)");
+    assert_eq!(ht.get_hops(), 0, "hops reset again");
+}
+
+// ---------------------------------------------------------------------------
+// (i) ground md5/line identity pin — already covered by
+// host_tracker_ground_identity() above (h 524 L / cc 1405 L, both md5s),
+// unchanged by U2; re-pinned there.
+// ---------------------------------------------------------------------------
