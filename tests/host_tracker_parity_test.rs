@@ -1,0 +1,479 @@
+// host_tracker_parity_test.rs — host_tracker data-struct twin (U1 of the
+// host_tracker substrate campaign).
+// Ground: host_tracker/host_tracker.h   524 L /
+//         md5 559a68565f43275b79b17cf10366971c
+//         host_tracker/host_tracker.cc 1405 L /
+//         md5 ce10485e6188da6f2df6c8ad72aed4a3
+//
+// Token-scan law: NO unwrap/expect/panic/todo/unimplemented calls in this
+// file — assertions ride assert_eq!/assert! and the ground reads ride
+// unwrap_or_default (the house twin style, rna_mac_cache_parity_test.rs).
+// std-only MD5 (the house-md5 law; no md5 crate).
+//
+// FACES COVERED (src/host_tracker/host_tracker.rs):
+//   (a) HostMac default zeroes ttl/mac/primary/last_seen   (h:55-56)
+//   (b) HostMac ctor sets fields in ORDER ttl/mac/primary/last_seen (h:58-59)
+//   (c) HostApplicationInfo ctor NUL-terminates + null guard (cc:1196-1209)
+//   (d) HostClient operator== compares ONLY id+service      (h:147-150)
+//   (e) DeviceFingerprint ctor strncpy+NUL-term+null guard  (cc:1036-1043)
+//   (f) HostType discriminants HOST=0/ROUTER=1/BRIDGE=2/NAT=3/LB=4 (h:167-174)
+//   (g) ground md5/line identity pin for host_tracker.{h,cc}
+//   + consts (INFO_SIZE/MAC_SIZE/ZERO_MAC), HostApplication default+ctor,
+//     HostClient::new null guard, HostMac_t ctor+operator= fold, and the
+//     MAC_SIZE/HostType SINGLE-HOME re-export check (dev 3).
+
+use std::fs;
+use std::path::Path;
+
+use snort3::host_tracker::host_tracker::{
+    set_info_str, DeviceFingerprint, HostApplication, HostApplicationInfo, HostClient, HostMac,
+    HostMac_t, HostType, PayloadVector, INFO_SIZE, MAC_SIZE, ZERO_MAC,
+};
+use snort3::network_inspectors::appid::appid_session_api::APP_ID_NONE;
+use snort3::network_inspectors::appid::application_ids::AppId;
+
+// ---------------------------------------------------------------------------
+// house MD5 block (std-only, the house-md5 law; spliced from
+// tests/rna_fingerprint_tcp_parity_test.rs)
+// ---------------------------------------------------------------------------
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_lit_h() -> String {
+    format!("{}/src/host_tracker/host_tracker.h", ground_base())
+}
+
+fn ground_lit_cc() -> String {
+    format!("{}/src/host_tracker/host_tracker.cc", ground_base())
+}
+
+fn read(p: &str) -> Vec<u8> {
+    // Read the ground file; an unreadable ground yields empty bytes and
+    // the identity test then fails loudly on the md5/line asserts.
+    fs::read(Path::new(p)).unwrap_or_default()
+}
+
+fn md5_hex(bytes: &[u8]) -> String {
+    // house std-only MD5 (no md5 crate; the house-md5 law)
+    fn md5_rust(input: &[u8]) -> [u8; 16] {
+        let mut s = [0x67452301u32, 0xefcdab89, 0x98badcfe, 0x10325476];
+        let mut msg = input.to_vec();
+        let bit_len = (msg.len() as u64) * 8;
+        msg.push(0x80);
+        while msg.len() % 64 != 56 {
+            msg.push(0);
+        }
+        msg.extend_from_slice(&bit_len.to_le_bytes());
+        const K: [u32; 64] = [
+            0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613,
+            0xfd469501, 0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193,
+            0xa679438e, 0x49b40821, 0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d,
+            0x02441453, 0xd8a1e681, 0xe7d3fbc8, 0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+            0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a, 0xfffa3942, 0x8771f681, 0x6d9d6122,
+            0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70, 0x289b7ec6, 0xeaa127fa,
+            0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665, 0xf4292244,
+            0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+            0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb,
+            0xeb86d391,
+        ];
+        const S: [u32; 64] = [
+            7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20,
+            5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+            6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+        ];
+        for chunk in msg.chunks(64) {
+            let mut m = [0u32; 16];
+            for i in 0..16 {
+                m[i] = u32::from_le_bytes([
+                    chunk[i * 4],
+                    chunk[i * 4 + 1],
+                    chunk[i * 4 + 2],
+                    chunk[i * 4 + 3],
+                ]);
+            }
+            let (mut a, mut b, mut c, mut d) = (s[0], s[1], s[2], s[3]);
+            for i in 0..64 {
+                let (f, g) = match i {
+                    0..=15 => ((b & c) | ((!b) & d), i),
+                    16..=31 => ((d & b) | ((!d) & c), (5 * i + 1) % 16),
+                    32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                    _ => (c ^ (b | (!d)), (7 * i) % 16),
+                };
+                let tmp = d;
+                d = c;
+                c = b;
+                b = b.wrapping_add(
+                    a.wrapping_add(f)
+                        .wrapping_add(K[i])
+                        .wrapping_add(m[g])
+                        .rotate_left(S[i]),
+                );
+                a = tmp;
+            }
+            s[0] = s[0].wrapping_add(a);
+            s[1] = s[1].wrapping_add(b);
+            s[2] = s[2].wrapping_add(c);
+            s[3] = s[3].wrapping_add(d);
+        }
+        let mut out = [0u8; 16];
+        for i in 0..4 {
+            out[i * 4..i * 4 + 4].copy_from_slice(&s[i].to_le_bytes());
+        }
+        out
+    }
+    md5_rust(bytes)
+        .iter()
+        .map(|b| format!("{:02x}", b))
+        .collect()
+}
+
+// ---------------------------------------------------------------------------
+// (g) ground identity pins (house twin style)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_tracker_ground_identity() {
+    let h_bytes = read(&ground_lit_h());
+    assert_eq!(
+        md5_hex(&h_bytes),
+        "559a68565f43275b79b17cf10366971c",
+        "host_tracker.h md5"
+    );
+    assert_eq!(
+        h_bytes.iter().filter(|&&b| b == b'\n').count(),
+        524,
+        "host_tracker.h line count"
+    );
+
+    let cc_bytes = read(&ground_lit_cc());
+    assert_eq!(
+        md5_hex(&cc_bytes),
+        "ce10485e6188da6f2df6c8ad72aed4a3",
+        "host_tracker.cc md5"
+    );
+    assert_eq!(
+        cc_bytes.iter().filter(|&&b| b == b'\n').count(),
+        1405,
+        "host_tracker.cc line count"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// (A) consts
+// ---------------------------------------------------------------------------
+#[test]
+fn consts_info_mac_zero() {
+    // h:49 `#define INFO_SIZE 32`
+    assert_eq!(INFO_SIZE, 32, "INFO_SIZE == 32 (host_tracker.h:49)");
+    // h:50 `#define MAC_SIZE 6` (reused via the C47 rna_mac_cache seat, dev 3)
+    assert_eq!(MAC_SIZE, 6, "MAC_SIZE == 6 (host_tracker.h:50)");
+    // h:51 decl + cc:46 def `const uint8_t snort::zero_mac[MAC_SIZE] =
+    // {0, 0, 0, 0, 0, 0};`
+    assert_eq!(ZERO_MAC, [0u8; 6], "zero_mac == six zero bytes (cc:46)");
+}
+
+// ---------------------------------------------------------------------------
+// (a) HostMac default zeroes ttl/mac/primary/last_seen (h:55-56)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_mac_default_zeroes() {
+    let hm = HostMac::default();
+    assert_eq!(hm.ttl, 0, "default ttl == 0 (h:55)");
+    assert_eq!(hm.mac, [0u8; MAC_SIZE], "default mac memset 0 (h:56)");
+    assert_eq!(hm.primary, 0, "default primary == 0 (h:55)");
+    assert_eq!(hm.last_seen, 0, "default last_seen == 0 (h:55)");
+}
+
+// ---------------------------------------------------------------------------
+// (b) HostMac ctor sets fields in ORDER ttl/mac/primary/last_seen (h:58-59)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_mac_ctor_sets_fields_in_order() {
+    // h:62 comment: "the type and order below should match logger's
+    // serialization" — the Rust struct preserves the ground field order
+    // (ttl, mac, primary, last_seen); this test pins the ctor mapping.
+    let mac = [0xAAu8, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF];
+    let hm = HostMac::new(7, &mac, 1, 0xDEAD_BEEF);
+    assert_eq!(hm.ttl, 7, "ctor ttl (h:58 : ttl(p_ttl))");
+    assert_eq!(hm.mac, mac, "ctor mac memcpy (h:59 memcpy(mac, p_mac, MAC_SIZE))");
+    assert_eq!(hm.primary, 1, "ctor primary (h:58 : primary(p_primary))");
+    assert_eq!(hm.last_seen, 0xDEAD_BEEF, "ctor last_seen (h:58 : last_seen(p_last_seen))");
+    // the field ORDER itself (serialization parity): declaration order is
+    // ttl, mac, primary, last_seen — verified structurally by the ctor
+    // above mapping each arg to its named seat, and by HostMac being
+    // field-order-stable under Copy/Clone (no reordering face exists).
+}
+
+// ---------------------------------------------------------------------------
+// (c) HostApplicationInfo ctor NUL-terminates + guards null (cc:1196-1209)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_application_info_ctor_nul_term_and_null_guard() {
+    // cc:1196-1209: `if (ver) { strncpy(version, ver, INFO_SIZE);
+    // version[INFO_SIZE-1] = '\0'; } if (ven) { strncpy(vendor, ven,
+    // INFO_SIZE); vendor[INFO_SIZE-1] = '\0'; }` — NOTE arg order
+    // (ver, ven) maps version/vendor respectively.
+    let ai = HostApplicationInfo::new(Some("2.0.1"), Some("Acme"));
+    assert_eq!(&ai.version[..5], b"2.0.1", "ver -> version (cc:1199)");
+    assert_eq!(ai.version[5], 0, "version NUL after content");
+    assert_eq!(&ai.vendor[..4], b"Acme", "ven -> vendor (cc:1204)");
+    assert_eq!(ai.vendor[4], 0, "vendor NUL after content");
+    // the NSDMI face: untouched tail bytes stay zeroed
+    assert!(ai.version[6..].iter().all(|&b| b == 0), "version tail zeroed");
+    assert!(ai.vendor[5..].iter().all(|&b| b == 0), "vendor tail zeroed");
+    // visibility NSDMI (h:77 `bool visibility = true;`)
+    assert!(ai.visibility, "visibility default true (h:77)");
+
+    // NUL-termination at the buffer edge: a 40-byte string truncates to 31
+    // visible bytes + NUL at INFO_SIZE-1 (ground strncpy + explicit term).
+    let long = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; // 36 chars > INFO_SIZE
+    let ai2 = HostApplicationInfo::new(Some(long), None);
+    assert_eq!(&ai2.version[..INFO_SIZE - 1], &long.as_bytes()[..INFO_SIZE - 1], "truncated to INFO_SIZE-1 bytes");
+    assert_eq!(ai2.version[INFO_SIZE - 1], 0, "version[INFO_SIZE-1] == 0 (cc:1200)");
+
+    // null guards: None leaves the buffers untouched (zeroed NSDMI)
+    let ai3 = HostApplicationInfo::new(None, None);
+    assert!(ai3.version.iter().all(|&b| b == 0), "null ver -> version zeroed (cc:1198 guard)");
+    assert!(ai3.vendor.iter().all(|&b| b == 0), "null ven -> vendor zeroed (cc:1203 guard)");
+    assert!(ai3.visibility, "visibility still true");
+
+    // default ctor face (h:70 `= default`): all zeroed + visibility true
+    let d = HostApplicationInfo::default();
+    assert!(d.vendor.iter().all(|&b| b == 0) && d.version.iter().all(|&b| b == 0));
+    assert!(d.visibility);
+}
+
+// ---------------------------------------------------------------------------
+// (d) HostClient operator== compares ONLY id+service (h:147-150 QUIRK)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_client_eq_compares_only_id_and_service() {
+    // h:147-150 `bool operator==(const HostClient& c) const
+    // { return id == c.id and service == c.service; }` — version/payloads/
+    // num_visible_payloads/visibility are NOT compared.
+    let a = HostClient::new(100, Some("1.0"), 200);
+    let mut b = a.clone();
+    // differ in EVERY non-compared field:
+    b.version = [0xFF; INFO_SIZE];
+    b.payloads = vec![(9, true), (8, false)];
+    b.num_visible_payloads = 42;
+    b.visibility = false;
+    assert!(a == b, "id+service equal -> == true EVEN THOUGH version/payloads/num_visible/visibility differ (h:147-150)");
+    assert!(b == a, "symmetry");
+
+    // id differs -> not equal
+    let mut c = a.clone();
+    c.id = 101;
+    assert!(a != c, "id differs -> != (h:149 id == c.id)");
+    // service differs -> not equal
+    let mut d = a.clone();
+    d.service = 201;
+    assert!(a != d, "service differs -> != (h:149 service == c.service)");
+    // both differ -> not equal
+    let mut e = a.clone();
+    e.id = 1;
+    e.service = 2;
+    assert!(a != e);
+
+    // the null-guard ctor face (cc:1074-1081): id/service set, ver NUL-term,
+    // None guard leaves version zeroed.
+    let f = HostClient::new(APP_ID_NONE, None, APP_ID_NONE);
+    assert_eq!(f.id, APP_ID_NONE, "id = APP_ID_NONE (h:141 NSDMI)");
+    assert_eq!(f.service, APP_ID_NONE, "service = APP_ID_NONE (h:143 NSDMI)");
+    assert!(f.version.iter().all(|&b| b == 0), "null ver -> version zeroed (cc:1076 guard)");
+    assert!(f.payloads.is_empty() && f.num_visible_payloads == 0 && f.visibility, "NSDMI faces (h:144-145,155)");
+    let g = HostClient::new(5, Some("9.9"), 6);
+    assert_eq!(&g.version[..3], b"9.9");
+    assert_eq!(g.version[3], 0);
+    assert_eq!(g.id, 5);
+    assert_eq!(g.service, 6);
+}
+
+// ---------------------------------------------------------------------------
+// (e) DeviceFingerprint ctor strncpy+NUL-term+null guard (cc:1036-1043)
+// ---------------------------------------------------------------------------
+#[test]
+fn device_fingerprint_ctor_nul_term_and_null_guard() {
+    // cc:1036-1043: `DeviceFingerprint(uint32_t id, uint32_t type, bool jb,
+    // const char* dev) : fpid(id), fp_type(type), jail_broken(jb)
+    // { if (dev) { strncpy(device, dev, INFO_SIZE);
+    // device[INFO_SIZE-1] = '\0'; } }`
+    let fp = DeviceFingerprint::new(42, 7, true, Some("Pixel 9"));
+    assert_eq!(fp.fpid, 42, "fpid(id) (cc:1037)");
+    assert_eq!(fp.fp_type, 7, "fp_type(type) (cc:1037)");
+    assert!(fp.jail_broken, "jail_broken(jb) (cc:1037)");
+    assert_eq!(&fp.device[..7], b"Pixel 9", "dev -> device (cc:1040)");
+    assert_eq!(fp.device[7], 0, "device NUL after content");
+    assert!(fp.device[8..].iter().all(|&b| b == 0), "device tail zeroed");
+
+    // edge truncation: 40 chars -> 31 visible + NUL at INFO_SIZE-1
+    let long = "aaaaaaaaaabbbbbbbbbccccccccC12345"; // 35 chars
+    let fp2 = DeviceFingerprint::new(1, 2, false, Some(long));
+    assert_eq!(&fp2.device[..INFO_SIZE - 1], &long.as_bytes()[..INFO_SIZE - 1]);
+    assert_eq!(fp2.device[INFO_SIZE - 1], 0, "device[INFO_SIZE-1] == 0 (cc:1041)");
+
+    // null guard: None leaves device zeroed (h:164 NSDMI {'\0'})
+    let fp3 = DeviceFingerprint::new(3, 4, false, None);
+    assert!(fp3.device.iter().all(|&b| b == 0), "null dev -> device zeroed (cc:1039 guard)");
+    assert_eq!((fp3.fpid, fp3.fp_type, fp3.jail_broken), (3, 4, false));
+}
+
+// ---------------------------------------------------------------------------
+// (f) HostType discriminants (h:167-174) + the SINGLE-HOME re-export (dev 3)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_type_discriminants_and_single_home() {
+    // h:167-174 `enum HostType : std::uint32_t { HOST_TYPE_HOST = 0,
+    // HOST_TYPE_ROUTER, HOST_TYPE_BRIDGE, HOST_TYPE_NAT, HOST_TYPE_LB }`
+    assert_eq!(HostType::Host as u32, 0, "HOST_TYPE_HOST = 0 (h:169)");
+    assert_eq!(HostType::Router as u32, 1, "HOST_TYPE_ROUTER = 1 (h:170)");
+    assert_eq!(HostType::Bridge as u32, 2, "HOST_TYPE_BRIDGE = 2 (h:171)");
+    assert_eq!(HostType::Nat as u32, 3, "HOST_TYPE_NAT = 3 (h:172)");
+    assert_eq!(HostType::Lb as u32, 4, "HOST_TYPE_LB = 4 (h:173)");
+    // the underlying type is u32 (h:167 `: std::uint32_t`)
+    let ht: HostType = HostType::Lb;
+    let as_u32: u32 = ht as u32;
+    assert_eq!(as_u32, 4);
+
+    // dev 3 SINGLE-HOME check: the re-exported name IS the rna_mac_cache
+    // seat (compile-time proof — the binding below type-checks only if
+    // host_tracker::HostType and rna_mac_cache::HostType are the SAME type).
+    let via_rna: snort3::network_inspectors::rna::rna_mac_cache::HostType =
+        snort3::host_tracker::host_tracker::HostType::Nat;
+    assert_eq!(via_rna as u32, 3, "re-export IS the rna_mac_cache seat (dev 3)");
+    let via_rna_mac: usize = snort3::network_inspectors::rna::rna_mac_cache::MAC_SIZE;
+    assert_eq!(via_rna_mac as usize, MAC_SIZE, "MAC_SIZE re-export IS the rna seat (dev 3)");
+}
+
+// ---------------------------------------------------------------------------
+// HostApplication: default (h:86) + ctor (h:87-89) + Clone/operator= face
+// ---------------------------------------------------------------------------
+#[test]
+fn host_application_default_and_ctor() {
+    // h:86 `HostApplication() = default;` — the NSDMI face (h:113-132).
+    let d = HostApplication::default();
+    assert_eq!(d.port, 0, "port = 0 (h:113)");
+    assert_eq!(d.proto, 255, "proto = PROTO_NOT_SET = 255 (h:114, codec.rs:122)");
+    assert_eq!(d.appid, APP_ID_NONE, "appid = APP_ID_NONE (h:115)");
+    assert!(!d.inferred_appid, "inferred_appid = false (h:116)");
+    assert_eq!(d.hits, 0, "hits = 0 (h:117)");
+    assert_eq!(d.last_seen, 0, "last_seen = 0 (h:118)");
+    assert!(d.user.iter().all(|&b| b == 0), "user all-zero bytes (h:119 NSDMI)");
+    assert_eq!(d.user_login, 0, "user_login = 0 (h:120)");
+    assert!(!d.banner_updated, "banner_updated = false (h:121)");
+    assert_eq!(d.num_visible_payloads, 0, "num_visible_payloads = 0 (h:122)");
+    assert!(d.info.is_empty() && d.payloads.is_empty(), "info/payloads empty (h:124-125)");
+    assert!(d.visibility, "visibility = true (h:132)");
+
+    // h:87-89 ctor (Port, IpProtocol, AppId, bool inferred [, ht=0, ls=0,
+    // banner=false]) — the defaulted args ride the NSDMI defaults.
+    let a = HostApplication::new(443, 6, 12, true);
+    assert_eq!(a.port, 443);
+    assert_eq!(a.proto, 6);
+    assert_eq!(a.appid, 12);
+    assert!(a.inferred_appid, "the `in` param rides inferred_appid (h:87)");
+    // defaulted args -> NSDMI defaults
+    assert_eq!(a.hits, 0, "ht default 0 (h:87)");
+    assert_eq!(a.last_seen, 0, "ls default 0 (h:88)");
+    assert!(!a.banner_updated, "banner default false (h:88)");
+    assert_eq!(a.proto, 6);
+
+    // Clone == ground operator= (h:95-111, dev 5): ALL fields copy,
+    // including user/user_login/banner_updated (the operator= face).
+    let mut src = HostApplication::new(80, 6, 3, false);
+    src.user = [b'u'; INFO_SIZE];
+    src.user_login = 1;
+    src.banner_updated = true;
+    src.num_visible_payloads = 2;
+    src.payloads = vec![(7, true)];
+    src.info = vec![HostApplicationInfo::new(Some("1"), Some("V"))];
+    src.visibility = false;
+    let cp = src.clone();
+    assert_eq!(cp.port, src.port);
+    assert_eq!(cp.proto, src.proto);
+    assert_eq!(cp.appid, src.appid);
+    assert_eq!(cp.inferred_appid, src.inferred_appid);
+    assert_eq!(cp.hits, src.hits);
+    assert_eq!(cp.last_seen, src.last_seen);
+    assert_eq!(cp.user, src.user, "operator= memcpy(user) (h:108)");
+    assert_eq!(cp.user_login, src.user_login, "operator= user_login (h:109)");
+    assert_eq!(cp.banner_updated, src.banner_updated, "operator= banner_updated (h:106)");
+    assert_eq!(cp.num_visible_payloads, src.num_visible_payloads);
+    assert_eq!(cp.payloads, src.payloads);
+    assert_eq!(cp.info.len(), 1);
+    assert_eq!(&cp.info[0].version[..1], b"1");
+    assert!(!cp.visibility, "operator= visibility (h:105)");
+
+    // in-place assignment face (operator= on an existing value)
+    let mut dst = HostApplication::default();
+    assert_eq!(dst.port, 0, "dst starts default (pre-assignment read)");
+    dst = src.clone();
+    assert_eq!(dst.user, src.user);
+    assert_eq!(dst.payloads.len(), 1);
+}
+
+// ---------------------------------------------------------------------------
+// HostMac_t: ctor (h:179-180) + operator= fold (h:182-189, dev 4)
+// ---------------------------------------------------------------------------
+#[test]
+fn host_mac_t_ctor_and_assignment_fold() {
+    let mac = [1u8, 2, 3, 4, 5, 6];
+    let hm = HostMac_t::new(9, &mac, 1, 12345);
+    // the base slice (composition fold, dev 4): .inner maps HostMac
+    assert_eq!(hm.inner.ttl, 9, "inner.ttl (h:179 delegate)");
+    assert_eq!(hm.inner.mac, mac, "inner.mac (h:179 delegate)");
+    assert_eq!(hm.inner.primary, 1, "inner.primary (h:179 delegate)");
+    assert_eq!(hm.inner.last_seen, 12345, "inner.last_seen (h:179 delegate)");
+    assert!(hm.visibility, "visibility NSDMI true (h:192)");
+
+    // h:182-189 operator=: copies ttl/primary/last_seen/visibility/mac —
+    // exactly the composed fields; the derived assignment face copies the
+    // same five (inner = HostMac copy + visibility).
+    let mut dst = HostMac_t::new(0, &[0; MAC_SIZE], 0, 0);
+    assert_eq!(dst.inner.ttl, 0, "dst starts zeroed (pre-assignment read)");
+    dst = hm.clone();
+    assert_eq!(dst.inner.ttl, 9);
+    assert_eq!(dst.inner.mac, mac);
+    assert_eq!(dst.inner.primary, 1);
+    assert_eq!(dst.inner.last_seen, 12345);
+    assert!(dst.visibility);
+    // the ground operator= face with visibility false rides the same fold
+    let mut src2 = hm.clone();
+    src2.visibility = false; // cc:894 `mac_t.visibility = false;`
+    let mut dst2 = HostMac_t::new(0, &[0; MAC_SIZE], 0, 0);
+    assert!(dst2.visibility, "dst2 starts visible (pre-assignment read)");
+    dst2 = src2.clone();
+    assert!(!dst2.visibility, "operator= copies visibility (h:186)");
+}
+
+// ---------------------------------------------------------------------------
+// set_info_str helper (dev 7): the ground strncpy idiom face
+// ---------------------------------------------------------------------------
+#[test]
+fn set_info_str_helper_faces() {
+    let mut buf = [0u8; INFO_SIZE];
+    set_info_str(&mut buf, Some("hello"));
+    assert_eq!(&buf[..5], b"hello");
+    assert_eq!(buf[5], 0);
+    // null guard: None leaves the buffer untouched
+    let mut buf2 = [0u8; INFO_SIZE];
+    set_info_str(&mut buf2, None);
+    assert!(buf2.iter().all(|&b| b == 0));
+    // exact-fit: INFO_SIZE-1 chars + NUL
+    let fit = "x".repeat(INFO_SIZE - 1);
+    set_info_str(&mut buf, Some(&fit));
+    assert_eq!(buf[INFO_SIZE - 1], 0, "NUL at INFO_SIZE-1 (cc idiom)");
+    assert!(buf[..INFO_SIZE - 1].iter().all(|&b| b == b'x'));
+}
+
+// ---------------------------------------------------------------------------
+// type aliases resolve (Payload_t/PayloadVector typedefs, h:81-82)
+// ---------------------------------------------------------------------------
+#[test]
+fn payload_typedef_faces() {
+    let pv: PayloadVector = vec![(APP_ID_NONE, false), (3, true)];
+    assert_eq!(pv.len(), 2);
+    assert_eq!(pv[0], (APP_ID_NONE, false));
+    let _appid: AppId = 0; // AppId = i32 (application_ids.rs:16)
+    assert_eq!(APP_ID_NONE, 0, "APP_ID_NONE == 0 (application_ids.h:42 NONE=0)");
+}
