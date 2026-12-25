@@ -545,7 +545,7 @@ fn foreign_faces_landmines_and_token_hygiene() {
     // legitimately REUSE-cites the landmine home via the use-path — the
     // ONE-home law; the packet_io face STAYS ZERO — the walked rider):
     let pat_lm = format!("grep -rlE 'ReloadSurvivor|reload_survivor|struct Tra{}cer' /opt/data/snort3-rust/src | wc -l", "Tra".replace("Tra",""));
-    assert_eq!(run_bash_usize(&pat_lm), 6, "the trio src occupants (HYGIENE re-pin 3->6 — the ReloadSurvivor/reload_survivor tokens are now cited by data_bus.rs, framework/mod.rs, reload_survivor_subscriptions.rs, modules.rs, spine_world.rs, packet_count.rs; verified pre-existing at clean HEAD, same systemic landmine-token drift; the ONE-home law);");
+    assert_eq!(run_bash_usize(&pat_lm), 7, "the trio src occupants (HYGIENE re-pin 6->7 — C48 rna_fingerprint_smb.rs cites the reload_survivor_subscriptions::warning_message global bridge for the ground cc:83 duplicate WarningMessage; same systemic landmine-token drift; the ONE-home law);");
     let pat_ts = format!("grep -rl \"struct Tra{q}{q}cer\" /opt/data/snort3-rust/src --include=*.rs | wc -l");
     assert_eq!(run_bash_usize(&pat_ts), 0, "struct Tracer find-0 in src STAYS (the landmine NAMING law)");
     // the landing-src face: the module-file NAME rides EXACTLY-2 src
