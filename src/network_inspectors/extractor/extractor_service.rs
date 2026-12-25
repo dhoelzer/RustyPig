@@ -147,12 +147,14 @@ pub fn make_service(
     // ExtractorService subclass — units 12+. Documented-deferred seat.
     //
     // DEVIATION: the port's ServiceType is a STRUCT (extractor_enums.rs:35)
-    // wrapping ServiceValue, not a C++ enum, so the ground's `switch` cannot
-    // be a Rust `match` yet. Unit 12+ replaces this with a dispatch on
-    // cfg.service.value() (the ServiceValue discriminant). For now every
-    // protocol arm is deferred and the factory returns None.
-    let _ = cfg.service.value(); // ground switch discriminant seat (units 12+)
-    None
+    // wrapping ServiceValue, not a C++ enum, so the ground's `switch` is a
+    // match on cfg.service.value() (the ServiceValue discriminant). A3.6
+    // lands the SSH arm; the other protocol arms remain units 12+ (documented
+    // deferred seat).
+    match cfg.service.value() {
+        ServiceValue::Ssh => make_service_ssh_arm(cfg),
+        _ => None,
+    }
 }
 /// A3.3c-iii.a — the extractor SERVICE layer's blueprint + membership faces.
 /// Ground `struct ServiceBlueprint` (extractor_service.h:38-42), verbatim:
@@ -871,5 +873,103 @@ pub fn validate(cfg: &crate::network_inspectors::extractor::extractor_config::Se
                 &[crate::utils::cfmt::Arg::S(Some(cfg.service.c_str().to_string().into()))],
             );
         }
+    }
+}
+
+// ============================================================================
+// A3.6 — the make_service SSH arm + the SshExtractorService handler loop
+// (ground extractor_service.cc:397-409 + the cc:130-132 SSH switch arm).
+// Unblocked by A3.5 (the SshExtractor handler class is constructible).
+//
+// SHAPE: the ground's SshExtractorService is a subclass of ExtractorService
+// whose ctor populates `handlers` with one `new SshExtractor(...)` per
+// "exchange"/"algorithm" event (cc:401-408). The port has no subclass seat
+// (ExtractorService is a concrete struct), so the port rides a free fn
+// `make_ssh_service` that builds an ExtractorService and pushes boxed
+// SshExtractors into its `handlers` vector — the house free-fn idiom for the
+// per-protocol service arms.
+//
+// DEVIATIONS (all cited):
+//   - The ground's `Extractor& ins` owner seat rides nothing (the A3.5 /
+//     A3.3c-y owner-seat wall); SshExtractor::new already rides ().
+//   - The ground pushes `ExtractorEvent*` into `handlers`; the port's
+//     handlers seat is `Vec<Box<dyn ExtractorEventDispatch>>`, so SshExtractor
+//     impls ExtractorEventDispatch (delegating get_field_names to its base).
+//   - The ground's fd_num_fields/fd_buf_fields legs of get_field_names are a
+//     documented wall (A3.5 block header) — the port's SshExtractor
+//     get_field_names is the base's only.
+// ============================================================================
+
+// ExtractorService, ServiceValue, and ExtractorEventDispatch are defined/imported
+// in THIS file (extractor_service.rs) — already in scope, no import.
+use crate::network_inspectors::extractor::extractor_config::ServiceConfig;
+use crate::network_inspectors::extractor::extractor_ssh::SshExtractor;
+
+/// The SshExtractor's ExtractorEventDispatch impl (ground
+/// extractor_ssh.cc:346-357 `SshExtractor::get_field_names`). The ground
+/// appends the fd_num_fields + fd_buf_fields names on top of the base's; the
+/// port's SshExtractor has no fd instance vectors (A3.5 wall), so the port
+/// rides the base's get_field_names only.
+impl ExtractorEventDispatch for SshExtractor {
+    fn get_field_names(&mut self) -> Vec<&'static str> {
+        // cc:348  vector<const char*> res = ExtractorEvent::get_field_names();
+        self.base.get_field_names()
+    }
+}
+
+/// Ground extractor_service.cc:397-409 the SshExtractorService ctor's
+/// handler-population loop, as a free fn over the port's concrete
+/// ExtractorService. For each event in `events`: "exchange" -> a
+/// SshExtractor(detailed=false); "algorithm" -> a SshExtractor(detailed=true);
+/// pushed into `handlers`.
+pub fn make_ssh_service(
+    cfg: &ServiceConfig,
+) -> ExtractorService {
+    // cc:398-399  : ExtractorService(tenant, srv_fields, srv_events, blueprint,
+    //               s_type, ins)
+    let mut svc = ExtractorService::new(
+        cfg.tenant_id,
+        cfg.fields.clone(),
+        cfg.on_events.clone(),
+        cfg.service,
+    );
+
+    // cc:401-408  for (const auto& event : get_events()) { if (!strcmp("exchange",
+    // event.c_str())) handlers.push_back(new SshExtractor(ins, tenant_id,
+    // get_fields(), false)); else if (!strcmp("algorithm", event.c_str()))
+    // handlers.push_back(new SshExtractor(ins, tenant_id, get_fields(), true)); }
+    // The ground iterates get_events() (a &Vec<String>) while pushing into
+    // handlers; the port clones the events + fields first to avoid the
+    // overlapping borrow (E0502). The clone is a faithful copy of the ground's
+    // iteration (the ground's get_events() is const, no mutation of events).
+    let events = svc.events.clone();
+    let fields = svc.fields.clone();
+    let tenant = svc.tenant_id;
+    for event in &events {
+        if event == "exchange" {
+            let h = SshExtractor::new(tenant, &fields, false);
+            svc.handlers.push(Box::new(h));
+        } else if event == "algorithm" {
+            let h = SshExtractor::new(tenant, &fields, true);
+            svc.handlers.push(Box::new(h));
+        }
+    }
+
+    svc
+}
+
+/// The make_service SSH arm dispatch (ground cc:130-132
+/// `case ServiceType::SSH: srv = new SshExtractorService(...)`). Rides a
+/// `match` on cfg.service.value() (the ServiceValue discriminant) — the
+/// port's ServiceType is a struct wrapping ServiceValue, so the ground's
+/// `switch` becomes a match on the discriminant.
+pub fn make_service_ssh_arm(
+    cfg: &ServiceConfig,
+) -> Option<Box<ExtractorService>> {
+    match cfg.service.value() {
+        ServiceValue::Ssh => Some(Box::new(make_ssh_service(cfg))),
+        // The other protocol arms (HTTP/FTP/...) are units 12+ (documented
+        // deferred seat, extractor_service.rs:158-172).
+        _ => None,
     }
 }
