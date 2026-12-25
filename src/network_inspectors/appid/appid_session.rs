@@ -42,12 +42,13 @@ use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::framework::survivor_flow_data::create_flow_data_id;
 use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
-use crate::network_inspectors::appid::appid_session_api::AppIdSessionApi;
+use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, APP_ID_QUIC};
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, FirstPktAppIdDiscovered, MatchedTlsType, SessionServiceSearchState,
 };
-use crate::network_inspectors::appid::app_info_table::APP_ID_NONE;
+use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
 use crate::network_inspectors::appid::application_ids::AppId;
+use crate::network_inspectors::appid::application_ids::ApplicationIds;
 use crate::network_inspectors::appid::length_app_cache::LengthKey;
 use crate::network_inspectors::appid::user_data_map::UserDataMap;
 use crate::sfip::sf_ip::SfIp;
@@ -61,6 +62,11 @@ fn appid_inspector_id() -> u32 {
     static INSPECTOR_ID: OnceLock<u32> = OnceLock::new();
     *INSPECTOR_ID.get_or_init(create_flow_data_id)
 }
+
+/// Ground application_ids.h:1002 `APP_ID_HTTP` (ApplicationIds::HTTP = 676).
+pub const APP_ID_HTTP: AppId = ApplicationIds::HTTP as AppId;
+/// Ground application_ids.h:993 `APP_ID_SSL_CLIENT` (ApplicationIds::SSLCLIENT = 1296).
+pub const APP_ID_SSL_CLIENT: AppId = ApplicationIds::SSLCLIENT as AppId;
 
 /// Port of the ground `class AppIdSession : public snort::FlowData`
 /// (appid_session.h:307). Member layout mirrors ground h:330-390; walls and
@@ -170,6 +176,10 @@ pub struct AppIdSession {
     /// Ground h:389 `struct { ... }` stats block (cc:200-203 usage) —
     /// WALL (appid_stats seat unported); empty seat.
     pub _stats_seat: (),
+    /// Ground h:910 `bool client_info_unpublished = false` — folded in.
+    pub client_info_unpublished: bool,
+    /// Ground h:915 `AppId client_inferred_service_id = APP_ID_NONE` — folded in.
+    pub client_inferred_service_id: AppId,
 }
 
 impl AppIdSession {
@@ -238,6 +248,133 @@ impl AppIdSession {
             user_data_map: UserDataMap {},
             length_sequence: LengthKey::default(),
             _stats_seat: (),
+            client_info_unpublished: false,
+            client_inferred_service_id: APP_ID_NONE,
+        }
+    }
+
+    /// Ground h:596-599 `void set_client_inferred_service_id(AppId id)`.
+    pub fn set_client_inferred_service_id(&mut self, id: AppId) {
+        self.client_inferred_service_id = id;
+    }
+
+    /// Ground h:601-604 `AppId get_client_inferred_service_id() const`.
+    pub fn get_client_inferred_service_id(&self) -> AppId {
+        self.client_inferred_service_id
+    }
+
+    /// Ground h:797-800 `void set_client_info_unpublished(bool val)`.
+    pub fn set_client_info_unpublished(&mut self, val: bool) {
+        self.client_info_unpublished = val;
+    }
+
+    /// Ground cc:713-735 `set_client_appid_data(AppId, const char*, bool published)`.
+    ///
+    /// Wall notes:
+    /// * The 3-arg overload (cc:737-742) takes `AppidChangeBits&` — DOCUMENTED-DEFERRED
+    ///   (AppidChangeBits is a bitset seat; the change_bits.set() call is a no-op until
+    ///   the pub_sub/appid_events port lands).
+    /// * `client_detector` / `check_detector_callback` — WALL (detector trait face unported);
+    ///   the ground body does NOT call check_detector_callback in this overload, so no wall
+    ///   affects the port.
+    pub fn set_client_appid_data(&mut self, id: AppId, version: Option<&str>, published: bool) {
+        if id <= APP_ID_NONE || id == APP_ID_HTTP {
+            return;
+        }
+
+        let mut id = id;
+        if id == APP_ID_SSL_CLIENT && self.api.service.get_id() == APP_ID_QUIC {
+            id = APP_ID_QUIC;
+        }
+
+        let cur_id = self.api.client.get_id();
+        if id != cur_id {
+            if cur_id != 0 {
+                let cur_prio = self.odp_ctxt.get_app_info_mgr().get_priority(cur_id);
+                let new_prio = self.odp_ctxt.get_app_info_mgr().get_priority(id);
+                if cur_prio > new_prio {
+                    return;
+                }
+            }
+            self.api.client.set_id(id);
+        }
+
+        if version.is_none() {
+            return;
+        }
+        self.api.client.set_version(version);
+
+        if !published {
+            self.client_info_unpublished = true;
+        }
+    }
+
+    /// Ground cc:747-758 `set_payload_appid_data(AppId id, const char* version)`.
+    pub fn set_payload_appid_data(&mut self, id: AppId, version: Option<&str>) {
+        if id <= APP_ID_NONE {
+            return;
+        }
+
+        let cur_prio = self.odp_ctxt.get_app_info_mgr().get_priority(self.api.payload.get_id());
+        let new_prio = self.odp_ctxt.get_app_info_mgr().get_priority(id);
+        if cur_prio > new_prio {
+            return;
+        }
+        self.api.payload.set_id(id);
+        self.api.payload.set_version(version);
+    }
+
+    /// Ground cc:759-776 `set_service_appid_data(AppId id, AppidChangeBits&, const char* version)`.
+    ///
+    /// Wall notes:
+    /// * `AppidChangeBits& change_bits` — DOCUMENTED-DEFERRED (the change_bits.set(
+    ///   APPID_SERVICE_INFO_BIT) call is a no-op until the pub_sub/appid_events port lands).
+    pub fn set_service_appid_data(&mut self, id: AppId, version: Option<&str>) {
+        if id <= APP_ID_NONE {
+            return;
+        }
+
+        if id == APP_ID_HTTP {
+            if self.client_inferred_service_id == APP_ID_NONE {
+                self.client_inferred_service_id = id;
+            }
+            return;
+        }
+
+        self.api.service.update(id, version);
+        // ground: if (version) change_bits.set(APPID_SERVICE_INFO_BIT);
+        // DOCUMENTED-DEFERRED: AppidChangeBits seat unported.
+    }
+
+    /// Ground cc:1330-1345 `set_tp_app_id(const Packet&, AppidSessionDirection, AppId,
+    /// AppidChangeBits&)`.
+    ///
+    /// Wall notes:
+    /// * `const Packet& p` — DOCUMENTED-DEFERRED (the Packet seat is unported; the
+    ///   check_detector_callback call is a no-op until the detector trait face lands).
+    /// * `AppidSessionDirection dir` — DOCUMENTED-DEFERRED.
+    /// * `AppidChangeBits& change_bits` — DOCUMENTED-DEFERRED.
+    pub fn set_tp_app_id(&mut self, app_id: AppId) {
+        if self.tp_app_id != app_id {
+            self.tp_app_id = app_id;
+            if let Some(entry) = self.odp_ctxt.get_app_info_mgr().get_app_info_entry(self.tp_app_id) {
+                self.tp_app_id_deferred = (entry.flags & AppInfoFlags::DEFER) != 0;
+            }
+            // ground: check_detector_callback(p, *this, dir, app_id, change_bits, entry);
+            // DOCUMENTED-DEFERRED: detector trait face unported.
+        }
+    }
+
+    /// Ground cc:1346-1361 `set_tp_payload_app_id(const Packet&, AppidSessionDirection, AppId,
+    /// AppidChangeBits&)`.
+    pub fn set_tp_payload_app_id(&mut self, app_id: AppId) {
+        if self.tp_payload_app_id != app_id {
+            self.tp_payload_app_id = app_id;
+            if let Some(entry) = self.odp_ctxt.get_app_info_mgr().get_app_info_entry(self.tp_payload_app_id) {
+                self.tp_payload_app_id_deferred = (entry.flags & AppInfoFlags::DEFER_PAYLOAD) != 0;
+            }
+            // ground: check_detector_callback(p, *this, dir, app_id, change_bits, entry);
+            // DOCUMENTED-DEFERRED: detector trait face unported.
         }
     }
 }

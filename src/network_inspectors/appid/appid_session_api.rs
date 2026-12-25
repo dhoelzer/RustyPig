@@ -50,10 +50,13 @@ pub const APP_ID_DNS_OVER_QUIC: AppId = ApplicationIds::DNSOVERQUIC as AppId;
 /// is appid_app_descriptor.h:285. Only `get_id()` is folded here; the full
 /// descriptor seat (version/user/eve_client faces) lands later. The
 /// appid_app_descriptor.rs stub is NOT edited.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct AppIdDescriptor {
     /// ground appid_app_descriptor.h:285 `AppId my_id = APP_ID_NONE;`
     pub my_id: AppId,
+    /// ground appid_app_descriptor.h:286 `std::string my_version;` — folded to
+    /// Option<String> (ground get_version returns nullptr when empty, cc:268-271).
+    pub my_version: Option<String>,
 }
 
 impl AppIdDescriptor {
@@ -62,12 +65,51 @@ impl AppIdDescriptor {
     pub fn new() -> Self {
         Self {
             my_id: APP_ID_NONE,
+            my_version: None,
         }
     }
 
     /// ground appid_app_descriptor.h:259-262 `AppId get_id() const { return my_id; }`
     pub fn get_id(&self) -> AppId {
         self.my_id
+    }
+
+    /// ground appid_app_descriptor.cc:21-24 `void set_id(AppId app_id) { my_id = app_id; }`
+    pub fn set_id(&mut self, app_id: AppId) {
+        self.my_id = app_id;
+    }
+
+    /// ground appid_app_descriptor.h:268-271 `const char* get_version() const { return
+    /// my_version.empty() ? nullptr : my_version.c_str(); }` — folded to Option<&str>.
+    pub fn get_version(&self) -> Option<&str> {
+        self.my_version.as_deref()
+    }
+
+    /// ground appid_app_descriptor.h:273-277 `void set_version(const char* app_version) { if
+    /// (app_version) my_version = app_version; }` — null seat is DOCUMENTED-DEFERRED.
+    pub fn set_version(&mut self, app_version: Option<&str>) {
+        if let Some(v) = app_version {
+            self.my_version = Some(v.to_string());
+        }
+    }
+
+    /// ground appid_app_descriptor.h:279-282 `void reset_version() { my_version.clear(); }`
+    pub fn reset_version(&mut self) {
+        self.my_version = None;
+    }
+
+    /// ground appid_app_descriptor.h:247-251 `virtual void reset() { my_id = APP_ID_NONE;
+    /// my_version.clear(); }`
+    pub fn reset(&mut self) {
+        self.my_id = APP_ID_NONE;
+        self.my_version = None;
+    }
+
+    /// ground appid_app_descriptor.h:253-256 `virtual void update(AppId id, const char*
+    /// app_version) { set_id(id); set_version(app_version); }`
+    pub fn update(&mut self, id: AppId, app_version: Option<&str>) {
+        self.set_id(id);
+        self.set_version(app_version);
     }
 }
 
@@ -77,7 +119,7 @@ impl AppIdDescriptor {
 /// `misc_app_id`, all defaulting to APP_ID_NONE). This local type stands in
 /// for the full seat until the appid_http_session unit lands; the
 /// appid_http_session.rs stub is NOT edited here.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct HttpSessionIds {
     /// ground appid_http_session.h:80 `ClientAppDescriptor client;`
     pub client: AppIdDescriptor,

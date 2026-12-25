@@ -4,6 +4,7 @@
 
 use snort3::framework::codec::ip_protocol::PROTO_NOT_SET;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
+use snort3::network_inspectors::appid::appid_session::{APP_ID_HTTP, APP_ID_SSL_CLIENT};
 use snort3::network_inspectors::appid::appid_config::OdpContext;
 use snort3::network_inspectors::appid::appid_session::AppIdSession;
 use snort3::network_inspectors::appid::appid_types::{
@@ -62,6 +63,102 @@ fn session_base_flow_data_seat() {
     assert_eq!(s.base.get_id(), s2.base.get_id(), "h:411 one static inspector_id");
     // And it is a real allocated id (create_flow_data_id returns ++counter).
     assert!(s.base.get_id() >= 1, "cc:148 create_flow_data_id allocates >= 1");
+}
+
+/// Ground cc:713-735 set_client_appid_data: id <= APP_ID_NONE or APP_ID_HTTP returns early;
+/// SSL_CLIENT + QUIC service folds to QUIC; priority guard; version sets; unpublished flag.
+#[test]
+fn session_set_client_appid_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    // id <= APP_ID_NONE returns
+    s.set_client_appid_data(APP_ID_NONE, Some("test"), true);
+    assert_eq!(s.api.client.get_id(), APP_ID_NONE, "cc:715 id <= APP_ID_NONE returns");
+
+    // id == APP_ID_HTTP returns
+    s.set_client_appid_data(APP_ID_HTTP, Some("test"), true);
+    assert_eq!(s.api.client.get_id(), APP_ID_NONE, "cc:715 id == APP_ID_HTTP returns");
+
+    // valid id sets
+    s.set_client_appid_data(676, Some("1.0"), true);  // APP_ID_HTTP is 676, but we already returned above
+    // Actually 676 IS APP_ID_HTTP, so this returns too. Use a different id.
+    s.set_client_appid_data(1296, Some("2.0"), true);  // APP_ID_SSL_CLIENT
+    assert_eq!(s.api.client.get_id(), 1296, "cc:726 valid id sets");
+    assert_eq!(s.api.client.get_version(), Some("2.0"), "cc:732 version sets");
+
+    // published=false sets client_info_unpublished
+    s.set_client_appid_data(1296, Some("3.0"), false);
+    assert!(s.client_info_unpublished, "cc:734 published=false sets flag");
+}
+
+/// Ground cc:747-758 set_payload_appid_data: id <= APP_ID_NONE returns; priority guard; sets id + version.
+#[test]
+fn session_set_payload_appid_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    s.set_payload_appid_data(APP_ID_NONE, Some("test"));
+    assert_eq!(s.api.payload.get_id(), APP_ID_NONE, "cc:749 id <= APP_ID_NONE returns");
+
+    s.set_payload_appid_data(42, Some("1.0"));
+    assert_eq!(s.api.payload.get_id(), 42, "cc:755 sets id");
+    assert_eq!(s.api.payload.get_version(), Some("1.0"), "cc:756 sets version");
+}
+
+/// Ground cc:759-776 set_service_appid_data: id <= APP_ID_NONE returns; APP_ID_HTTP sets
+/// client_inferred_service_id; otherwise updates service descriptor.
+#[test]
+fn session_set_service_appid_data() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    s.set_service_appid_data(APP_ID_NONE, Some("test"));
+    assert_eq!(s.api.service.get_id(), APP_ID_NONE, "cc:761 id <= APP_ID_NONE returns");
+
+    s.set_service_appid_data(APP_ID_HTTP, Some("1.0"));
+    assert_eq!(s.client_inferred_service_id, APP_ID_HTTP, "cc:765-767 HTTP sets inferred");
+    assert_eq!(s.api.service.get_id(), APP_ID_NONE, "cc:768 HTTP returns without setting service");
+
+    s.set_service_appid_data(676, Some("2.0"));  // APP_ID_HTTP again
+    assert_eq!(s.client_inferred_service_id, APP_ID_HTTP, "cc:765-767 already set, no change");
+
+    s.set_service_appid_data(1234, Some("3.0"));  // valid service id
+    assert_eq!(s.api.service.get_id(), 1234, "cc:771 updates service");
+    assert_eq!(s.api.service.get_version(), Some("3.0"), "cc:771 version");
+}
+
+/// Ground cc:1330-1345 set_tp_app_id: deferred flag from AppInfoTableEntry.flags.
+#[test]
+fn session_set_tp_app_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    // No entry for id 9999, so deferred stays false
+    s.set_tp_app_id(9999);
+    assert_eq!(s.tp_app_id, 9999, "cc:1333 sets tp_app_id");
+    assert!(!s.tp_app_id_deferred, "cc:1338 no entry => deferred false");
+}
+
+/// Ground cc:1346-1361 set_tp_payload_app_id: same shape as set_tp_app_id.
+#[test]
+fn session_set_tp_payload_app_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+
+    s.set_tp_payload_app_id(8888);
+    assert_eq!(s.tp_payload_app_id, 8888, "cc:1349 sets tp_payload_app_id");
+    assert!(!s.tp_payload_app_id_deferred, "cc:1354 no entry => deferred false");
+}
+
+/// Ground h:596-604 set/get_client_inferred_service_id.
+#[test]
+fn session_client_inferred_service_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert_eq!(s.get_client_inferred_service_id(), APP_ID_NONE, "ctor default");
+    s.set_client_inferred_service_id(42);
+    assert_eq!(s.get_client_inferred_service_id(), 42, "h:596-599 set");
 }
 
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
