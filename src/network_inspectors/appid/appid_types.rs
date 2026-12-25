@@ -60,10 +60,11 @@ pub enum AppIdSessionDirection {
 }
 
 /// Port of the ground `enum ClientAppDetectType` (h:66-69).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[repr(u8)]
 pub enum ClientAppDetectType {
-    /// `CLIENT_APP_DETECT_APPID = 0` (h:68).
+    /// `CLIENT_APP_DETECT_APPID = 0` (h:68) — ground's implicit zero-init.
+    #[default]
     ClientAppDetectAppid = 0,
     /// `CLIENT_APP_DETECT_TLS_FP` (h:69) = 1.
     ClientAppDetectTlsFp = 1,

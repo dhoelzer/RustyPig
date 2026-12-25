@@ -42,11 +42,11 @@ use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::framework::survivor_flow_data::create_flow_data_id;
 use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
-use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_QUIC, APP_ID_UNKNOWN};
+use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_HTTP2, APP_ID_HTTP3, APP_ID_QUIC, APP_ID_UNKNOWN};
 use crate::network_inspectors::appid::appid_types::{
-    AppIdDiscoveryState, FirstPktAppIdDiscovered, MatchedTlsType, SessionServiceSearchState,
-    APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL,
-    APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
+    AppIdDiscoveryState, ClientAppDetectType, FirstPktAppIdDiscovered, MatchedTlsType,
+    SessionServiceSearchState, APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT,
+    APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
     APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
 };
 use crate::network_inspectors::appid::app_info_table::{AppInfoFlags, APP_ID_NONE};
@@ -669,5 +669,83 @@ impl AppIdSession {
             return self.is_tp_app_id_available;
         }
         true
+    }
+
+    /// Ground h:654-660 `bool use_eve_client_app_id() const` — the port folds
+    /// the pkt_thread_odp_ctxt->eve_http_client check to false (DOCUMENTED-DEFERRED:
+    /// pkt_thread_odp_ctxt unported).
+    pub fn use_eve_client_app_id(&self) -> bool {
+        if self.api.client.get_eve_client_app_id() <= APP_ID_NONE {
+            return false;
+        }
+        // ground: return pkt_thread_odp_ctxt->eve_http_client; — folded to false
+        false
+    }
+
+    /// Ground cc:956-971 `AppId pick_ss_misc_app_id() const`.
+    pub fn pick_ss_misc_app_id(&self) -> AppId {
+        if self.api.service.get_id() == APP_ID_HTTP2
+            || (self.api.service.get_id() == APP_ID_HTTP3 && !self.api.hsessions.is_empty())
+        {
+            return APP_ID_NONE;
+        }
+
+        if self.misc_app_id > APP_ID_NONE {
+            return self.misc_app_id;
+        }
+
+        let mut tmp_id = APP_ID_NONE;
+        if !self.api.hsessions.is_empty() {
+            tmp_id = self.api.hsessions[0].misc_app_id;
+        }
+        if tmp_id > APP_ID_NONE {
+            return tmp_id;
+        }
+
+        self.encrypted.misc_id
+    }
+
+    /// Ground cc:973-1015 `AppId pick_ss_client_app_id() const`.
+    ///
+    /// Wall note: the ground mutates api.client (set_eve_client_app_detect_type)
+    /// inside a const method via mutable descriptor access; the port folds the
+    /// mutation to a documented seat.
+    pub fn pick_ss_client_app_id(&mut self) -> AppId {
+        let prefer_eve_client = self.use_eve_client_app_id();
+        if self.api.service.get_id() == APP_ID_HTTP2 && !prefer_eve_client {
+            self.api.client.set_eve_client_app_detect_type(ClientAppDetectType::ClientAppDetectAppid);
+            return APP_ID_NONE;
+        }
+
+        if self.api.service.get_id() == APP_ID_HTTP3 && !self.api.hsessions.is_empty() {
+            return APP_ID_NONE;
+        }
+
+        if prefer_eve_client {
+            self.api.client.set_eve_client_app_detect_type(ClientAppDetectType::ClientAppDetectTlsFp);
+            return self.api.client.get_eve_client_app_id();
+        }
+
+        let mut tmp_id = APP_ID_NONE;
+        if !self.api.hsessions.is_empty() {
+            tmp_id = self.api.hsessions[0].client.get_id();
+        }
+        if tmp_id > APP_ID_NONE {
+            self.api.client.set_eve_client_app_detect_type(ClientAppDetectType::ClientAppDetectAppid);
+            return tmp_id;
+        }
+
+        if self.api.client.get_id() > APP_ID_NONE {
+            self.api.client.set_eve_client_app_detect_type(ClientAppDetectType::ClientAppDetectAppid);
+            return self.api.client.get_id();
+        }
+
+        if self.first_pkt_client_id > APP_ID_NONE {
+            self.api.client.set_eve_client_app_detect_type(ClientAppDetectType::ClientAppDetectAppid);
+            return self.first_pkt_client_id;
+        }
+
+        self.api.client.set_eve_client_app_detect_type(ClientAppDetectType::ClientAppDetectAppid);
+        self.encrypted.client_id
     }
 }

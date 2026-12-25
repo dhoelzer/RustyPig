@@ -441,6 +441,47 @@ fn session_is_tp_appid_available() {
     assert!(s.is_tp_appid_available(), "cc:924 no ctxt -> true");
 }
 
+/// Ground cc:956-971 pick_ss_misc_app_id: misc_app_id wins.
+#[test]
+fn session_pick_ss_misc_app_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.misc_app_id = 99;
+    assert_eq!(s.pick_ss_misc_app_id(), 99, "cc:963 misc wins");
+
+    // HTTP2 service -> NONE
+    let mut s2 = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s2.api.service.set_id(2889);
+    s2.misc_app_id = 99;
+    assert_eq!(s2.pick_ss_misc_app_id(), 0, "cc:958 http2 -> NONE");
+}
+
+/// Ground cc:973-1015 pick_ss_client_app_id: client id wins.
+#[test]
+fn session_pick_ss_client_app_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.api.client.set_id(50);
+    assert_eq!(s.pick_ss_client_app_id(), 50, "cc:1005 client id wins");
+}
+
+/// Ground cc:973-1015 pick_ss_client_app_id: first_pkt_client_id fallback.
+#[test]
+fn session_pick_ss_client_app_id_first_pkt() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.first_pkt_client_id = 77;
+    assert_eq!(s.pick_ss_client_app_id(), 77, "cc:1010 first_pkt client wins");
+}
+
+/// Ground h:654-660 use_eve_client_app_id: false when no eve id.
+#[test]
+fn session_use_eve_client_app_id() {
+    let odp = OdpContext::default();
+    let s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    assert!(!s.use_eve_client_app_id(), "h:656 no eve id -> false");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]
