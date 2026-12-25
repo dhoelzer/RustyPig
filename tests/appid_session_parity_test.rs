@@ -616,6 +616,35 @@ fn session_reinit_session_data() {
     assert_eq!(s.init_tpPackets, 0, "cc:321 init_tpPackets 0");
 }
 
+/// Ground h:812-814 set_shadow_traffic_bits + h:817-819 reset.
+#[test]
+fn session_shadow_traffic_bits_set_reset() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.set_shadow_traffic_bits(0x0F);
+    assert_eq!(s.appid_shadow_traffic_bits, 0x0F, "h:814 bits set");
+    s.reset_shadow_traffic_bits();
+    assert_eq!(s.appid_shadow_traffic_bits, 0, "h:819 bits reset");
+}
+
+/// Ground h:827-834 set/get_shadow_traffic_publishing_appid.
+#[test]
+fn session_shadow_traffic_publishing_appid() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.set_shadow_traffic_publishing_appid(676);
+    assert_eq!(s.get_shadow_traffic_publishing_appid(), 676, "h:833 appid");
+}
+
+/// Ground h:875-881 set/get_previous_shadow_traffic_bits.
+#[test]
+fn session_previous_shadow_traffic_bits() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.set_previous_shadow_traffic_bits(0x10);
+    assert_eq!(s.get_previous_shadow_traffic_bits(), 0x10, "h:881 prev bits");
+}
+
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
 /// seat stores the initiator IP.
 #[test]
