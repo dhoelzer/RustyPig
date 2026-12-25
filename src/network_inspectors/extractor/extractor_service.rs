@@ -157,6 +157,7 @@ pub fn make_service(
         ServiceValue::File => make_service_file_arm(cfg),
         ServiceValue::Dns => make_service_dns_arm(cfg),
         ServiceValue::Http => make_service_http_arm(cfg),
+        ServiceValue::Ssl => make_service_ssl_arm(cfg),
         _ => None,
     }
 }
@@ -1147,6 +1148,49 @@ pub fn make_service_http_arm(
     match cfg.service.value() {
         crate::network_inspectors::extractor::extractor_enums::ServiceValue::Http =>
             Some(Box::new(make_http_service(cfg))),
+        _ => None,
+    }
+}
+
+// ============================================================================
+// A3.11 service arm — the make_service SSL arm (ground cc:~148 +
+// SslExtractorService ctor cc:491-500). Appended to extractor_service.rs.
+// ============================================================================
+
+/// Ground SslExtractorService ctor's handler-population loop (the ssl service
+/// pushes one SslExtractor per "tls_metadata_event" event). As a free fn over
+/// the port's concrete ExtractorService. The events/fields are cloned first to
+/// avoid the overlapping borrow (E0502).
+pub fn make_ssl_service(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> crate::network_inspectors::extractor::extractor_service::ExtractorService {
+    use crate::network_inspectors::extractor::extractor_ssl::SslExtractor;
+    let mut svc = ExtractorService::new(
+        cfg.tenant_id,
+        cfg.fields.clone(),
+        cfg.on_events.clone(),
+        cfg.service,
+    );
+    let events = svc.events.clone();
+    let fields = svc.fields.clone();
+    let tenant = svc.tenant_id;
+    for event in &events {
+        if event == "tls_metadata_event" {
+            let h = SslExtractor::new(tenant, &fields);
+            svc.handlers.push(Box::new(h));
+        }
+    }
+    svc
+}
+
+/// The make_service SSL arm dispatch (ground `case ServiceType::SSL:
+/// srv = new SslExtractorService(...)`).
+pub fn make_service_ssl_arm(
+    cfg: &crate::network_inspectors::extractor::extractor_config::ServiceConfig,
+) -> Option<Box<crate::network_inspectors::extractor::extractor_service::ExtractorService>> {
+    match cfg.service.value() {
+        crate::network_inspectors::extractor::extractor_enums::ServiceValue::Ssl =>
+            Some(Box::new(make_ssl_service(cfg))),
         _ => None,
     }
 }

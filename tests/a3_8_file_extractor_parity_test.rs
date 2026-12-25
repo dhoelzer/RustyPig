@@ -79,11 +79,11 @@ fn file_handler_loop_pushes_one_per_eof() {
 #[test]
 fn file_arm_not_taken_for_other_protocol() {
     let cfg = SC2 {
-        service: St2::from_value(Sv2::Ssl),
+        service: St2::from_value(Sv2::IpsBuiltin),
         tenant_id: 5,
         on_events: vec!["eof".to_string()],
         fields: vec![],
         sampling: Default::default(),
     };
-    assert!(make_service2(&(), &cfg).is_none(), "ssl arm is a later unit");
+    assert!(make_service2(&(), &cfg).is_none(), "ips-builtin is not an extractor protocol");
 }
