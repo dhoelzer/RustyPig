@@ -979,8 +979,767 @@ impl HostTracker {
             }
         }
     }
+
+    // =======================================================================
+    // U3 — the SERVICE / APPLICATION / CLIENT tracking method group (ground
+    // cc:161-200, cc:343-734, cc:1068-1125; bodies MEASURED at HEAD
+    // 8cce840a). The `_no_lock` helpers are ground PRIVATE (h:493-504,
+    // "These three do not lock independently; ... the lock is actually
+    // obtained" in add_payload cc:534); the Rust fold rides MODULE-PRIVATE
+    // FREE FUNCTIONS over the lock-guard payload the public faces already
+    // hold (dev U3-7): each helper takes `&mut HostTrackerState` (or the
+    // specific `&mut HostApplication` row) and NEVER re-acquires the lock.
+    // The public faces take the lock via state_lock, then call the helpers.
+    // =======================================================================
+
+    /// cc:343-383 `bool HostTracker::add_service(Port port, IpProtocol proto,
+    /// AppId appid, bool inferred_appid, bool* added)`.
+    ///
+    /// QUIRK PORTED EXACTLY (dev U3-3): cc:346 `host_tracker_stats.service_adds++`
+    /// runs BEFORE the lock and on EVERY call — it is NOT an "added" counter.
+    /// `find_if` rides an index scan (the C47 add_mac dev face); the two
+    /// `if (added)` branches ride `added.as_deref_mut()` (a bare
+    /// `if let Some(a) = added` would MOVE the `Option<&mut bool>` out of the
+    /// parameter at the first branch and poison the second; `&mut added`
+    /// binds `&&mut bool`, so the deref pattern needs `as_deref_mut`).
+    /// The C `bool* added = nullptr` default (h:306) folds to `None` (dev
+    /// U3-2, the C49 lru_cache_shared.rs:149 precedent).
+    pub fn add_service(
+        &self,
+        port: Port,
+        proto: IpProtocol,
+        appid: AppId,
+        inferred_appid: bool,
+        mut added: Option<&mut bool>,
+    ) -> bool {
+        crate::host_tracker::host_tracker_stats::with_host_tracker_stats(|s| {
+            s.service_adds += 1; // cc:346 EVERY call (quirk)
+        });
+        let mut st = state_lock(&self.inner); // cc:347 lock_guard
+        if let Some(i) = st
+            .services
+            .iter()
+            .position(|s| s.port == port && s.proto == proto) // cc:349-351 find_if
+        {
+            // cc:352-374 found face
+            if st.services[i].appid != appid && appid != APP_ID_NONE {
+                // cc:355 appid-change branch
+                st.services[i].appid = appid; // cc:357
+                st.services[i].inferred_appid = inferred_appid; // cc:358
+                reset_service_info_no_lock(&mut st.services[i]); // cc:359
+                if let Some(a) = added.as_deref_mut() {
+                    *a = true; // cc:360-361
+                }
+            }
+            if !st.services[i].visibility {
+                // cc:364-371 invisible -> rediscover face
+                if let Some(a) = added.as_deref_mut() {
+                    *a = true; // cc:366-367
+                }
+                reset_service_info_no_lock(&mut st.services[i]); // cc:368
+                st.services[i].visibility = true; // cc:369
+                st.num_visible_services += 1; // cc:370
+            }
+            return true; // cc:373
+        }
+        st.services
+            .push(HostApplication::new(port, proto, appid, inferred_appid)); // cc:376 emplace_back
+        st.num_visible_services += 1; // cc:377
+        if let Some(a) = added.as_deref_mut() {
+            *a = true; // cc:378-379
+        }
+        true // cc:381
+    }
+
+    /// cc:385-397 `void HostTracker::clear_service(HostApplication& ha)`.
+    /// QUIRK PORTED EXACTLY (dev U3-4): the ground zeroes port/proto/appid/
+    /// inferred_appid/hits/last_seen + clears payloads/info + banner_updated,
+    /// but does NOT touch `user`/`user_login` — the Rust face mirrors that
+    /// exactly (the fields are left as-is). The `ha` out-of-container face
+    /// rides `&mut HostApplication` (ground mutates the caller's row); the
+    /// lock is taken regardless (cc:387 lock_guard).
+    pub fn clear_service(&self, ha: &mut HostApplication) {
+        let _st = state_lock(&self.inner); // cc:387 lock_guard
+        ha.port = 0; // cc:388
+        ha.proto = 0; // cc:389 `(IpProtocol) 0`
+        ha.appid = 0; // cc:390 `(AppId) 0`
+        ha.inferred_appid = false; // cc:391
+        ha.hits = 0; // cc:392
+        ha.last_seen = 0; // cc:393
+        ha.payloads.clear(); // cc:394
+        ha.info.clear(); // cc:395
+        ha.banner_updated = false; // cc:396
+        // NOTE: user/user_login deliberately NOT cleared (cc:388-396 has no
+        // such write — ground quirk, dev U3-4).
+    }
+
+    /// cc:399-448 `bool HostTracker::add_client_payload(HostClient& hc,
+    /// AppId payload, size_t max_payloads)`. Finds the client row matching
+    /// `hc.id`+`hc.service` (h:147-150 operator== face) in `clients`, then
+    /// the invisible-swap-candidate / visible / cap logic. The Rust face
+    /// folds the `Payload_t* invisible_swap_candidate` pointer to an INDEX
+    /// (`swap_idx`) and iterates by index (a Rust borrow cannot hold a
+    /// payloads iterator across the in-loop mutation); the
+    /// `hc.payloads = client.payloads` refresh rides Clone and the
+    /// `strncpy(hc.version, client.version, INFO_SIZE)` rides a BYTE copy
+    /// (both are `[u8; INFO_SIZE]`, NUL-terminated, dev U3-6).
+    pub fn add_client_payload(
+        &self,
+        hc: &mut HostClient,
+        payload: AppId,
+        max_payloads: usize,
+    ) -> bool {
+        let mut st = state_lock(&self.inner); // cc:401 lock_guard
+        let Some(ci) = st
+            .clients
+            .iter()
+            .position(|c| c.id == hc.id && c.service == hc.service) // cc:403-405 find_if (operator==)
+        else {
+            return false; // cc:445 no match
+        };
+
+        // cc:406-444 the found-client face
+        let mut swap_idx: Option<usize> = None; // cc:408 invisible_swap_candidate
+        let mut matched: Option<usize> = None;
+        let n = st.clients[ci].payloads.len();
+        for pi in 0..n {
+            if st.clients[ci].payloads[pi].0 == payload {
+                // cc:411-421 matching payload
+                matched = Some(pi);
+                break;
+            }
+            if swap_idx.is_none() && !st.clients[ci].payloads[pi].1 {
+                swap_idx = Some(pi); // cc:423-424 first invisible candidate
+            }
+        }
+
+        if let Some(mi) = matched {
+            if st.clients[ci].payloads[mi].1 {
+                return false; // cc:413-414 already visible
+            }
+            st.clients[ci].payloads[mi].1 = true; // cc:416
+            st.clients[ci].num_visible_payloads += 1; // cc:417
+            hc.payloads = st.clients[ci].payloads.clone(); // cc:418 hc.payloads = client.payloads
+            hc.version = st.clients[ci].version; // cc:419-420 strncpy byte copy
+            return true; // cc:420
+        }
+
+        if let Some(pi) = swap_idx {
+            // cc:427-434 invisible-slot reuse
+            st.clients[ci].payloads[pi].1 = true; // cc:428 (ground sets second first)
+            st.clients[ci].payloads[pi].0 = payload; // cc:429 (ground sets first)
+            st.clients[ci].num_visible_payloads += 1; // cc:430
+            hc.payloads = st.clients[ci].payloads.clone(); // cc:431
+            hc.version = st.clients[ci].version; // cc:432
+            return true; // cc:433
+        }
+
+        if st.clients[ci].payloads.len() >= max_payloads {
+            return false; // cc:437-438 cap
+        }
+        st.clients[ci].payloads.push((payload, true)); // cc:440 emplace_back
+        hc.payloads = st.clients[ci].payloads.clone(); // cc:441
+        hc.version = st.clients[ci].version; // cc:442
+        st.clients[ci].num_visible_payloads += 1; // cc:443
+        true // cc:444
+    }
+
+    /// cc:450-488 `bool HostTracker::add_service(const HostApplication& app,
+    /// bool* added)` — the SECOND overload (h:307). Same service_adds-on-
+    /// every-call quirk (cc:452) + the found/visibility logic of the scalar
+    /// overload, keyed on `app.port`+`app.proto`. Rust overload split: the
+    /// HostApplication form rides the `_from_app` suffix (the
+    /// http_str_to_code.rs:24 `str_to_code_cstr` overload-split precedent).
+    pub fn add_service_from_app(&self, app: &HostApplication, mut added: Option<&mut bool>) -> bool {
+        crate::host_tracker::host_tracker_stats::with_host_tracker_stats(|s| {
+            s.service_adds += 1; // cc:452 EVERY call (quirk)
+        });
+        let mut st = state_lock(&self.inner); // cc:453 lock_guard
+        if let Some(i) = st
+            .services
+            .iter()
+            .position(|s| s.port == app.port && s.proto == app.proto) // cc:455-457 find_if
+        {
+            if st.services[i].appid != app.appid && app.appid != APP_ID_NONE {
+                // cc:459 appid-change branch
+                st.services[i].appid = app.appid; // cc:461
+                st.services[i].inferred_appid = app.inferred_appid; // cc:462
+                reset_service_info_no_lock(&mut st.services[i]); // cc:463
+                if let Some(a) = added.as_deref_mut() {
+                    *a = true; // cc:464-465
+                }
+            }
+            if !st.services[i].visibility {
+                if let Some(a) = added.as_deref_mut() {
+                    *a = true; // cc:470-471
+                }
+                reset_service_info_no_lock(&mut st.services[i]); // cc:472
+                st.services[i].visibility = true; // cc:473
+                st.num_visible_services += 1; // cc:474
+            }
+            return true; // cc:477
+        }
+        st.services.push(HostApplication::new(
+            app.port,
+            app.proto,
+            app.appid,
+            app.inferred_appid,
+        )); // cc:480 emplace_back(app.port, app.proto, app.appid, app.inferred_appid)
+        st.num_visible_services += 1; // cc:481
+        if let Some(a) = added.as_deref_mut() {
+            *a = true; // cc:482-483
+        }
+        true // cc:485
+    }
+
+    /// cc:490-505 `AppId HostTracker::get_appid(Port port, IpProtocol proto,
+    /// bool inferred_only, bool allow_port_wildcard)`. service_finds++ on
+    /// every call (cc:493). The match predicate (cc:497-498) folds verbatim:
+    /// `(port && proto && (!inferred_only || s.inferred_appid == inferred_only))`,
+    /// then the `allow_port_wildcard and s.inferred_appid` OR. No-match returns
+    /// APP_ID_NONE (cc:504). Default args (h:312-313) ride required params.
+    pub fn get_appid(
+        &self,
+        port: Port,
+        proto: IpProtocol,
+        inferred_only: bool,
+        allow_port_wildcard: bool,
+    ) -> AppId {
+        crate::host_tracker::host_tracker_stats::with_host_tracker_stats(|s| {
+            s.service_finds += 1; // cc:493 EVERY call
+        });
+        let st = state_lock(&self.inner); // cc:494 lock_guard
+        for s in st.services.iter() {
+            let matched = s.port == port
+                && s.proto == proto
+                && (!inferred_only || s.inferred_appid == inferred_only); // cc:497-498
+            if matched || (allow_port_wildcard && s.inferred_appid) {
+                // cc:500
+                return s.appid; // cc:501
+            }
+        }
+        APP_ID_NONE // cc:504
+    }
+
+    /// cc:507-511 `size_t HostTracker::get_service_count()` — lock + return
+    /// num_visible_services. NOTE: the ground return type is `size_t` but the
+    /// field is `uint32_t num_visible_services` (h:484); the Rust face keeps
+    /// the landed `u32` field type (the widening is a no-op on the house
+    /// target; get_client_count cc:1068 mirrors the shape).
+    pub fn get_service_count(&self) -> u32 {
+        let st = state_lock(&self.inner); // cc:509 lock_guard
+        st.num_visible_services // cc:510
+    }
+
+    /// cc:1068-1072 `size_t HostTracker::get_client_count()` — lock + return
+    /// num_visible_clients (the clients-container sibling of get_service_count).
+    pub fn get_client_count(&self) -> u32 {
+        let st = state_lock(&self.inner); // cc:1070 lock_guard
+        st.num_visible_clients // cc:1071
+    }
+
+    /// cc:531-548 `bool add_payload(HostApplication& local_ha, Port port,
+    /// IpProtocol proto, AppId payload, AppId service, size_t max_payloads)`.
+    /// cc:534 comment: "This lock is responsible for find_service and
+    /// add_payload". Locks, finds the service via find_service_no_lock, adds
+    /// the payload via add_payload_no_lock, and copies the row into
+    /// `local_ha` (cc:542-543 `local_ha = *ha; local_ha.payloads =
+    /// ha->payloads;`). The `HostApplication*` fold rides the index the
+    /// private helper returns.
+    pub fn add_payload(
+        &self,
+        local_ha: &mut HostApplication,
+        port: Port,
+        proto: IpProtocol,
+        payload: AppId,
+        service: AppId,
+        max_payloads: usize,
+    ) -> bool {
+        let mut st = state_lock(&self.inner); // cc:535 lock_guard
+        // cc:537 find_service_no_lock(port, proto, service)
+        let Some(si) = find_service_no_lock(&st, port, proto, service) else {
+            return false; // cc:547 no service row
+        };
+        // cc:541 add_payload_no_lock(payload, ha, max_payloads)
+        let success = add_payload_no_lock(payload, &mut st.services[si], max_payloads);
+        // cc:542-543 local_ha = *ha; local_ha.payloads = ha->payloads;
+        // (Clone == operator= FULL-copy face, dev 5; the payloads re-copy is
+        // ground's explicit redundant refresh, ported verbatim.)
+        *local_ha = st.services[si].clone();
+        local_ha.payloads = st.services[si].payloads.clone();
+        success
+    }
+
+    /// cc:617-623 `HostApplication HostTracker::add_service(Port port,
+    /// IpProtocol proto, uint32_t lseen, bool& is_new, AppId appid)` — the
+    /// THIRD add_service overload (h:317; `AppId appid = APP_ID_NONE`
+    /// default). Locks, calls find_and_add_service_no_lock with
+    /// max_services=0 (the h:501 default), and returns the row BY VALUE
+    /// (ground cc:622 `return *ha;` — a copy). Rust overload split: the
+    /// tracked/lseen form rides the `_seen` suffix (the
+    /// http_str_to_code.rs:24 overload-split precedent). The `bool& is_new`
+    /// rides `&mut bool` (in-out). The `HostApplication*` fold: the private
+    /// helper returns an index; max_services=0 makes the cc:609 cap branch
+    /// unreachable, so the index is always Some — the None case rides
+    /// HostApplication::default (ground's `*ha` deref is total here; dev
+    /// U3-8).
+    pub fn add_service_seen(
+        &self,
+        port: Port,
+        proto: IpProtocol,
+        lseen: u32,
+        is_new: &mut bool,
+        appid: AppId,
+    ) -> HostApplication {
+        let mut st = state_lock(&self.inner); // cc:620 lock_guard
+        match find_and_add_service_no_lock(&mut st, port, proto, lseen, is_new, appid, 0) {
+            // cc:621 find_and_add_service_no_lock(port, proto, lseen, is_new, appid)
+            Some(i) => st.services[i].clone(), // cc:622 return *ha (copy)
+            None => HostApplication::default(), // cap-reached (unreachable, max=0)
+        }
+    }
+
+    /// cc:625-639 `void update_service(const HostApplication& ha)`.
+    /// service_finds++ on every call (cc:627, BEFORE the lock). Finds the
+    /// service row by (port,proto) and copies hits+last_seen from the
+    /// caller's `ha` into it.
+    pub fn update_service(&self, ha: &HostApplication) {
+        crate::host_tracker::host_tracker_stats::with_host_tracker_stats(|s| {
+            s.service_finds += 1; // cc:627 EVERY call
+        });
+        let mut st = state_lock(&self.inner); // cc:628 lock_guard
+        if let Some(i) = st.services.iter().position(|s| s.port == ha.port && s.proto == ha.proto)
+        // cc:630-631 find_if (port,proto)
+        {
+            st.services[i].hits = ha.hits; // cc:635
+            st.services[i].last_seen = ha.last_seen; // cc:636
+        }
+    }
+
+    /// cc:641-645 `void update_service_port(HostApplication& app, Port port)`
+    /// — lock + set the caller's row's port. (Ground mutates the CALLER's
+    /// row, not a tracked row; the lock is taken per cc:643.) The
+    /// cppcheck-suppress unusedFunction (cc:640) is a ground lint note; the
+    /// face is retained.
+    pub fn update_service_port(&self, app: &mut HostApplication, port: Port) {
+        let _st = state_lock(&self.inner); // cc:643 lock_guard
+        app.port = port; // cc:644
+    }
+
+    /// cc:648-652 `void update_service_proto(HostApplication& app,
+    /// IpProtocol proto)` — lock + set the caller's row's proto.
+    pub fn update_service_proto(&self, app: &mut HostApplication, proto: IpProtocol) {
+        let _st = state_lock(&self.inner); // cc:650 lock_guard
+        app.proto = proto; // cc:651
+    }
+
+    /// cc:674-734 `bool update_service_info(HostApplication& ha, const char*
+    /// vendor, const char* version, uint16_t max_info)`. service_finds++ on
+    /// every call (cc:677, BEFORE the lock). Finds the service row by
+    /// (ha.port, ha.proto), then the vendor/version row logic (invisible-swap
+    /// / visible / cap) + update_ha_no_lock reconciliation. The `const char*`
+    /// vendor/version ride `Option<&str>` (null guard); the
+    /// `HostApplicationInfo* available` folds to an INDEX.
+    pub fn update_service_info(
+        &self,
+        ha: &mut HostApplication,
+        vendor: Option<&str>,
+        version: Option<&str>,
+        max_info: u16,
+    ) -> bool {
+        crate::host_tracker::host_tracker_stats::with_host_tracker_stats(|s| {
+            s.service_finds += 1; // cc:677 EVERY call
+        });
+        let mut st = state_lock(&self.inner); // cc:678 lock_guard
+        // cc:680-732 find the service row by (ha.port, ha.proto)
+        let Some(si) = st
+            .services
+            .iter()
+            .position(|s| s.port == ha.port && s.proto == ha.proto)
+        else {
+            return false; // cc:733 no service row
+        };
+        if !st.services[si].visibility {
+            return false; // cc:684-685 invisible service
+        }
+        if version.is_none() && vendor.is_none() {
+            return true; // cc:687-688 both null -> true (no-op)
+        }
+
+        // cc:690-706 info-row scan
+        let mut available: Option<usize> = None; // cc:690 HostApplicationInfo* available
+        let mut matched: Option<usize> = None;
+        let n = st.services[si].info.len();
+        for ii in 0..n {
+            let i = &st.services[si].info[ii];
+            let ver_ok = match version {
+                Some(v) => strn_eq_buf(v, &i.version), // cc:693 strncmp(version, i.version, INFO_SIZE-1)
+                None => false, // ground `version and ...` -> false when null
+            };
+            let ven_ok = match vendor {
+                Some(v) => strn_eq_buf(v, &i.vendor), // cc:694 strncmp(vendor, i.vendor, INFO_SIZE-1)
+                None => false,
+            };
+            if ver_ok && ven_ok {
+                matched = Some(ii);
+                break;
+            }
+            if available.is_none() && !i.visibility {
+                available = Some(ii); // cc:704-705 first invisible candidate
+            }
+        }
+
+        if let Some(mi) = matched {
+            // cc:693-703 matched info row
+            if !st.services[si].info[mi].visibility {
+                // cc:696-700 invisible -> rediscover
+                st.services[si].info[mi].visibility = true; // cc:698
+                update_ha_no_lock(ha, &mut st.services[si]); // cc:699
+                return true; // cc:700
+            }
+            return false; // cc:702 already visible
+        }
+
+        // cc:708-727 no info match
+        // NOTE: at this point version/vendor cannot BOTH be None (cc:687-688
+        // already returned true), so the cc:708 `(version or vendor)` guard is
+        // always true here — `available` non-null means reuse, else emplace/cap.
+        let mut reused = false;
+        if let Some(ai) = available {
+            if let Some(v) = version {
+                set_info_str(&mut st.services[si].info[ai].version, Some(v)); // cc:710-713
+            }
+            if let Some(v) = vendor {
+                set_info_str(&mut st.services[si].info[ai].vendor, Some(v)); // cc:716-719
+            }
+            st.services[si].info[ai].visibility = true; // cc:722
+            reused = true;
+        }
+        if !reused {
+            if st.services[si].info.len() < max_info as usize {
+                // cc:724-725 s.info.size() < max_info -> emplace_back(version, vendor)
+                st.services[si]
+                    .info
+                    .push(HostApplicationInfo::new(version, vendor));
+            } else {
+                return false; // cc:726-727 cap
+            }
+        }
+
+        update_ha_no_lock(ha, &mut st.services[si]); // cc:729
+        true // cc:730
+    }
+
+    /// cc:1084-1125 `HostClient HostTracker::find_or_add_client(AppId id,
+    /// const char* version, AppId service, bool& is_new)`. Single scan: a row
+    /// matches when `id != APP_ID_NONE && id==id && service==service &&
+    /// version-equal` (cc:1091-1093); an invisible match is made visible
+    /// (is_new=true, num_visible_clients++); else the invisible-slot reuse
+    /// face (cc:1110-1121); else emplace_back(id, version, service) (the
+    /// cc:1074 ctor). Returns the row BY VALUE (ground cc:1102 `return c;` /
+    /// cc:1120 `return *available;` / cc:1124 `return clients.back();` all
+    /// copy). The `bool& is_new` rides `&mut bool` (in-out; the VISIBLE-match
+    /// path leaves it untouched, cc:1095-1100). The `const char*` version
+    /// rides `Option<&str>` (null guard, dev U3-5).
+    pub fn find_or_add_client(
+        &self,
+        id: AppId,
+        version: Option<&str>,
+        service: AppId,
+        is_new: &mut bool,
+    ) -> HostClient {
+        let mut st = state_lock(&self.inner); // cc:1087 lock_guard
+        let mut available: Option<usize> = None; // cc:1088 available = nullptr
+        // cc:1089-1106 single scan
+        let n = st.clients.len();
+        let mut matched: Option<usize> = None;
+        for ci in 0..n {
+            if st.clients[ci].id != APP_ID_NONE
+                && st.clients[ci].id == id
+                && st.clients[ci].service == service
+                && client_version_matches(&st.clients[ci], version)
+            {
+                // cc:1091-1093 match face
+                matched = Some(ci);
+                break;
+            }
+            if available.is_none() && !st.clients[ci].visibility {
+                available = Some(ci); // cc:1104-1105 first invisible candidate
+            }
+        }
+
+        if let Some(mi) = matched {
+            // cc:1095-1102 matched face
+            if !st.clients[mi].visibility {
+                *is_new = true; // cc:1097
+                st.clients[mi].visibility = true; // cc:1098
+                st.num_visible_clients += 1; // cc:1099
+            }
+            return st.clients[mi].clone(); // cc:1102 return c (copy)
+        }
+
+        // cc:1108-1124 no match -> add
+        *is_new = true; // cc:1108
+        st.num_visible_clients += 1; // cc:1109
+        if let Some(ai) = available {
+            // cc:1110-1121 invisible-slot reuse (the old payloads/version are
+            // NOT reset when version is null — ground quirk, ported exactly)
+            st.clients[ai].id = id; // cc:1112
+            st.clients[ai].service = service; // cc:1113
+            st.clients[ai].visibility = true; // cc:1114
+            if let Some(v) = version {
+                set_info_str(&mut st.clients[ai].version, Some(v)); // cc:1115-1118
+            }
+            return st.clients[ai].clone(); // cc:1120 return *available (copy)
+        }
+
+        st.clients.push(HostClient::new(id, version, service)); // cc:1123 emplace_back(id, version, service)
+        st.clients[st.clients.len() - 1].clone() // cc:1124 return clients.back()
+    }
 }
 
+// ===========================================================================
+// U3 — the `_no_lock` helper group + the NUL-compare seats. These are ground
+// PRIVATE (host_tracker.h:493-504) and are folded to MODULE-PRIVATE FREE
+// FUNCTIONS over the lock-guard payload (dev U3-7): each takes
+// `&mut HostTrackerState` (or the specific `&mut HostApplication` row) and
+// NEVER re-acquires host_tracker_lock. The public faces above take the lock
+// via state_lock, then call these — the borrow pattern is "caller holds the
+// lock, helper mutates the guarded payload".
+// ===========================================================================
+
+/// cc:513-529 `HostApplication* find_service_no_lock(Port port, IpProtocol
+/// proto, AppId appid)`. find_if on `(port && proto && (visibility || (appid
+/// != APP_ID_NONE && appid == s.appid)))`; a found-but-invisible row returns
+/// None (cc:522-523); a found visible row with a matching appid returns the
+/// row, else None (cc:524-528). The `HostApplication*` fold rides the INDEX
+/// (the caller already holds the lock, so an index into the guarded Vec is
+/// the faithful `&s` stand-in; dev U3-9).
+fn find_service_no_lock(st: &HostTrackerState, port: Port, proto: IpProtocol, appid: AppId) -> Option<usize> {
+    // cc:515-518 find_if predicate
+    let Some(i) = st.services.iter().position(|s| {
+        s.port == port
+            && s.proto == proto
+            && (s.visibility || (appid != APP_ID_NONE && s.appid == appid))
+    }) else {
+        return None; // cc:519 it == services.end()
+    };
+    let s = &st.services[i];
+    if !s.visibility {
+        return None; // cc:522-523
+    }
+    if appid != APP_ID_NONE && s.appid == appid {
+        return Some(i); // cc:524-525 return &s
+    }
+    None // cc:528 return nullptr
+}
+
+/// cc:161-200 `bool add_payload_no_lock(const AppId pld, HostApplication* ha,
+/// size_t max_payloads)`. The invisible-swap / visible / cap logic. The
+/// `Payload_t* invisible_swap_candidate` pointer folds to an INDEX
+/// (`swap_idx`); the row rides `&mut HostApplication` (the caller already
+/// holds the lock).
+fn add_payload_no_lock(pld: AppId, ha: &mut HostApplication, max_payloads: usize) -> bool {
+    // cc:163 Payload_t* invisible_swap_candidate = nullptr;
+    let mut swap_idx: Option<usize> = None;
+    // cc:165-183 for (auto& p : ha->payloads)
+    let n = ha.payloads.len();
+    for pi in 0..n {
+        if ha.payloads[pi].0 == pld {
+            // cc:167-179 matching payload
+            if ha.payloads[pi].1 {
+                return false; // cc:169-171 already visible
+            }
+            ha.payloads[pi].1 = true; // cc:175
+            ha.num_visible_payloads += 1; // cc:176
+            return true; // cc:177
+        }
+        if swap_idx.is_none() && !ha.payloads[pi].1 {
+            swap_idx = Some(pi); // cc:181-182 first invisible candidate
+        }
+    }
+    if let Some(pi) = swap_idx {
+        // cc:185-191 invisible-slot reuse
+        ha.payloads[pi].0 = pld; // cc:187 first = pld
+        ha.payloads[pi].1 = true; // cc:188 second = true
+        ha.num_visible_payloads += 1; // cc:189
+        return true; // cc:190
+    }
+    if ha.payloads.len() >= max_payloads {
+        return false; // cc:193-194 cap
+    }
+    ha.payloads.push((pld, true)); // cc:196 emplace_back(pld, true)
+    ha.num_visible_payloads += 1; // cc:197
+    true // cc:199
+}
+
+/// cc:550-615 `HostApplication* find_and_add_service_no_lock(Port port,
+/// IpProtocol proto, uint32_t lseen, bool& is_new, AppId appid, uint16_t
+/// max_services)`. The big one: service_finds++ on every call (cc:553), then
+/// the matched-row appid-change/visibility/hits/last_seen logic, the
+/// invisible-slot `available` fallback (cc:593-607), the max_services cap
+/// (cc:609-614), and emplace_back (cc:611). The `HostApplication*` fold rides
+/// the INDEX (dev U3-9); the `bool& is_new` rides `&mut bool` (in-out); the
+/// max_services=0 default (h:501) rides a required param (the cc:621 caller
+/// passes 5 args, so the 6th defaults to 0).
+fn find_and_add_service_no_lock(
+    st: &mut HostTrackerState,
+    port: Port,
+    proto: IpProtocol,
+    lseen: u32,
+    is_new: &mut bool,
+    appid: AppId,
+    max_services: u16,
+) -> Option<usize> {
+    crate::host_tracker::host_tracker_stats::with_host_tracker_stats(|s| {
+        s.service_finds += 1; // cc:553 EVERY call
+    });
+    // cc:554 HostApplication* available = nullptr;
+    let mut available: Option<usize> = None;
+    // cc:556-588 for (auto& s : services)
+    let n = st.services.len();
+    for si in 0..n {
+        if st.services[si].port == port && st.services[si].proto == proto {
+            // cc:558 matched row
+            if (appid != APP_ID_NONE && st.services[si].appid != appid) || !st.services[si].visibility
+            // cc:560 appid-change or invisible
+            {
+                st.services[si].appid = appid; // cc:562
+                reset_service_info_no_lock(&mut st.services[si]); // cc:563
+                *is_new = true; // cc:564
+                st.services[si].hits = 1; // cc:565
+                if !st.services[si].visibility {
+                    // cc:566-570 invisible -> rediscover
+                    st.services[si].visibility = true; // cc:568
+                    st.num_visible_services += 1; // cc:569
+                } else {
+                    st.services[si].hits = 0; // cc:571-572
+                }
+            } else if st.services[si].last_seen == 0 {
+                // cc:574-578 never-seen row
+                *is_new = true; // cc:576
+                st.services[si].hits = 1; // cc:577
+            } else {
+                st.services[si].hits += 1; // cc:579-580 ++s.hits
+            }
+            st.services[si].last_seen = lseen; // cc:582
+            return Some(si); // cc:584 return &s
+        } else if available.is_none() && !st.services[si].visibility {
+            available = Some(si); // cc:586-587 first invisible candidate
+        }
+    }
+
+    // cc:590-592 no match -> add
+    *is_new = true; // cc:590
+    crate::host_tracker::host_tracker_stats::with_host_tracker_stats(|s| {
+        s.service_adds += 1; // cc:591 add branch ONLY (the cc:346 quirk is the
+        // scalar add_service face; this helper adds on the emplace/reuse path)
+    });
+    st.num_visible_services += 1; // cc:592
+    if let Some(ai) = available {
+        // cc:593-607 invisible-slot reuse
+        st.services[ai].port = port; // cc:595
+        st.services[ai].proto = proto; // cc:596
+        st.services[ai].appid = appid; // cc:597
+        st.services[ai].hits = 1; // cc:598
+        st.services[ai].last_seen = lseen; // cc:599
+        st.services[ai].inferred_appid = false; // cc:600
+        st.services[ai].user[0] = 0; // cc:601 user[0] = '\0'
+        st.services[ai].user_login = 0; // cc:602
+        st.services[ai].banner_updated = false; // cc:603
+        reset_service_info_no_lock(&mut st.services[ai]); // cc:604
+        st.services[ai].visibility = true; // cc:605
+        return Some(ai); // cc:606 return available
+    }
+    if max_services == 0 || st.num_visible_services < max_services as u32 {
+        // cc:609 cap check (max_services=0 == no cap)
+        st.services.push(HostApplication::new(port, proto, appid, false)); // cc:611 emplace_back(port, proto, appid, false, 1, lseen)
+        // NOTE: cc:611 passes (port, proto, appid, false, 1, lseen); the landed
+        // HostApplication::new takes (pt, pr, ap, inferred) + NSDMI defaults
+        // (hits=0, last_seen=0), so hits/last_seen are seeded below to match.
+        let li = st.services.len() - 1;
+        st.services[li].hits = 1; // cc:611 hits arg = 1
+        st.services[li].last_seen = lseen; // cc:611 lseen arg
+        return Some(li); // cc:612 return &services.back()
+    }
+    None // cc:614 return nullptr (cap reached)
+}
+
+/// cc:654-666 `void update_ha_no_lock(HostApplication& dst,
+/// HostApplication& src)`. appid reconciliation + the visible-info copy +
+/// hits copy. Both rows ride `&mut HostApplication` (the caller already holds
+/// the lock; cc:699/cc:729 call this from update_service_info).
+fn update_ha_no_lock(dst: &mut HostApplication, src: &mut HostApplication) {
+    if dst.appid == APP_ID_NONE {
+        dst.appid = src.appid; // cc:656-657
+    } else {
+        src.appid = dst.appid; // cc:658-659
+    }
+    // cc:661-663 for (auto& i: src.info) if (i.visibility) dst.info.emplace_back(i.version, i.vendor)
+    // NOTE: the ground emplace_back copies version/vendor; the Rust face rides
+    // a byte-for-byte clone of the visible row's info (dev U3-10).
+    for i in src.info.iter() {
+        if i.visibility {
+            // cc:662
+            let mut row = HostApplicationInfo::default();
+            row.version = i.version;
+            row.vendor = i.vendor;
+            row.visibility = true;
+            dst.info.push(row);
+        }
+    }
+    dst.hits = src.hits; // cc:665
+}
+
+/// cc:668-672 `void reset_service_info_no_lock(HostApplication& ha)`.
+/// `ha.info.clear();` — "clear() keeps the capacity, so the host cache memory
+/// accounting is unchanged" (cc:670). The Rust Vec::clear mirrors that.
+fn reset_service_info_no_lock(ha: &mut HostApplication) {
+    ha.info.clear(); // cc:671
+}
+
+// ---------------------------------------------------------------------------
+// U3 NUL-compare seats. The ground rides `strncmp(a, b, INFO_SIZE-1)` (cc:693-
+// 694, cc:1093) and the `c.version[0]=='\0' and !version` null/version faces.
+// The port has no landed strncmp face (grep-verified), so these two module-
+// private helpers ride it verbatim: strn_eq_buf compares a `&str` against a
+// NUL-terminated `[u8; INFO_SIZE]` buffer over INFO_SIZE-1 bytes (C strncmp
+// semantics: stop at the first differing byte OR the first NUL); the None
+// version face rides the caller's Option guard.
+// ---------------------------------------------------------------------------
+
+/// C `strncmp(s, buf, INFO_SIZE-1) == 0` over the NUL-terminated `[u8;
+/// INFO_SIZE]` buffer. Compares at most INFO_SIZE-1 bytes, stopping at the
+/// first NUL in either operand (a `&str` carries no interior NUL by
+/// construction). Returns true when the buffers are byte-equal over that
+/// window. (dev U3-11)
+fn strn_eq_buf(s: &str, buf: &[u8; INFO_SIZE]) -> bool {
+    let sb = s.as_bytes();
+    let mut i = 0;
+    while i < INFO_SIZE - 1 {
+        // a C string ends at its NUL; past the &str end the byte is 0.
+        let a = if i < sb.len() { sb[i] } else { 0 };
+        let b = buf[i];
+        if a != b {
+            return false;
+        }
+        if a == 0 {
+            return true; // a == b == NUL -> the operands are equal here
+        }
+        i += 1;
+    }
+    true
+}
+
+/// cc:1092-1093 the client version-match face:
+/// `((c.version[0] == '\0' and !version) or (version and strncmp(c.version,
+/// version, INFO_SIZE-1) == 0))`. The `!version` null face rides `None`.
+fn client_version_matches(c: &HostClient, version: Option<&str>) -> bool {
+    match version {
+        None => c.version[0] == 0, // cc:1092 c.version[0]=='\0' and !version
+        Some(v) => strn_eq_buf(v, &c.version), // cc:1093 strncmp(c.version, version, INFO_SIZE-1)
+    }
+}
 impl Default for HostTracker {
     /// The ground class has ONE ctor (cc:49-54; copy/move deleted h:509-513),
     /// so Default delegates to `new()` (the house C47 rna_mac_cache.rs:376
@@ -994,22 +1753,22 @@ impl Default for HostTracker {
 // DOCUMENT-DEFERRED (LATER units) — the ground faces NOT landed here, with
 // measured cites (host_tracker.cc / host_tracker.h at HEAD 4ae3f558):
 //
-//  - SERVICE / APPLICATION / CLIENT / FINGERPRINT method group (U3):
-//    add_client_payload cc:399, add_service(cc:343, cc:450, cc:617),
-//    clear_service cc:385, update_service_port cc:641, update_service_proto
-//    cc:648, get_appid cc:490, get_service_count cc:507, update_service
-//    cc:625, update_service_info cc:674, update_service_banner cc:736,
-//    update_service_user cc:754, remove_inferred_services cc:791,
-//    add_tcp_fingerprint cc:803, add_udp_fingerprint cc:810,
-//    add_smb_fingerprint cc:832, add_deviceinfo_fingerprint cc:839,
-//    add_ua_fingerprint cc:1046, add_cpe_os_hash cc:870,
-//    get_deviceinfo_hardware cc:847, set_deviceinfo_hardware cc:853,
-//    get_client_count cc:1068, find_or_add_client cc:1084,
-//    add_payload cc:531, add_payload_no_lock cc:161,
-//    find_service_no_lock/update_ha_no_lock/reset_service_info_no_lock/
-//    find_and_add_service_no_lock/set_payload_visibility_no_lock (h:493-504).
-//    The FIELDS (services/clients/fpids/ua_fps) land NOW as empty seats
-//    (scope E); their methods are U3.
+//  - SERVICE / APPLICATION / CLIENT group (U3 LANDED): add_client_payload
+//    cc:399, add_service(cc:343, cc:450, cc:617), clear_service cc:385,
+//    update_service_port cc:641, update_service_proto cc:648, get_appid
+//    cc:490, get_service_count cc:507, update_service cc:625,
+//    update_service_info cc:674, get_client_count cc:1068,
+//    find_or_add_client cc:1084, add_payload cc:531, add_payload_no_lock
+//    cc:161, find_service_no_lock/update_ha_no_lock/reset_service_info_no_lock/
+//    find_and_add_service_no_lock (h:493-501). Still deferred from this
+//    cluster: update_service_banner cc:736, update_service_user cc:754,
+//    remove_inferred_services cc:791, add_tcp_fingerprint cc:803,
+//    add_udp_fingerprint cc:810, add_smb_fingerprint cc:832,
+//    add_deviceinfo_fingerprint cc:839, get_deviceinfo_hardware cc:847,
+//    set_deviceinfo_hardware cc:853, add_cpe_os_hash cc:870,
+//    add_ua_fingerprint cc:1046, set_payload_visibility_no_lock (h:504,
+//    cc:964 — its callers cc:904/911/1006/1029 are the deferred visibility
+//    cluster below).
 //  - DEVICE NAME: set_device_name cc:817 (deferred; device_name/priority_*
 //    fields land as seats).
 //  - VLAN: update_vlan cc:311, has_same_vlan cc:319, get_vlan_details
@@ -1030,3 +1789,246 @@ impl Default for HostTracker {
 //  - COPY / STRINGIFY: copy_data cc:333 (the C `list<HostMac>*&` out-param +
 //    caller-owns-delete face), stringify cc:1234.
 // ===========================================================================
+
+// ---------------------------------------------------------------------------
+// U3 IN-SOURCE TESTS (the ground TEST-host_tracker_* friend face, h:520-521):
+// the _no_lock helpers (h:493-501) and the NUL-compare seats are MODULE-
+// PRIVATE by design (dev U3-7: they ride the caller's lock), so the
+// integration twin cannot reach them. These tests exercise them directly
+// against a HostTrackerState obtained via HostTracker::new() + state_lock
+// (the same lock posture the public faces use). Ground cites re-measured
+// at HEAD 8cce840a. Token-scan law applies (no unwrap/expect/panic).
+// ---------------------------------------------------------------------------
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// cc:513-529 find_service_no_lock: predicate (port && proto &&
+    /// (visibility || appid-match)); invisible -> None; APP_ID_NONE never
+    /// satisfies the cc:524-525 return face.
+    #[test]
+    fn u3_find_service_no_lock_faces() {
+        let ht = HostTracker::new();
+        let mut st = state_lock(&ht.inner);
+        st.services.push(HostApplication::new(80, 6, 42, false)); // visible
+        st.services.push(HostApplication {
+            port: 81,
+            proto: 6,
+            appid: 43,
+            visibility: false,
+            ..HostApplication::default()
+        });
+
+        // cc:524-525 visible row + appid match -> Some
+        assert_eq!(find_service_no_lock(&st, 80, 6, 42), Some(0));
+        // cc:528 fallthrough: appid == APP_ID_NONE never satisfies cc:524
+        assert_eq!(find_service_no_lock(&st, 80, 6, APP_ID_NONE), None);
+        // cc:522-523 invisible row -> nullptr
+        assert_eq!(find_service_no_lock(&st, 81, 6, 43), None);
+        // cc:519 no (port,proto) row -> nullptr
+        assert_eq!(find_service_no_lock(&st, 82, 6, 42), None);
+        // cc:519 proto mismatch -> nullptr
+        assert_eq!(find_service_no_lock(&st, 80, 17, 42), None);
+    }
+
+    /// cc:161-200 add_payload_no_lock: emplace / already-visible /
+    /// invisible-slot swap / cap faces.
+    #[test]
+    fn u3_add_payload_no_lock_faces() {
+        let ht = HostTracker::new();
+        let mut st = state_lock(&ht.inner);
+        st.services.push(HostApplication::new(80, 6, 42, false));
+
+        // cc:196-197 emplace (fresh row, no invisible slot)
+        assert!(add_payload_no_lock(7, &mut st.services[0], 4));
+        assert_eq!(st.services[0].payloads, vec![(7, true)]);
+        assert_eq!(st.services[0].num_visible_payloads, 1, "cc:197");
+
+        // cc:169-171 already visible -> false
+        assert!(!add_payload_no_lock(7, &mut st.services[0], 4));
+
+        // cc:181-191 invisible-slot swap (cc:187 first=pld THEN cc:188
+        // second=true — the ground order)
+        st.services[0].payloads.push((9, false));
+        assert!(add_payload_no_lock(8, &mut st.services[0], 4));
+        assert_eq!(st.services[0].payloads[0], (7, true));
+        assert_eq!(st.services[0].payloads[1], (8, true), "cc:187-188");
+        assert_eq!(st.services[0].num_visible_payloads, 2, "cc:189");
+
+        // cc:193-194 cap: all visible, len >= max -> false
+        assert!(!add_payload_no_lock(11, &mut st.services[0], 2));
+        assert_eq!(st.services[0].payloads.len(), 2);
+    }
+
+    /// cc:550-615 find_and_add_service_no_lock: emplace / match / appid-change
+    /// (the cc:565 hits=1 then cc:571-572 hits=0 quirk) / never-seen /
+    /// available-reuse / invisible-rediscovery faces.
+    #[test]
+    fn u3_find_and_add_service_no_lock_faces() {
+        let ht = HostTracker::new();
+        let mut st = state_lock(&ht.inner);
+        let mut is_new = false;
+
+        // cc:590-612 emplace path (no row, no invisible slot)
+        let idx = find_and_add_service_no_lock(&mut st, 80, 6, 100, &mut is_new, 42, 0);
+        assert_eq!(idx, Some(0));
+        assert!(is_new, "cc:590");
+        assert_eq!(st.services[0].appid, 42);
+        assert_eq!(st.services[0].hits, 1, "cc:611 hits arg = 1");
+        assert_eq!(st.services[0].last_seen, 100, "cc:611 lseen arg");
+        assert_eq!(st.num_visible_services, 1, "cc:592");
+
+        // cc:579-582 match path: hits++, last_seen refresh
+        is_new = false;
+        let idx = find_and_add_service_no_lock(&mut st, 80, 6, 200, &mut is_new, 42, 0);
+        assert_eq!(idx, Some(0));
+        assert!(!is_new, "visible match with last_seen!=0 leaves is_new");
+        assert_eq!(st.services[0].hits, 2, "cc:580");
+        assert_eq!(st.services[0].last_seen, 200, "cc:582");
+
+        // cc:560-572 appid-change on a VISIBLE row: hits=1 (cc:565) then 0
+        // (cc:571-572) — the ground quirk, ported exactly
+        let idx = find_and_add_service_no_lock(&mut st, 80, 6, 300, &mut is_new, 7, 0);
+        assert_eq!(idx, Some(0));
+        assert!(is_new, "cc:564");
+        assert_eq!(st.services[0].appid, 7, "cc:562");
+        assert_eq!(st.services[0].hits, 0, "cc:565 hits=1 then cc:571-572 hits=0");
+        assert_eq!(st.services[0].last_seen, 300);
+
+        // cc:574-578 never-seen row (last_seen == 0): is_new, hits=1
+        st.services[0].last_seen = 0;
+        let idx = find_and_add_service_no_lock(&mut st, 80, 6, 400, &mut is_new, 7, 0);
+        assert_eq!(idx, Some(0));
+        assert!(is_new, "cc:576");
+        assert_eq!(st.services[0].hits, 1, "cc:577");
+        assert_eq!(st.services[0].last_seen, 400);
+
+        // cc:586-587 + cc:593-607 invisible-slot reuse (available face)
+        st.services.push(HostApplication {
+            port: 90,
+            proto: 6,
+            appid: 99,
+            visibility: false,
+            ..HostApplication::default()
+        });
+        let idx = find_and_add_service_no_lock(&mut st, 91, 17, 500, &mut is_new, 8, 0);
+        assert_eq!(idx, Some(1), "cc:606 return available");
+        assert!(is_new, "cc:590");
+        assert_eq!(st.services[1].port, 91, "cc:595");
+        assert_eq!(st.services[1].proto, 17, "cc:596");
+        assert_eq!(st.services[1].appid, 8, "cc:597");
+        assert_eq!(st.services[1].hits, 1, "cc:598");
+        assert_eq!(st.services[1].last_seen, 500, "cc:599");
+        assert!(!st.services[1].inferred_appid, "cc:600");
+        assert!(st.services[1].visibility, "cc:605");
+        assert_eq!(st.num_visible_services, 2, "cc:592 (reuse also counts)");
+
+        // cc:560-570 invisible-row rediscovery (appid change + invisible)
+        st.services.push(HostApplication {
+            port: 83,
+            proto: 6,
+            appid: APP_ID_NONE,
+            visibility: false,
+            ..HostApplication::default()
+        });
+        let idx = find_and_add_service_no_lock(&mut st, 83, 6, 700, &mut is_new, 45, 0);
+        assert_eq!(idx, Some(2));
+        assert!(is_new, "cc:564");
+        assert_eq!(st.services[2].appid, 45, "cc:562");
+        assert_eq!(st.services[2].hits, 1, "cc:565");
+        assert!(st.services[2].visibility, "cc:568");
+        assert_eq!(st.num_visible_services, 3, "cc:569");
+    }
+
+    /// cc:609-614 the max_services cap face: nullptr at the cap, with the
+    /// cc:592 num_visible_services++ landing BEFORE the cap check (ground
+    /// quirk); max_services == 0 == no cap (h:501 default).
+    #[test]
+    fn u3_find_and_add_service_no_lock_cap() {
+        let ht = HostTracker::new();
+        let mut st = state_lock(&ht.inner);
+        st.services.push(HostApplication::new(80, 6, 42, false));
+        st.services.push(HostApplication::new(81, 6, 43, false));
+        st.num_visible_services = 2;
+        let mut is_new = false;
+        let idx = find_and_add_service_no_lock(&mut st, 82, 6, 600, &mut is_new, 44, 2);
+        assert_eq!(idx, None, "cc:614 return nullptr");
+        assert!(is_new, "cc:590");
+        assert_eq!(st.services.len(), 2, "no row added at the cap");
+        assert_eq!(st.num_visible_services, 3, "cc:592 increments before cc:609");
+        // max_services == 0 -> no cap (h:501 default)
+        let idx = find_and_add_service_no_lock(&mut st, 82, 6, 601, &mut is_new, 44, 0);
+        assert_eq!(idx, Some(2), "cc:611-612");
+        assert_eq!(st.services.len(), 3);
+    }
+
+    /// cc:654-666 update_ha_no_lock: appid reconciliation both directions +
+    /// visible-only info copy + hits copy.
+    #[test]
+    fn u3_update_ha_no_lock_faces() {
+        // cc:656-659: dst NONE -> dst takes src's appid; else src takes dst's
+        let mut dst = HostApplication::new(80, 6, APP_ID_NONE, false);
+        let mut src = HostApplication::new(80, 6, 42, false);
+        src.hits = 5;
+        update_ha_no_lock(&mut dst, &mut src);
+        assert_eq!(dst.appid, 42, "cc:657");
+        assert_eq!(dst.hits, 5, "cc:665");
+
+        let mut dst2 = HostApplication::new(80, 6, 7, false);
+        let mut src2 = HostApplication::new(80, 6, 42, false);
+        update_ha_no_lock(&mut dst2, &mut src2);
+        assert_eq!(src2.appid, 7, "cc:659");
+
+        // cc:661-663: only VISIBLE info rows copy
+        let mut dst3 = HostApplication::new(80, 6, 1, false);
+        let mut src3 = HostApplication::new(80, 6, 1, false);
+        src3.info.push(HostApplicationInfo::new(Some("ver"), Some("ven")));
+        let mut invis = HostApplicationInfo::new(Some("ver2"), Some("ven2"));
+        invis.visibility = false;
+        src3.info.push(invis);
+        update_ha_no_lock(&mut dst3, &mut src3);
+        assert_eq!(dst3.info.len(), 1, "cc:662 visible-only copy");
+        assert_eq!(dst3.info[0].version, src3.info[0].version);
+    }
+
+    /// cc:668-672 reset_service_info_no_lock: clear() keeps the capacity
+    /// (the cc:670 comment).
+    #[test]
+    fn u3_reset_service_info_no_lock_keeps_capacity() {
+        let mut ha = HostApplication::new(80, 6, 42, false);
+        ha.info.push(HostApplicationInfo::new(Some("ver"), Some("ven")));
+        let cap = ha.info.capacity();
+        reset_service_info_no_lock(&mut ha);
+        assert!(ha.info.is_empty(), "cc:671");
+        assert_eq!(ha.info.capacity(), cap, "cc:670 comment: clear() keeps capacity");
+    }
+
+    /// The NUL-compare seats (cc:693-694 / cc:1093 strncmp faces).
+    #[test]
+    fn u3_strn_eq_buf_faces() {
+        let mut buf = [0u8; INFO_SIZE];
+        buf[0] = b'a';
+        buf[1] = b'b';
+        assert!(strn_eq_buf("ab", &buf));
+        assert!(!strn_eq_buf("abc", &buf), "buf NUL at [2] vs 'c'");
+        assert!(!strn_eq_buf("a", &buf), "C strncmp: 'a' != 'ab'");
+        let zero = [0u8; INFO_SIZE];
+        assert!(strn_eq_buf("", &zero), "both NUL at [0]");
+        // the INFO_SIZE-1 window: 31 bytes compare, the NUL tail does not
+        let mut wide = [b'x'; INFO_SIZE];
+        wide[INFO_SIZE - 1] = 0;
+        assert!(strn_eq_buf(&"x".repeat(INFO_SIZE - 1), &wide), "31-byte window");
+    }
+
+    /// cc:1092-1093 client_version_matches: the null/version faces.
+    #[test]
+    fn u3_client_version_matches_faces() {
+        let c = HostClient::new(1, Some("1.0"), 2);
+        assert!(client_version_matches(&c, Some("1.0")));
+        assert!(!client_version_matches(&c, Some("2.0")));
+        assert!(!client_version_matches(&c, None), "cc:1092: version set + null face -> false");
+        let c2 = HostClient::new(1, None, 2);
+        assert!(client_version_matches(&c2, None), "cc:1092: empty version + null face");
+        assert!(!client_version_matches(&c2, Some("x")));
+    }
+}
