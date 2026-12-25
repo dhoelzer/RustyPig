@@ -8,10 +8,11 @@
 //! * [`DHCPFingerprint`]  — ground h:31-38 / cc:59-68. Default ctor + the
 //!   RawFingerprint ctor (whitespace-split dhcp55 parse + dhcp60 copy). The
 //!   ground inherits `FpFingerprint` (rna_fingerprint.h:40-79) which carries
-//!   `fpid/fp_type/fpuuid/ttl`; that base is NOT ported
-//!   (rna_fingerprint.rs:330 DOCUMENTED-DEFERRED SEAT — "porting it now
-//!   would be speculative"), so the THREE base fields the ground ctor copies
-//!   ride as CITED-DEV FLATTENED fields (rna_fingerprint_udp.cc:61-63) —
+//!   `fpid/fp_type/fpuuid/ttl`; that base WAS unported at this face's landing
+//!   (CITED-DEV flattening debt) — C55 has since ported it (rna_fingerprint.rs
+//!   `FpFingerprint` + `FpType`); the flatten stays as-is (the face's choice,
+//!   the face's unit), and the THREE base fields the ground ctor copies
+//!   ride as FLATTENED fields (rna_fingerprint_udp.cc:61-63) —
 //!   exactly as C48 did for SmbFingerprint. The fourth base field (`ttl`) is
 //!   NOT carried: cc:61-63 never reads or writes it for this subclass, and
 //!   the C48 `SmbFingerprint` precedent flattens only the ctor-visible base
@@ -101,25 +102,27 @@
 //!
 //! Const faces:
 //! * [`FP_TYPE_DHCP`] = 4 — ground `FpFingerprint::FpType::FP_TYPE_DHCP`
-//!   (rna_fingerprint.h:50); the port's rna_fingerprint.rs carries the
-//!   `FpElementType` enum but NOT the FpType constants (grep-verified absent
-//!   in src/), so the const rides flat `pub const` per the house flat-constant
-//!   convention (rna_logger_common.rs:24+ precedent) cited to rna_fingerprint.h:50.
+//!   (rna_fingerprint.h:50). C55 update: the port's rna_fingerprint.rs now
+//!   carries the full `FpType` enum as the single canonical home; this
+//!   const keeps its face home (the C49 twin imports it BY NAME) but
+//!   DELEGATES (`FpType::DHCP as u32`) — one source of truth.
 //! * DHCP_OP55_MAX_SIZE — REUSED, not re-landed: the port already carries
 //!   `pub const DHCP_OP55_MAX_SIZE: usize = 64` at
 //!   `crate::pub_sub::dhcp_events` (src/pub_sub/dhcp_events.rs:14, ground
 //!   dhcp_events.h:26). Ground cc:34 includes pub_sub/dhcp_events.h for
 //!   exactly this macro; the port consumes the landed const.
 
-use crate::network_inspectors::rna::rna_fingerprint::{FpElement, RawFingerprint};
+use crate::network_inspectors::rna::rna_fingerprint::{FpElement, FpType, RawFingerprint};
 use crate::pub_sub::dhcp_events::DHCP_OP55_MAX_SIZE;
 
 /// Ground `FpFingerprint::FpType::FP_TYPE_DHCP` (rna_fingerprint.h:50,
 /// `FP_TYPE_DHCP = 4;`) — the fp_type gate at rna_fingerprint_udp.cc:72 and
-/// the fptype constant at cc:95. The port's rna_fingerprint.rs ports the
-/// `FpElementType` enum but not the FpType constants; this rides flat `pub
-/// const` per the house flat-constant convention (rna_logger_common.rs:24+).
-pub const FP_TYPE_DHCP: u32 = 4;
+/// the fptype constant at cc:95. C55 update: the base now carries the full
+/// [`FpType`] enum (rna_fingerprint.rs) as the SINGLE canonical home; this
+/// const keeps its face home (the C49 twin imports it BY NAME) but DELEGATES
+/// value-for-value — the initializer IS the enum discriminant, so there is
+/// exactly one source of truth.
+pub const FP_TYPE_DHCP: u32 = FpType::DHCP as u32;
 
 /// Ground `class SO_PUBLIC DHCPFingerprint : public FpFingerprint` (h:31-38).
 ///

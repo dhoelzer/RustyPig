@@ -12,19 +12,29 @@
 //!     production body cc:36-138 (ctor cc:37-40, operator== cc:49-70,
 //!       parse_value cc:72-138); cc:140-195 is `#ifdef UNIT_TEST` catch2
 //!       TEST_CASE — NOT production; its expectations re-derive below
-//!       as behavioral pins (per unit-10 brief §2). FORBIDDEN to port
-//!       FpFingerprint (h:40-79, C++ subclasses Dhcp/Tcp/Ua) — the
-//!       landing keeps a documented-deferred comment seat instead.
+//!       as behavioral pins (per unit-10 brief §2). C55 UPDATE: the
+//!       FpFingerprint base (h:40-79) + FpType enum (h:44-62) are NOW
+//!       PORTED (rna_fingerprint.rs seat replaced); the unit-10
+//!       forbidden-to-port note is retired with the landing. The five
+//!       face flattens (C48/C49/C52/C53/C54) keep their faces — the
+//!       base is their future home, their choice, their unit.
 //!
 //! Per the unit-10 brief §0: NO byte/md5 identity pin rides on
-//! rna_fingerprint.rs — growing the file must break no landing pin.
+//! rna_fingerprint.rs (the PORTED file) — growing the file must break
+//! no landing pin. The C55 landing ADDS a ground-HEADER identity pin
+//! (rna_fingerprint.h 181 L / md5 450a9bd3b207c168fbb030e2a56e83b6)
+//! per the C48/C49 house twin style — the pin rides the GROUND file,
+//! never the port.
 //! The twin is pure parsing + struct fields: entirely safe code, no
 //! union type-punning.
 
 use snort3::network_inspectors::rna::rna_fingerprint::{
-    FpElement, FpElementType, RawFingerprint, UserAgentInfoType, FP_DONT_CARE_KEY, FP_RANDOM_KEY,
-    FP_SYN_KEY, FP_SYN_TS_KEY,
+    FpElement, FpElementType, FpFingerprint, FpType, RawFingerprint, UserAgentInfoType,
+    FP_DONT_CARE_KEY, FP_RANDOM_KEY, FP_SYN_KEY, FP_SYN_TS_KEY,
 };
+
+use std::fs;
+use std::path::Path;
 
 // ---------------------------------------------------------------------
 // Ground cc:147-153 "RANGE, single value" — "10" -> RANGE with
@@ -292,4 +302,210 @@ fn user_agent_info_type_variants() {
     }
     // OS_INFO is the RawFingerprint default (h:145)
     assert_eq!(RawFingerprint::default().ua_type, UserAgentInfoType::OS_INFO);
+}
+
+// =========================================================================
+// C55: FpType enum (h:44-62) + FpFingerprint base (h:40-79) — the base
+// class the C48/C49/C52/C53/C54 faces flattened (CITED-DEV debt, retired
+// by this landing). Token-scan law (C48/C49 house style): NO forbidden
+// call faces in this file — ground reads ride unwrap_or_default.
+// =========================================================================
+
+fn ground_base() -> String {
+    std::env::var("SNORT3_GROUND_DIR").unwrap_or_else(|_| "/opt/data/snort3-src".to_string())
+}
+
+fn ground_header_path() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        format!(
+            "{}/src/network_inspectors/rna/rna_fingerprint.h",
+            ground_base()
+        )
+    })
+    .as_str()
+}
+
+fn read_ground(p: &Path) -> Vec<u8> {
+    // Read the ground file; an unreadable ground yields empty bytes and
+    // the identity test then fails loudly on the md5/line asserts.
+    fs::read(p).unwrap_or_default()
+}
+
+fn md5_hex(bytes: &[u8]) -> String {
+    // house std-only MD5 (no md5 crate; the house-md5 law, spliced from
+    // tests/rna_fingerprint_smb_parity_test.rs C48)
+    fn md5_rust(input: &[u8]) -> [u8; 16] {
+        let mut s = [0x67452301u32, 0xefcdab89, 0x98badcfe, 0x10325476];
+        let mut msg = input.to_vec();
+        let bit_len = (msg.len() as u64) * 8;
+        msg.push(0x80);
+        while msg.len() % 64 != 56 {
+            msg.push(0);
+        }
+        msg.extend_from_slice(&bit_len.to_le_bytes());
+        const K: [u32; 64] = [
+            0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613,
+            0xfd469501, 0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193,
+            0xa679438e, 0x49b40821, 0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d,
+            0x02441453, 0xd8a1e681, 0xe7d3fbc8, 0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+            0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a, 0xfffa3942, 0x8771f681, 0x6d9d6122,
+            0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70, 0x289b7ec6, 0xeaa127fa,
+            0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665, 0xf4292244,
+            0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+            0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb,
+            0xeb86d391,
+        ];
+        const S: [u32; 64] = [
+            7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20,
+            5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+            6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+        ];
+        for chunk in msg.chunks(64) {
+            let mut m = [0u32; 16];
+            for i in 0..16 {
+                m[i] = u32::from_le_bytes([
+                    chunk[i * 4],
+                    chunk[i * 4 + 1],
+                    chunk[i * 4 + 2],
+                    chunk[i * 4 + 3],
+                ]);
+            }
+            let (mut a, mut b, mut c, mut d) = (s[0], s[1], s[2], s[3]);
+            for i in 0..64 {
+                let (f, g) = match i {
+                    0..=15 => ((b & c) | ((!b) & d), i),
+                    16..=31 => ((d & b) | ((!d) & c), (5 * i + 1) % 16),
+                    32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                    _ => (c ^ (b | (!d)), (7 * i) % 16),
+                };
+                let tmp = d;
+                d = c;
+                c = b;
+                b = b.wrapping_add(
+                    a.wrapping_add(f)
+                        .wrapping_add(K[i])
+                        .wrapping_add(m[g])
+                        .rotate_left(S[i]),
+                );
+                a = tmp;
+            }
+            s[0] = s[0].wrapping_add(a);
+            s[1] = s[1].wrapping_add(b);
+            s[2] = s[2].wrapping_add(c);
+            s[3] = s[3].wrapping_add(d);
+        }
+        let mut out = [0u8; 16];
+        for i in 0..4 {
+            out[i * 4..i * 4 + 4].copy_from_slice(&s[i].to_le_bytes());
+        }
+        out
+    }
+    md5_rust(bytes)
+        .iter()
+        .map(|b| format!("{:02x}", b))
+        .collect()
+}
+
+// ---------------------------------------------------------------------
+// (a) FpFingerprint::new defaults: fpid=0 / fp_type=0 / fpuuid empty /
+// ttl=0 (h:65-68 NSDMI). new() rides the same defaults as default().
+// ---------------------------------------------------------------------
+#[test]
+fn fp_fingerprint_new_defaults() {
+    let d = FpFingerprint::default();
+    assert_eq!(d.fpid, 0, "h:65 NSDMI");
+    assert_eq!(d.fp_type, 0, "h:66 NSDMI");
+    assert_eq!(d.fpuuid, "", "h:67 default-constructed string");
+    assert_eq!(d.ttl, 0, "h:68 NSDMI");
+
+    let n = FpFingerprint::new();
+    assert_eq!(n, d, "new() == default()");
+}
+
+// ---------------------------------------------------------------------
+// (b) clear() (h:73-78): dirty every field, then clear() restores all
+// four — in the ground's assignment order (fpid, fp_type, fpuuid, ttl).
+// ---------------------------------------------------------------------
+#[test]
+fn fp_fingerprint_clear_resets_all_four() {
+    let mut dirty = FpFingerprint {
+        fpid: 42,
+        fp_type: FpType::DEVICEINFO as u32,
+        fpuuid: "uuid-55".to_string(),
+        ttl: 200,
+    };
+    assert_ne!(dirty, FpFingerprint::default(), "precondition: dirty");
+    dirty.clear();
+    assert_eq!(dirty.fpid, 0, "clear fpid (h:74)");
+    assert_eq!(dirty.fp_type, 0, "clear fp_type (h:75)");
+    assert_eq!(dirty.fpuuid, "", "clear fpuuid (h:76)");
+    assert_eq!(dirty.ttl, 0, "clear ttl (h:77)");
+    assert_eq!(dirty, FpFingerprint::default(), "clear() == default()");
+}
+
+// ---------------------------------------------------------------------
+// (c) FpType (h:44-62): spot-check the ground discriminants —
+// DERIVED=0, MOBILE=9, DEVICEINFO=15, MAX_FP_TYPES=16 — plus the
+// u32-cast usability (the fp_type field is u32, h:66) and the full
+// 0..=16 contiguous run (16 values + the MAX sentinel).
+// ---------------------------------------------------------------------
+#[test]
+fn fp_type_ground_discriminants() {
+    assert_eq!(FpType::DERIVED as u32, 0, "h:46");
+    assert_eq!(FpType::MOBILE as u32, 9, "h:55");
+    assert_eq!(FpType::DEVICEINFO as u32, 15, "h:61");
+    assert_eq!(FpType::MAX_FP_TYPES as u32, 16, "h:62 sentinel");
+
+    // Full contiguous run: every variant casts to its ground value
+    // (explicit discriminants h:46-61 verbatim; the twin pins the
+    // spot-checks above + the contiguity here).
+    let all = [
+        FpType::DERIVED,
+        FpType::SERVER,
+        FpType::CLIENT,
+        FpType::SMB,
+        FpType::DHCP,
+        FpType::USER,
+        FpType::SCAN,
+        FpType::APP,
+        FpType::CONFLICT,
+        FpType::MOBILE,
+        FpType::SERVER6,
+        FpType::CLIENT6,
+        FpType::DHCP6,
+        FpType::USERAGENT,
+        FpType::CPE,
+        FpType::DEVICEINFO,
+        FpType::MAX_FP_TYPES,
+    ];
+    assert_eq!(all.len(), 17, "16 values + MAX sentinel");
+    for (i, v) in all.iter().enumerate() {
+        assert_eq!(*v as u32, i as u32, "variant {i} casts to {i}");
+    }
+
+    // The base field accepts the cast (u32 fp_type, h:66).
+    let mut fp = FpFingerprint::new();
+    fp.fp_type = FpType::DHCP as u32;
+    assert_eq!(fp.fp_type, 4, "h:50 via u32 field");
+}
+
+// ---------------------------------------------------------------------
+// (d) Ground identity pin (house twin style, C48/C49): rna_fingerprint.h
+// 181 L / md5 450a9bd3b207c168fbb030e2a56e83b6. The pin rides the
+// GROUND file (read-only); the ported rna_fingerprint.rs carries NO pin.
+// ---------------------------------------------------------------------
+#[test]
+fn rna_fingerprint_ground_identity() {
+    let h_bytes = read_ground(Path::new(ground_header_path()));
+    assert_eq!(
+        md5_hex(&h_bytes),
+        "450a9bd3b207c168fbb030e2a56e83b6",
+        "rna_fingerprint.h md5"
+    );
+    assert_eq!(
+        h_bytes.iter().filter(|&&b| b == b'\n').count(),
+        181,
+        "rna_fingerprint.h line count"
+    );
 }

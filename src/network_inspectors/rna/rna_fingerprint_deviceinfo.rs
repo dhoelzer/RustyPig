@@ -30,9 +30,10 @@
 //! FLATTEN (the CITED-DEV decision, C48/C49/C52/C53 precedent):
 //!   ground h:60 `class SO_PUBLIC DeviceInfoRowFingerprint : public
 //!   FpFingerprint` and h:84 `class SO_PUBLIC DeviceInfoRawFingerprint :
-//!   public FpFingerprint`. The base (rna_fingerprint.h:40-79) is NOT
-//!   ported — the port carries the DOCUMENTED-DEFERRED SEAT at
-//!   rna_fingerprint.rs:330-346 ("porting it now would be speculative").
+//!   public FpFingerprint`. The base (rna_fingerprint.h:40-79) was NOT
+//!   ported at this face's landing (CITED-DEV) — C55 has since ported it
+//!   (rna_fingerprint.rs `FpFingerprint` + `FpType`); the flatten stays
+//!   as-is (the face's choice, the face's unit).
 //!   THIS face touches THREE base fields on each subclass — `fpid`,
 //!   `fp_type`, `fpuuid` (the push ctor cc:130-132 copies all three from the
 //!   raw fingerprint; the deferred log leg cc:385-387 reads them) — so those
@@ -171,9 +172,9 @@ pub const DEVICEINFO_FIELD_TO_MASK: [u8; DEVICEINFO_FIELD_MAX] = [
 
 /// Ground h:60-75 `class SO_PUBLIC DeviceInfoRowFingerprint : public
 /// FpFingerprint`. The three `FpFingerprint` base fields ride FLATTENED
-/// (CITED-DEV — see the module FLATTEN note; the DOCUMENTED-DEFERRED seat at
-/// rna_fingerprint.rs:330-346); `ttl` is NEVER touched here and NOT carried.
-/// Then the own fields h:63-70.
+/// (CITED-DEV at landing — see the module FLATTEN note; the base is now
+/// ported at rna_fingerprint.rs `FpFingerprint`, C55); `ttl` is NEVER
+/// touched here and NOT carried. Then the own fields h:63-70.
 #[derive(Debug, Clone)]
 pub struct DeviceInfoRowFingerprint {
     /// base rna_fingerprint.h:65 `uint32_t fpid = 0;` (push ctor cc:130).

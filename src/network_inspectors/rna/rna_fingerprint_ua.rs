@@ -21,15 +21,17 @@
 //! * The thread-local processor seat (cc:34-44):
 //!   [`get_ua_fp_processor`] / [`set_ua_fp_processor`].
 //! * Flat fp_type consts [`FP_TYPE_MOBILE`] = 9 / [`FP_TYPE_USERAGENT`]
-//!   = 13 (rna_fingerprint.h:55/:59) — MEASURED: absent from the port
-//!   (only FP_TYPE_DHCP exists, rna_fingerprint_udp.rs:122), so they
-//!   ride flat `pub const` per the C49 FP_TYPE_DHCP precedent.
+//!   = 13 (rna_fingerprint.h:55/:59) — C55 update: the base `FpType` enum
+//!   is now ported (rna_fingerprint.rs) as the single canonical home; these
+//!   face consts DELEGATE (`FpType::MOBILE as u32` / `FpType::USERAGENT as
+//!   u32`) and keep their face homes so the C53 twin imports stay stable.
 //!
 //! FLATTEN (the CITED-DEV decision, C48/C49/C52 precedent):
 //!   ground h:34 `class SO_PUBLIC UaFingerprint : public FpFingerprint`.
-//!   The base (rna_fingerprint.h:40-79) is NOT ported — the port carries
-//!   the DOCUMENTED-DEFERRED SEAT at rna_fingerprint.rs:330-346 ("porting
-//!   it now would be speculative"). The UA face touches exactly THREE base
+//!   (rna_fingerprint.h:40-79) was NOT ported at this face's landing
+//!   (CITED-DEV) — C55 has since ported it (rna_fingerprint.rs
+//!   `FpFingerprint` + `FpType`); the flatten stays as-is (the face's
+//!   choice, the face's unit). The UA face touches exactly THREE base
 //!   fields: fpid (cc:66/79), fp_type (cc:68/86/92/97), fpuuid (cc:67/80).
 //!   `ttl` is NEVER touched by this face (MEASURED: zero `ttl` references
 //!   in the whole .cc) and is NOT carried.
@@ -64,22 +66,23 @@
 //!   `device_info, MAX_USER_AGENT_DEVICES)`; the UA face never references
 //!   it). Deferred with this cite.
 
-use crate::network_inspectors::rna::rna_fingerprint::{RawFingerprint, UserAgentInfoType};
+use crate::network_inspectors::rna::rna_fingerprint::{FpType, RawFingerprint, UserAgentInfoType};
 
 /// Ground `FpFingerprint::FpType::FP_TYPE_MOBILE` (rna_fingerprint.h:55,
 /// `FP_TYPE_MOBILE = 9;`) — used by the UA push dispatch at
 /// rna_fingerprint_ua.cc:68 (JAIL_BROKEN_HOST), :92 (DEVICE_INFO) and
-/// :97 (else/jail-broken). The port's rna_fingerprint.rs carries the
-/// `FpElementType` enum but NOT the FpType constants (MEASURED: only
-/// FP_TYPE_DHCP exists, rna_fingerprint_udp.rs:122), so this rides flat
-/// `pub const` per the C49 FP_TYPE_DHCP precedent.
-pub const FP_TYPE_MOBILE: u32 = 9;
+/// :97 (else/jail-broken). C55 update: the base now carries the full
+/// [`FpType`] enum (rna_fingerprint.rs) as the SINGLE canonical home; this
+/// const keeps its face home (the C53 twin imports it BY NAME) but
+/// DELEGATES value-for-value — the initializer IS the enum discriminant.
+pub const FP_TYPE_MOBILE: u32 = FpType::MOBILE as u32;
 
 /// Ground `FpFingerprint::FpType::FP_TYPE_USERAGENT`
 /// (rna_fingerprint.h:59, `FP_TYPE_USERAGENT = 13;`) — used by the UA
-/// push dispatch at rna_fingerprint_ua.cc:86 (OS_INFO). Same flat-const
-/// precedent as [`FP_TYPE_MOBILE`].
-pub const FP_TYPE_USERAGENT: u32 = 13;
+/// push dispatch at rna_fingerprint_ua.cc:86 (OS_INFO). Same C55
+/// delegation as [`FP_TYPE_MOBILE`]: the [`FpType`] enum is the single
+/// source of truth; this face home is an alias-only const.
+pub const FP_TYPE_USERAGENT: u32 = FpType::USERAGENT as u32;
 
 /// Ground `class SO_PUBLIC UaFingerprint : public FpFingerprint`
 /// (rna_fingerprint_ua.h:34-44).

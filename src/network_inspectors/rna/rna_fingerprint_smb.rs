@@ -8,9 +8,10 @@
 //! * [`SmbFingerprint`]  — ground h:40-52 / cc:53-77. Two ctors, the 7-field
 //!   `operator==`, and the smb triple. The ground inherits `FpFingerprint`
 //!   (rna_fingerprint.h:40-79) which carries `fpid/fp_type/fpuuid/ttl`; that
-//!   base is NOT ported (rna_fingerprint.rs:330 DOCUMENTED-DEFERRED SEAT —
-//!   "porting it now would be speculative"), so the four base fields ride as
-//!   CITED-DEV FLATTENED fields on this struct (ground cc:58-61 copies them
+//!   base WAS unported at this face's landing (CITED-DEV) — C55 has since
+//!   ported it (rna_fingerprint.rs `FpFingerprint` + `FpType`); the flatten
+//!   stays as-is (the face's choice, the face's unit), so the four base fields
+//!   ride as FLATTENED fields on this struct (ground cc:58-61 copies them
 //!   from the RawFingerprint ctor; cc:70-73 compares them in operator==).
 //! * [`SmbFpProcessor`]  — ground h:54-86 / cc:79-91. `push` (emplace-or-warn,
 //!   cc:79-85) + `find` (const-ptr-or-null, cc:87-91) over the ground's
