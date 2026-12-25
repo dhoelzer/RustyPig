@@ -134,7 +134,7 @@ impl AppIdDescriptor {
 /// `misc_app_id`, all defaulting to APP_ID_NONE). This local type stands in
 /// for the full seat until the appid_http_session unit lands; the
 /// appid_http_session.rs stub is NOT edited here.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct HttpSessionIds {
     /// ground appid_http_session.h:80 `ClientAppDescriptor client;`
     pub client: AppIdDescriptor,
@@ -144,12 +144,29 @@ pub struct HttpSessionIds {
     pub referred_payload_app_id: AppId,
     /// ground appid_http_session.h:83 `AppId misc_app_id = APP_ID_NONE;`
     pub misc_app_id: AppId,
+    /// ground appid_http_session.h:210 `int64_t httpx_stream_id = -1;` — folded in
+    /// (named stream_id here).
+    pub stream_id: i64,
 }
 
 impl HttpSessionIds {
-    /// Default-constructs to the ground field defaults (all ids APP_ID_NONE).
+    /// Default-constructs to the ground field defaults: ids APP_ID_NONE and
+    /// stream_id = -1 (ground appid_http_session.h:210, which Default cannot
+    /// express — hence the manual impl instead of #[derive(Default)]).
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            client: AppIdDescriptor::new(),
+            payload: AppIdDescriptor::new(),
+            referred_payload_app_id: APP_ID_NONE,
+            misc_app_id: APP_ID_NONE,
+            stream_id: -1,
+        }
+    }
+}
+
+impl Default for HttpSessionIds {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -406,6 +423,11 @@ impl AppIdSessionApi {
         } else {
             (service, APP_ID_NONE, APP_ID_NONE, APP_ID_NONE)
         }
+    }
+
+    /// h:160-162 `void delete_all_http_sessions() { hsessions.clear(); }`
+    pub fn delete_all_http_sessions(&mut self) {
+        self.hsessions.clear();
     }
 
     /// h:152-155 `get_hsessions_size()` returns `hsessions.size()`.
