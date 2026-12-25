@@ -34,6 +34,16 @@ pub const APP_ID_HTTP2: AppId = ApplicationIds::HTTP2 as AppId;
 pub const APP_ID_HTTP3: AppId = ApplicationIds::HTTP3 as AppId;
 /// `APP_ID_QUIC` (application_ids.h:1013).
 pub const APP_ID_QUIC: AppId = ApplicationIds::QUIC as AppId;
+/// `APP_ID_HTTP_TUNNEL` (application_ids.h:2296).
+pub const APP_ID_HTTP_TUNNEL: AppId = ApplicationIds::HTTPTUNNEL as AppId;
+/// `APP_ID_HTTPS` (application_ids.h:1122).
+pub const APP_ID_HTTPS: AppId = ApplicationIds::HTTPS as AppId;
+/// `APP_ID_FTPS` (application_ids.h:168).
+pub const APP_ID_FTPS: AppId = ApplicationIds::FTPS as AppId;
+/// `APP_ID_IMAPS` (application_ids.h:1114).
+pub const APP_ID_IMAPS: AppId = ApplicationIds::IMAPS as AppId;
+/// `APP_ID_IRCS` (application_ids.h:1118).
+pub const APP_ID_IRCS: AppId = ApplicationIds::IRCS as AppId;
 /// `APP_ID_SMB_OVER_QUIC` (application_ids.h:1020).
 pub const APP_ID_SMB_OVER_QUIC: AppId = ApplicationIds::SMBOVERQUIC as AppId;
 /// `APP_ID_DNS_OVER_QUIC` (application_ids.h:1026).

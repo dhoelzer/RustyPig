@@ -6,7 +6,7 @@ use snort3::framework::codec::ip_protocol::PROTO_NOT_SET;
 use snort3::network_inspectors::appid::app_info_table::APP_ID_NONE;
 use snort3::network_inspectors::appid::appid_flow_data::AppIdFlowData;
 use snort3::network_inspectors::appid::appid_session_api::HttpSessionIds;
-use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING};
+use snort3::network_inspectors::appid::appid_types::{APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT, APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING, APPID_SESSION_FIRST_PKT_CACHE_MATCHED};
 use snort3::network_inspectors::appid::appid_session::{APP_ID_HTTP, APP_ID_SSL_CLIENT};
 use snort3::network_inspectors::appid::appid_config::OdpContext;
 use snort3::network_inspectors::appid::appid_session::AppIdSession;
@@ -480,6 +480,42 @@ fn session_use_eve_client_app_id() {
     let odp = OdpContext::default();
     let s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
     assert!(!s.use_eve_client_app_id(), "h:656 no eve id -> false");
+}
+
+/// Ground cc:1030-1088 pick_ss_payload_app_id: payload id wins.
+#[test]
+fn session_pick_ss_payload_app_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.api.payload.set_id(55);
+    assert_eq!(s.pick_ss_payload_app_id_with(676), 55, "cc:1064 payload wins");
+
+    // HTTP2 service -> NONE
+    assert_eq!(s.pick_ss_payload_app_id_with(2889), 0, "cc:1032 http2 -> NONE");
+}
+
+/// Ground cc:1096-1107 pick_ss_referred_payload_app_id: referred wins.
+#[test]
+fn session_pick_ss_referred_payload_app_id() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.encrypted.referred_id = 88;
+    assert_eq!(s.pick_ss_referred_payload_app_id(), 88, "cc:1106 encrypted referred wins");
+
+    // HTTP2 -> NONE
+    s.api.service.set_id(2889);
+    assert_eq!(s.pick_ss_referred_payload_app_id(), 0, "cc:1098 http2 -> NONE");
+}
+
+/// Ground cc:1017-1029 check_first_pkt_tp_payload_app_id.
+#[test]
+fn session_check_first_pkt_tp_payload() {
+    let odp = OdpContext::default();
+    let mut s = AppIdSession::new(PROTO_NOT_SET, &SfIp::new(), 0, &odp, 0);
+    s.flags |= APPID_SESSION_FIRST_PKT_CACHE_MATCHED;
+    s.first_pkt_payload_id = 10;
+    s.tp_payload_app_id = 20;
+    assert_eq!(s.check_first_pkt_tp_payload_app_id(), 20, "cc:1023 tp wins");
 }
 
 /// Ground ctor cc:154 `api(*(new AppIdSessionApi(this, *ip)))` — the api
