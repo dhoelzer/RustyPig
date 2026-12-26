@@ -1,4 +1,5 @@
-// rna_fingerprint_ua_parity_test.rs — rna_fingerprint_ua twin (C53).
+// rna_fingerprint_ua_parity_test.rs — rna_fingerprint_ua twin (C53 data
+// face + the U9g MPSE/match legs over the U9e SearchTool).
 // Ground: network_inspectors/rna/rna_fingerprint_ua.h  89 L /
 //         md5 0482ec1228182422d5dd972a4482c869
 //         network_inspectors/rna/rna_fingerprint_ua.cc 215 L /
@@ -8,11 +9,28 @@
 // this file — assertions ride assert_eq!/assert!/matches! and the ground
 // reads ride unwrap_or_default. The seat test's single `unsafe` deref
 // rides the C48/C49/C52 seat-test precedent (SAFETY-commented, borrowed
-// local alive for the whole body); `unsafe` is NOT in the token-scan set
-// and the task scopes "No unsafe" to the LANDED faces (src), not the twin.
+// local alive for the whole body); the U9g MPSE tests add SAFETY-
+// commented `unsafe` blocks for the direct match_ua_part callback call
+// (the deviceinfo collect_rows twin precedent,
+// rna_fingerprint_deviceinfo_parity_test.rs:743-769); `unsafe` is NOT in
+// the token-scan set and the task scopes "No unsafe" to the LANDED faces
+// (src), not the twin.
+//
+// NO WARNING CAPTURE: the ground rna_fingerprint_ua.cc carries ZERO
+// WarningMessage legs (measured 0 grep hits), so this twin registers NO
+// warning sink (unlike the C48/C52 twins).
+//
+// U9g MPSE ENGINE BOOTSTRAP: the make_mpse/match_mpse tests ride the
+// search_tool_parity_test.rs:236-251 `ensure_engine` precedent
+// (PluginManager::init + load_plugins(se_ac_full) + acf_init — the
+// acsmx2_init_xlatcase precondition); the counters ride per-test locals
+// (NEVER shared statics, the --no-fail-fast parallel law).
 
 use std::fs;
 use std::path::Path;
+
+use snort3::managers::plugin_manager::PluginManager;
+use snort3::search_engines::ac_full::{acf_init, se_ac_full};
 
 // ---------------------------------------------------------------------------
 // house MD5 block (spliced from tests/rna_fingerprint_udp_parity_test.rs, C49)
@@ -453,17 +471,212 @@ fn proc_seed(proc: &mut snort3::network_inspectors::rna::rna_fingerprint_ua::UaF
 }
 
 // ---------------------------------------------------------------------------
-// (h) has_pattern: DOCUMENT-DEFERRED-FALSE (h:51-52 — `return os_mpse !=
-//     nullptr;`; the SearchTool legs cc:104-215 are deferred, so the
-//     ground can never have returned true here).
+// (h) has_pattern: the REAL seat check (h:51-52 — `return os_mpse !=
+//     nullptr;`). U9g landed the make_mpse leg, so the predicate is the
+//     live seat state: false on a default processor (os_mpse null), true
+//     after make_mpse builds the seat (the U9f deviceinfo fold).
 // ---------------------------------------------------------------------------
 #[test]
-fn ua_has_pattern_deferred_false() {
+fn ua_has_pattern_real_seat_check() {
     use snort3::network_inspectors::rna::rna_fingerprint_ua::UaFpProcessor;
 
+    // Default processor: os_mpse is null -> has_pattern false (h:51-52,
+    // the ground `os_mpse != nullptr` reads is_some()).
     let proc = UaFpProcessor::default();
     assert!(
         !proc.has_pattern(),
-        "has_pattern false while MPSE legs deferred (h:51-52, cc:104-215)"
+        "has_pattern false while os_mpse null (h:51-52)"
     );
+}
+
+// ---------------------------------------------------------------------------
+// (i) U9g MPSE/match legs (cc:104-215). The engine bootstrap rides the
+//     search_tool_parity_test.rs:236-251 `ensure_engine` precedent; the
+//     fixtures ride per-test locals (NEVER shared statics).
+// ---------------------------------------------------------------------------
+
+/// Bootstrap the ac_full engine seat (the search_tool_parity_test.rs:236-251
+/// `ensure_engine` precedent). SAFETY: PluginManager::init/load_plugins and
+/// acf_init are the house `unsafe extern "C"` engine-registration legs
+/// (ac_full.rs:477-482, plugin_manager.rs:300/:311); acf_init is idempotent
+/// (ac_full.rs:475-476), PluginManager::init + load_plugins are idempotent
+/// (plugin_manager.rs:944-954 `entry().or_insert_with`).
+fn ensure_ua_engine() {
+    unsafe {
+        PluginManager::init();
+        PluginManager::load_plugins(se_ac_full());
+        acf_init();
+    }
+}
+
+/// cc:149-158 `match_ua_part` direct-call test: the callback casts `id`
+/// back to `UaFingerprint*`, dedups via the cc:46-49 operator== (the
+/// 3-field quirk), pushes the pointer, returns 0. The deviceinfo
+/// collect_rows twin precedent (rna_fingerprint_deviceinfo_parity_test.rs
+/// :743-769).
+#[test]
+fn ua_match_ua_part_direct_call() {
+    use snort3::network_inspectors::rna::rna_fingerprint_ua::{
+        match_ua_part, UaFingerprint,
+    };
+
+    // Per-test locals (NEVER shared statics).
+    let fp1 = UaFingerprint { fpid: 10, part_num: 0, total_parts: 2, ..Default::default() };
+    let fp2 = UaFingerprint { fpid: 20, part_num: 0, total_parts: 1, ..Default::default() };
+
+    let mut matched: Vec<*const UaFingerprint> = Vec::new();
+    let id1 = &fp1 as *const UaFingerprint as *mut std::ffi::c_void;
+    let data = &mut matched as *mut Vec<*const UaFingerprint> as *mut std::ffi::c_void;
+
+    // SAFETY: id1 points at the live `fp1` (this scope); data points at the
+    // live `matched` (this scope). The callback casts back and pushes
+    // &fp1; both allocations outlive the call.
+    let rc = unsafe { match_ua_part(id1, std::ptr::null_mut(), 0, data, std::ptr::null_mut()) };
+    assert_eq!(rc, 0, "cc:157 match_ua_part returns 0 (keep walking)");
+    assert_eq!(matched.len(), 1, "cc:156 one pointer pushed");
+    assert_eq!(
+        matched[0],
+        std::ptr::from_ref(&fp1),
+        "the pushed pointer is the fp1 address (1-to-1 fold)"
+    );
+
+    // cc:154-155 DEDUP: a second call with the SAME operator== identity
+    // (fpid=10, part_num=0, total_parts=2) does NOT push (the 3-field
+    // quirk: user_agent is NEVER compared, cc:46-49).
+    let fp1_dup = UaFingerprint { fpid: 10, part_num: 0, total_parts: 2, user_agent: "different".to_string(), ..Default::default() };
+    let id_dup = &fp1_dup as *const UaFingerprint as *mut std::ffi::c_void;
+    // SAFETY: same as above (live locals).
+    let rc2 = unsafe { match_ua_part(id_dup, std::ptr::null_mut(), 0, data, std::ptr::null_mut()) };
+    assert_eq!(rc2, 0, "cc:157 dedup path also returns 0");
+    assert_eq!(matched.len(), 1, "cc:154-155 dedup: no second push (3-field quirk)");
+
+    // A DIFFERENT fpid -> NOT deduped -> pushed.
+    let id2 = &fp2 as *const UaFingerprint as *mut std::ffi::c_void;
+    // SAFETY: same as above (live locals).
+    let rc3 = unsafe { match_ua_part(id2, std::ptr::null_mut(), 0, data, std::ptr::null_mut()) };
+    assert_eq!(rc3, 0, "cc:157 different-fpid path also returns 0");
+    assert_eq!(matched.len(), 2, "cc:156 different fpid -> pushed (no dedup)");
+
+    // TRUE 3-Field-quirk dedup: the ground operator== (cc:46-49) compares
+    // ONLY (fpid, part_num, total_parts) — user_agent is NEVER compared.
+    // Two fps with identical triples but different user_agent dedup.
+    let fp_ua_a = UaFingerprint { fpid: 7, part_num: 0, total_parts: 1, user_agent: "Alpha".to_string(), ..Default::default() };
+    let fp_ua_b = UaFingerprint { fpid: 7, part_num: 0, total_parts: 1, user_agent: "Beta".to_string(), ..Default::default() };
+    let mut matched2: Vec<*const UaFingerprint> = Vec::new();
+    let data2 = &mut matched2 as *mut Vec<*const UaFingerprint> as *mut std::ffi::c_void;
+    // SAFETY: both fps are live locals; data2 points at the live matched2.
+    let rca = unsafe { match_ua_part(&fp_ua_a as *const UaFingerprint as *mut std::ffi::c_void, std::ptr::null_mut(), 0, data2, std::ptr::null_mut()) };
+    assert_eq!(rca, 0, "cc:157 quirk-a path returns 0");
+    let rcb = unsafe { match_ua_part(&fp_ua_b as *const UaFingerprint as *mut std::ffi::c_void, std::ptr::null_mut(), 0, data2, std::ptr::null_mut()) };
+    assert_eq!(rcb, 0, "cc:157 quirk-b path returns 0");
+    assert_eq!(matched2.len(), 1, "cc:46-49 3-field quirk: same (fpid,part_num,total_parts) -> deduped even with different user_agent");
+}
+
+/// cc:160-166 `CompareParts` direct-call test: the `(fpid, part_num)`
+/// sort key. The ground struct folds to a free fn; the key is the
+/// lexicographic `(fpid, part_num)` order.
+#[test]
+fn ua_compare_parts_sort_key() {
+    use snort3::network_inspectors::rna::rna_fingerprint_ua::{compare_parts, UaFingerprint};
+
+    let a = UaFingerprint { fpid: 1, part_num: 0, ..Default::default() };
+    let b = UaFingerprint { fpid: 2, part_num: 0, ..Default::default() };
+    let c = UaFingerprint { fpid: 1, part_num: 1, ..Default::default() };
+
+    // cc:164: (p1->fpid < p2->fpid) or (p1->fpid == p2->fpid and
+    //   p1->part_num < p2->part_num);
+    assert!(compare_parts(&a, &b), "fpid 1 < 2 -> Less");
+    assert!(!compare_parts(&b, &a), "fpid 2 > 1 -> not Less");
+    assert!(compare_parts(&a, &c), "same fpid, part_num 0 < 1 -> Less");
+    assert!(!compare_parts(&c, &a), "same fpid, part_num 1 > 0 -> not Less");
+    assert!(!compare_parts(&a, &a), "same (fpid, part_num) -> not Less");
+}
+
+/// cc:168-198 `search_ua_fp` direct-call test: the find_all + sort +
+/// part_num walk. The ground `static inline` folds to a free fn; the
+/// out-vector is `Vec<*const UaFingerprint>` (the U9f collect_rows fold),
+/// the return is an owned `Option<UaFingerprint>` CLONE (the out-param
+/// fold cite, host_tracker.rs:1833-:1848).
+#[test]
+fn ua_search_ua_fp_walk() {
+    use snort3::network_inspectors::rna::rna_fingerprint_ua::{search_ua_fp, UaFingerprint, UaFpProcessor};
+    use snort3::search_engines::search_tool::SearchTool;
+
+    ensure_ua_engine();
+
+    // cc:170-171: if ( !mpse ) return nullptr;
+    assert!(search_ua_fp(None, "test", 4).is_none(), "cc:170-171 null seat -> None");
+
+    // The REAL walk (the total_parts fixture note, cc:71/cc:83/cc:192):
+    // two fps share fpid=5; part 0 and part 1 both match; the walk picks
+    // the LONGEST user_agent among the complete-part fps (cc:192-194).
+    let fp_short = UaFingerprint { fpid: 5, part_num: 0, total_parts: 2, user_agent: "abc".to_string(), ..Default::default() };
+    let fp_long = UaFingerprint { fpid: 5, part_num: 1, total_parts: 2, user_agent: "abcdef".to_string(), ..Default::default() };
+    let fps = [fp_short, fp_long];
+
+    let mut st = SearchTool::new(std::ptr::null_mut(), 99999, true, None);
+    for fp in &fps {
+        let id = fp as *const UaFingerprint as *mut std::ffi::c_void;
+        // SAFETY: `st` is a live local; `fp` outlives the search; the id
+        // fold is the make_mpse id-fold precedent (search_tool.rs:246-251).
+        st.add(fp.user_agent.as_ptr(), fp.user_agent.len() as u32, id, true, true);
+    }
+    st.prep();
+    // The text "abcdef" contains BOTH patterns ("abc" and "abcdef"), so
+    // the engine reports both parts (the walk needs all total_parts).
+    let result = search_ua_fp(Some(&mut st), "abcdef", 6);
+    assert!(result.is_some(), "real walk: both parts match -> Some");
+    let result = result.unwrap_or_default(); // SAFETY: checked is_some above.
+    assert_eq!(result.fpid, 5, "fpid 5");
+    assert_eq!(result.user_agent.len(), 6, "cc:193 longest user_agent wins");
+}
+
+/// cc:200-215 `match_mpse` end-to-end test: push UaFingerprints into
+/// os_fps, make_mpse(true), match_mpse on a matching UA returns the osfp;
+/// non-matching returns null. The out-params fold to the owned tuple
+/// `(Option<UaFingerprint>, Option<String>, bool)` (the U3/U4 precedent,
+/// host_tracker.rs:1833-:1848).
+#[test]
+fn ua_match_mpse_end_to_end() {
+    ensure_ua_engine();
+    use snort3::network_inspectors::rna::rna_fingerprint_ua::{UaFingerprint, UaFpProcessor};
+
+    let mut proc = UaFpProcessor::default();
+    // GROUND FIXTURE NOTE: the ground push paths set `total_parts = 1`
+    // (cc:71) or `= user_agent.size()` (cc:83); the part-walk
+    // (cc:192 `++part_num == fp->total_parts`) can never match a
+    // `total_parts = 0` fixture (1 == 0 is false), so the realistic
+    // `total_parts: 1` is required for a live seat.
+    proc.push_agent(UaFingerprint {
+        fpid: 100,
+        part_num: 0,
+        total_parts: 1,
+        user_agent: "Chrome/91".to_string(),
+        ..Default::default()
+    });
+    proc.push_agent(UaFingerprint {
+        fpid: 101,
+        part_num: 0,
+        total_parts: 1,
+        user_agent: "Safari/605".to_string(),
+        ..Default::default()
+    });
+
+    // cc:104-147: make_mpse(true) — priority deletes the null seat, then
+    // the `!seat and !fps.empty()` guard passes (os_fps non-empty) ->
+    // os_mpse built.
+    proc.make_mpse(true);
+    assert!(proc.has_pattern(), "h:51-52 has_pattern true after make_mpse");
+
+    // cc:200-215: match_mpse on a MATCHING UA ("Chrome/91" substring) ->
+    // the osfp is Some(Chrome/91). Signature fold: (host, uagent) -> the
+    // ground (host, uagent) char* pair; the out-params ride the tuple.
+    let (osfp, _device_info, _jb) = proc.match_mpse("", "Chrome/91.0.4472.77");
+    assert!(osfp.is_some(), "cc:204 matching UA -> osfp Some");
+    let osfp = osfp.unwrap_or_default(); // SAFETY: checked is_some above.
+    assert_eq!(osfp.fpid, 100, "cc:204 osfp.fpid 100 (Chrome/91)");
+
+    // A NON-MATCHING UA -> osfp None.
+    let (no_osfp, _dev, _jb) = proc.match_mpse("", "Firefox/89");
+    assert!(no_osfp.is_none(), "cc:204-206 non-matching UA -> osfp None");
 }
