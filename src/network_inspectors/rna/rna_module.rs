@@ -5,13 +5,15 @@
 // rna_module.h — 130 L, md5 722799f9bf8c1c5ecb1ff78ff2bd2419.
 //
 // SCOPE (C51 — the module's dependency-free core; unit 7 of the rna
-// campaign): the is_valid_fqn gate (cc:776-782), the set() module-config
-// legs (cc:534-546: rna_conf_path + stat warning, enable_logger,
-// log_when_idle), the begin()/end() fqn gates with the mod_conf seat
-// (cc:476-482 / cc:645-648), and the end() rna-arm run-flag legs
-// (cc:650-661). Everything entangled with the UNPORTED processors, the
-// deviceinfo fingerprint or the strdup/free dump-file seat is
-// DOCUMENT-DEFERRED below with ground cites.
+// campaign; U8 landed the fingerprint-accumulation branch of set()):
+// the is_valid_fqn gate (cc:776-782), the set() module-config legs
+// (cc:534-546: rna_conf_path + stat warning, enable_logger,
+// log_when_idle), the set() fingerprint-accumulation branch
+// (cc:553-641: the ~25-key v.is() chain + the deviceinfo mirrors), the
+// begin()/end() fqn gates with the mod_conf seat (cc:476-482 /
+// cc:645-648), and the end() rna-arm run-flag legs (cc:650-661).
+// Everything entangled with the UNPORTED processors or the strdup/free
+// dump-file seat is DOCUMENT-DEFERRED below with ground cites.
 //
 // OWNERSHIP FOLD (measured — the port never established a Module
 // lifecycle: no snort::Module port, no PigPen registry; the ground class
@@ -28,13 +30,12 @@
 //   - h:123 `RawFingerprint fingerprint` — the accumulator is PORTED
 //     (rna_fingerprint.rs:232). The begin() `fingerprint.clear()` legs
 //     (cc:486/492/498/504) LAND (no dependency); the set() fingerprint-
-//     write legs defer (below).
-//   - h:124 `DeviceInfoRawFingerprint deviceinfo_fingerprint` is DEFERRED
-//     — the ground class lives in rna_fingerprint_deviceinfo.h and the
-//     port file (rna_fingerprint_deviceinfo.rs) is an 11-L stub; the
-//     deviceinfo field set the set()/begin() deviceinfo legs touch
-//     (service_type/manufacturer/model/devicename/version/mac_addr/
-//     cpe_prefix/cpe_postfix + fpid/fp_type/fpuuid) has no Rust seat.
+//     write legs LANDED with U8 (cc:553-641, below).
+//   - h:124 `DeviceInfoRawFingerprint deviceinfo_fingerprint` — LANDED
+//     (U8): the C54 port (rna_fingerprint_deviceinfo.rs:316) carries
+//     all 12 device fields + the 3 flattened base fields with Default;
+//     the set() cc:560-573 mirrors + cc:615-638 deviceinfo-only legs
+//     write the owned seat.
 //
 // get_string() FOLD: the port `Value::get_string()` (framework/value.rs
 // :265) returns `&[u8]`, NOT a C string — the rna_conf_path leg folds
@@ -49,27 +50,32 @@
 // cfmt core rna_inspector.rs:46 imports; %s maps to Arg::S).
 //
 // DOCUMENT-DEFERRED LEGS (ground cites; walls measured):
-//   - set() cc:547-552 `dump_file` leg — snort_free/snort_strdup seat
-//     unported (see OWNERSHIP FOLD above).
-//   - set() cc:553-641 the fingerprint-accumulation branch (~25 v.is()
-//     keys): the `fingerprint.*` writes ride the PORTED RawFingerprint
-//     but are deferred as ONE branch because (a) the fpid/type/uuid legs
-//     dual-write into the unported DeviceInfoRawFingerprint (cc:560-573),
-//     (b) the 10 deviceinfo-only legs cc:615-638 need the unported
-//     DeviceInfoRawFingerprint seat, and (c) the substring null-leg
-//     (cc:597-604) returns false on a C null `v.get_string()` — the port
-//     get_string() returns &[u8] and CANNOT express null, so the leg has
-//     no faithful fold yet.
+//   - set() cc:547-552 `dump_file` leg — the WRITE stays deferred
+//     (snort_free/snort_strdup seat unported, log_pcap.rs:14-15; no raw
+//     seat invented), but U8 landed the leg's CONTROL-FLOW consumption
+//     (no-op) so a fingerprint-family fqn + dump_file key still reaches
+//     cc:642 true instead of the cc:639-640 return false.
+//   - (LANDED with U8) set() cc:553-641 the fingerprint-accumulation
+//     branch: all ~25 v.is() keys landed; the fpid/type/uuid legs
+//     dual-write into the C54-landed DeviceInfoRawFingerprint seat
+//     (cc:560-573); the 12 deviceinfo-only legs cc:615-638 write the
+//     same seat; the substring null-leg (cc:597-604) MEASURED DEAD —
+//     the ground get_string() is str.c_str() of a std::string
+//     (value.h:167-168, never null; the ground's own cppcheck suppress
+//     cc:600 reads knownConditionTrueFalse) and the port &[u8] cannot
+//     express null either, so the cc:601-602 return-false arm is
+//     unreachable in BOTH and the fold lands the cc:603 push.
 //   - begin() cc:484-527 the per-fqn processor construction
 //     (TcpFpProcessor/UaFpProcessor/UdpFpProcessor/SmbFpProcessor/
 //     DeviceInfoFpProcessor) and the deviceinfo field reset
 //     (cc:510-524): TcpFpProcessor/UaFpProcessor/DeviceInfoFpProcessor
 //     are UNPORTED (measured: only Udp/Smb processors exist,
-//     rna_fingerprint_udp.rs:254 / rna_fingerprint_smb.rs:221) and the
-//     deviceinfo reset needs the unported seat; the ground constructs the
-//     processors per-fqn but the module's reload tuner (h:71-91) and
-//     registration wiring are not ported, so the SKELETON lands the
-//     is_valid_fqn gate + the mod_conf seat-init only.
+//     rna_fingerprint_udp.rs:254 / rna_fingerprint_smb.rs:221); the
+//     deviceinfo reset seat itself LANDED with U8, but the leg rides
+//     the unconstructed-processor entanglement; the ground constructs
+//     the processors per-fqn but the module's reload tuner (h:71-91)
+//     and registration wiring are not ported, so the SKELETON lands
+//     the is_valid_fqn gate + the mod_conf seat-init only.
 //   - end() cc:663-667 the tcp_processor->make_tcp_fp_tables legs —
 //     TcpFpProcessor unported.
 //   - end() cc:670-695 the per-fqn processor->push(fingerprint) legs —
@@ -89,7 +95,8 @@ use crate::main::snort_configp::{
 use crate::utils::cfmt::Arg;
 
 use super::rna_config::RnaModuleConfig;
-use super::rna_fingerprint::RawFingerprint;
+use super::rna_fingerprint::{RawFingerprint, UserAgentInfoType};
+use super::rna_fingerprint_deviceinfo::DeviceInfoRawFingerprint;
 use super::rna_inspector::RNA_NAME;
 
 /// Ground cc:776-782 `bool RnaModule::is_valid_fqn(const char* fqn)` —
@@ -107,9 +114,11 @@ pub fn is_valid_fqn(fqn: &str) -> bool {
 }
 
 /// The minimal RnaModule seat (see module-docs OWNERSHIP FOLD): the
-/// h:120 mod_conf pointer + the h:123 RawFingerprint accumulator. The
-/// h:121 dump_file and h:124 deviceinfo_fingerprint seats are
-/// DOCUMENT-DEFERRED (unported walls).
+/// h:120 mod_conf pointer + the h:123 RawFingerprint accumulator + the
+/// h:124 DeviceInfoRawFingerprint seat (C54 landed the type at
+/// rna_fingerprint_deviceinfo.rs:316, all 12 device fields + the 3
+/// flattened base fields; Default zero-inits). The h:121 dump_file seat
+/// stays DOCUMENT-DEFERRED (snort_strdup/snort_free unported).
 #[derive(Default)]
 pub struct RnaModule {
     /// h:120 `RnaModuleConfig* mod_conf = nullptr` — owned seat
@@ -117,6 +126,11 @@ pub struct RnaModule {
     mod_conf: Option<Box<RnaModuleConfig>>,
     /// h:123 `RawFingerprint fingerprint` — the ported accumulator.
     fingerprint: RawFingerprint,
+    /// h:124 `DeviceInfoRawFingerprint deviceinfo_fingerprint` — the
+    /// C54-landed seat (rna_fingerprint_deviceinfo.rs:316); the
+    /// set() deviceinfo legs (cc:560-573 mirrors + cc:615-638
+    /// deviceinfo-only keys) write here.
+    deviceinfo_fingerprint: DeviceInfoRawFingerprint,
 }
 
 impl RnaModule {
@@ -133,9 +147,10 @@ impl RnaModule {
     }
 
     /// h:100 `bool set(const char* fqn, snort::Value& v,
-    /// snort::SnortConfig*)` — the MODULE-CONFIG legs only (cc:534-546);
-    /// the dump_file + fingerprint branches are DOCUMENT-DEFERRED
-    /// (module docs).
+    /// snort::SnortConfig*)` — the module-config legs (cc:534-546) +
+    /// the fingerprint-accumulation branch (cc:553-641, U8). The
+    /// dump_file leg (cc:547-552) stays DOCUMENT-DEFERRED (seat
+    /// unported); its control-flow consumption lands as a no-op leg.
     ///
     /// GROUND QUIRK (preserved, documented): cc:534-537 dereference
     /// `mod_conf->rna_conf_path` WITHOUT a null check, so the ground
@@ -143,7 +158,7 @@ impl RnaModule {
     /// ordering as `mod_conf.is_none() -> return false` (the config is
     /// unreachable in the port, so the leg cannot fire; documented rather
     /// than inventing a seat-init the ground does not have).
-    pub fn set(&mut self, _fqn: Option<&str>, v: &crate::framework::value::Value) -> bool {
+    pub fn set(&mut self, fqn: Option<&str>, v: &crate::framework::value::Value) -> bool {
         // cc:534-542 the rna_conf_path leg.
         if v.is("rna_conf_path") {
             // OWNERSHIP-FOLD quirk guard (see docs): ground cc:537
@@ -181,14 +196,240 @@ impl RnaModule {
                 conf.log_when_idle = v.get_bool();
             }
         }
-        // DOCUMENT-DEFERRED (module docs):
-        //   cc:547-552 the dump_file leg (snort_free/snort_strdup seat
-        //   unported); cc:553-641 the fingerprint-accumulation branch
-        //   (DeviceInfoRawFingerprint unported; the substring null-leg
-        //   has no &[u8] fold).
-        // Ground cc:642: `return true;` — the unmatched-key fall-through
-        // lands the same true (the deferred fingerprint branch's cc:640
-        // `return false` rides with the branch).
+        // cc:547-552 the dump_file leg — CONTROL-FLOW-CONSUMED but the
+        // WRITE stays DOCUMENT-DEFERRED: the ground frees the old
+        // dump_file (snort_free) and snort_strdup's the new one; both
+        // are unported (log_pcap.rs:14-15) and the port has no raw-
+        // string seat, so nothing is written. The leg must still
+        // consume the key: without it, a fingerprint-family fqn + a
+        // dump_file key would fall into the cc:639-640
+        // `else return false` below, where the ground consumes the key
+        // in THIS leg first and reaches cc:642 `return true`.
+        else if v.is("dump_file") {
+            // DEFERRED WRITE: if (dump_file) snort_free((void*)dump_file);
+            //                  dump_file = snort_strdup(v.get_string());
+        }
+        // cc:553-641 the fingerprint-accumulation branch (U8). Guard
+        // fold: the ground `fqn and (strstr(fqn, "rna.tcp_fingerprints")
+        // or ... or strstr(fqn, "rna.deviceinfo_fingerprints"))` is a
+        // NULL check + SUBSTRING matches — NOT the strcmp chain of
+        // is_valid_fqn (:99; e.g. "rna.ua_fingerprints.user_agent"
+        // passes the guard via substring). fqn None == the ground null
+        // pointer: the guard fails and cc:642 true is returned.
+        else if let Some(fqn) = fqn {
+            // the cc:560/566/572 deviceinfo-mirror predicate, measured
+            // once (the ground re-evaluates the strstr per leg — same
+            // value; the fold caches it).
+            let is_deviceinfo = fqn.contains("rna.deviceinfo_fingerprints");
+            if fqn.contains("rna.tcp_fingerprints")
+                || fqn.contains("rna.ua_fingerprints")
+                || fqn.contains("rna.udp_fingerprints")
+                || fqn.contains("rna.smb_fingerprints")
+                || is_deviceinfo
+            {
+                // cc:557-562 fpid: fingerprint.fpid + the deviceinfo
+                // mirror (cc:560-561).
+                if v.is("fpid") {
+                    self.fingerprint.fpid = v.get_uint32();
+                    if is_deviceinfo {
+                        self.deviceinfo_fingerprint.fpid = v.get_uint32();
+                    }
+                }
+                // cc:563-568 type: fp_type + the deviceinfo mirror.
+                else if v.is("type") {
+                    self.fingerprint.fp_type = v.get_uint32();
+                    if is_deviceinfo {
+                        self.deviceinfo_fingerprint.fp_type = v.get_uint32();
+                    }
+                }
+                // cc:569-574 uuid: fpuuid + the deviceinfo mirror (the
+                // &[u8] fold: from_utf8_lossy, value.rs:270 precedent —
+                // the same route as the rna_conf_path leg above).
+                else if v.is("uuid") {
+                    self.fingerprint.fpuuid =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                    if is_deviceinfo {
+                        self.deviceinfo_fingerprint.fpuuid =
+                            String::from_utf8_lossy(v.get_string()).into_owned();
+                    }
+                }
+                // cc:575-576 ttl — NO deviceinfo mirror.
+                else if v.is("ttl") {
+                    self.fingerprint.ttl = v.get_uint8();
+                }
+                // cc:577-586 tcp_window/mss/id/topts/ws — NO mirror.
+                else if v.is("tcp_window") {
+                    self.fingerprint.tcp_window =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("mss") {
+                    self.fingerprint.mss =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("id") {
+                    self.fingerprint.id =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("topts") {
+                    self.fingerprint.topts =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("ws") {
+                    self.fingerprint.ws =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                // cc:587-588 df — NO mirror.
+                else if v.is("df") {
+                    self.fingerprint.df = v.get_bool();
+                }
+                // cc:589-590 ua_type: the ground C cast
+                // `(UserAgentInfoType)v.get_uint8()`. The port's
+                // UserAgentInfoType (rna_fingerprint.rs:224) is a plain
+                // fieldless enum (no repr), so the raw cast folds to a
+                // 0..3 match on the h:123-126 implicit values;
+                // out-of-range is unreachable via the config grammar
+                // (cc:322 PT_ENUM "os | device | jail-broken |
+                // jail-broken-host" bounds it to 0..3) — the defensive
+                // arm maps to OS_INFO (the h:145 default); C's
+                // value-preserving raw cast of an out-of-range u8 is UB
+                // territory and cannot be expressed on the port enum.
+                else if v.is("ua_type") {
+                    self.fingerprint.ua_type = match v.get_uint8() {
+                        0 => UserAgentInfoType::OS_INFO,
+                        1 => UserAgentInfoType::DEVICE_INFO,
+                        2 => UserAgentInfoType::JAIL_BROKEN_INFO,
+                        3 => UserAgentInfoType::JAIL_BROKEN_HOST,
+                        _ => UserAgentInfoType::OS_INFO,
+                    };
+                }
+                // cc:591-594 host_name/device — NO mirror.
+                else if v.is("host_name") {
+                    self.fingerprint.host_name =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("device") {
+                    self.fingerprint.device =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                // cc:595-596 GROUND QUIRK (preserved verbatim): the
+                // user_agent key early-returns true WITHOUT writing —
+                // the ground consumes the key and skips the rest of the
+                // chain (the user_agent string itself rides the
+                // `substring` key below; the deferred begin()/end()
+                // processor legs would have owned the push side).
+                else if v.is("user_agent") {
+                    return true;
+                }
+                // cc:597-604 substring. Ground:
+                //   const char* ua_part = v.get_string();
+                //   if ( !ua_part ) return false;   (cc:601)
+                //   fingerprint.user_agent.emplace_back(ua_part);  (cc:603)
+                // MEASURED DEAD LEG: the ground Value::get_string()
+                // (value.h:167-168) returns str.c_str() of a
+                // std::string — NEVER null (the ground's own cppcheck
+                // suppress at cc:600 reads knownConditionTrueFalse).
+                // The port get_string() returns &[u8] (value.rs:265),
+                // which likewise cannot express null, so the
+                // cc:601-602 return-false arm is unreachable in BOTH
+                // and the fold lands the cc:603 push unconditionally
+                // (emplace_back(const char*) builds a std::string from
+                // the same bytes the from_utf8_lossy fold carries).
+                else if v.is("substring") {
+                    self.fingerprint.user_agent.push(
+                        String::from_utf8_lossy(v.get_string()).into_owned(),
+                    );
+                }
+                // cc:605-608 dhcp55/dhcp60 — NO mirror.
+                else if v.is("dhcp55") {
+                    self.fingerprint.dhcp55 =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("dhcp60") {
+                    self.fingerprint.dhcp60 =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                // cc:609-614 major/minor/flags. NARROWING (documented):
+                // the ground assigns v.get_uint32() to the h:153-154
+                // uint16_t smb_major/smb_minor (C implicit truncation);
+                // the port fields are u16 (rna_fingerprint.rs:273/275)
+                // so the same truncation rides `as u16`. smb_flags is
+                // h:155 uint32_t (port u32, rna_fingerprint.rs:277) —
+                // direct.
+                else if v.is("major") {
+                    self.fingerprint.smb_major = v.get_uint32() as u16;
+                }
+                else if v.is("minor") {
+                    self.fingerprint.smb_minor = v.get_uint32() as u16;
+                }
+                else if v.is("flags") {
+                    self.fingerprint.smb_flags = v.get_uint32();
+                }
+                // cc:615-638 the DEVICEINFO-ONLY keys: each writes ONLY
+                // deviceinfo_fingerprint.X — the ground has NO
+                // fingerprint-side arm for these 12 (the port's
+                // DeviceInfoRawFingerprint carries all 12 fields at
+                // rna_fingerprint_deviceinfo.rs:326-345).
+                else if v.is("service_type") {
+                    self.deviceinfo_fingerprint.service_type =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("manufacturer_pattern") {
+                    self.deviceinfo_fingerprint.manufacturer_pattern =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("manufacturer") {
+                    self.deviceinfo_fingerprint.manufacturer =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("model_pattern") {
+                    self.deviceinfo_fingerprint.model_pattern =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("model") {
+                    self.deviceinfo_fingerprint.model =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("devicename_pattern") {
+                    self.deviceinfo_fingerprint.devicename_pattern =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("devicename") {
+                    self.deviceinfo_fingerprint.devicename =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("version_pattern") {
+                    self.deviceinfo_fingerprint.version_pattern =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("version_value") {
+                    self.deviceinfo_fingerprint.version_value =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("mac_addr") {
+                    self.deviceinfo_fingerprint.mac_addr =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("cpe_prefix") {
+                    self.deviceinfo_fingerprint.cpe_prefix =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                else if v.is("cpe_postfix") {
+                    self.deviceinfo_fingerprint.cpe_postfix =
+                        String::from_utf8_lossy(v.get_string()).into_owned();
+                }
+                // cc:639-640 GROUND QUIRK: an unknown key under a
+                // fingerprint-family fqn returns false (the
+                // module-config keys above never reach here — the
+                // else-if chain consumed them first).
+                else {
+                    return false;
+                }
+            }
+        }
+        // Ground cc:642: `return true;` — the module-config legs, the
+        // consumed dump_file leg, and the fingerprint branch all fall
+        // through to the same true; a non-fingerprint fqn with an
+        // unmatched key lands here too (the cc:553 guard fails).
         true
     }
 
@@ -211,8 +452,10 @@ impl RnaModule {
         // DOCUMENT-DEFERRED (module docs): cc:484-489 the
         // tcp_fingerprints leg (fingerprint.clear() + TcpFpProcessor
         // — unported), cc:490-495 ua, cc:496-501 udp, cc:502-507 smb,
-        // cc:508-527 deviceinfo (the 15-field reset cc:510-524 +
-        // DeviceInfoFpProcessor — unported seat).
+        // cc:508-527 deviceinfo (the 15-field reset cc:510-524 — the
+        // seat LANDED with U8, but the leg rides the deferred
+        // DeviceInfoFpProcessor construction; a lone reset would
+        // diverge).
         // cc:529 `return true;`
         true
     }
@@ -277,5 +520,11 @@ impl RnaModule {
     /// Test face: the h:123 RawFingerprint accumulator (read-only).
     pub fn fingerprint(&self) -> &RawFingerprint {
         &self.fingerprint
+    }
+
+    /// Test face: the h:124 DeviceInfoRawFingerprint seat (read-only;
+    /// the C54-landed type, rna_fingerprint_deviceinfo.rs:316).
+    pub fn deviceinfo_fingerprint(&self) -> &DeviceInfoRawFingerprint {
+        &self.deviceinfo_fingerprint
     }
 }
