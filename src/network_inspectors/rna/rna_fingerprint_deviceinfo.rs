@@ -1,5 +1,6 @@
-//! Flat, cite-heavy literal port of the `rna_fingerprint_deviceinfo` DATA
-//! FACE (C54).
+//! Flat, cite-heavy literal port of the `rna_fingerprint_deviceinfo` face:
+//! the C54 DATA face + the U9f MPSE/match legs (make_mpse/collect_rows/
+//! get_rows/match_row_fields).
 //!
 //! GROUND (verified md5 + line counts before writing, 2026-12-25):
 //!   network_inspectors/rna/rna_fingerprint_deviceinfo.h   138 L
@@ -7,8 +8,9 @@
 //!   network_inspectors/rna/rna_fingerprint_deviceinfo.cc  578 L
 //!     md5 0e8b1641833bafb72808a929e59ff6d8
 //!
-//! LANDED FACES (the data face; the MPSE/match/Packet legs DOCUMENT-DEFER
-//! in the DEFERRED-LEGS block at the bottom of this header):
+//! LANDED FACES (the C54 data face + the U9f MPSE/match legs; the remaining
+//! Packet/RnaTracker legs DOCUMENT-DEFER in the DEFERRED-LEGS block at the
+//! bottom of this header):
 //! * [`DeviceInfoFieldType`] + the four masks + the [`DEVICEINFO_FIELD_TO_MASK`]
 //!   table — h:39-58.
 //! * [`DeviceInfoRowFingerprint`] — h:60-75 over the flattened `FpFingerprint`
@@ -20,10 +22,16 @@
 //!   face + the flattened base fpid/fp_type/fpuuid).
 //! * [`DeviceInfoFpProcessor`] — h:101-115 over the private h:113
 //!   `std::unordered_map<std::string, DeviceInfoProtoFingerprint>
-//!   service_type_fps;`: [`DeviceInfoFpProcessor::push`] (cc:124-143), the
-//!   inline [`DeviceInfoFpProcessor::has_pattern`] (h:110) and the
-//!   [`DeviceInfoFpProcessor::service_type_fps`] accessor (the twin/future-leg
-//!   seam — the ground keeps the member private and exposes NO accessor).
+//!   service_type_fps;` + the h:114 `snort::SearchTool* service_type_mpse`
+//!   seat: [`DeviceInfoFpProcessor::push`] (cc:124-143), the U9f
+//!   [`DeviceInfoFpProcessor::make_mpse`] (cc:89-104), the U9f
+//!   [`DeviceInfoFpProcessor::get_rows`] (cc:115-122), the inline
+//!   [`DeviceInfoFpProcessor::has_pattern`] (h:110 — now the REAL seat check)
+//!   and the [`DeviceInfoFpProcessor::service_type_fps`] accessor (the
+//!   twin/future-leg seam — the ground keeps the member private and exposes
+//!   NO accessor). The ground dtor cc:84-87 folds to the Rust `Drop` impl.
+//! * [`collect_rows`] — cc:106-113, the `MpseMatch` find_all callback (U9f).
+//! * [`match_row_fields`] — cc:170-197, the kv-pair pattern match (U9f).
 //! * [`get_deviceinfo_fp_processor`] / [`set_deviceinfo_fp_processor`] —
 //!   h:135-136 / cc:50-53 / cc:55-58 over the cc:48 THREAD_LOCAL seat.
 //!
@@ -101,20 +109,38 @@
 //!   does NOT route through the C48 warning-message bridge (the C52 TCP
 //!   warning-seat face, rna_fingerprint_tcp.rs:96-104/371-377).
 //!
-//! DEFERRED-LEGS (ground cites, MEASURED; NOT landed — the MPSE/match/Packet
-//! legs):
+//! LANDED-LEGS (U9f; ground cites, MEASURED — the MPSE/match legs landed over
+//! the real U9e SearchTool):
 //! * `~DeviceInfoFpProcessor()` — cc:84-87 (h:104): `delete
-//!   service_type_mpse;`. Deferred with the MPSE leg (no Rust dtor surface).
+//!   service_type_mpse;`. FOLDED to the Rust `Drop` impl: the seat is owned by
+//!   value (`Option<SearchTool>`), so Rust `Drop` runs the delete leg. The
+//!   ground `delete mpsegrp;` → `delete normal_mpse` leg folds to `SearchTool`'s
+//!   own `Drop` (search_tool.rs:564-589: `AC_FULL_API.dtor(seat)` then nulls
+//!   `mpsegrp.normal_mpse`, so `MpseGroup::Drop` mpse_batch.rs:408 sees null —
+//!   no double-free).
 //! * `make_mpse(bool priority)` — cc:89-104 (h:106): builds the
-//!   `snort::SearchTool* service_type_mpse` (h:114) over service_type_fps.
-//!   SearchTool IS ported (src/search_engines/search_tool.rs) but this is a
-//!   SEPARATE pattern unit. Deferred.
-//! * `collect_rows(...)` — cc:106-113: the SearchTool find_all callback.
-//!   Deferred with make_mpse/get_rows.
+//!   `SearchTool` over `service_type_fps`. The GROUND BUG at cc:97
+//!   (`if (service_type_mpse or service_type_fps.empty()) return;`) is ported
+//!   VERBATIM: after the priority delete the seat is null, so the `service_type_
+//!   mpse` arm NEVER fires on the priority path; on the non-priority path it
+//!   returns early when the seat EXISTS or fps is empty. Observable via the
+//!   ground TEST_CASE `get_rows_no_patterns_loaded` (cc:491-501). The ground
+//!   zero-arg `new SearchTool` (cc:100) reads `SnortConfig::get_conf()`
+//!   internally (search_tool.cc:36-52); the port threads the config EXPLICITLY
+//!   (the extractor_json_logger.rs:47 "NO global config seat" precedent + the
+//!   search_tool.rs:17-25 thread-seat precedent) — see the make_mpse body.
+//! * `collect_rows(...)` — cc:106-113: the SearchTool find_all callback. The
+//!   ground signature is the 5-arg `MpseMatch`-shaped callback
+//!   `(void* id, void*, int, void* data, void*)` (search_common.rs:94-101);
+//!   `id` folds to arg0 (`udata` from `add`), `data` to arg3 (`context` from
+//!   `find_all`). Ground pushes `&row` POINTERS into `proto_fp->rows`; the Rust
+//!   fold is 1-to-1 — the out-vector is `Vec<*const DeviceInfoRowFingerprint>`
+//!   (the raw-pointer face of the ground `vector<const DeviceInfoRowFingerprint*>`,
+//!   h:108), so NO divergence is needed (brief :77 "prefer the faithful fold").
 //! * `get_rows(...)` — cc:115-122 (h:108): the SearchTool find_all walk.
-//!   Deferred (rides make_mpse's service_type_mpse).
-//! * `match_row_fields(...)` — cc:170-197: the kv-pair pattern match. Deferred
-//!   (the match leg).
+//! * `match_row_fields(...)` — cc:170-197: the kv-pair pattern match (pure, no
+//!   Packet/logger dependency — lands this unit; the ground `static` folds to
+//!   a `pub fn`).
 //! * `get_client_rna_tracker` / `get_server_rna_tracker` — cc:199-202 /
 //!   cc:204-207; `get_deviceinfo_ip` — cc:209-213; `log_device_name_change` —
 //!   cc:215-229: the Packet/RNAFlow/RnaTracker legs. Deferred (Packet/RNAFlow/
@@ -125,7 +151,9 @@
 //! * The cc:408-578 `#ifdef UNIT_TEST` catch2 block: not production — its
 //!   expectations re-derive in tests/rna_fingerprint_deviceinfo_parity_test.rs.
 
+use crate::search_engines::search_tool::SearchTool;
 use std::collections::HashMap;
+use std::os::raw::{c_int, c_void};
 
 /// Ground h:48 `const uint8_t DEVICEINFO_MASK_MANUFACTURER = 0x01;`.
 pub const DEVICEINFO_MASK_MANUFACTURER: u8 = 0x01;
@@ -348,22 +376,30 @@ pub struct DeviceInfoRawFingerprint {
 
 /// Ground h:101-115 `class SO_PUBLIC DeviceInfoFpProcessor` over the private
 /// h:113 `std::unordered_map<std::string, DeviceInfoProtoFingerprint>
-/// service_type_fps;`. The h:114 `snort::SearchTool* service_type_mpse`
-/// member rides the DOCUMENT-DEFERRED make_mpse leg (see the DEFERRED-LEGS
-/// block), so it is NOT landed — [`DeviceInfoFpProcessor::has_pattern`]
-/// returns false to mirror the ground's null check until the MPSE leg lands.
-#[derive(Debug, Default)]
+/// service_type_fps;` + the h:114 `snort::SearchTool* service_type_mpse`
+/// seat. The U9f MPSE legs ([`DeviceInfoFpProcessor::make_mpse`] cc:89-104,
+/// [`DeviceInfoFpProcessor::get_rows`] cc:115-122, [`collect_rows`] cc:106-113)
+/// land over the real U9e `SearchTool` (src/search_engines/search_tool.rs).
+/// The ground dtor cc:84-87 folds to the Rust `Drop` impl (the seat is owned
+/// by value; Rust `Drop` runs the delete leg).
+#[derive(Default)]
 pub struct DeviceInfoFpProcessor {
     /// h:113 `std::unordered_map<std::string, DeviceInfoProtoFingerprint>
     /// service_type_fps;` — HashMap keyed by service_type (the CONTAINER note;
     /// C48 SmbFpProcessor / C52 TcpFpProcessor precedent). INSERT-OR-GET via
     /// operator[] (the push operator[]-FOLD note).
     service_type_fps: HashMap<String, DeviceInfoProtoFingerprint>,
+    /// h:114 `snort::SearchTool* service_type_mpse = nullptr;` — owned by
+    /// value. Null until [`DeviceInfoFpProcessor::make_mpse`] builds it; the
+    /// Rust `Drop` impl runs the ground cc:84-87 `delete service_type_mpse;`
+    /// leg (Rust `Drop` on `SearchTool` calls `AC_FULL_API.dtor` + nulls the
+    /// engine seat — the ground `delete mpsegrp;` → `delete normal_mpse` leg).
+    service_type_mpse: Option<SearchTool>,
 }
 
 impl DeviceInfoFpProcessor {
     /// Ground h:101 default ctor (implicit; the NSDMI leaves service_type_fps
-    /// empty and service_type_mpse null — the latter not landed).
+    /// empty and service_type_mpse null).
     pub fn new() -> Self {
         Self::default()
     }
@@ -429,11 +465,207 @@ impl DeviceInfoFpProcessor {
     }
 
     /// Ground h:110 (inline) `bool has_pattern() const { return
-    /// service_type_mpse != nullptr; }`. The `service_type_mpse` member rides
-    /// the DOCUMENT-DEFERRED make_mpse leg (h:114; DEFERRED-LEGS block), so
-    /// until that leg lands the ground's null check reads as `false` here.
+    /// service_type_mpse != nullptr; }`. Now the REAL seat check — the U9f
+    /// `make_mpse` leg builds `service_type_mpse`, so the ground's null check
+    /// reads as `is_some()` here (was the hardcoded `false` while the leg was
+    /// DOCUMENT-DEFERRED).
     pub fn has_pattern(&self) -> bool {
-        false
+        self.service_type_mpse.is_some()
+    }
+
+    /// Ground cc:89-104 `void DeviceInfoFpProcessor::make_mpse(bool priority)`
+    /// (h:106). Builds the `SearchTool` over `service_type_fps`.
+    ///
+    /// GROUND BUG — ported VERBATIM (cc:97):
+    /// ```c
+    /// if (service_type_mpse or service_type_fps.empty())
+    ///     return;
+    /// ```
+    /// After the priority delete (cc:91-95) the seat is null, so the
+    /// `service_type_mpse` arm NEVER fires on the priority path; on the
+    /// non-priority path it returns early when the seat EXISTS or fps is empty.
+    /// Observable via the ground TEST_CASE `get_rows_no_patterns_loaded`
+    /// (cc:491-501): empty fps → early return → null seat → `has_pattern()`
+    /// false → `get_rows` empty.
+    ///
+    /// HOUSE FOLD (the ground zero-arg `new SearchTool`, cc:100, reads
+    /// `SnortConfig::get_conf()` internally — search_tool.cc:36-52; the port
+    /// has NO global config seat reachable from the rna module, the
+    /// extractor_json_logger.rs:47 precedent + the search_tool.rs:17-25
+    /// thread-seat precedent): `make_mpse` threads `fp = null` +
+    /// `offload_limit = 99999` (the verified ground default, snort_configp.rs
+    /// :406/:595, h:239 "disabled") + `override_method = None`. With
+    /// `fp = null` + `override = None`, `SearchTool::new` resolves method to
+    /// `"ac_full"` and passes `Some("ac_full")` to `create_normal_mpse_type`,
+    /// which NEVER dereferences `fp` (the `ty.is_none() && !fp.is_null()` guard
+    /// at mpse_batch.rs:287-290). The engine seat still requires the ac_full
+    /// plugin registered (`PluginManager::load_plugins(se_ac_full())`) +
+    /// explicit `acf_init()`; without it `get_search_api("ac_full")` returns
+    /// null → null seat → `add`/`prep`/`find_all` no-op (release) or the ctor
+    /// `debug_assert!` fires (debug). The twin rides that bootstrap
+    /// (tests/search_tool_parity_test.rs:236-251 `ensure_engine`).
+    ///
+    /// The ground `add` char* overload (cc:102) defaults `no_case = true,
+    /// literal = true` (search_tool.h:45-49); the Rust `add` face takes them
+    /// EXPLICITLY, so both ride `true`. The pattern id (cc:102 `&kv.second`)
+    /// folds to the proto's `*mut c_void` seat (the collect_rows id fold).
+    pub fn make_mpse(&mut self, priority: bool) {
+        // cc:91-95: if (priority) { delete service_type_mpse; service_type_mpse
+        // = nullptr; } — Rust folds to None (the owned SearchTool drops).
+        if priority {
+            self.service_type_mpse = None;
+        }
+
+        // cc:97-98: GROUND BUG — `if (service_type_mpse or
+        // service_type_fps.empty()) return;`. Ported VERBATIM (the
+        // ground-bug early-return; do NOT "fix" the dead `service_type_mpse`
+        // arm — it is the ground reality).
+        if self.service_type_mpse.is_some() || self.service_type_fps.is_empty() {
+            return;
+        }
+
+        // cc:100: service_type_mpse = new SearchTool; — the ground zero-arg
+        // ctor reads SnortConfig::get_conf() internally; the port threads the
+        // config EXPLICITLY (the HOUSE FOLD note above).
+        let mut st = SearchTool::new(std::ptr::null_mut(), 99999, true, None);
+
+        // cc:101-102: for (kv : service_type_fps)
+        //   service_type_mpse->add(kv.second.service_type.c_str(),
+        //                          kv.second.service_type.size(), &kv.second);
+        // The ground `add` char* overload defaults no_case=true, literal=true
+        // (search_tool.h:45-49). The id `&kv.second` folds to the proto's
+        // `*mut c_void` seat.
+        //
+        // SAFETY: the engine heap-copies the pattern bytes (acsmx2.rs:1179-1188
+        // `ConvertCaseEx` + `copy_nonoverlapping`; the ground acsmx2.cc:799-807
+        // `AC_MALLOC` + `ConvertCaseEx` + `memcpy`) and stores ONLY the opaque
+        // `udata` pointer (`(*plist).udata = user`, acsmx2.rs:1195; the ground
+        // acsmx2.cc:812 `plist->udata = user`). The engine NEVER dereferences
+        // the id during search — `collect_rows` casts it back to the proto.
+        // The proto seat lives in `self.service_type_fps` (the HashMap value);
+        // the processor (thread-local seat, cc:48) outlives every `find_all`
+        // call, so the cast-back is type-sound. `as *mut c_void` is a SAFE
+        // coercion (rna_flow.rs:402 precedent); the cast-BACK is the unsafe leg
+        // (cited at collect_rows).
+        for (key, proto_fp) in &self.service_type_fps {
+            let id = proto_fp as *const DeviceInfoProtoFingerprint as *mut c_void;
+            let pat = key.as_bytes().as_ptr();
+            let len = key.len() as u32;
+            st.add(pat, len, id, true, true);
+        }
+
+        // cc:103: service_type_mpse->prep();
+        st.prep();
+
+        self.service_type_mpse = Some(st);
+    }
+
+    /// Ground cc:115-122 `void DeviceInfoFpProcessor::get_rows(const char*
+    /// service, std::vector<const DeviceInfoRowFingerprint*>& rows)` (h:108).
+    /// The SearchTool find_all walk: clear `rows`, return if the seat is null,
+    /// else `find_all(service, strlen(service), collect_rows, false, &rows)`.
+    ///
+    /// FOLD (1-to-1, brief :75-78): the ground out-param is
+    /// `std::vector<const DeviceInfoRowFingerprint*>&` (h:108) and `collect_rows`
+    /// pushes `&row` POINTERS into it (cc:110-112). Rust folds that to
+    /// `Vec<*const DeviceInfoRowFingerprint>` — the raw-pointer face of the
+    /// ground `vector<const T*>` — so the fold is 1-to-1 and NO divergence is
+    /// needed (brief :77 "prefer the fold that keeps match_row_fields faithful").
+    ///
+    /// `&mut self` (NOT `&self`): the ground `get_rows` is NON-const (h:108) and
+    /// `SearchTool::find_all` is `&mut self`, so the mutable receiver is the
+    /// faithful shape — no reborrow/unsafe needed.
+    pub fn get_rows(&mut self, service: &str, rows: &mut Vec<*const DeviceInfoRowFingerprint>) {
+        rows.clear();
+        // cc:119-120: if (!service_type_mpse) return;
+        if self.service_type_mpse.is_none() {
+            return;
+        }
+        // cc:121: service_type_mpse->find_all(service, strlen(service),
+        //                  collect_rows, false, &rows);
+        //
+        // SAFETY: `self.service_type_mpse` is Some (checked above) and the
+        // `Some` arm holds the owned `SearchTool`; `find_all` takes `&mut self`
+        // on it (a disjoint field borrow from the `rows` out-param — no aliasing).
+        // The `rows` vector is cast to the `user_data` (arg3) `*mut c_void` seat
+        // for the callback; `collect_rows` casts it back to
+        // `*mut Vec<*const DeviceInfoRowFingerprint>` and pushes row pointers.
+        // The raw-pointer casts are the house `*mut c_void` seat idiom (the
+        // rna_flow.rs:402 `self as *mut RNAFlow as *mut c_void` safe coercion;
+        // the cast-BACK inside collect_rows is the unsafe leg, cited there).
+        if let Some(st) = self.service_type_mpse.as_mut() {
+            let user_data = rows as *mut Vec<*const DeviceInfoRowFingerprint> as *mut c_void;
+            st.find_all(
+                service.as_ptr(),
+                service.len() as u32,
+                collect_rows,
+                false,
+                user_data,
+            );
+        }
+    }
+
+    /// Ground cc:170-197 `static uint8_t
+    /// DeviceInfoFpProcessor::match_row_fields(const DeviceInfoRowFingerprint&
+    /// row, const std::vector<std::pair<std::string, std::string>>& kv_pairs,
+    /// uint8_t* extracted_values)`. The kv-pair pattern match — PURE (no
+    /// Packet/logger/config dependency), so it LANDS this unit.
+    ///
+    /// GROUND (cc:170-197, verbatim):
+    /// ```c
+    /// uint8_t matched_mask = 0;
+    /// for (auto& kv : kv_pairs) {
+    ///     std::string kv_string = kv.first + "=" + kv.second;
+    ///     for (int t = 0; t < DEVICEINFO_FIELD_MAX; t++) {
+    ///         if (row->patterns[t].empty()) continue;
+    ///         if (kv_string.find(row->patterns[t]) != std::string::npos) {
+    ///             matched_mask |= DEVICEINFO_FIELD_TO_MASK[t];
+    ///             extracted_values[t] = row->values[t].empty() ? kv.second : row->values[t];
+    ///         }
+    ///     }
+    /// }
+    /// return matched_mask == row->field_mask;
+    /// ```
+    ///
+    /// HOUSE FOLDS: the ground `static` member folds to a `pub fn` (it reads no
+    /// `self`). The ground `kv_string.find(pattern) != npos` is a SUBSTRING
+    /// search — `str::contains` (the Rust face of `std::string::find`). The
+    /// ground `extracted_values[t]` is a `uint8_t*` out-array; the port face
+    /// rides `&mut [String; DEVICEINFO_FIELD_MAX]` (the string values the
+    /// deferred log leg cc:280+ reads), so the empty-check fold is
+    /// `row.values[t].is_empty()` (the C54 `values: [String; 4]` default `""`).
+    /// The `kv.first + "=" + kv.second` concat rides `format!`/`+`.
+    pub fn match_row_fields(
+        row: &DeviceInfoRowFingerprint,
+        kv_pairs: &[(String, String)],
+        extracted_values: &mut [String; DEVICEINFO_FIELD_MAX],
+    ) -> bool {
+        let mut matched_mask: u8 = 0;
+        for (first, second) in kv_pairs {
+            // cc:173: std::string kv_string = kv.first + "=" + kv.second;
+            let kv_string = format!("{first}={second}");
+            // cc:174: for (int t = 0; t < DEVICEINFO_FIELD_MAX; t++)
+            for t in 0..DEVICEINFO_FIELD_MAX {
+                // cc:175: if (row->patterns[t].empty()) continue;
+                if row.patterns[t].is_empty() {
+                    continue;
+                }
+                // cc:176: if (kv_string.find(row->patterns[t]) != std::string::npos)
+                if kv_string.contains(row.patterns[t].as_str()) {
+                    // cc:177: matched_mask |= DEVICEINFO_FIELD_TO_MASK[t];
+                    matched_mask |= DEVICEINFO_FIELD_TO_MASK[t];
+                    // cc:178: extracted_values[t] = row->values[t].empty() ?
+                    //          kv.second : row->values[t];
+                    extracted_values[t] = if row.values[t].is_empty() {
+                        second.clone()
+                    } else {
+                        row.values[t].clone()
+                    };
+                }
+            }
+        }
+        // cc:196: return matched_mask == row->field_mask;
+        matched_mask == row.field_mask
     }
 
     /// Twin/future-leg accessor (CITED-DEV extension): the ground keeps
@@ -445,6 +677,72 @@ impl DeviceInfoFpProcessor {
     /// port face of the ground `std::unordered_map`).
     pub fn service_type_fps(&self) -> &HashMap<String, DeviceInfoProtoFingerprint> {
         &self.service_type_fps
+    }
+}
+
+/// Ground cc:106-113 `static int collect_rows(void* id, void*, int, void* data,
+/// void*)` — the `SearchTool::find_all` callback that `get_rows` (cc:121)
+/// registers. The ground `static` member folds to a free `pub unsafe extern
+/// "C" fn` (it reads no `self`).
+///
+/// GROUND (cc:106-113, verbatim):
+/// ```c
+/// static int collect_rows(void* id, void*, int, void* data, void*) {
+///     DeviceInfoProtoFingerprint* proto_fp = static_cast<DeviceInfoProtoFingerprint*>(id);
+///     auto* rows = static_cast<std::vector<const DeviceInfoRowFingerprint*>*>(data);
+///     for (const auto& row : proto_fp->rows)
+///         rows->push_back(&row);
+///     return 0;
+/// }
+/// ```
+///
+/// ARG FOLD (search_common.rs:94-101 `MpseMatch`): the engine dispatches
+/// `match_fn(udata, rule_option_tree, index, context, neg_list)` (acsmx2.rs
+/// :1589-1595); arg0 = `udata` (the `id` from `add`, i.e. `&kv.second` — the
+/// proto), arg3 = `context` (the `user_data` from `find_all`, i.e. the `rows`
+/// out-vector). The ground signature `(void* id, void*, int, void* data, void*)`
+/// matches that arity 1-to-1.
+///
+/// ROW-POINTER FOLD (1-to-1, brief :75-78): the ground pushes `&row` POINTERS
+/// into the out-vector; the Rust out-vector is `Vec<*const
+/// DeviceInfoRowFingerprint>` (the raw-pointer face of the ground
+/// `vector<const DeviceInfoRowFingerprint*>`, h:108), so the fold is 1-to-1.
+///
+/// RETURN: `0` (cc:112). The engine's search_all KEEPS walking while the
+/// callback returns 0 (a positive return stops the multi-match walk; acsmx2.rs
+/// :1595-1599), so `collect_rows` MUST return 0 to collect ALL rows — the
+/// ground behavior.
+///
+/// SAFETY: arg0 (`id`) is the `&kv.second` proto pointer that `make_mpse`
+/// registered via `add` (the id fold there, citing the engine heap-copies
+/// pattern bytes and stores ONLY this opaque pointer, acsmx2.rs:1179-1195). The
+/// proto lives in `self.service_type_fps` (the HashMap value); the processor
+/// (thread-local seat, cc:48) outlives every `find_all` call, so the cast-back
+/// to `*mut DeviceInfoProtoFingerprint` is type-sound and the pointer is live
+/// for the whole callback. Arg3 (`data`) is the `rows` out-vector that
+/// `get_rows` cast to `*mut c_void`; the cast-back to `*mut
+/// Vec<*const DeviceInfoRowFingerprint>` is type-sound (the same allocation
+/// `get_rows` passed). The engine never mutates `proto_fp->rows` during the
+/// walk, so the `&row` borrows pushed out are valid for the caller's lifetime.
+pub unsafe extern "C" fn collect_rows(
+    id: *mut c_void,
+    _tree: *mut c_void,
+    _index: c_int,
+    data: *mut c_void,
+    _neg_list: *mut c_void,
+) -> c_int {
+    // SAFETY: both casts are the cited cast-backs above (live, type-sound).
+    unsafe {
+        // cc:107-108: proto_fp = static_cast<DeviceInfoProtoFingerprint*>(id);
+        //             rows = static_cast<vector<const DeviceInfoRowFingerprint*>*>(data);
+        let proto_fp = &*(id as *const DeviceInfoProtoFingerprint);
+        let rows = &mut *(data as *mut Vec<*const DeviceInfoRowFingerprint>);
+        // cc:110-111: for (const auto& row : proto_fp->rows) rows->push_back(&row);
+        for row in &proto_fp.rows {
+            rows.push(std::ptr::from_ref(row));
+        }
+        // cc:112: return 0; (keep walking — collect ALL rows).
+        0
     }
 }
 
