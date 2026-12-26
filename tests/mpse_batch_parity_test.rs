@@ -119,42 +119,196 @@ mod tests {
         assert_eq!(bytes.len(), 4769, "byte count mismatch");
     }
 
+    // U9b: the mpse_batch.cc ground-identity pin (measured: 180 L / md5
+    // 771544c485ab1df38658fe52b95d15b1).
     #[test]
-    fn rust_port_callable_faces() {
-        use snort3::framework::mpse_batch::*;
-        
-        // Test MpseRespType
-        assert_eq!(MpseRespType::Normal as u8, 0);
-        assert_eq!(MpseRespType::Offload as u8, 1);
-        
-        // Test MpseGroup
-        let group = MpseGroup::new();
-        assert!(group.get_normal_mpse().is_null());
-        assert!(group.get_offload_mpse().is_null());
-        
-        let group2 = MpseGroup::with_normal(std::ptr::null_mut());
-        assert!(group2.get_normal_mpse().is_null());
-        
-        // Test MpseBatchKey
-        let key = MpseBatchKey::new(std::ptr::null(), 100);
-        assert_eq!(key.len, 100);
-        
-        // Test MpseBatchItem
-        let item = MpseBatchItem::new(std::ptr::null_mut());
+    fn ground_cc_identity() {
+        let path_str = format!("{}/src/framework/mpse_batch.cc", ground_base());
+        let path = std::path::Path::new(&path_str);
+        assert!(path.exists(), "ground cc missing");
+        let bytes = read(path);
+        assert_eq!(md5_hex(&bytes), "771544c485ab1df38658fe52b95d15b1", "mpse_batch.cc md5");
+        let text = String::from_utf8_lossy(&bytes);
+        assert_eq!(text.lines().count(), 180, "mpse_batch.cc line count");
+    }
+
+    #[test]
+    fn mpse_group_default_ctor_both_null() {
+        use snort3::framework::mpse_batch::MpseGroup;
+        // ground h:35-:36: normal_mpse = nullptr; offload_mpse = nullptr;
+        // + the h:66-:67 NSDMI is_dup pair false.
+        let g = MpseGroup::new();
+        assert!(g.get_normal_mpse().is_null());
+        assert!(g.get_offload_mpse().is_null());
+        assert!(!g.normal_is_dup);
+        assert!(!g.offload_is_dup);
+        // the Default face is the same ctor (h:35-:36).
+        let g2 = MpseGroup::default();
+        assert!(g2.normal_mpse.is_null());
+        assert!(g2.offload_mpse.is_null());
+    }
+
+    #[test]
+    fn mpse_group_with_normal_ctor() {
+        use snort3::framework::mpse_batch::MpseGroup;
+        // ground h:38-:39: normal_mpse = normal; offload_mpse = nullptr;
+        // (the is_dup pair rides the h:66-:67 NSDMI false — the ctor
+        // body does NOT touch them).
+        let seat = 0x1234usize as *mut std::os::raw::c_void; // identity seat (never deref'd)
+        let g = MpseGroup::with_normal(seat);
+        assert_eq!(g.get_normal_mpse(), seat);
+        assert!(g.get_offload_mpse() == seat, "h:52 fallback: offload null -> normal");
+        assert!(!g.normal_is_dup);
+        assert!(!g.offload_is_dup);
+    }
+
+    #[test]
+    fn mpse_group_get_offload_fallback_logic() {
+        use snort3::framework::mpse_batch::MpseGroup;
+        // ground h:51-:52: offload_mpse ? offload_mpse : normal_mpse.
+        let normal = 0xAAAAusize as *mut std::os::raw::c_void;
+        let offload = 0xBBBBusize as *mut std::os::raw::c_void;
+        let mut g = MpseGroup::with_normal(normal);
+        // offload null -> normal returned (h:52).
+        assert_eq!(g.get_offload_mpse(), normal);
+        // offload set -> offload returned.
+        g.offload_mpse = offload;
+        assert_eq!(g.get_offload_mpse(), offload);
+    }
+
+    #[test]
+    fn mpse_group_can_fallback() {
+        use snort3::framework::mpse_batch::MpseGroup;
+        // ground h:60-:61: get_offload_mpse() != normal_mpse.
+        let normal = 0xAAAAusize as *mut std::os::raw::c_void;
+        let offload = 0xBBBBusize as *mut std::os::raw::c_void;
+        let mut g = MpseGroup::with_normal(normal);
+        // offload null -> fallback returns normal -> can_fallback false.
+        assert!(!g.can_fallback());
+        // distinct offload -> can_fallback true.
+        g.offload_mpse = offload;
+        assert!(g.can_fallback());
+        // offload == normal -> can_fallback false (the h:46-:50 comment
+        // arm: same api -> only the normal seat is created).
+        g.offload_mpse = normal;
+        assert!(!g.can_fallback());
+    }
+
+    #[test]
+    fn mpse_batch_key_eq() {
+        use snort3::framework::mpse_batch::MpseBatchKey;
+        // ground h:81-:84: buf == k.buf && len == k.len.
+        let k1 = MpseBatchKey::new(0x1000, 4);
+        let k2 = MpseBatchKey::new(0x1000, 4);
+        let k3 = MpseBatchKey::new(0x2000, 4);
+        let k4 = MpseBatchKey::new(0x1000, 5);
+        assert_eq!(k1, k2);
+        assert_ne!(k1, k3); // buf differs
+        assert_ne!(k1, k4); // len differs
+        assert_eq!(k1.buf, 0x1000);
+        assert_eq!(k1.len, 4);
+    }
+
+    #[test]
+    fn mpse_batch_item_ctor_faces() {
+        use snort3::framework::mpse_batch::MpseBatchItem;
+        // ground h:107-:108: MpseBatchItem(MpseGroup* s = nullptr) {
+        // if (s) so.push_back(s); done = false; error = false; matches = 0; }
+        let item = MpseBatchItem::new(None); // the `= nullptr` default arm
+        assert!(item.so.is_empty());
         assert!(!item.done);
         assert!(!item.error);
         assert_eq!(item.matches, 0);
-        
-        // Test MpseBatch
-        let mut batch = MpseBatch::new();
-        assert!(batch.mf.is_null());
+
+        let group = Box::into_raw(Box::new(snort3::framework::mpse_batch::MpseGroup::new()));
+        let item2 = MpseBatchItem::new(Some(group));
+        assert_eq!(item2.so.len(), 1);
+        assert_eq!(item2.so[0], group);
+        // the seat is a plain MpseGroup with null engines (no delete fires).
+        unsafe { drop(Box::from_raw(group)) };
+    }
+
+    #[test]
+    fn mpse_batch_default_faces() {
+        use snort3::framework::mpse_batch::MpseBatch;
+        // ground h:111-:115: the struct has no ctor (uninitialized); the
+        // Rust zero arm nulls the seats + empties the map.
+        let batch = MpseBatch::new();
+        assert!(batch.mf.is_none());
         assert!(batch.context.is_null());
-        
-        batch.search();
-        assert_eq!(batch.receive_responses(), MpseRespType::Normal);
-        batch.offload_search();
-        assert_eq!(batch.receive_offload_responses(), MpseRespType::Offload);
-        assert!(!batch.search_sync());
+        assert!(batch.items.is_empty());
+        // search_sync on the EMPTY map: cc:47 size guard false ->
+        // searches stays false; cc:61 clear is a no-op; cc:63 false.
+        let mut b2 = MpseBatch::new();
+        assert!(!b2.search_sync());
+        assert!(b2.items.is_empty());
+        // can_fallback on the EMPTY map: the C h:163 items.begin() is
+        // UB; the Rust null-safe twin answers false (cited).
+        assert!(!b2.can_fallback());
+    }
+
+    #[test]
+    fn mpse_batch_search_sync_non_empty_shape() {
+        use snort3::framework::mpse_batch::{MpseBatch, MpseBatchItem, MpseBatchKey, MpseGroup};
+        // cc:43-:64: non-empty -> searches = true; the deferred engine
+        // legs ride cited no-ops; cc:61 items.clear(); return true.
+        let mut batch = MpseBatch::new();
+        let group = Box::into_raw(Box::new(MpseGroup::new()));
+        batch.items.insert(MpseBatchKey::new(0x1000, 4), MpseBatchItem::new(Some(group)));
+        assert!(!batch.items.is_empty());
+        assert!(batch.search_sync(), "cc:50 searches = true on the non-empty face");
+        assert!(batch.items.is_empty(), "cc:61 items.clear()");
+        unsafe { drop(Box::from_raw(group)) };
+    }
+
+    #[test]
+    fn mpse_batch_can_fallback_delegates_to_group() {
+        use snort3::framework::mpse_batch::{MpseBatch, MpseBatchItem, MpseBatchKey, MpseGroup};
+        // ground h:161-:164: items.begin()->second.so[0]->can_fallback().
+        let normal = 0xAAAAusize as *mut std::os::raw::c_void;
+        let offload = 0xBBBBusize as *mut std::os::raw::c_void;
+        let group = MpseGroup::with_normal(normal);
+        let seat = Box::into_raw(Box::new(group));
+        let mut batch = MpseBatch::new();
+        // offload null -> group can_fallback false -> batch false.
+        batch.items.insert(MpseBatchKey::new(0x1000, 4), MpseBatchItem::new(Some(seat)));
         assert!(!batch.can_fallback());
+        // distinct offload -> group can_fallback true -> batch true.
+        unsafe { (*seat).offload_mpse = offload };
+        assert!(batch.can_fallback());
+        unsafe { drop(Box::from_raw(seat)) };
+    }
+
+    #[test]
+    fn mpse_resp_type_reused_from_u9a() {
+        // U9b REMOVED the Phase-1 stub's WRONG MpseRespType (Normal/
+        // Offload — actually the Mpse::MpseType face); the batch legs
+        // REUSE the U9a mpse.rs enum (mpse.h :56-:61 enumerators).
+        use snort3::framework::mpse::MpseRespType;
+        assert_eq!(MpseRespType::CompleteFail as i32, -1);
+        assert_eq!(MpseRespType::NotComplete as i32, 0);
+        assert_eq!(MpseRespType::CompleteSuccess as i32, 1);
+        // the old forked face is GONE: mpse_batch re-exports nothing of
+        // the kind (the module path no longer carries an enum named
+        // MpseRespType of its own).
+    }
+
+    #[test]
+    fn mpse_batch_key_hash_xor_shape() {
+        use snort3::framework::mpse_batch::{MpseBatchKey, MpseBatchKeyHasher};
+        use std::hash::{Hash, Hasher};
+        // ground h:90-:96: h1 = hash<BUF>(k.buf); h2 = hash<LEN>(k.len);
+        // return h1 ^ h2. The house law streams the composite as ONE
+        // write_u64 (RssHasher law) — deterministic + XOR-sensitive.
+        let k = MpseBatchKey::new(0x1000, 4);
+        let mut h = MpseBatchKeyHasher::default();
+        k.hash(&mut h);
+        let got = h.finish();
+        let want = (0x1000u64) ^ (4u64); // h:95 `return h1 ^ h2;`
+        assert_eq!(got, want, "the XOR composite (h1 = ptr token, h2 = len)");
+        // len sensitivity: a different len flips the composite.
+        let mut h2 = MpseBatchKeyHasher::default();
+        MpseBatchKey::new(0x1000, 5).hash(&mut h2);
+        assert_ne!(h2.finish(), got);
     }
 }
