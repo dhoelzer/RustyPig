@@ -183,14 +183,8 @@ fn set_search_method_hyperscan_disables_dedup() {
 #[test]
 fn manual_search_api_seat_get_search_method() {
     let mut cfg = FastPatternConfig::new();
-    let api = MpseApi {
-        _placeholder: std::ptr::null_mut(),
-        name: "test_engine",
-        flags: 0,
-        init: false,
-        poll: false,
-        _funcs: std::ptr::null_mut(),
-    };
+    let mut api = MpseApi::new(snort3::framework::base_api::PlugType::PtSearchEngine);
+    api.base.name = Some("test_engine");
     // SAFETY: we're manually setting the seat for testing
     cfg.search_api = &api as *const MpseApi;
     assert_eq!(cfg.get_search_method(), Some("test_engine"));
@@ -199,18 +193,12 @@ fn manual_search_api_seat_get_search_method() {
 #[test]
 fn manual_search_api_seat_get_search_api() {
     let mut cfg = FastPatternConfig::new();
-    let api = MpseApi {
-        _placeholder: std::ptr::null_mut(),
-        name: "test_engine",
-        flags: 0,
-        init: false,
-        poll: false,
-        _funcs: std::ptr::null_mut(),
-    };
+    let mut api = MpseApi::new(snort3::framework::base_api::PlugType::PtSearchEngine);
+    api.base.name = Some("test_engine");
     cfg.search_api = &api as *const MpseApi;
     assert!(!cfg.get_search_api().is_null());
     // SAFETY: we just set it
     unsafe {
-        assert_eq!((*cfg.get_search_api()).name, "test_engine");
+        assert_eq!((*cfg.get_search_api()).base.name, Some("test_engine"));
     }
 }

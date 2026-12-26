@@ -68,13 +68,15 @@ impl MpseManager {
         }
         // SAFETY: `base` is non-null; the C `reinterpret_cast<const
         // MpseApi*>` rides the raw-pointer cast (the MpseApi prefix IS the
-        // BaseApi — mpse.h:137 `BaseApi base;`). The `init` presence bool
-        // gates the (un-landed) call-through.
+        // BaseApi — mpse.h:138 `BaseApi base;`). The `init` seat is an
+        // `Option<MpseExeFunc>` — `.is_some()` is the ground null-check
+        // (the call-through itself is un-landed; the plugin-registration
+        // leg U9b installs the fn seat).
         let api = base as *const MpseApi;
         unsafe {
-            if (*api).init {
-                // C: api->init(); — the fn-pointer slot is un-landed; the
-                // presence bool rides as a cited no-op (nothing to call).
+            if (*api).init.is_some() {
+                // C: api->init(); — the fn-pointer call-through is un-landed
+                // (the Option seat rides as a cited no-op).
             }
         }
         api
@@ -177,12 +179,13 @@ impl MpseManager {
     /// Returns `(api->poll) != 0`.
     ///
     /// Ground: `assert(api);` — the Rust face rides the house `is_null()`
-    /// guard. The C `return (api->poll)` rides the `poll` presence bool.
+    /// guard. The C `return (api->poll)` rides the `poll` Option seat
+    /// (`.is_some()` — the None arm IS the ground null arm).
     pub fn is_poll_capable(api: *const MpseApi) -> bool {
         if api.is_null() {
             return false;
         }
-        unsafe { (*api).poll }
+        unsafe { (*api).poll.is_some() }
     }
 
     /// `print_mpse_summary` (mpse_manager.h:55).

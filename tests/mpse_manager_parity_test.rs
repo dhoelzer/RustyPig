@@ -127,18 +127,27 @@ fn ground_cc_identity() {
 // capability faces — the four U34 reads
 // ---------------------------------------------------------------------------
 
+use snort3::framework::base_api::{BaseApi, PlugType};
 use snort3::framework::mpse::{MpseApi, MPSE_ASYNC, MPSE_REGEX, MPSE_MTBLD, MPSE_BASE};
 use snort3::managers::mpse_manager::MpseManager;
 
 fn api(flags: u32, poll: bool) -> MpseApi {
-    MpseApi {
-        _placeholder: std::ptr::null_mut(),
-        name: "test_engine",
-        flags,
-        init: false,
-        poll,
-        _funcs: std::ptr::null_mut(),
+    let mut a = MpseApi::new(PlugType::PtSearchEngine);
+    a.base.name = Some("test_engine");
+    a.flags = flags;
+    if poll {
+        // The poll seat rides as None in the null-arm posture; the ground
+        // `is_poll_capable` reads `(api->poll) != 0` — a None seat is the
+        // false arm, so for the `poll: true` test we need SOME fn. The
+        // ground leaves the seat uninitialized (a plugin registers it);
+        // the test uses a dummy fn-pointer to ride the `.is_some() == true`
+        // arm (the fn is never called — is_poll_capable only reads .is_some()).
+        unsafe extern "C" fn dummy_poll(_: *mut *mut std::os::raw::c_void, _: snort3::framework::mpse::MpseType) -> snort3::framework::mpse::MpseRespType {
+            snort3::framework::mpse::MpseRespType::CompleteSuccess
+        }
+        a.poll = Some(dummy_poll);
     }
+    a
 }
 
 #[test]
