@@ -1,4 +1,5 @@
-//! mpse_batch.rs — U9b (MPSE-substrate campaign, unit 9b).
+//! mpse_batch.rs — U9b (MPSE-substrate campaign, unit 9b) + U9c (the four
+//! `MpseGroup::create_*_mpse` factory legs, cc:86-:177).
 //! Ground: framework/mpse_batch.h 168 L / 4769 B / md5
 //! `4e5133efce4ab98fce8343b2a536fae4`, framework/mpse_batch.cc 180 L / md5
 //! `771544c485ab1df38658fe52b95d15b1` (measured).
@@ -67,20 +68,20 @@
 //!   (h:126-:130): the bodies call `Mpse::poll_responses` (mpse.cc
 //!   :81-:110) which U9a DEFERRED (needs FastPatternConfig + the
 //!   `search_api->poll` seat). Defer, cited.
-//! - `MpseGroup::create_normal_mpse(const SnortConfig*, const MpseAgent*)`
-//!   (cc:86-:104): reads `sc->fast_pattern_config->get_search_api()` —
-//!   the landed `FastPatternConfigFace` (snort_configp.rs:732-:735)
-//!   carries NO search-api ptr seat (only the i32 comparison face), so
-//!   the api-resolution leg has no seat to resolve through. Defer,
-//!   cited (the `MpseManager::get_search_engine` call-through cc:96 is
-//!   itself an installed-provider seam — mpse_manager.rs:96-:107).
-//! - `MpseGroup::create_normal_mpse(const SnortConfig*, const char*)`
-//!   (cc:106-:128) / `create_offload_mpse(sc, agent)` (cc:130-:152) /
-//!   `create_offload_mpse(sc)` (cc:154-:177): same FastPatternConfig
-//!   api-seat dependency (`get_search_api`/`get_offload_search_api`,
-//!   cc:92/:109/:114/:138-:139/:161-:162) + `search_api->ctor` call-
-//!   through (cc:119/:168 — the U9a MpseApi ctor fn seat is `None`
-//!   until the plugin-registration leg lands). Defer, cited.
+//! U9c CORRECTION + LANDING — the four `MpseGroup::create_*_mpse` factory
+//! legs (cc:86-:177). The U9b deferral below blamed a MISSING
+//! `get_search_api`/`get_offload_search_api`; that citation is REFUTED:
+//! both getters are landed on `FastPatternConfig` (detection/fp_config.rs:72
+//! /:78, U35) — the U9b child confused them with the i32-only
+//! `FastPatternConfigFace` (snort_configp.rs:732-:735), the wrong home.
+//! The REAL gaps (and why the legs land CONTROL-FLOW-ONLY, functionally
+//! inert): `MpseManager::get_search_engine` is a stub returning null
+//! (mpse_manager.rs:96-:107; ground mpse_manager.cc:56-:63 =
+//! get_module(api->base.name) + api->ctor(sc, mod, agent) + eng->set_api(api)),
+//! the `MpseApi` ctor seat is `None` until a plugin registers (mpse.rs:183),
+//! and there is NO public registration face into the plug_map. No concrete
+//! engine lands (scope: no acsmx2/ac_full/ac_bnfa, no SearchTool wiring).
+//!
 //!
 //! LANDED LEGS (self-contained):
 //! - both `MpseGroup` ctors (h:35-:36/:38-:39), `get_normal_mpse`
@@ -131,9 +132,12 @@ use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::os::raw::c_void;
 
-use crate::framework::mpse::MpseRespType;
+use crate::detection::fp_config::FastPatternConfig;
+use crate::framework::module::Module;
+use crate::framework::mpse::{MpseApi, MpseRespType};
+use crate::main::snort_configp::SnortConfig;
 use crate::managers::mpse_manager::MpseManager;
-use crate::search_engines::search_common::MpseMatch;
+use crate::search_engines::search_common::{MpseAgent, MpseMatch};
 
 /// `MpseGroup` (mpse_batch.h :32-:68).
 ///
@@ -209,15 +213,196 @@ impl MpseGroup {
         self.get_offload_mpse() != self.normal_mpse
     }
 
-    // DEFERRED create legs (cited in the header block):
-    // - create_normal_mpse(const SnortConfig*, const MpseAgent*)
-    //   (cc:86-:104) — needs FastPatternConfig::get_search_api (no seat
-    //   on the landed FastPatternConfigFace, snort_configp.rs:732-:735).
-    // - create_normal_mpse(const SnortConfig*, const char*) (cc:106-:128)
-    //   — same api-seat chain + search_api->ctor (cc:114-:120).
-    // - create_offload_mpse(const SnortConfig*, const MpseAgent*)
-    //   (cc:130-:152) — get_offload_search_api (cc:139) + ctor leg.
-    // - create_offload_mpse(const SnortConfig*) (cc:154-:177) — same.
+    /// cc:86-:104. `fp` is threaded explicitly: the ground reads
+    /// `sc->fast_pattern_config` (cc:88), but the landed SnortConfig carries
+    /// only the i32 `FastPatternConfigFace` (snort_configp.rs:732-:735 — no
+    /// raw-ptr api seat), while `FastPatternConfig` (fp_config.rs:27-:28)
+    /// carries BOTH raw-ptr seats. The fp_create.rs:1904 `FP_FP_CONFIG`
+    /// carrier-thread precedent applies: the fp seat is the parameter.
+    ///
+    /// CONTROL FLOW LANDED (U9c) — returns the ground cc:97/:102 bool:
+    /// - cc:91-:92 `if (fp) search_api = fp->get_search_api();` — the
+    ///   getter EXISTS (fp_config.rs:72, U35); null seat = documented
+    ///   no-op path (plugins unregistered → cc:99-:103 else-arm, false).
+    /// - cc:96 `normal_mpse = MpseManager::get_search_engine(sc, search_api,
+    ///   agent)` — STUB (mpse_manager.rs:96-:107, ground mpse_manager.cc:56-63)
+    ///   → null until a search-engine plugin registers. The ground assigns
+    ///   the result and returns true WITHOUT a null-check (cc:96-:97) — the
+    ///   seat law folds that to a plain assignment (null is a valid seat).
+    pub fn create_normal_mpse_agent(
+        &mut self,
+        sc: *const c_void,
+        fp: *const FastPatternConfig,
+        agent: *const MpseAgent,
+    ) -> bool {
+        let mut search_api: *const MpseApi = std::ptr::null(); // cc:89
+        if !fp.is_null() {
+            // SAFETY: fp checked non-null; the getter derefs only its own
+            // raw seats (fp_config.rs:72-:74 — the U35 landed face).
+            search_api = unsafe { (*fp).get_search_api() };
+        }
+        if !search_api.is_null() {
+            self.normal_mpse = MpseManager::get_search_engine(
+                sc,
+                search_api as *const c_void,
+                agent as *const c_void,
+            ); // cc:96 (stub → null; set_api/ctor legs ride the stub)
+            true // cc:97
+        } else {
+            self.normal_mpse = std::ptr::null_mut(); // cc:101
+            false // cc:102
+        }
+    }
+
+    /// cc:106-:128. The `type` overload: `Option<&str>` — the C `const
+    /// char*` null arm IS the Rust `None` arm (the house seat fold).
+    /// `fp` threaded per create_normal_mpse_agent's cite.
+    ///
+    /// CONTROL FLOW LANDED (U9c):
+    /// - cc:108-:109 `if (!type and sc->fast_pattern_config) type =
+    ///   sc->fast_pattern_config->get_search_method();` — the getter EXISTS
+    ///   (fp_config.rs:104, U35: returns `base.name`, None = ground null);
+    /// - cc:111-:112 `if (!type) type = "ac_bnfa";` — the default, verbatim;
+    /// - cc:114 `MpseManager::get_search_api(type)` — landed face
+    ///   (mpse_manager.rs:64, ground mpse_manager.cc:46-:54: get_api +
+    ///   init-guard; null until a plugin registers — the else-arm cc:123-:127
+    ///   is the DOCUMENTED no-op path, locked by
+    ///   mpse_manager_parity_test.rs:216-:220);
+    /// - cc:116-:121 the true-arm: `PluginManager::get_module(search_api->
+    ///   base.name)` (cc:118; plugin_manager.rs:604, ground
+    ///   plugin_manager.cc:987-:1001 — null when the plugin isn't loaded)
+    ///   then `search_api->ctor(sc, mod, nullptr)` (cc:119 — the ctor fn
+    ///   seat mpse.rs:183 is `None` until a plugin registers: the null-slot
+    ///   posture of mpse_manager.rs:78-:80 rides here as a cited no-op) and
+    ///   `normal_mpse->set_api(search_api)` (cc:120 — NO deref face exists
+    ///   on the U9a `*mut c_void` identity seat; cited no-op). The legs
+    ///   therefore stay functionally inert until a real engine registers.
+    pub fn create_normal_mpse_type(
+        &mut self,
+        sc: *const c_void,
+        fp: *const FastPatternConfig,
+        ty: Option<&'static str>,
+    ) -> bool {
+        let mut type_: Option<&'static str> = ty; // cc:106-:107 param (the C `const char*` null arm = None)
+        if type_.is_none() && !fp.is_null() {
+            // SAFETY: fp checked non-null; getter derefs only its own seats.
+            type_ = unsafe { (*fp).get_search_method() };
+        }
+        let type_: &'static str = match type_ {
+            Some(t) => t,              // cc:108-:109 resolved from fp->get_search_method()
+            None => "ac_bnfa",         // cc:111-:112 the default, verbatim
+        };
+        let search_api = MpseManager::get_search_api(type_); // cc:114
+        if !search_api.is_null() {
+            let name = unsafe { (*search_api).base.name }.unwrap_or(""); // cc:118 base.name seat
+            let m = crate::managers::plugin_manager::PluginManager::get_module(name); // cc:118 (null until loaded)
+            if let Some(ctor) = unsafe { (*search_api).ctor } {
+                // cc:119: Mpse* ctor(sc, mod, nullptr) — the fn-pointer
+                // call-through rides the Option seat (null-slot posture).
+                // SAFETY: ctor non-None (just matched); the ctor builds the
+                // engine from its own plugin state; sc/m ride as identity
+                // seats (never dereferenced here).
+                unsafe {
+                    self.normal_mpse =
+                        ctor(sc as *const SnortConfig, m as *const Module, std::ptr::null());
+                }
+                // cc:120 set_api: no deref face on the *mut c_void seat —
+                // cited no-op (the stub get_search_engine folds it too).
+            } else {
+                self.normal_mpse = std::ptr::null_mut(); // ctor seat None → inert (cited)
+            }
+            true // cc:121
+        } else {
+            self.normal_mpse = std::ptr::null_mut(); // cc:125
+            false // cc:126
+        }
+    }
+
+    /// cc:130-:152. The offload twin of create_normal_mpse_agent. `fp`
+    /// threaded per the same cite.
+    ///
+    /// CONTROL FLOW LANDED (U9c):
+    /// - cc:136-:140 reads BOTH `fp->get_search_api()` (fp_config.rs:72)
+    ///   and `fp->get_offload_search_api()` (fp_config.rs:78) — both getters
+    ///   EXIST (U35); null seats = documented no-op;
+    /// - cc:142 `if (offload_search_api and (offload_search_api !=
+    ///   search_api))` — the offload api must be present AND distinct from
+    ///   the normal api (the h:46-:50 fallback ladder: when they're equal
+    ///   only the normal engine exists);
+    /// - cc:144 `offload_mpse = MpseManager::get_search_engine(sc,
+    ///   offload_search_api, agent)` — STUB (mpse_manager.rs:96-:107) →
+    ///   null until a plugin registers.
+    pub fn create_offload_mpse_agent(
+        &mut self,
+        sc: *const c_void,
+        fp: *const FastPatternConfig,
+        agent: *const MpseAgent,
+    ) -> bool {
+        let mut search_api: *const MpseApi = std::ptr::null(); // cc:133
+        let mut offload_search_api: *const MpseApi = std::ptr::null(); // cc:134
+        if !fp.is_null() {
+            // SAFETY: fp checked non-null; getters deref only their own seats.
+            search_api = unsafe { (*fp).get_search_api() }; // cc:138
+            offload_search_api = unsafe { (*fp).get_offload_search_api() }; // cc:139
+        }
+        if !offload_search_api.is_null() && offload_search_api != search_api {
+            // cc:142 the distinct-api guard.
+            self.offload_mpse = MpseManager::get_search_engine(
+                sc,
+                offload_search_api as *const c_void,
+                agent as *const c_void,
+            ); // cc:144 (stub → null)
+            true // cc:145
+        } else {
+            self.offload_mpse = std::ptr::null_mut(); // cc:149
+            false // cc:150
+        }
+    }
+
+    /// cc:154-:177. The offload twin of create_normal_mpse_type, but the
+    /// ground takes ONLY `sc` (no agent, no type param) and calls ctor
+    /// DIRECTLY (cc:168) rather than routing through get_search_engine.
+    /// `fp` threaded per the same cite.
+    ///
+    /// CONTROL FLOW LANDED (U9c):
+    /// - cc:159-:163 reads BOTH api seats off fp (getters EXIST, U35);
+    /// - cc:165 the same distinct-api guard as cc:142;
+    /// - cc:167-:169 the true-arm: `PluginManager::get_module(offload_
+    ///   search_api->base.name)` (null until loaded) + `offload_search_api->
+    ///   ctor(sc, mod, nullptr)` (ctor seat mpse.rs:183 `None` → cited
+    ///   no-op) + `set_api` (no deref face → cited no-op). Inert until a
+    ///   real engine registers.
+    pub fn create_offload_mpse_sc(&mut self, sc: *const c_void, fp: *const FastPatternConfig) -> bool {
+        let mut search_api: *const MpseApi = std::ptr::null(); // cc:156
+        let mut offload_search_api: *const MpseApi = std::ptr::null(); // cc:157
+        if !fp.is_null() {
+            // SAFETY: fp checked non-null; getters deref only their own seats.
+            search_api = unsafe { (*fp).get_search_api() }; // cc:161
+            offload_search_api = unsafe { (*fp).get_offload_search_api() }; // cc:162
+        }
+        if !offload_search_api.is_null() && offload_search_api != search_api {
+            // cc:165 the distinct-api guard.
+            let name = unsafe { (*offload_search_api).base.name }.unwrap_or(""); // cc:167 base.name seat
+            let m = crate::managers::plugin_manager::PluginManager::get_module(name); // cc:167 (null until loaded)
+            if let Some(ctor) = unsafe { (*offload_search_api).ctor } {
+                // cc:168: Mpse* ctor(sc, mod, nullptr) — fn-pointer call-through
+                // rides the Option seat (null-slot posture).
+                // SAFETY: ctor non-None (just matched); sc/m ride as
+                // identity seats (never dereferenced here).
+                unsafe {
+                    self.offload_mpse =
+                        ctor(sc as *const SnortConfig, m as *const Module, std::ptr::null());
+                }
+                // cc:169 set_api: no deref face on the *mut c_void seat — cited no-op.
+            } else {
+                self.offload_mpse = std::ptr::null_mut(); // ctor seat None → inert (cited)
+            }
+            true // cc:170
+        } else {
+            self.offload_mpse = std::ptr::null_mut(); // cc:174
+            false // cc:175
+        }
+    }
 }
 
 impl Drop for MpseGroup {

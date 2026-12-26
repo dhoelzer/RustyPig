@@ -311,4 +311,194 @@ mod tests {
         MpseBatchKey::new(0x1000, 5).hash(&mut h2);
         assert_ne!(h2.finish(), got);
     }
+
+    // =========================================================================
+    // U9c: the four MpseGroup::create_*_mpse factory legs (cc:86-:177).
+    // The fixtures below are NULL-SEAT MpseApi records (every fn seat None —
+    // the ground plugin registers the ones it has, mpse.h:141-:149); they
+    // exercise the CONTROL FLOW only. The legs stay functionally inert
+    // until a real engine registers (get_search_engine stub + no public
+    // plug_map registration face — cited in the source header block).
+    // =========================================================================
+
+    /// A null-seat MpseApi fixture (the cc:114/cf:139-:140 api-seat shape).
+    /// NOT a concrete engine (scope: no acsmx2/ac_full/ac_bnfa).
+    fn null_seat_api(name: &'static str) -> *const snort3::framework::mpse::MpseApi {
+        use snort3::framework::base_api::{BaseApi, PlugType};
+        use snort3::framework::mpse::MpseApi;
+        Box::leak(Box::new(MpseApi {
+            base: {
+                let mut b = BaseApi::new(PlugType::PtSearchEngine);
+                b.name = Some(name);
+                b
+            },
+            flags: 0,
+            activate: None,
+            setup: None,
+            start: None,
+            stop: None,
+            ctor: None, // the ground null arm until a plugin registers
+            dtor: None,
+            init: None,
+            print: None,
+            poll: None,
+        }))
+    }
+
+    #[test]
+    fn create_normal_mpse_agent_null_fp_arm() {
+        use snort3::framework::mpse_batch::MpseGroup;
+        // cc:88-:92: fp null -> search_api stays null; cc:99-:103 else-arm:
+        // normal_mpse = nullptr; return false.
+        let mut g = MpseGroup::new();
+        assert!(!g.create_normal_mpse_agent(std::ptr::null(), std::ptr::null(), std::ptr::null()));
+        assert!(g.get_normal_mpse().is_null());
+    }
+
+    #[test]
+    fn create_normal_mpse_agent_null_seat_arm() {
+        use snort3::detection::fp_config::FastPatternConfig;
+        use snort3::framework::mpse_batch::MpseGroup;
+        // cc:91-:92: fp non-null but get_search_api() null (the U35 seat
+        // default — fp_config.rs:42); cc:99-:103 else-arm -> false.
+        let fp = FastPatternConfig::new();
+        let mut g = MpseGroup::new();
+        assert!(!g.create_normal_mpse_agent(
+            std::ptr::null(),
+            &fp as *const FastPatternConfig,
+            std::ptr::null(),
+        ));
+        assert!(g.get_normal_mpse().is_null());
+    }
+
+    #[test]
+    fn create_normal_mpse_agent_api_seat_true_arm() {
+        use snort3::detection::fp_config::FastPatternConfig;
+        use snort3::framework::mpse_batch::MpseGroup;
+        // cc:94-:97: search_api non-null -> get_search_engine (STUB,
+        // mpse_manager.rs:96-:107) -> the ground assigns the result and
+        // returns TRUE without a null-check (cc:96-:97); the stub seat is
+        // null, so normal_mpse stays null while the return is true.
+        let api = null_seat_api("ac_bnfa");
+        let mut fp = FastPatternConfig::new();
+        fp.search_api = api;
+        let mut g = MpseGroup::new();
+        assert!(g.create_normal_mpse_agent(
+            std::ptr::null(),
+            &fp as *const FastPatternConfig,
+            std::ptr::null(),
+        ));
+        assert!(g.get_normal_mpse().is_null(), "the stub engine seat is null (cited)");
+    }
+
+    #[test]
+    fn create_normal_mpse_type_default_and_unregistered() {
+        use snort3::detection::fp_config::FastPatternConfig;
+        use snort3::framework::mpse_batch::MpseGroup;
+        // cc:108-:112: type null + fp null -> default "ac_bnfa"; cc:114
+        // get_search_api("ac_bnfa") -> null (no plugin registered; locked by
+        // mpse_manager_parity_test.rs:216-:220); cc:123-:127 -> false.
+        let mut g = MpseGroup::new();
+        assert!(!g.create_normal_mpse_type(std::ptr::null(), std::ptr::null(), None));
+        assert!(g.get_normal_mpse().is_null());
+        // cc:108-:109: fp non-null, get_search_method() null (no seat) ->
+        // still the cc:112 default; same null api -> false.
+        let fp = FastPatternConfig::new();
+        let mut g2 = MpseGroup::new();
+        assert!(!g2.create_normal_mpse_type(
+            std::ptr::null(),
+            &fp as *const FastPatternConfig,
+            None,
+        ));
+        // an explicit type: same unregistered-null path.
+        let mut g3 = MpseGroup::new();
+        assert!(!g3.create_normal_mpse_type(
+            std::ptr::null(),
+            std::ptr::null(),
+            Some("ac_bnfa"),
+        ));
+        assert!(g3.get_normal_mpse().is_null());
+    }
+
+    #[test]
+    fn create_offload_mpse_agent_guard_arms() {
+        use snort3::detection::fp_config::FastPatternConfig;
+        use snort3::framework::mpse_batch::MpseGroup;
+        // cc:136-:140: fp null -> both apis null -> cc:147-:151 false.
+        let mut g = MpseGroup::new();
+        assert!(!g.create_offload_mpse_agent(std::ptr::null(), std::ptr::null(), std::ptr::null()));
+        assert!(g.get_offload_mpse().is_null());
+        // cc:142: offload null -> guard false -> false (the h:46-:50
+        // fallback-ladder arm: only the normal engine exists).
+        let api = null_seat_api("ac_bnfa");
+        let mut fp = FastPatternConfig::new();
+        fp.search_api = api;
+        let mut g2 = MpseGroup::new();
+        assert!(!g2.create_offload_mpse_agent(
+            std::ptr::null(),
+            &fp as *const FastPatternConfig,
+            std::ptr::null(),
+        ));
+        // cc:142: offload == search (same api) -> guard false -> false.
+        fp.offload_search_api = api;
+        let mut g3 = MpseGroup::new();
+        assert!(!g3.create_offload_mpse_agent(
+            std::ptr::null(),
+            &fp as *const FastPatternConfig,
+            std::ptr::null(),
+        ));
+        // cc:142-:145: DISTINCT offload api -> the get_search_engine stub
+        // arm: ground assigns + returns true (no null-check); stub seat null.
+        let api2 = null_seat_api("ac_full");
+        fp.offload_search_api = api2;
+        let mut g4 = MpseGroup::new();
+        assert!(g4.create_offload_mpse_agent(
+            std::ptr::null(),
+            &fp as *const FastPatternConfig,
+            std::ptr::null(),
+        ));
+        assert!(g4.get_offload_mpse().is_null(), "the stub engine seat is null (cited)");
+    }
+
+    #[test]
+    fn create_offload_mpse_sc_guard_and_ctor_arms() {
+        use snort3::detection::fp_config::FastPatternConfig;
+        use snort3::framework::mpse_batch::MpseGroup;
+        // cc:159-:163: fp null -> both null -> cc:172-:176 false.
+        let mut g = MpseGroup::new();
+        assert!(!g.create_offload_mpse_sc(std::ptr::null(), std::ptr::null()));
+        // cc:165: offload null -> false.
+        let api = null_seat_api("ac_bnfa");
+        let mut fp = FastPatternConfig::new();
+        fp.search_api = api;
+        let mut g2 = MpseGroup::new();
+        assert!(!g2.create_offload_mpse_sc(std::ptr::null(), &fp as *const FastPatternConfig));
+        // cc:165: offload == search -> false (same-api guard).
+        fp.offload_search_api = api;
+        let mut g3 = MpseGroup::new();
+        assert!(!g3.create_offload_mpse_sc(std::ptr::null(), &fp as *const FastPatternConfig));
+        // cc:165-:170: DISTINCT offload api -> get_module (null until
+        // loaded) + the ctor seat is None -> the cited inert arm nulls the
+        // seat while the ground-shaped return is true (cc:170).
+        let api2 = null_seat_api("ac_full");
+        fp.offload_search_api = api2;
+        let mut g4 = MpseGroup::new();
+        assert!(g4.create_offload_mpse_sc(std::ptr::null(), &fp as *const FastPatternConfig));
+        assert!(g4.get_offload_mpse().is_null(), "ctor seat None -> inert seat (cited)");
+    }
+
+    #[test]
+    fn create_legs_do_not_touch_is_dup_seats() {
+        use snort3::detection::fp_config::FastPatternConfig;
+        use snort3::framework::mpse_batch::MpseGroup;
+        // The ground create legs never assign the h:66-:67 is_dup pair (the
+        // dtor cc:74/cc:80 reads it; the legs leave the NSDMI false).
+        let api = null_seat_api("ac_bnfa");
+        let mut fp = FastPatternConfig::new();
+        fp.search_api = api;
+        let mut g = MpseGroup::new();
+        assert!(g.create_normal_mpse_agent(std::ptr::null(), &fp as *const FastPatternConfig, std::ptr::null()));
+        assert!(!g.normal_is_dup);
+        assert!(!g.offload_is_dup);
+    }
 }
