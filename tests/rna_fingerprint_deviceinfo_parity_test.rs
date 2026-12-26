@@ -18,12 +18,15 @@
 use std::fs;
 use std::path::Path;
 
+use snort3::managers::plugin_manager::PluginManager;
 use snort3::network_inspectors::rna::rna_fingerprint_deviceinfo::{
     get_deviceinfo_fp_processor, set_deviceinfo_fp_processor, DeviceInfoFieldType,
-    DeviceInfoFpProcessor, DeviceInfoRawFingerprint, DeviceInfoRowFingerprint,
-    DEVICEINFO_FIELD_TO_MASK, DEVICEINFO_FIELD_MAX, DEVICEINFO_MASK_DEVICENAME,
-    DEVICEINFO_MASK_MANUFACTURER, DEVICEINFO_MASK_MODEL, DEVICEINFO_MASK_VERSION,
+    DeviceInfoFpProcessor, DeviceInfoProtoFingerprint, DeviceInfoRawFingerprint,
+    DeviceInfoRowFingerprint, DEVICEINFO_FIELD_TO_MASK, DEVICEINFO_FIELD_MAX,
+    DEVICEINFO_MASK_DEVICENAME, DEVICEINFO_MASK_MANUFACTURER, DEVICEINFO_MASK_MODEL,
+    DEVICEINFO_MASK_VERSION,
 };
+use snort3::search_engines::ac_full::{acf_init, se_ac_full};
 
 // ---------------------------------------------------------------------------
 // house MD5 block (std-only, the house-md5 law; spliced from
@@ -308,7 +311,9 @@ fn deviceinfo_row_has_field() {
 fn deviceinfo_fp_processor_push_insert_or_get() {
     let mut processor = DeviceInfoFpProcessor::default();
     assert!(processor.service_type_fps().is_empty(), "fresh container empty");
-    assert!(!processor.has_pattern(), "has_pattern false (MPSE deferred)");
+    // U9f: has_pattern is now the REAL seat check (h:110 `service_type_mpse !=
+    // nullptr` -> `is_some()`); a fresh processor has no seat yet.
+    assert!(!processor.has_pattern(), "has_pattern false before make_mpse");
 
     // (d) the cc:410-435 fixture: airplay, manufacturer+model patterns only.
     let raw = DeviceInfoRawFingerprint {
@@ -508,4 +513,257 @@ fn deviceinfo_fp_processor_seat_round_trip() {
     // set(null) clears the seat (the ground's set accepts any pointer).
     set_deviceinfo_fp_processor(std::ptr::null_mut());
     assert!(get_deviceinfo_fp_processor().is_null(), "seat cleared");
+}
+
+// ---------------------------------------------------------------------------
+// U9f MPSE/match legs — functional end-to-end (brief :80-87). Mirror the
+// ground UNIT_TEST cc:410-576 fixtures through the REAL make_mpse -> get_rows
+// -> match_row_fields path over the U9e SearchTool. The engine bootstrap
+// (PluginManager::init + load_plugins(se_ac_full) + acf_init) rides the
+// search_tool_parity_test.rs:236-251 `ensure_engine` precedent; the counters
+// ride per-test locals (NEVER shared statics, the --no-fail-fast parallel law).
+// ---------------------------------------------------------------------------
+
+/// Bootstrap the ac_full engine seat (the search_tool_parity_test.rs:236-251
+/// `ensure_engine` precedent). SAFETY: register_plugin/load_plugins/acf_init
+/// are the house `unsafe extern "C"` engine-registration legs (ac_full.rs
+/// :477-482, plugin_manager.rs:300/:311); acf_init is idempotent
+/// (ac_full.rs:475-476), PluginManager::init + load_plugins are idempotent.
+fn ensure_deviceinfo_engine() {
+    unsafe {
+        PluginManager::init();
+        PluginManager::load_plugins(se_ac_full());
+        acf_init();
+    }
+}
+
+/// Build a `DeviceInfoRawFingerprint` from the ground UNIT_TEST fixtures.
+fn raw_fp(
+    fpid: u32,
+    fpuuid: &str,
+    service_type: &str,
+    mfr_pattern: &str,
+    model_pattern: &str,
+) -> DeviceInfoRawFingerprint {
+    DeviceInfoRawFingerprint {
+        fpid,
+        fp_type: 15,
+        fpuuid: fpuuid.to_string(),
+        service_type: service_type.to_string(),
+        manufacturer_pattern: mfr_pattern.to_string(),
+        model_pattern: model_pattern.to_string(),
+        ..Default::default()
+    }
+}
+
+/// Ground UNIT_TEST `get_rows_basic` (cc:410-435): push the airplay raw fp,
+/// `make_mpse(true)`, then `get_rows("_airplay._tcp.local", rows)` returns the
+/// single row with the manufacturer+model patterns. Re-derives the ground
+/// expectations through the REAL MPSE path.
+#[test]
+fn deviceinfo_fp_get_rows_basic() {
+    ensure_deviceinfo_engine();
+    let mut processor = DeviceInfoFpProcessor::default();
+    processor.push(&raw_fp(
+        100606,
+        "680f888c-8f20-4fed-ad9b-c9875d206fcb",
+        "_airplay._tcp.local",
+        "manufacturer=",
+        "model=",
+    ));
+
+    // cc:428: make_mpse(true) — builds the seat (priority=true deletes the null
+    // seat, then the cc:97 guard passes because fps is non-empty).
+    processor.make_mpse(true);
+    assert!(
+        processor.has_pattern(),
+        "has_pattern true after make_mpse (h:110 seat check)"
+    );
+
+    // cc:429-435: get_rows returns the single airplay row.
+    let mut rows: Vec<*const DeviceInfoRowFingerprint> = Vec::new();
+    processor.get_rows("_airplay._tcp.local", &mut rows);
+    assert_eq!(rows.len(), 1, "cc:431 one row for the airplay service");
+    let row = unsafe { &*rows[0] };
+    assert_eq!(row.fpid, 100606, "cc:432 row.fpid");
+    assert_eq!(
+        row.fpuuid, "680f888c-8f20-4fed-ad9b-c9875d206fcb",
+        "cc:433 row.fpuuid"
+    );
+    // A non-matching service returns empty (the brief's functional requirement).
+    let mut none: Vec<*const DeviceInfoRowFingerprint> = Vec::new();
+    processor.get_rows("_nomatch._tcp.local", &mut none);
+    assert!(none.is_empty(), "non-matching service returns empty");
+}
+
+/// Ground UNIT_TEST `get_rows_no_patterns_loaded` (cc:491-501): with EMPTY
+/// fps, `make_mpse(true)` hits the GROUND BUG early-return (cc:97) → the seat
+/// stays null → `has_pattern()` false → `get_rows` empty. The observable
+/// ground-bug path.
+#[test]
+fn deviceinfo_fp_get_rows_no_patterns_loaded() {
+    ensure_deviceinfo_engine();
+    let mut processor = DeviceInfoFpProcessor::default();
+    // NO push — service_type_fps is empty.
+    processor.make_mpse(true);
+    // cc:97 ground bug: fps.empty() → early return → seat stays null.
+    assert!(
+        !processor.has_pattern(),
+        "cc:492 has_pattern false (ground bug cc:97 early-return)"
+    );
+    let mut rows: Vec<*const DeviceInfoRowFingerprint> = Vec::new();
+    processor.get_rows("_airplay._tcp.local", &mut rows);
+    assert!(rows.is_empty(), "cc:496 get_rows empty (null seat, cc:119)");
+}
+
+/// Ground UNIT_TEST `get_rows_multiple_same_protocol` (cc:461-489): two fps
+/// sharing the SAME service_type `_mediaremotetv._tcp.local` (fp1 fpid=100601
+/// model_pattern="model="; fp2 fpid=100602 same service, model_pattern=
+/// "model=", manufacturer_pattern="mfg="). The ground `operator[]` INSERT-OR-GET
+/// (cc:126) merges them into ONE proto with TWO rows; get_rows returns both.
+#[test]
+fn deviceinfo_fp_get_rows_multiple_same_protocol() {
+    ensure_deviceinfo_engine();
+    let mut processor = DeviceInfoFpProcessor::default();
+    processor.push(&raw_fp(
+        100601,
+        "ecd3e238-44e1-4cb3-8383-49d83f4f8d5b",
+        "_mediaremotetv._tcp.local",
+        "",
+        "model=",
+    ));
+    processor.push(&raw_fp(
+        100602,
+        "cefa3bb2-eb5f-447e-aa7d-64bda5a49ae5",
+        "_mediaremotetv._tcp.local",
+        "mfg=",
+        "model=",
+    ));
+    processor.make_mpse(true);
+
+    let mut rows: Vec<*const DeviceInfoRowFingerprint> = Vec::new();
+    processor.get_rows("_mediaremotetv._tcp.local", &mut rows);
+    assert_eq!(
+        rows.len(),
+        2,
+        "cc:485 two rows (one proto, two pushed rows, cc:126)"
+    );
+    // The ground pushes rows in proto order; both belong to the same proto.
+    let fpids: Vec<u32> = rows
+        .iter()
+        .map(|p| unsafe { (*(*p)).fpid })
+        .collect();
+    assert!(
+        fpids.contains(&100601) && fpids.contains(&100602),
+        "cc:486-487 both fps' rows returned (got {fpids:?})"
+    );
+}
+
+/// Ground `match_row_fields` (cc:170-197): the kv-pair pattern match. A row
+/// with manufacturer+model patterns matches kv pairs whose `key=value` contains
+/// the patterns; the extracted_values ride the row's values (or the kv value
+/// when the row value is empty); the return is `matched_mask == field_mask`.
+#[test]
+fn deviceinfo_fp_match_row_fields() {
+    let mut row = DeviceInfoRowFingerprint::new();
+    // A manufacturer+model row: field_mask = MANUFACTURER | MODEL.
+    row.patterns[DeviceInfoFieldType::Manufacturer as usize] = "manufacturer=".to_string();
+    row.patterns[DeviceInfoFieldType::Model as usize] = "model=".to_string();
+    row.field_mask = DEVICEINFO_MASK_MANUFACTURER | DEVICEINFO_MASK_MODEL;
+
+    // kv pairs: a matching manufacturer pair + a matching model pair + a
+    // non-matching pair. kv_string = "key=value"; the pattern is a substring.
+    let kv_pairs = vec![
+        ("X-Manufacturer".to_string(), "Apple".to_string()), // "X-Manufacturer=Apple" contains "manufacturer=" ? NO (case)
+        ("manufacturer".to_string(), "AppleInc".to_string()), // "manufacturer=AppleInc" contains "manufacturer=" YES
+        ("model".to_string(), "TV5".to_string()),             // "model=TV5" contains "model=" YES
+        ("unrelated".to_string(), "zzz".to_string()),         // no match
+    ];
+
+    let mut extracted: [String; DEVICEINFO_FIELD_MAX] = Default::default();
+    let matched = DeviceInfoFpProcessor::match_row_fields(&row, &kv_pairs, &mut extracted);
+    assert!(matched, "matched_mask == field_mask (cc:196)");
+    // MANUFACTURER matched: the row value is empty → the kv value "AppleInc".
+    assert_eq!(
+        extracted[DeviceInfoFieldType::Manufacturer as usize], "AppleInc",
+        "cc:178 extracted_values[MANUFACTURER] = kv.second (row value empty)"
+    );
+    // MODEL matched: the row value is empty → the kv value "TV5".
+    assert_eq!(
+        extracted[DeviceInfoFieldType::Model as usize], "TV5",
+        "cc:178 extracted_values[MODEL] = kv.second (row value empty)"
+    );
+    // DEVICENAME/VERSION: no pattern → not extracted (stay empty).
+    assert!(
+        extracted[DeviceInfoFieldType::DeviceName as usize].is_empty(),
+        "DEVICENAME not extracted (no pattern)"
+    );
+    assert!(
+        extracted[DeviceInfoFieldType::Version as usize].is_empty(),
+        "VERSION not extracted (no pattern)"
+    );
+}
+
+/// `match_row_fields` (cc:170-197): the row-value-preferred fold (cc:178) —
+/// when the row's value is NON-empty, the extracted value is the ROW value
+/// (not the kv value). Ground UNIT_TEST `get_rows_with_values` (cc:437-459)
+/// fixture: manufacturer="HP", model="LaserJet" pre-set on the row.
+#[test]
+fn deviceinfo_fp_match_row_fields_row_value_preferred() {
+    let mut row = DeviceInfoRowFingerprint::new();
+    row.patterns[DeviceInfoFieldType::Manufacturer as usize] = "usb_MFG=".to_string();
+    row.patterns[DeviceInfoFieldType::Model as usize] = "usb_MDL=".to_string();
+    row.values[DeviceInfoFieldType::Manufacturer as usize] = "HP".to_string();
+    row.values[DeviceInfoFieldType::Model as usize] = "LaserJet".to_string();
+    row.field_mask = DEVICEINFO_MASK_MANUFACTURER | DEVICEINFO_MASK_MODEL;
+
+    // The kv values DIFFER from the row values — the row values must win.
+    let kv_pairs = vec![
+        ("usb_MFG".to_string(), "KV_MFG".to_string()),
+        ("usb_MDL".to_string(), "KV_MDL".to_string()),
+    ];
+    let mut extracted: [String; DEVICEINFO_FIELD_MAX] = Default::default();
+    let matched = DeviceInfoFpProcessor::match_row_fields(&row, &kv_pairs, &mut extracted);
+    assert!(matched, "matched_mask == field_mask (cc:196)");
+    assert_eq!(
+        extracted[DeviceInfoFieldType::Manufacturer as usize], "HP",
+        "cc:178 row value wins (row.values non-empty)"
+    );
+    assert_eq!(
+        extracted[DeviceInfoFieldType::Model as usize], "LaserJet",
+        "cc:178 row value wins (row.values non-empty)"
+    );
+}
+
+/// The `collect_rows` callback (cc:106-113) pushes the proto's row POINTERS
+/// into the out-vector and returns 0. Drive it directly through `find_all`-less
+/// call to pin the id/data cast-back + the 1-to-1 pointer fold (the engine path
+/// is covered by get_rows_basic). SAFETY: the proto + out-vector are live
+/// thread locals; the raw pointers are valid for the call.
+#[test]
+fn deviceinfo_collect_rows_pushes_pointers() {
+    let proto = DeviceInfoProtoFingerprint {
+        service_type: "_test._tcp.local".to_string(),
+        rows: vec![DeviceInfoRowFingerprint::new()],
+    };
+    let mut rows: Vec<*const DeviceInfoRowFingerprint> = Vec::new();
+    let id = &proto as *const DeviceInfoProtoFingerprint as *mut std::ffi::c_void;
+    let data = &mut rows as *mut Vec<*const DeviceInfoRowFingerprint> as *mut std::ffi::c_void;
+    // SAFETY: id points at the live `proto` (this scope); data points at the
+    // live `rows` (this scope). The callback casts back and pushes &proto.rows
+    // pointers; both allocations outlive the call.
+    let rc = unsafe { snort3::network_inspectors::rna::rna_fingerprint_deviceinfo::collect_rows(
+        id,
+        std::ptr::null_mut(),
+        0,
+        data,
+        std::ptr::null_mut(),
+    ) };
+    assert_eq!(rc, 0, "cc:112 collect_rows returns 0");
+    assert_eq!(rows.len(), 1, "cc:110-111 one row pointer pushed");
+    assert_eq!(
+        rows[0],
+        std::ptr::from_ref(&proto.rows[0]),
+        "the pushed pointer is the proto row address (1-to-1 fold)"
+    );
 }
