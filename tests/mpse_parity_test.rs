@@ -124,16 +124,66 @@ fn ground_cc_identity() {
 
 #[test]
 fn mpse_callable_faces() {
-    use snort3::framework::mpse::{Mpse, PatternDescriptor};
+    use snort3::framework::mpse::{MpseBase, MpseType, MpseRespType, PatternDescriptor, MPSE_BASE, MPSE_REGEX, MPSE_ASYNC, MPSE_MTBLD, SEAPI_VERSION};
     
-    let mut engine = Mpse::new("ac_full");
-    assert_eq!(engine.get_method(), "ac_full");
+    // Test enum discriminants (mpse.h :50-:61)
+    assert_eq!(MpseType::Normal as i32, 0);
+    assert_eq!(MpseType::Offload as i32, 1);
+    assert_eq!(MpseRespType::CompleteFail as i32, -1);
+    assert_eq!(MpseRespType::NotComplete as i32, 0);
+    assert_eq!(MpseRespType::CompleteSuccess as i32, 1);
     
-    engine.set_verbose(true);
-    engine.set_api(std::ptr::null());
-    assert!(engine.get_api().is_null());
-    
-    let desc = PatternDescriptor::new(true, false, true, false, 0);
-    assert!(desc.no_case);
+    // Test PatternDescriptor default ctor (mpse.h :65-:77)
+    let desc = PatternDescriptor::default();
+    assert!(!desc.no_case);
     assert!(!desc.negated);
+    assert!(!desc.literal);
+    assert!(!desc.multi_match);
+    assert_eq!(desc.flags, 0);
+    
+    let desc2 = PatternDescriptor::new(true, false, true, false, 0x42);
+    assert!(desc2.no_case);
+    assert!(!desc2.negated);
+    assert!(desc2.literal);
+    assert!(!desc2.multi_match);
+    assert_eq!(desc2.flags, 0x42);
+    
+    // Test MPSE_* flag constants (mpse.h :131-:134)
+    assert_eq!(MPSE_BASE, 0x00);
+    assert_eq!(MPSE_REGEX, 0x02);
+    assert_eq!(MPSE_ASYNC, 0x04);
+    assert_eq!(MPSE_MTBLD, 0x08);
+    
+    // Test SEAPI_VERSION (mpse.h :41)
+    use snort3::framework::base_api::BASE_API_VERSION;
+    assert_eq!(SEAPI_VERSION, (BASE_API_VERSION << 16) | 3);
+    
+    // Test MpseApi struct shape (mpse.h :136-:150)
+    use snort3::framework::mpse::MpseApi;
+    use snort3::framework::base_api::PlugType;
+    let api = MpseApi::new(PlugType::PtSearchEngine);
+    assert_eq!(api.base.plugin_type, PlugType::PtSearchEngine);
+    assert_eq!(api.flags, MPSE_BASE);
+    assert!(api.activate.is_none());
+    assert!(api.poll.is_none());
+    
+    // Test the MpseBase trait default bodies (the ground default arms)
+    struct TestMpse;
+    impl MpseBase for TestMpse {
+        fn add_pattern(&mut self, _pat: *const u8, _len: u32, _desc: &PatternDescriptor, _user: *mut std::os::raw::c_void) -> std::os::raw::c_int { 0 }
+        fn prep_patterns(&mut self, _sc: *mut snort3::main::snort_configp::SnortConfig) -> std::os::raw::c_int { 0 }
+        fn search(&mut self, _t: *const u8, _n: std::os::raw::c_int, _match_fn: snort3::search_engines::search_common::MpseMatch, _context: *mut std::os::raw::c_void, _current_state: *mut std::os::raw::c_int) -> std::os::raw::c_int { 0 }
+        fn get_method(&self) -> &str { "test_engine" }
+        fn set_verbose(&mut self, _b: Option<bool>) {}
+        fn set_api(&mut self, _p: *const MpseApi) {}
+        fn get_api(&self) -> *const MpseApi { std::ptr::null() }
+    }
+    
+    let engine = TestMpse;
+    assert_eq!(engine.get_method(), "test_engine");
+    assert_eq!(engine.print_info(), 0);
+    assert_eq!(engine.get_pattern_count(), 0);
+    assert_eq!(engine.serialize(), -1);
+    assert!(!engine.deserialize(std::ptr::null(), 0));
+    assert_eq!(engine.receive_responses(MpseType::Normal), MpseRespType::CompleteSuccess);
 }

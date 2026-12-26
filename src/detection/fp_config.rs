@@ -98,15 +98,16 @@ impl FastPatternConfig {
     }
 
     /// `get_search_method` (fp_config.cc:65-70).
-    /// Ground: returns `search_api->base.name` or null.
-    /// The Rust seat rides the `name` field (U34 landed it as `&'static str`).
+    /// Ground: returns `search_api->base.name` or null. The Rust seat rides
+    /// `base.name` (`Option<&'static str>` — the None arm IS the ground null
+    /// arm; base_api.rs:56 landing).
     pub fn get_search_method(&self) -> Option<&'static str> {
         if self.search_api.is_null() {
             return None;
         }
-        // SAFETY: search_api is non-null (checked above); the name field is
-        // a &str (U34 landed it as &'static str per base_api.h:82).
-        Some(unsafe { (*self.search_api).name })
+        // SAFETY: search_api is non-null (checked above); `base.name` is the
+        // ground seat (fp_config.cc:69 `return search_api->base.name;`).
+        unsafe { (*self.search_api).base.name }
     }
 
     /// `deduplicate` (fp_config.h:146-147).
