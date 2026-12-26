@@ -120,6 +120,11 @@ fn ground_cc_identity() {
 // ---------------------------------------------------------------------------
 // MpseBatchKey hash + eq
 // ---------------------------------------------------------------------------
+//
+// U9b: the key folds to the ONE ground instantiation `MpseBatchKey<>`
+// (buf rides the usize ptr-identity token — fp_detect.rs:1155
+// MpseBatchKeyFace precedent; len rides u32 = C unsigned). The tests
+// keep the SAME pointer-identity semantics via `as usize` tokens.
 
 use snort3::framework::mpse_batch::MpseBatchKey;
 use std::collections::hash_map::DefaultHasher;
@@ -128,8 +133,8 @@ use std::hash::{Hash, Hasher};
 #[test]
 fn batch_key_eq_same_buf_and_len() {
     let buf = [1u8, 2, 3, 4];
-    let k1 = MpseBatchKey::new(buf.as_ptr(), 4);
-    let k2 = MpseBatchKey::new(buf.as_ptr(), 4);
+    let k1 = MpseBatchKey::new(buf.as_ptr() as usize, 4);
+    let k2 = MpseBatchKey::new(buf.as_ptr() as usize, 4);
     assert_eq!(k1, k2);
 }
 
@@ -137,23 +142,23 @@ fn batch_key_eq_same_buf_and_len() {
 fn batch_key_eq_different_buf() {
     let buf1 = [1u8, 2, 3, 4];
     let buf2 = [5u8, 6, 7, 8];
-    let k1 = MpseBatchKey::new(buf1.as_ptr(), 4);
-    let k2 = MpseBatchKey::new(buf2.as_ptr(), 4);
+    let k1 = MpseBatchKey::new(buf1.as_ptr() as usize, 4);
+    let k2 = MpseBatchKey::new(buf2.as_ptr() as usize, 4);
     assert_ne!(k1, k2);
 }
 
 #[test]
 fn batch_key_eq_different_len() {
     let buf = [1u8, 2, 3, 4];
-    let k1 = MpseBatchKey::new(buf.as_ptr(), 4);
-    let k2 = MpseBatchKey::new(buf.as_ptr(), 3);
+    let k1 = MpseBatchKey::new(buf.as_ptr() as usize, 4);
+    let k2 = MpseBatchKey::new(buf.as_ptr() as usize, 3);
     assert_ne!(k1, k2);
 }
 
 #[test]
 fn batch_key_hash_deterministic() {
     let buf = [1u8, 2, 3, 4];
-    let k = MpseBatchKey::new(buf.as_ptr(), 4);
+    let k = MpseBatchKey::new(buf.as_ptr() as usize, 4);
 
     let mut h1 = DefaultHasher::new();
     k.hash(&mut h1);
@@ -170,8 +175,8 @@ fn batch_key_hash_deterministic() {
 fn batch_key_hash_different_for_different_keys() {
     let buf1 = [1u8, 2, 3, 4];
     let buf2 = [5u8, 6, 7, 8];
-    let k1 = MpseBatchKey::new(buf1.as_ptr(), 4);
-    let k2 = MpseBatchKey::new(buf2.as_ptr(), 4);
+    let k1 = MpseBatchKey::new(buf1.as_ptr() as usize, 4);
+    let k2 = MpseBatchKey::new(buf2.as_ptr() as usize, 4);
 
     let mut h1 = DefaultHasher::new();
     k1.hash(&mut h1);
@@ -186,13 +191,13 @@ fn batch_key_hash_different_for_different_keys() {
 }
 
 #[test]
-fn batch_key_hash_uses_fnv_xor_shape() {
+fn batch_key_hash_uses_xor_shape() {
     // Ground: h1 = hash<BUF>(k.buf); h2 = hash<LEN>(k.len); return h1 ^ h2.
     // We verify the hash is deterministic and uses the XOR shape by checking
-    // that swapping buf and len gives a different hash.
+    // that a different len gives a different hash.
     let buf = [1u8, 2, 3, 4];
-    let k1 = MpseBatchKey::new(buf.as_ptr(), 4);
-    let k2 = MpseBatchKey::new(buf.as_ptr(), 5);
+    let k1 = MpseBatchKey::new(buf.as_ptr() as usize, 4);
+    let k2 = MpseBatchKey::new(buf.as_ptr() as usize, 5);
 
     let mut h1 = DefaultHasher::new();
     k1.hash(&mut h1);
