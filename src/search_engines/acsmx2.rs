@@ -1659,18 +1659,23 @@ pub unsafe fn acsm_search_dfa_full_all(
                         let mut mlist_ptr = *match_list.add(state as usize);
                         while !mlist_ptr.is_null() {
                             let index = (t as isize - tx as isize) as i32;
-                            if (*mlist_ptr).nocase != 0 {
-                                // Ground: `memcmp(mlist->casepatrn, T - mlist->n, mlist->n) == 0` (cc:1101)
-                                let casepatrn = (*mlist_ptr).casepatrn;
-                                let pat_start = t.sub((*mlist_ptr).n as usize);
-                                let mut matches = true;
-                                for j in 0..(*mlist_ptr).n as usize {
-                                    if *casepatrn.add(j) != *pat_start.add(j) {
-                                        matches = false;
-                                        break;
+                            // Ground: `if ( mlist->nocase || (memcmp (mlist->casepatrn,
+                            // T - mlist->n, mlist->n) == 0))` (cc:1101) — nocase matches
+                            // unconditionally; else the bytes are compared.
+                            let matches = (*mlist_ptr).nocase != 0
+                                || {
+                                    let casepatrn = (*mlist_ptr).casepatrn;
+                                    let pat_start = t.sub((*mlist_ptr).n as usize);
+                                    let mut eq = true;
+                                    for j in 0..(*mlist_ptr).n as usize {
+                                        if *casepatrn.add(j) != *pat_start.add(j) {
+                                            eq = false;
+                                            break;
+                                        }
                                     }
-                                }
-                                if matches {
+                                    eq
+                                };
+                            if matches {
                                     nfound += 1;
                                     if match_fn(
                                         (*mlist_ptr).udata,
@@ -1683,7 +1688,6 @@ pub unsafe fn acsm_search_dfa_full_all(
                                         *current_state = state as i32;
                                         return nfound;
                                     }
-                                }
                             }
                             mlist_ptr = (*mlist_ptr).next;
                         }
@@ -1703,18 +1707,23 @@ pub unsafe fn acsm_search_dfa_full_all(
                         let mut mlist_ptr = *match_list.add(state as usize);
                         while !mlist_ptr.is_null() {
                             let index = (t as isize - tx as isize) as i32;
-                            if (*mlist_ptr).nocase != 0 {
-                                // Ground: `memcmp(mlist->casepatrn, T - mlist->n, mlist->n) == 0` (cc:1101)
-                                let casepatrn = (*mlist_ptr).casepatrn;
-                                let pat_start = t.sub((*mlist_ptr).n as usize);
-                                let mut matches = true;
-                                for j in 0..(*mlist_ptr).n as usize {
-                                    if *casepatrn.add(j) != *pat_start.add(j) {
-                                        matches = false;
-                                        break;
+                            // Ground: `if ( mlist->nocase || (memcmp (mlist->casepatrn,
+                            // T - mlist->n, mlist->n) == 0))` (cc:1101) — nocase matches
+                            // unconditionally; else the bytes are compared.
+                            let matches = (*mlist_ptr).nocase != 0
+                                || {
+                                    let casepatrn = (*mlist_ptr).casepatrn;
+                                    let pat_start = t.sub((*mlist_ptr).n as usize);
+                                    let mut eq = true;
+                                    for j in 0..(*mlist_ptr).n as usize {
+                                        if *casepatrn.add(j) != *pat_start.add(j) {
+                                            eq = false;
+                                            break;
+                                        }
                                     }
-                                }
-                                if matches {
+                                    eq
+                                };
+                            if matches {
                                     nfound += 1;
                                     if match_fn(
                                         (*mlist_ptr).udata,
@@ -1727,7 +1736,6 @@ pub unsafe fn acsm_search_dfa_full_all(
                                         *current_state = state as i32;
                                         return nfound;
                                     }
-                                }
                             }
                             mlist_ptr = (*mlist_ptr).next;
                         }
@@ -1746,18 +1754,23 @@ pub unsafe fn acsm_search_dfa_full_all(
                         let mut mlist_ptr = *match_list.add(state as usize);
                         while !mlist_ptr.is_null() {
                             let index = (t as isize - tx as isize) as i32;
-                            if (*mlist_ptr).nocase != 0 {
-                                // Ground: `memcmp(mlist->casepatrn, T - mlist->n, mlist->n) == 0` (cc:1101)
-                                let casepatrn = (*mlist_ptr).casepatrn;
-                                let pat_start = t.sub((*mlist_ptr).n as usize);
-                                let mut matches = true;
-                                for j in 0..(*mlist_ptr).n as usize {
-                                    if *casepatrn.add(j) != *pat_start.add(j) {
-                                        matches = false;
-                                        break;
+                            // Ground: `if ( mlist->nocase || (memcmp (mlist->casepatrn,
+                            // T - mlist->n, mlist->n) == 0))` (cc:1101) — nocase matches
+                            // unconditionally; else the bytes are compared.
+                            let matches = (*mlist_ptr).nocase != 0
+                                || {
+                                    let casepatrn = (*mlist_ptr).casepatrn;
+                                    let pat_start = t.sub((*mlist_ptr).n as usize);
+                                    let mut eq = true;
+                                    for j in 0..(*mlist_ptr).n as usize {
+                                        if *casepatrn.add(j) != *pat_start.add(j) {
+                                            eq = false;
+                                            break;
+                                        }
                                     }
-                                }
-                                if matches {
+                                    eq
+                                };
+                            if matches {
                                     nfound += 1;
                                     if match_fn(
                                         (*mlist_ptr).udata,
@@ -1770,7 +1783,6 @@ pub unsafe fn acsm_search_dfa_full_all(
                                         *current_state = state as i32;
                                         return nfound;
                                     }
-                                }
                             }
                             mlist_ptr = (*mlist_ptr).next;
                         }
@@ -1789,30 +1801,34 @@ pub unsafe fn acsm_search_dfa_full_all(
         mlist = *match_list.add(state as usize);
         while !mlist.is_null() {
             let index = (t as isize - tx as isize) as i32;
-            if (*mlist).nocase != 0 {
-                // Ground: `memcmp(mlist->casepatrn, T - mlist->n, mlist->n) == 0` (cc:1169)
-                let casepatrn = (*mlist).casepatrn;
-                let pat_start = t.sub((*mlist).n as usize);
-                let mut matches = true;
-                for j in 0..(*mlist).n as usize {
-                    if *casepatrn.add(j) != *pat_start.add(j) {
-                        matches = false;
-                        break;
+            // Ground: `if ( mlist->nocase || (memcmp (mlist->casepatrn, T - mlist->n,
+            // mlist->n) == 0))` (cc:1169) — nocase matches unconditionally; else
+            // the bytes are compared.
+            let matches = (*mlist).nocase != 0
+                || {
+                    let casepatrn = (*mlist).casepatrn;
+                    let pat_start = t.sub((*mlist).n as usize);
+                    let mut eq = true;
+                    for j in 0..(*mlist).n as usize {
+                        if *casepatrn.add(j) != *pat_start.add(j) {
+                            eq = false;
+                            break;
+                        }
                     }
-                }
-                if matches {
-                    nfound += 1;
-                    if match_fn(
-                        (*mlist).udata,
-                        (*mlist).rule_option_tree,
-                        index,
-                        context,
-                        (*mlist).neg_list,
-                    ) > 0
-                    {
-                        *current_state = state as i32;
-                        return nfound;
-                    }
+                    eq
+                };
+            if matches {
+                nfound += 1;
+                if match_fn(
+                    (*mlist).udata,
+                    (*mlist).rule_option_tree,
+                    index,
+                    context,
+                    (*mlist).neg_list,
+                ) > 0
+                {
+                    *current_state = state as i32;
+                    return nfound;
                 }
             }
             mlist = (*mlist).next;
