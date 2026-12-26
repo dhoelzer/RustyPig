@@ -323,16 +323,23 @@ impl EventManager {
 ///
 /// The ported detection ladder (`de_inspect`) can never alert — the search
 /// engine is unported — so `spine_world.rs::dispatch_detection_inspect`
-/// runs `detection::matcher::match_rules` and feeds each (message, gid, sid)
-/// here. The FastLogger body is reached through `InstantiatedLogger::Fast`
-/// (event_manager.rs:66); `OutputSet` is module-private, so this face lives
-/// in this module.
-pub fn fire_alerts(msg: &str, gid: u32, sid: u32, pkt_data: Option<&[u8]>, pkt_len: u32) {
+/// runs `detection::matcher::match_rules` and feeds each
+/// (message, gid, sid, rev) here. The FastLogger body is reached through
+/// `InstantiatedLogger::Fast` (event_manager.rs:66); `OutputSet` is
+/// module-private, so this face lives in this module.
+pub fn fire_alerts(
+    msg: &str,
+    gid: u32,
+    sid: u32,
+    rev: u32,
+    pkt_data: Option<&[u8]>,
+    pkt_len: u32,
+) {
     S_LOGGERS.with(|set| {
         let mut set = set.borrow_mut();
         for out in set.outputs.iter_mut() {
             if let InstantiatedLogger::Fast(l) = out {
-                fire_one_fast(l, msg, gid, sid, pkt_data, pkt_len);
+                fire_one_fast(l, msg, gid, sid, rev, pkt_data, pkt_len);
             }
         }
     });
@@ -342,14 +349,24 @@ pub fn fire_alerts(msg: &str, gid: u32, sid: u32, pkt_data: Option<&[u8]>, pkt_l
 /// (alert_fast.rs:231) forwards the message through the `out` callback and
 /// emits `"\n"`; the ground's `[**] [gid:sid:rev] ` prefix is written inside
 /// `FastLogger::log_data` (alert_fast.cc:350/:362), which is NOT ported — so
-/// the caller formats the full ground-style line. rev renders 0: the `-R`
-/// aux leg deliberately does not register the `rev` meta keyword (task hard
-/// rule; the gate pins `[gid:sid:0]`).
+/// the caller formats the full ground-style line.
+///
+/// FIX (unit D2): `rev` now rides in from the matched rule instead of being
+/// hardcoded to 0. Ground prints the rule's real revision —
+/// alert_fast.cc:353-354 `TextLog_Print(fast_log, "[%u:%u:%u] ", gid, sid,
+/// rev)` where rev comes from `event.get_sig_ids(gid, sid, rev)`
+/// (event.cc:106-108), which reads `sig_info.rev` populated at parse time
+/// (ips_rev.cc:82-85 rev_ctor -> IpsOption::set_rev). The port's parse-side
+/// gap was that the `-R` aux leg registered only sid/gid/msg in opt_keywords,
+/// so `rev` never reached sigInfo.rev; the aux leg now registers the full
+/// meta list (parse_rule.rs, mirroring the builtin leg's
+/// `["sid","gid","msg","rev","priority"]`).
 fn fire_one_fast(
     l: &mut FastLogger,
     msg: &str,
     gid: u32,
     sid: u32,
+    rev: u32,
     pkt_data: Option<&[u8]>,
     pkt_len: u32,
 ) {
@@ -360,15 +377,19 @@ fn fire_one_fast(
     // closing one), so `msg:"TEST ALERT"` lands sigInfo.message as
     // `"\"TEST ALERT\""`. The alert-fire gate pins the needle as
     // `[gid:sid:rev] TEST ALERT` with NO quotes, so strip one matching
-    // leading/trailing quote pair here at the format site — deliberately NOT
-    // in the shared tokenizer/parse/meta plumbing (task hard rule: don't
-    // touch the meta layer). A message without surrounding quotes is left
+    // leading/trailing quote pair here at the format site — deliberately
+    // kept local to the alert line, NOT pushed into the shared
+    // tokenizer/parse/meta plumbing, so a rule author's msg is untouched
+    // everywhere else. A message without surrounding quotes is left
     // untouched.
     let msg_shown = msg
         .strip_prefix('"')
         .and_then(|m| m.strip_suffix('"'))
         .unwrap_or(msg);
-    let line = format!("[**] [{}:{}:0] {}", gid, sid, msg_shown);
+    // FIX (unit D2): the third field is the rule's real `rev`, not a
+    // hardcoded 0. Ground: alert_fast.cc:353-354
+    // `TextLog_Print(fast_log, "[%u:%u:%u] ", gid, sid, rev)`.
+    let line = format!("[**] [{}:{}:{}] {}", gid, sid, rev, msg_shown);
 
     // The logger's own `fast_log` TextLog is the only output channel:
     // `alert`'s `out: &mut dyn FnMut(&str)` is the contract (alert_fast.rs

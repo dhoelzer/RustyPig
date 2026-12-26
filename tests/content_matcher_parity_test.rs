@@ -44,6 +44,10 @@ fn lit(pattern: &[u8]) -> LiteralContent {
         negate: false,
         depth: 0,
         depth_set: false,
+        offset: 0,
+        offset_set: false,
+        distance: 0,
+        distance_set: false,
         feasible: true,
     }
 }
@@ -111,6 +115,29 @@ fn make_pkt(proto_num: u8, payload: &[u8]) -> Packet {
     pkt
 }
 
+/// Synthetic IPv4+TCP packet with a REAL 20-byte TCP header: IHL=5 at
+/// offset 0, protocol at offset 9, sport 8080 / dport 80, and a valid TCP
+/// data offset (doff=5) at transport offset 12 — so content-constraint
+/// fixtures can locate the L4 payload start (matcher payload_start reads
+/// the doff nibble). linktype 101 (DLT_RAW-like): IP starts at offset 0.
+///
+/// `payload` is appended after the 40-byte (20 IP + 20 TCP) header, so the
+/// payload base is datagram offset 40.
+fn make_tcp_pkt(payload: &[u8]) -> Packet {
+    let mut data = vec![0u8; 40];
+    data[0] = 0x45; // IPv4, IHL = 5
+    data[9] = PROTO_TCP;
+    data[20] = 0x1f;
+    data[21] = 0x90; // sport 8080
+    data[22] = 0x00;
+    data[23] = 0x50; // dport 80
+    data[20 + 12] = 0x50; // TCP doff = 5 (20-byte header), at transport+12
+    data.extend_from_slice(payload);
+    let mut pkt = Packet::new(data, 101);
+    pkt.ip_proto_next = PROTO_TCP; // what packet_manager::decode would set
+    pkt
+}
+
 /// (i) a feasible literal entry fires when the payload contains the pattern.
 #[test]
 fn literal_content_fires_on_payload_hit() {
@@ -119,7 +146,7 @@ fn literal_content_fires_on_payload_hit() {
 
     let matches = match_rules(&sc, &pkt);
     assert_eq!(matches.len(), 1, "the literal rule must fire on a payload hit");
-    assert_eq!(matches[0], ("LIT HIT".to_string(), GID, 1000001));
+    assert_eq!(matches[0], ("LIT HIT".to_string(), GID, 1000001, 0));
 }
 
 /// (i') the same rule against a payload WITHOUT the pattern → no match.
@@ -167,26 +194,29 @@ fn literal_content_negate_inverts() {
     assert!(match_rules(&sc2, &pkt2).is_empty(), "negate must not fire on presence");
 }
 
-/// (iv) depth bounds the search window: with a generous depth the pattern is
-/// found and the rule fires; tightening depth so the window stops before the
-/// pattern excludes it (same packet, only depth differs).
+/// (iv) FIX-3 (unit D2) depth bounds the PAYLOAD-relative search window:
+/// ground searches the cooked payload (detection_engine.cc:206-207
+/// `p->data = c->buf`; uniSearchReal ips_content.cc:388-397 computes
+/// bytes_left from the payload cursor and rejects pattern_size > depth),
+/// so the port must match: depth:N constrains the first N PAYLOAD bytes,
+/// not the first N datagram bytes.
+///
+/// This twin rewrites the pre-D2 datagram-relative version. The old fixture
+/// ("HELLO" at datagram offset 24, payload = "HELLO WORLD") was written
+/// against the buggy datagram scan; under the ground semantics the pattern
+/// sits at payload offset 0, so the old `tight.depth = 24` arm covered the
+/// whole payload and FIRED, contradicting its own assertion. The fixture
+/// now places the pattern at payload offset 8 so window edges are
+/// observable: depth 8 excludes it, depth 14 includes it (ground's
+/// pattern_size > depth guard: 5 > 14? no -> search).
 #[test]
 fn literal_content_depth_bounds_window() {
-    // Packet: 24-byte IP/TCP header, then "HELLO WORLD" as payload. The
-    // "HELLO" pattern sits at buffer offset 24 (payload start).
-    let mut data = vec![0u8; 24];
-    data[0] = 0x45;
-    data[9] = PROTO_TCP;
-    data[20] = 0x1f;
-    data[21] = 0x90;
-    data[22] = 0x00;
-    data[23] = 0x50;
-    data.extend_from_slice(b"HELLO WORLD");
-    let mut pkt = Packet::new(data, 101);
-    pkt.ip_proto_next = PROTO_TCP; // buffer length = 24 + 11 = 35
+    // Packet: 40-byte IP+TCP header (make_tcp_pkt), then payload
+    // "XXXXXXXXHELLO WORLD" — "HELLO" sits at PAYLOAD offset 8.
+    let pkt = make_tcp_pkt(b"XXXXXXXXHELLO WORLD");
 
-    // Generous depth (>= buffer length): window covers the whole buffer, the
-    // pattern at offset 24 is found -> fires.
+    // Generous depth: window covers the whole payload -> pattern at payload
+    // offset 8 is found -> fires.
     let mut wide = lit(b"HELLO");
     wide.depth = 1000;
     wide.depth_set = true;
@@ -197,15 +227,112 @@ fn literal_content_depth_bounds_window() {
         "a generous depth must include the pattern"
     );
 
-    // Tight depth (header only): window = data[..24] stops before the pattern
-    // at offset 24 -> excluded -> no match.
+    // Tight depth: window payload[..8] covers only the "XXXX XXXX" prefix
+    // and stops BEFORE "HELLO" starts at payload offset 8 -> excluded ->
+    // no match.
     let mut tight = lit(b"HELLO");
-    tight.depth = 24;
+    tight.depth = 8;
     tight.depth_set = true;
     let sc_tight = rule_state("LIT DEPTH", 1000007, "any", false, vec![tight]);
     assert!(
         match_rules(&sc_tight, &pkt).is_empty(),
-        "depth must exclude a pattern beyond the window"
+        "depth must exclude a pattern beyond the payload window"
+    );
+
+    // Intermediate depth (13 = pattern offset 8 + pattern len 5 exactly):
+    // the window still contains the whole pattern -> fires (ground's guard
+    // pattern_size(5) > depth(13) is false, so it searches
+    // min(depth, bytes_left) = 13 bytes and finds the match).
+    let mut mid = lit(b"HELLO");
+    mid.depth = 13;
+    mid.depth_set = true;
+    let sc_mid = rule_state("LIT DEPTH", 1000013, "any", false, vec![mid]);
+    assert_eq!(
+        match_rules(&sc_mid, &pkt).len(),
+        1,
+        "depth 13 must include a pattern ending at payload offset 12"
+    );
+}
+
+/// FIX-3 (unit D2) offset:N — ABSOLUTE start from the payload base
+/// (parse_offset ips_content.cc:512-514; uniSearchReal:323
+/// `pos = (is_relative() ? get_pos() : 0) + offset`; the non-relative
+/// content module starts at 0, so pos = offset).
+#[test]
+fn literal_content_offset_skips_payload_prefix() {
+    // Payload: "XXXXXXXXHELLO WORLD" — "HELLO" at payload offset 8.
+    let pkt = make_tcp_pkt(b"XXXXXXXXHELLO WORLD");
+
+    // offset 8: window starts exactly at the pattern -> fires.
+    let mut off8 = lit(b"HELLO");
+    off8.offset = 8;
+    off8.offset_set = true;
+    let sc_off8 = rule_state("LIT OFF", 1000015, "any", false, vec![off8]);
+    assert_eq!(match_rules(&sc_off8, &pkt).len(), 1, "offset 8 must start on the pattern");
+
+    // offset 14: window starts mid-pattern ("O WORLD") -> excluded -> no match.
+    let mut off14 = lit(b"HELLO");
+    off14.offset = 14;
+    off14.offset_set = true;
+    let sc_off14 = rule_state("LIT OFF", 1000016, "any", false, vec![off14]);
+    assert!(
+        match_rules(&sc_off14, &pkt).is_empty(),
+        "offset 14 must skip past the pattern start"
+    );
+
+    // offset beyond the payload -> no match, never a panic.
+    let mut off_big = lit(b"HELLO");
+    off_big.offset = 999;
+    off_big.offset_set = true;
+    let sc_off_big = rule_state("LIT OFF", 1000017, "any", false, vec![off_big]);
+    assert!(match_rules(&sc_off_big, &pkt).is_empty(), "offset past payload -> no match");
+}
+
+/// FIX-3 (unit D2) within:N bounds the search window (parse_within
+/// ips_content.cc:607 writes pmd.depth, same window semantics as depth:N;
+/// set_relative :620 is a no-op for the single-literal fresh-cursor case).
+#[test]
+fn literal_content_within_bounds_window() {
+    // Payload: "XXXXXXXXHELLO WORLD" — "HELLO" at payload offset 8.
+    let pkt = make_tcp_pkt(b"XXXXXXXXHELLO WORLD");
+
+    // within 13: the whole pattern (offset 8..13) fits the window -> fires.
+    let mut w13 = lit(b"HELLO");
+    w13.depth = 13;
+    w13.depth_set = true; // within:N folds through fold_content_depth
+    let sc_w13 = rule_state("LIT WIN", 1000018, "any", false, vec![w13]);
+    assert_eq!(match_rules(&sc_w13, &pkt).len(), 1, "within 13 covers pattern at offset 8..13");
+
+    let mut w5 = lit(b"HELLO");
+    w5.depth = 5;
+    w5.depth_set = true;
+    let sc_w5 = rule_state("LIT WIN", 1000019, "any", false, vec![w5]);
+    assert!(match_rules(&sc_w5, &pkt).is_empty(), "within 5 stops before offset 8");
+}
+
+/// FIX-3 (unit D2) distance:N — RELATIVE start from payload start for a
+/// single-literal rule (parse_distance ips_content.cc:575 + set_relative
+/// :588; uniSearchReal:323 with a fresh cursor get_pos()==0 => start = N).
+/// The multi-literal match_delta chain is DOCUMENT-DEFERRED (see
+/// capture_content_witness).
+#[test]
+fn literal_content_distance_is_payload_relative() {
+    // Payload: "XXXXXXXXHELLO WORLD" — "HELLO" at payload offset 8.
+    let pkt = make_tcp_pkt(b"XXXXXXXXHELLO WORLD");
+
+    let mut d4 = lit(b"HELLO");
+    d4.distance = 4;
+    d4.distance_set = true;
+    let sc_d4 = rule_state("LIT DIST", 1000020, "any", false, vec![d4]);
+    assert_eq!(match_rules(&sc_d4, &pkt).len(), 1, "distance 4 starts at payload offset 4 < 8");
+
+    let mut d12 = lit(b"HELLO");
+    d12.distance = 12;
+    d12.distance_set = true;
+    let sc_d12 = rule_state("LIT DIST", 1000021, "any", false, vec![d12]);
+    assert!(
+        match_rules(&sc_d12, &pkt).is_empty(),
+        "distance 12 starts after the pattern's payload offset 8"
     );
 }
 

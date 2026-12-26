@@ -203,13 +203,39 @@ impl Default for RuleTreeCache {
 /// `RuleCoreState::literal_contents`; an entry with `feasible == false` keeps
 /// its rule a no-match (the honest posture for anything the minimal extractor
 /// cannot represent as a plain literal).
+///
+/// FIX-3 (unit D2) constraint fields: ground's content module carries
+/// offset/depth/distance/within on `PatternMatchData` (ips_content.cc:68,
+/// :72; parse_offset :512-514, parse_depth :544, parse_distance :575,
+/// parse_within :607) and the search window is PAYLOAD-RELATIVE
+/// (detection_engine.cc:206-207 `p->data = c->buf`; uniSearchReal
+/// ips_content.cc:388-397). The port's Packet carries no payload-offset
+/// field, so the matcher derives it (matcher.rs `payload_start`); the
+/// constraint arithmetic below mirrors uniSearchReal's window math.
 #[derive(Clone)]
 pub struct LiteralContent {
     pub pattern: Vec<u8>,
     pub nocase: bool,
     pub negate: bool,
+    /// depth:N / within:N search LENGTH (ips_content.cc:544/:607 — both
+    /// write `pmd.depth`; within also set_relative()s, which for a
+    /// single-literal rule with a fresh cursor at payload start is the
+    /// same window as depth:N).
     pub depth: usize,
     pub depth_set: bool,
+    /// offset:N — ABSOLUTE start from the payload base
+    /// (ips_content.cc:512-514; uniSearchReal:323
+    /// `pos = (is_relative() ? get_pos() : 0) + offset`).
+    pub offset: usize,
+    pub offset_set: bool,
+    /// distance:N — RELATIVE start (ips_content.cc:575 + :588
+    /// set_relative(); uniSearchReal:323 with a fresh cursor `get_pos()==0`
+    /// => start = N from payload start). Multi-literal distance chains
+    /// (the match_delta retry, uniSearchReal:336-339/:409-426) are
+    /// DOCUMENT-DEFERRED: the interim matcher evaluates entries
+    /// independently and cannot model the chain.
+    pub distance: usize,
+    pub distance_set: bool,
     pub feasible: bool,
 }
 
@@ -1002,32 +1028,61 @@ pub fn parse_rule_opt_set(sc: &mut RuleCoreState, key: &str, opt: &str, val: &st
     // (opt_keywords stays empty), so a registration gate would make the
     // whole leg dead on arrival; the meta_capture gate above exists for the
     // closed registration list / locked-transcript reason only.
-    if key == "content" {
-        capture_content_witness(sc, opt, val);
+    //
+    // FIX-3 (unit D2) gate widening: valued content modifiers arrive as
+    // SIBLING keys, not as witnesses of key=="content". The FSM's `:` row
+    // at state 9 (parse_stream.rs:149) is FSM_NOP, so `depth:30` routes
+    // key="depth" through states 10/11 and FSM_END delivers
+    // opt_set(key="depth", opt="30", val="") — measured live
+    // ([DBG6] opt_set key="depth" opt="30" val=""). The old
+    // `key == "content"`-only gate silently dropped every modifier.
+    // Value-less modifiers (nocase) never reach opt_set at all (the state
+    // 9 `;` row skips the FSM_END opt_set flush because rps.opt is empty);
+    // they fold in parse_rule_opt_end instead.
+    if matches!(key, "content" | "depth" | "offset" | "within" | "distance") {
+        capture_content_witness(sc, key, opt, val);
     }
 }
 
 /// One content witness folded into the per-rule side table
 /// (`RuleCoreState::literal_contents`).
 ///
-/// Witness shapes the parse_stream FSM delivers for key=="content"
-/// (parse_stream.rs fsm rows 10/11/12 + exec FSM_OPT/FSM_SET/FSM_END):
-/// - pattern: opt = quoted TT_STRING (`"..."`, quotes INCLUDED — get_token
-///   state 0 pushes the opening quote, state 3 the closing one; escapes are
-///   already resolved by the tokenizer);
-/// - modifiers: opt = param name with the value in val (`depth` -> "3") or
-///   empty (`nocase`). NOTE the `depth:N` colon form is a syntax error in
-///   this FSM (no `:` row at states 10/11/12); the real wire form is the
-///   comma-separated `depth 3`.
+/// Witness shapes the parse_stream FSM delivers (fsm rows 10/11/12 + exec
+/// FSM_OPT/FSM_SET/FSM_END):
+/// - pattern: key=="content", opt = quoted TT_STRING (`"..."`, quotes
+///   INCLUDED — get_token state 0 pushes the opening quote, state 3 the
+///   closing one; escapes are already resolved by the tokenizer);
+/// - valued modifiers arrive as SIBLING keys (FIX-3 measurement): the `:`
+///   row at FSM state 9 is FSM_NOP, so `depth:30` routes key="depth"
+///   through states 10/11 and FSM_END delivers
+///   opt_set(key="depth", opt="30", val="") — live-verified
+///   ([DBG6] opt_set key="depth" opt="30" val=""). The legacy space form
+///   `depth 3` delivers the number the same way (opt="3"). The old
+///   comment here claimed `depth:N` was a syntax error and the wire form
+///   was comma-separated; BOTH claims were wrong (refuted by the FSM table
+///   parse_stream.rs:149/:154-159 + get_token state-6 has_punct split
+///   :297-304/:422-432, and by the DBG6 trace).
+/// - value-less modifiers (nocase): never reach opt_set (the state 9 `;`
+///   row skips the FSM_END flush because rps.opt is empty); they are folded
+///   in parse_rule_opt_end instead (see below).
 ///
 /// Feasibility is CONSERVATIVE (the settled design): feasible=true ONLY for
 /// a plain literal — ASCII printable bytes, no pipe (hex/pipe transforms),
-/// no regex metacharacters. offset/within/distance witnesses flip the
-/// pending entry to feasible=false (the interim matcher ignores them and the
-/// design forbids firing on them). When in doubt, feasible=false — the
-/// honest no-match posture.
-fn capture_content_witness(sc: &mut RuleCoreState, opt: &str, val: &str) {
-    if opt.starts_with('"') {
+/// no regex metacharacters. FIX-3 (unit D2): offset/depth/distance/within
+/// are now CAPTURED (not feasibility-killing) and applied by the interim
+/// matcher (detection/matcher.rs content_matches) with ground's
+/// payload-relative window math (uniSearchReal ips_content.cc:323/:388-397).
+/// Genuinely ambiguous ground interactions stay DOCUMENT-DEFERRED:
+/// - the CMF mutual-exclusion guards (BAD_OFFSET/BAD_DEPTH/... ips_content.cc
+///   :461-464) — the port folds later modifiers over earlier ones instead of
+///   raising the ground ParseError (no parse-error channel on this leg);
+/// - the multi-literal match_delta retry chain (uniSearchReal:336-339,
+///   :409-426) — the interim matcher evaluates entries independently, so
+///   distance:N on a single-literal rule is read relative to payload start
+///   (fresh cursor: get_pos()==0, uniSearchReal:323), which is exactly the
+///   brief's stated semantics.
+fn capture_content_witness(sc: &mut RuleCoreState, key: &str, opt: &str, val: &str) {
+    if key == "content" && opt.starts_with('"') {
         // Pattern witness: strip the surrounding quotes. Unbalanced or
         // empty -> a feasible=false entry (cannot be parsed -> never fires).
         let inner = if opt.len() >= 2 && opt.ends_with('"') {
@@ -1039,6 +1094,10 @@ fn capture_content_witness(sc: &mut RuleCoreState, opt: &str, val: &str) {
                 negate: false,
                 depth: 0,
                 depth_set: false,
+                offset: 0,
+                offset_set: false,
+                distance: 0,
+                distance_set: false,
                 feasible: false,
             });
             return;
@@ -1051,6 +1110,10 @@ fn capture_content_witness(sc: &mut RuleCoreState, opt: &str, val: &str) {
             negate: false,
             depth: 0,
             depth_set: false,
+            offset: 0,
+            offset_set: false,
+            distance: 0,
+            distance_set: false,
             feasible,
         });
         return;
@@ -1061,24 +1124,82 @@ fn capture_content_witness(sc: &mut RuleCoreState, opt: &str, val: &str) {
     let Some(last) = sc.literal_contents.last_mut() else {
         return;
     };
-    match opt {
-        "nocase" => last.nocase = true,
-        // Defensive: this port has no `negate` content param witness (the
-        // ground negates via the `!` prefix, which changes the KEY token);
-        // the flag exists so a future witness leg can fold in.
-        "negate" => last.negate = true,
-        "depth" => match val.parse::<usize>() {
-            Ok(n) => {
-                last.depth = n;
-                last.depth_set = true;
-            }
-            Err(_) => last.feasible = false, // malformed depth -> no-match
+    // The number lives in `opt` for the sibling-key wire form (`depth:30`
+    // -> opt="30"); `val` is kept as the defensive fallback for any leg
+    // that delivers it there.
+    let num_src = if opt.is_empty() { val } else { opt };
+    match key {
+        "content" => match opt {
+            "nocase" => last.nocase = true,
+            // Defensive: this port has no `negate` content param witness
+            // (the ground negates via the `!` prefix, which changes the KEY
+            // token); the flag exists so a future witness leg can fold in.
+            "negate" => last.negate = true,
+            // Legacy in-content modifier form (`content:"x"; depth 3`
+            // delivered as key="content", opt="depth", val="3") — fold the
+            // same fields the sibling keys below set.
+            "depth" => fold_content_depth(last, num_src),
+            "offset" => fold_content_offset(last, num_src),
+            "within" => fold_content_within(last, num_src),
+            "distance" => fold_content_distance(last, num_src),
+            // fast_pattern and friends do not change the literal's meaning.
+            _ => {}
         },
-        // offset/within/distance: the interim matcher ignores these and the
-        // settled design forbids firing on them -> honest no-match.
-        "offset" | "within" | "distance" => last.feasible = false,
-        // fast_pattern and friends do not change the literal's meaning.
+        // FIX-3 sibling-key forms (the real wire path, DBG6-measured).
+        // depth:N / within:N both write ground's pmd.depth (parse_depth
+        // ips_content.cc:544; parse_within :607 + set_relative :620 — for a
+        // single-literal rule the relative cursor sits at payload start, so
+        // the window equals depth:N's).
+        "depth" | "within" => fold_content_depth(last, num_src),
+        // offset:N — absolute start from the payload base (parse_offset
+        // :512-514; uniSearchReal:323 `pos = (is_relative ? get_pos() : 0)
+        // + offset`).
+        "offset" => fold_content_offset(last, num_src),
+        // distance:N — relative start (parse_distance :575 + set_relative
+        // :588); single-literal => payload start (see doc above).
+        "distance" => fold_content_distance(last, num_src),
         _ => {}
+    }
+}
+
+/// depth:N / within:N fold: search LENGTH over the payload window
+/// (uniSearchReal ips_content.cc:388-397 clamps depth to bytes_left and
+/// rejects pattern_size > depth). Malformed number -> feasible=false
+/// (the honest no-match posture).
+fn fold_content_depth(last: &mut LiteralContent, num_src: &str) {
+    match num_src.parse::<usize>() {
+        Ok(n) => {
+            last.depth = n;
+            last.depth_set = true;
+        }
+        Err(_) => last.feasible = false,
+    }
+}
+
+/// offset:N fold (parse_offset ips_content.cc:512-514).
+fn fold_content_offset(last: &mut LiteralContent, num_src: &str) {
+    match num_src.parse::<usize>() {
+        Ok(n) => {
+            last.offset = n;
+            last.offset_set = true;
+        }
+        Err(_) => last.feasible = false,
+    }
+}
+
+/// within:N fold (parse_within ips_content.cc:607 — writes pmd.depth).
+fn fold_content_within(last: &mut LiteralContent, num_src: &str) {
+    fold_content_depth(last, num_src)
+}
+
+/// distance:N fold (parse_distance ips_content.cc:575 + set_relative :588).
+fn fold_content_distance(last: &mut LiteralContent, num_src: &str) {
+    match num_src.parse::<usize>() {
+        Ok(n) => {
+            last.distance = n;
+            last.distance_set = true;
+        }
+        Err(_) => last.feasible = false,
     }
 }
 
@@ -1133,6 +1254,21 @@ fn parse_meta_u32(s: &str) -> Option<u32> {
 pub fn parse_rule_opt_end(sc: &mut RuleCoreState, key: &str, otn: &mut OptTreeNode) {
     if sc.s_ignore {
         return;
+    }
+    // FIX-3 (unit D2) value-less content modifier fold: `nocase` carries no
+    // value, so the state-9 `;` row (parse_stream.rs:148) skips the FSM_END
+    // opt_set flush (rps.opt is empty) and the witness never reaches
+    // parse_rule_opt_set. This is the only leg that sees it. Ground applies
+    // nocase through the registered content param (ips_content.cc:632,
+    // ContentModule::set dispatch :801-802 -> pmd.set_no_case()). Only the
+    // most recent pending entry is folded (the FSM delivers options
+    // sequentially within one rule, so last_mut is that entry); a rule with
+    // multiple content options needs the full port — DOCUMENT-DEFERRED with
+    // the same cite set as capture_content_witness.
+    if key == "nocase" {
+        if let Some(last) = sc.literal_contents.last_mut() {
+            last.nocase = true;
+        }
     }
     if sc.s_capture {
         sc.s_body.pop(); // erase(last)
@@ -2719,18 +2855,25 @@ pub fn parse_rules_driver(
                     conf,
                     &mut sc.log,
                 );
-                // FIX (alert-fire defect): register the meta keywords the
-                // -R leg's rules carry (sid/gid/msg) so make_rule's
-                // `sid:N; gid:N; msg:"..."` options reach otn.sigInfo — the
-                // same registration seam the builtin leg uses above
-                // (parse_rule.rs meta_capture doc). rev/priority are
-                // DELIBERATELY left unregistered: the alert-fire gate pins
-                // the header triple as [gid:sid:rev=0], and the rev meta
-                // keyword must not be touched (task hard rule). The list is
-                // restored after the parse so the unit4 invariants
+                // FIX (unit D2, alert-fire rev defect): register the meta
+                // keywords the -R leg's rules carry — sid/gid/msg AND
+                // rev/priority — so `rev:N` reaches otn.sigInfo.rev through
+                // the same seam the builtin leg uses above (the
+                // `for k in ["sid","gid","msg","rev","priority"]` list here
+                // and `parse_rule.rs` opt_end's "rev" arm). Ground registers
+                // every meta keyword unconditionally: ips_rev.cc:103-104
+                // (`OPT_TYPE_META, 1, PROTO_BIT__NONE`) + ips_manager.cc:196
+                // option_begin, so the rule's real rev is what the fast log
+                // prints (alert_fast.cc:353-354 `TextLog_Print("[%u:%u:%u] ",
+                // gid, sid, rev)` fed by event.cc:106-108 get_sig_ids). The
+                // previous list omitted rev/priority, so `rev` missed
+                // opt_keywords, opt_keyword_hit stayed false, meta_capture was
+                // never set (opt_set :995-997) and sigInfo.rev stayed 0 — the
+                // alert line printed [gid:sid:0] regardless of the rule. The
+                // list is restored after the parse so the unit4 invariants
                 // (opt_keywords empty / meta_capture drained) hold.
                 let saved_keywords = std::mem::take(&mut sc.opt_keywords);
-                for k in ["sid", "gid", "msg"] {
+                for k in ["sid", "gid", "msg", "rev", "priority"] {
                     sc.opt_keywords.push(k.to_string());
                 }
                 // cc :491 parse_rules_string(sc, s_aux_rules) -> the REAL

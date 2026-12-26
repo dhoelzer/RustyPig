@@ -48,8 +48,12 @@ mod proto {
     pub const UDP: u8 = 17;
 }
 
-/// A matched rule: (message, gid, sid) — the triple the alert fire path needs.
-pub type Match = (String, u32, u32);
+/// A matched rule: (message, gid, sid, rev) — the fields the alert fire
+/// path needs. `rev` is the rule's revision (FIX unit D2: ground prints it
+/// in the fast-log header triple, alert_fast.cc:353-354 via
+/// event.cc:106-108 get_sig_ids, so it must ride the match rather than
+/// being hardcoded to 0 at the format site).
+pub type Match = (String, u32, u32, u32);
 
 /// Does this OTN carry content options (or any landed IpsOption)?
 ///
@@ -276,9 +280,70 @@ pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
             }
         }
 
-        out.push((ob.sigInfo.message.clone(), ob.sigInfo.gid, ob.sigInfo.sid));
+        out.push((ob.sigInfo.message.clone(), ob.sigInfo.gid, ob.sigInfo.sid, ob.sigInfo.rev));
     }
     out
+}
+
+/// FIX-3 (unit D2) payload start offset: ground searches the COOKED
+/// payload (detection_engine.cc:206-207 `p->data = c->buf; p->pkt =
+/// c->buf;`), so every content constraint (offset/distance/depth/within)
+/// is measured from the L4 payload base, not from the datagram start.
+/// The port's Packet carries no payload-offset field, so derive it the
+/// same minimal way `decode_ports` locates the IP header: linktype
+/// offset -> IPv4 IHL -> transport header -> L4 payload.
+///
+/// Returns None when the datagram cannot be decoded (short buffer, bad
+/// IHL, invalid TCP doff, non-TCP/UDP); the caller then falls back to
+/// the whole-datagram scan (the pre-D2 behavior) rather than guessing a
+/// window. Hand-built test fixtures without a real TCP doff field land
+/// here too — their constraints are exercised through proper-header
+/// fixtures instead.
+fn payload_start(pkt: &Packet) -> Option<usize> {
+    let ip_off = match pkt.linktype {
+        1 => 14, // DLT_EN10MB: Ethernet header
+        0 => 4,  // DLT_NULL: loopback header
+        _ => 0,  // DLT_RAW / unknown: IP starts at beginning
+    };
+    let data = pkt.data();
+    let v4 = data.get(ip_off)?;
+    let ihl = (*v4 & 0x0f) as usize;
+    if ihl < 5 {
+        return None;
+    }
+    let transport_off = ip_off + ihl * 4;
+    let pp = pkt_proto(pkt)?;
+    match pp {
+        proto::TCP => {
+            // TCP doff: high nibble of the byte at transport_off + 12
+            // (the 13th TCP header byte). doff < 5 is invalid per the
+            // 20-byte minimum header. The doff byte only exists once a
+            // FULL 20-byte TCP header is present (transport_off+13 <= len);
+            // otherwise the read lands in payload/zero-fill and the nibble
+            // is garbage (D2 twin: the 24-byte make_pkt fixture put the
+            // nibble read past the header, yielding a bogus base that ate
+            // the whole payload). Require the full header, else fall back.
+            if transport_off + 13 > data.len() {
+                return None;
+            }
+            let doff_byte = data[transport_off + 12];
+            let doff = (doff_byte >> 4) as usize;
+            if doff < 5 {
+                return None;
+            }
+            // The declared TCP header must fit entirely in the buffer. If
+            // transport_off + doff*4 exceeds the datagram, the doff nibble
+            // was read from payload/zero-fill (malformed or truncated
+            // header) and the computed base is garbage — fall back to the
+            // whole-datagram base instead of returning a base past the end.
+            if transport_off + doff * 4 > data.len() {
+                return None;
+            }
+            Some(transport_off + doff * 4)
+        }
+        proto::UDP => Some(transport_off + 8),
+        _ => None,
+    }
 }
 
 /// Does the packet payload satisfy every captured literal-content entry?
@@ -287,22 +352,57 @@ pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
 /// (`boyer_moore_search::instantiate`), honoring nocase (case-insensitive —
 /// the pattern is pre-uppercased because the NoCase backend expects the
 /// caller to do so) and negate (entry matches iff the pattern is NOT found);
-/// `depth_set` bounds the search to `payload[..min(depth, len)]`. The rule
-/// fires iff ALL entries match. Empty patterns never reach here (capture marks
-/// them infeasible); guarded defensively anyway. Never panics.
+/// the rule fires iff ALL entries match. Empty patterns never reach here
+/// (capture marks them infeasible); guarded defensively anyway. Never panics.
+///
+/// FIX-3 (unit D2) constraints: ground searches the cooked payload
+/// (detection_engine.cc:206-207) with the window math of
+/// `PatternMatchData::uniSearchReal` (ips_content.cc:323/:388-397):
+///   - start  = offset:N (ABSOLUTE from the payload base, parse_offset
+///     ips_content.cc:512-514) OR distance:N (RELATIVE; single-literal
+///     fresh cursor get_pos()==0 => payload base, parse_distance :575 +
+///     set_relative :588), else 0;
+///   - length = min(depth:N / within:N, bytes_left) (parse_depth :544 /
+///     parse_within :607 both write pmd.depth; :390-391 clamps);
+///   - ground's `pattern_size > depth` guard (:393) rejects the entry when
+///     the pattern does not fit the window.
+/// When the payload base cannot be derived (payload_start == None), the
+/// scan falls back to the whole datagram (pre-D2 behavior) so undecodable
+/// buffers never change match outcomes.
 fn content_matches(lcs: &[LiteralContent], pkt: &Packet) -> bool {
     let data = pkt.data();
+    // FIX-3: payload-relative base; whole-datagram fallback when the
+    // datagram cannot be decoded (hand-built fixtures, short buffers).
+    let base = payload_start(pkt).unwrap_or(0).min(data.len());
+    let payload = &data[base..];
     for lc in lcs {
         if lc.pattern.is_empty() {
             return false; // defensive: feasible entries are non-empty
         }
-        // Search window: depth limits to payload[..min(depth, len)].
-        let window: &[u8] = if lc.depth_set {
-            let end = lc.depth.min(data.len());
-            &data[..end]
+        // Window start (uniSearchReal:323 `pos = (is_relative ? get_pos()
+        // : 0) + offset`): offset is absolute from the payload base;
+        // distance is relative (fresh cursor == base for a single literal).
+        let start = if lc.offset_set {
+            lc.offset
+        } else if lc.distance_set {
+            lc.distance
         } else {
-            data
+            0
         };
+        let bytes_left = payload.len().saturating_sub(start);
+        let mut window: &[u8] = if start >= payload.len() {
+            &payload[payload.len()..] // empty: start past the payload
+        } else {
+            &payload[start..]
+        };
+        // Depth/within bound the search LENGTH (uniSearchReal:388-397).
+        if lc.depth_set {
+            let len = lc.depth.min(bytes_left);
+            if lc.pattern.len() > len {
+                return false; // ground :393 pattern_size > depth -> no match
+            }
+            window = &window[..len];
+        }
         // NoCase backend requires the pattern ALREADY uppercased by the caller
         // (boyer_moore_search.rs); Case uses the bytes as-is.
         let pat: Vec<u8> = if lc.nocase {

@@ -540,8 +540,17 @@ impl SpineWorld {
         // and unknown protocols; it never panics. The handle above holds only
         // a raw Packet pointer, so borrowing the rules state here is safe.
         let matches = crate::detection::matcher::match_rules(&self.rules, pkt);
-        for (msg, gid, sid) in matches {
-            crate::managers::event_manager::fire_alerts(&msg, gid, sid, Some(pkt.data()), pkt.caplen() as u32);
+        // FIX (unit D2): `rev` rides through from the match so the fast-log
+        // header prints the rule's real revision (ground alert_fast.cc:353-354).
+        for (msg, gid, sid, rev) in matches {
+            crate::managers::event_manager::fire_alerts(
+                &msg,
+                gid,
+                sid,
+                rev,
+                Some(pkt.data()),
+                pkt.caplen() as u32,
+            );
         }
     }
 
@@ -1323,6 +1332,44 @@ impl SnortConfigWorld for SpineWorld {
     /// counts tables); show_pcre_counts / ShowPolicyStats / PortTablesFinish
     /// ride their own seams. flowbits_counts reads the BIT_MAP statics.
     fn parse_rules_finish(&mut self, log: &mut crate::log::messages::LogEngine) {
+        // FIX-2 (unit D2) — the read-mode alert-mode gate warning. GROUND
+        // REQUIRES -A (or -c): the default main_hook is snort_ignore
+        // (analyzer.cc :91) and DetectionEngine::inspect is installed ONLY
+        // by set_alert_mode (snort_config.cc :962-:963, the -A arm) and the
+        // config-file loader (config_file.cc :165-:172, the -c arm). The
+        // read loop (analyzer.cc :220) dispatches through main_hook, so
+        // WITHOUT -A a `-r` run reads packets but never reaches
+        // DetectionEngine::inspect (detection_engine.cc :640) — zero alerts,
+        // silently. Ground's brief premise "ground inspects by default in
+        // -r mode" is REFUTED by those cites, so per the brief's FIX-2
+        // branch ("if ground requires -A, leave the gate but emit a
+        // one-line warning when rules are loaded with no alert mode set")
+        // this port keeps the gate and warns. The predicate is exactly
+        // "no -A and no -c": set_alert_mode installs the inspect hook on
+        // EVERY -A arm including `none` (snort_configp.rs :2337-2338), and
+        // the -c config leg replays through the same SnortConfig::parse
+        // surface (snort_configp.rs :1496-1504 control secret / init_policies
+        // region), so a non-None main_hook or a non-empty lua_conf is the
+        // only observable signal here. Emitted exactly once per normal run:
+        // parse_rules_finish rides SnortConfig::parse (snort_configp.rs
+        // :1527) which runs once at startup; the SIGHUP reload leg
+        // (get_reload_config) is not part of the -r run path.
+        let rules_loaded = crate::detection::parse_rule::get_rule_count(&self.rules) > 0;
+        let alert_mode_set =
+            self.main_hook == Some(crate::main::snort_configp::MainHook::DetectionEngineInspect);
+        let config_file_set = !self.conf_files.lua_conf.is_empty();
+        if rules_loaded && !alert_mode_set && !config_file_set {
+            // warning_message (messages.rs :390-398) routes to Phase::Stderr
+            // unless syslog; the line carries its own trailing \n (the
+            // thread_config.rs :1423-1444 caller convention) and rides the
+            // `log` PARAMETER face — NOT self.log, which sc_setup_leg
+            // replaces at spine_world.rs (the reload seat swap).
+            log.warning_message(
+                "WARNING: rules loaded but no alert mode set (-A) — packets will be read but not inspected for alerts. Pass -A fast (or a config file with alert mode) to enable detection.\n",
+                &[],
+            );
+        }
+
         let (fb_total, fb_unchk, fb_unset) = crate::ips_options::ips_flowbits::flowbits_counts();
 
         // Phase 2 unit 11: cc parser.cc :632 — show_pcre_counts(). Ground
