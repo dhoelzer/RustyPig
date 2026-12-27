@@ -382,9 +382,18 @@ pub fn uni_search_real(cd: &mut ContentData, c: &mut Cursor) -> bool {
         return false;
     }
 
-    // cc:395-:396: const uint8_t* base = c.buffer() + pos;
-    //            int found = cd->searcher->search(search_handle, base, depth);
-    let base = &c.buffer()[pos as usize..];
+    // cc:396-:397: const uint8_t* base = c.buffer() + pos;
+    //            int found = cd->searcher->search(search_handle, base, (unsigned)depth);
+    // FIX (unit P2d): the search LENGTH is `depth` — ground's BM searchers
+    // gate on `while ( buffer_len >= pattern_len )`
+    // (boyer_moore_search.cc:58/:75), so depth BOUNDS the window. The ported
+    // searcher has no length param, so the bound rides the slice: search
+    // [pos, pos+depth). `depth` is already clamped to bytes_left = size-pos
+    // at cc:389-:390 (and >= pattern_size at cc:392-:393), so the slice is
+    // in-bounds; the returned offset is slice-relative (the port searcher's
+    // contract, boyer_moore_search.rs:73/:125), identical to ground's
+    // `buffer - start`. The pre-P2d unbounded slice ignored depth entirely.
+    let base = &c.buffer()[pos as usize..(pos + depth) as usize];
     let found = match &cd.searcher {
         Some(s) => s.search(base),
         None => -1,

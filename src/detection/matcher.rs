@@ -36,10 +36,13 @@
 
 use std::collections::HashSet;
 
+use crate::detection::fp_create::{PMD_LITERAL, PMD_NEGATED, PMD_NO_CASE, PMD_RELATIVE};
 use crate::detection::parse_rule::{LiteralContent, RuleCoreState};
 use crate::detection::treenodes::{OptTreeNode, RtnHandle, get_rtn_from_otn};
-use crate::framework::ips_option::OptionType;
+use crate::framework::cursor::Cursor;
+use crate::framework::ips_option::{EvalStatus, OptionType};
 use crate::helpers::boyer_moore_search::{self, LiteralSearch};
+use crate::ips_options::ips_content::{check_and_pattern_match, ContentData};
 use crate::protocols::packet::Packet;
 
 /// Protocol numbers the matcher compares against `Packet::ip_proto_next`
@@ -342,8 +345,21 @@ fn match_rules_inner(rules: &RuleCoreState, pkt: &Packet, policy: ContentPolicy<
                     continue;
                 }
             }
-            // The rule fires iff EVERY feasible entry matches the payload.
-            if !content_matches(lcs, pkt) {
+            // P2d: under the AC policy a window/negate rule (not
+            // ac_expressible) is decided by the ported recheck —
+            // uni_search_real + check_and_pattern_match (ground's two-stage
+            // shape: the AC pre-filter, fp_detect.cc:863-:897, picks the
+            // candidates, then the recheck applies
+            // offset/depth/distance/within/negate, ips_content.cc:285-:428 +
+            // :430-:440) — instead of the BM stopgap. Under Interim (the
+            // AC-compile-fail fallback) the BM leg still decides, so the
+            // compile-failure posture and the pinned BM parity tests are
+            // untouched. A window rule therefore fires from exactly ONE leg.
+            let decided = match policy {
+                ContentPolicy::Ac(_) => recheck_matches(lcs, pkt),
+                ContentPolicy::Interim => content_matches(lcs, pkt),
+            };
+            if !decided {
                 continue;
             }
         }
@@ -536,6 +552,127 @@ fn content_matches(lcs: &[LiteralContent], pkt: &Packet) -> bool {
         let found = boyer_moore_search::instantiate(&pat, lc.nocase).search(window) >= 0;
         let entry_matches = if lc.negate { !found } else { found };
         if !entry_matches {
+            return false;
+        }
+    }
+    true
+}
+
+/// P2d: assemble a `ContentData` for one literal, mirroring ground's parse +
+/// end path leg-for-leg (parse_content ips_content.cc:469-493, parse_offset
+/// cc:512-514, parse_depth cc:544-545, parse_distance cc:575-588, parse_within
+/// cc:607-620, ContentData::end cc:723-781). The order below follows ground's:
+/// pattern + flags + set_max_jump_size at parse time (cc:486-493), the nocase
+/// toupper leg before setup_bm (cc:750-757), the has_alpha no_case fallback
+/// after (cc:759-760), and the depth_configured leg last (cc:778-779).
+///
+/// The byte_extract variable seats stay IPS_OPTIONS_NO_VAR (the literal window
+/// values are numeric — ground cc:513/cc:546/cc:577/cc:608 all take the
+/// `isdigit` leg and set NO_VAR). `within` folds into `depth_set` at parse
+/// time (parse_rule.rs fold_content_within), and its `set_relative()` leg
+/// (cc:620) is moot here: uniSearchReal's `is_relative` branch reads
+/// `c.get_pos()` (cc:307-311), which is 0 on the fresh per-literal cursor.
+fn build_content_data(lc: &LiteralContent) -> ContentData {
+    let mut cd = ContentData::default();
+
+    // cc:486-490 parse_content: pattern buffer + size + literal flag; the
+    // optional negated flag (cc:490-491 `if (negated) set_negated()`).
+    cd.pmd.pattern_buf = lc.pattern.clone();
+    cd.pmd.pattern_size = lc.pattern.len() as u32;
+    cd.pmd.flags |= PMD_LITERAL;
+    if lc.negate {
+        cd.pmd.flags |= PMD_NEGATED;
+    }
+    // The nocase keyword leg (ContentModule::set "nocase", ips_content.rs
+    // :856-857, ground cc:775 `pmd.flags |= PMD_NO_CASE`).
+    if lc.nocase {
+        cd.pmd.flags |= PMD_NO_CASE;
+    }
+    // cc:493 parse_content: set_max_jump_size() runs at PATTERN time (before
+    // the window options and before the end-leg toupper), so compute it on
+    // the raw buffer — uniSearchReal reads match_delta on the retry/continuation
+    // legs (ips_content.cc:322/:363/:405).
+    cd.set_max_jump_size();
+
+    // Window start: offset is ABSOLUTE (cc:512-514, offset_set=true only on
+    // this leg); distance is RELATIVE (cc:575-576 + set_relative cc:588).
+    if lc.offset_set {
+        cd.pmd.offset = lc.offset as i32;
+        cd.offset_set = true; // cc:514
+    } else if lc.distance_set {
+        cd.pmd.offset = lc.distance as i32; // cc:576
+        cd.pmd.flags |= PMD_RELATIVE; // cc:588 set_relative()
+    }
+
+    // Search length: depth and within both write pmd.depth (cc:544 / cc:607).
+    if lc.depth_set {
+        cd.pmd.depth = lc.depth as u32;
+    }
+
+    // cc:750-756 end(): the nocase toupper leg (the ported NoCase searcher
+    // requires the pattern ALREADY uppercased, boyer_moore_search.rs:85-87).
+    if cd.pmd.is_no_case() {
+        for b in cd.pmd.pattern_buf.iter_mut() {
+            *b = b.to_ascii_uppercase();
+        }
+    }
+    cd.setup_bm(); // cc:757
+
+    // cc:759-760 end(): `if (!has_alpha()) set_no_case()`. has_alpha is not
+    // landed on FpPatternFace; ride the same literal alpha-check the module
+    // end-leg rides (ips_content.rs:796-798).
+    if !cd.pmd.pattern_buf.iter().any(|b| b.is_ascii_alphabetic()) {
+        cd.pmd.flags |= PMD_NO_CASE;
+    }
+
+    // cc:778-779 end(): depth == 0 with no depth variable -> unbounded. The
+    // builder never sets depth_var, so this reduces to `depth == 0`.
+    if cd.pmd.depth == 0 {
+        cd.depth_configured = false;
+    }
+
+    cd
+}
+
+/// P2d: decide a rule's literals with the ported recheck — the ground
+/// two-stage shape's SECOND stage. The AC pre-filter (fp_detect.cc:863-:897
+/// batch_search) picks the candidate rules; the recheck
+/// (check_and_pattern_match, ips_content.cc:430-:440, over uniSearchReal
+/// cc:285-:428) then applies offset/depth/distance/within/negate on the
+/// candidate's cursor.
+///
+/// WHY NO AC-MEMBERSHIP GATE HERE: the AC engine has no window concept
+/// (acsmx2.cc:1015-:1077 reads neither `negative` nor any window option), so
+/// the recorded (gid,sid) set reflects only literal PRESENCE and cannot decide
+/// a window rule — gating on it would drop the p2c window contract
+/// (tests/p2c_fire_leg_parity_test.rs:551-:610 feeds an EMPTY set and still
+/// requires the window/negated rules to fire). The recheck searches the
+/// payload directly, which is the mission's "stand in the BM search as the
+/// pre-filter" posture, implemented via the ported recheck rather than the
+/// stopgap; the AC engine remains the authority for the ac_expressible branch
+/// above. Negation rides the recheck's XOR leg (ips_content.rs:448, ground
+/// cc:436 `found ^= pmd.is_negated()`), so a negated rule matches exactly
+/// when its literal is ABSENT from the window.
+///
+/// Each literal gets a FRESH cursor: uniSearchReal mutates the cursor for
+/// continuation (set_pos/set_delta/set_re_eval, ips_content.cc:344/:365-:367/
+/// :405-:406/:427-:429), and the port evaluates entries independently (the
+/// multi-literal distance chain is DOCUMENT-DEFERRED, parse_rule.rs:234-237).
+fn recheck_matches(lcs: &[LiteralContent], pkt: &Packet) -> bool {
+    let data = pkt.data();
+    // FIX-3 posture (same base as content_matches): the recheck runs over the
+    // COOKED payload (ground detection_engine.cc:206-207), whole-datagram
+    // fallback when the headers cannot be decoded.
+    let base = payload_start(pkt).unwrap_or(0).min(data.len());
+    let payload = &data[base..];
+    for lc in lcs {
+        if lc.pattern.is_empty() {
+            return false; // defensive: feasible entries are non-empty
+        }
+        let mut cd = build_content_data(lc);
+        let mut c = Cursor::default();
+        c.set("", payload, false);
+        if check_and_pattern_match(&mut cd, &mut c) != EvalStatus::Match {
             return false;
         }
     }

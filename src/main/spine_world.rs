@@ -561,12 +561,14 @@ impl SpineWorld {
         // ground legs `rule_tree_queue` -> stash -> `rule_tree_match`
         // (fp_detect.cc:821/:1330): the AC pre-filter (`batch_search`) decides
         // the content rules, and the fire-leg emits through the landed
-        // fast-alert path. It does NOT stand in for the header gate or the
-        // recheck: proto/ports still gate every rule (below), and the
-        // offset/distance/depth/within/negate recheck (uniSearchReal,
-        // ips_content.cc:285-:428) is NOT ported — see the ContentPolicy
-        // delegation gate in matcher.rs, which keeps non-AC-expressible rules
-        // on the BM recheck instead of firing a raw pre-filter hit.
+        // fast-alert path. It does NOT stand in for the header gate: proto/
+        // ports still gate every rule (below). The offset/distance/depth/
+        // within/negate recheck (uniSearchReal, ips_content.cc:285-:428 +
+        // CheckANDPatternMatch cc:430-:440) IS ported and wired (unit P2d):
+        // the fire-leg runs it over a Cursor on the cooked payload for the
+        // non-AC-expressible rules (window/negate — the AC engine has no
+        // window concept, acsmx2.cc:1015-:1077) instead of firing a raw
+        // pre-filter hit; see the ContentPolicy seam in matcher.rs.
         // ------------------------------------------------------------------
         let matches = if ac_ready {
             // Fresh collector per packet: drive the AC engine over the cooked

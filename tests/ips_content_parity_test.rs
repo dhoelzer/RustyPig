@@ -223,12 +223,26 @@ fn r09_depth() {
     let g = pcc();
     assert!(g.contains("static void parse_depth(ContentData* cd, const char* data)"));
 
-    // depth 3 admits abc at pos 2..5 from start 0.
+    // P2d RE-PIN (depth-bounded search, ips_content.cc:396-:397
+    // `search(search_handle, base, (unsigned)depth)`): ground's BM searchers
+    // gate on `while ( buffer_len >= pattern_len )` (boyer_moore_search.cc
+    // :58/:75), so depth BOUNDS the window — the pattern must fit fully
+    // within [pos, pos+depth). The pre-P2d pin here asserted Match for
+    // depth:3 over b"xxabcxx", which encoded the pre-fix UNBOUNDED search
+    // (the match starts at 2 and ends at 5, outside the 3-byte window).
+    // depth 3 admits only buffer[0..3] = "xxa" -> NoMatch.
     let mut co = build(&[sv("~data", "\"abc\""), sv("depth", "3")]);
     let mut c = cursor_of(b"xxabcxx");
-    assert_eq!(co.eval(&mut c), EvalStatus::Match);
+    assert_eq!(co.eval(&mut c), EvalStatus::NoMatch);
 
-    // depth 2 does not admit the 3-byte pattern window.
+    // depth 5 admits the window buffer[0..5] = "xxabc" (abc at 2..5, fully
+    // inside) -> Match. Positive coverage the pre-P2d pin lacked.
+    let mut co5 = build(&[sv("~data", "\"abc\""), sv("depth", "5")]);
+    let mut c5 = cursor_of(b"xxabcxx");
+    assert_eq!(co5.eval(&mut c5), EvalStatus::Match);
+
+    // depth 2 does not admit the 3-byte pattern window (cc:392-:393
+    // `pattern_size > depth` -> false, unchanged by the fix).
     let mut co2 = build(&[sv("~data", "\"abc\""), sv("depth", "2")]);
     let mut c2 = cursor_of(b"xxabcxx");
     assert_eq!(co2.eval(&mut c2), EvalStatus::NoMatch);
@@ -242,9 +256,22 @@ fn r10_within() {
     let g = pcc();
     assert!(g.contains("static void parse_within(ContentData* cd, const char* data)"));
 
+    // P2d RE-PIN (depth-bounded search, ips_content.cc:396-:397): within:N
+    // writes pmd.depth (cc:607) and set_relative()s (cc:620); for a fresh
+    // cursor the relative leg reads get_pos()==0, so within:N is the same
+    // depth-bounded window as depth:N. within:4 over b"xxabcxx" admits only
+    // buffer[0..4] = "xxab" -> the 3-byte pattern does not fit -> NoMatch.
+    // The pre-P2d pin here asserted Match, encoding the pre-fix UNBOUNDED
+    // search (the match at 2..5 ends outside the 4-byte window).
     let mut co = build(&[sv("~data", "\"abc\""), sv("within", "4")]);
     let mut c = cursor_of(b"xxabcxx");
-    assert_eq!(co.eval(&mut c), EvalStatus::Match);
+    assert_eq!(co.eval(&mut c), EvalStatus::NoMatch);
+
+    // within 6 admits buffer[0..6] = "xxabcx" (abc at 2..5, fully inside)
+    // -> Match. Positive coverage the pre-P2d pin lacked.
+    let mut co6 = build(&[sv("~data", "\"abc\""), sv("within", "6")]);
+    let mut c6 = cursor_of(b"xxabcxx");
+    assert_eq!(co6.eval(&mut c6), EvalStatus::Match);
 }
 
 // ---------------------------------------------------------------------------
