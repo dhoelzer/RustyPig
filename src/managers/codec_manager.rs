@@ -30,7 +30,27 @@ use std::cell::RefCell;
 use std::os::raw::c_void;
 
 use crate::framework::codec::CodecApiRecord;
+use crate::framework::decode_data::PktType;
 use crate::managers::plug_interface::PlugInterface;
+
+/// P2i: typed DecodeData `pkt_type` ordinal -> framework PktType.
+/// The ground codec legs stamp `snort.set_pkt_type(...)` on the SHARED
+/// DecodeData (cd_ipv4.cc:336, cd_tcp.cc:276, cd_udp.cc:438,
+/// cd_icmp4.cc:255); the port's row-scoped typed XxxDecodeData carries the
+/// same ordinal, and the dispatch adapter propagates it onto the framework
+/// ptrs — the DecodeData the FpPacketView::pkt_type() face (and the
+/// fp_eval_packet PktType switch, fp_detect.rs:2942) reads. Ordinals per
+/// decode_data.h:45-48 (IP=1, TCP=2, UDP=3, ICMP=4, PDU=7).
+fn pkt_type_from_ord(v: u8) -> PktType {
+    match v {
+        1 => PktType::Ip,
+        2 => PktType::Tcp,
+        3 => PktType::Udp,
+        4 => PktType::Icmp,
+        7 => PktType::Pdu,
+        _ => PktType::None,
+    }
+}
 
 // ---------------------------------------------------------------------------
 // CodecApiWrapper (codec_manager.cc:45-:85)
@@ -458,6 +478,9 @@ static IPV4_DISPATCH: CodecDispatch = CodecDispatch {
         // twin stamps in the dispatch adapter because the row-scoped seam has no
         // framework-ip_api slot (the real DecodeData owner stays OPEN).
         if ok {
+            // P2i ground seam: cd_ipv4.cc:336 `snort.set_pkt_type(PktType::IP)`
+            // — the typed DecodeData stamp rides onto the framework ptrs.
+            ptrs.set_pkt_type(pkt_type_from_ord(snort.pkt_type));
             if let Some(hdr) = raw.data.first() {
                 if (hdr >> 4) & 0xF == 4 {
                     // SAFETY: raw.data is the live packet buffer, alive for the
@@ -533,7 +556,14 @@ static TCP_DISPATCH: CodecDispatch = CodecDispatch {
         }
         let conf = crate::codecs::cd_tcp::TcpConf::default();
         let daq = crate::codecs::cd_tcp::TcpDaqFace::default();
-        tcp.decode(raw, codec, &mut snort, &conf, daq, sink)
+        let ok = tcp.decode(raw, codec, &mut snort, &conf, daq, sink);
+        // P2i ground seam: cd_tcp.cc:276 `snort.set_pkt_type(PktType::TCP)`
+        // (set immediately before the cc:293 `return true`) — the typed
+        // DecodeData stamp rides onto the framework ptrs.
+        if ok {
+            ptrs.set_pkt_type(pkt_type_from_ord(snort.pkt_type));
+        }
+        ok
     },
     log: |raw_pkt, lyr_len, sink, txt, _obfuscate| {
         // DEV-033: the `-L dump` parity face lands the TCP codec log
@@ -593,7 +623,15 @@ static UDP_DISPATCH: CodecDispatch = CodecDispatch {
         }
         let netpol = crate::main::policy::NetworkPolicy::default();
         let daq = crate::codecs::cd_udp::DaqFace::default();
-        udp.decode(raw, codec, &mut snort, &netpol, daq, sink)
+        let ok = udp.decode(raw, codec, &mut snort, &netpol, daq, sink);
+        // P2i ground seam: cd_udp.cc:438 `snort.set_pkt_type(PktType::UDP)`
+        // (constant UDP; the port UdpDecodeData carries no pkt_type slot —
+        // the module doc pins it as document-only) — the adapter stamps the
+        // framework ptrs on success, mirroring the ground set-before-return.
+        if ok {
+            ptrs.set_pkt_type(PktType::Udp);
+        }
+        ok
     },
     log: |raw_pkt, lyr_len, sink, _txt, _obfuscate| {
         // DEV-033: the `-L dump` parity face lands the UDP codec log.
@@ -620,7 +658,7 @@ static ICMP4_DISPATCH: CodecDispatch = CodecDispatch {
         // Icmp4Codec has no get_data_link_type (the ground cd_icmp4.cc has no
         // get_data_link_type face; the codec is registered by protocol_id, not DLT).
     },
-    decode: |raw, codec, _ptrs, sink| {
+    decode: |raw, codec, ptrs, sink| {
         // The ground Icmp4Codec::decode (cd_icmp4.cc:405-:470) reads raw, codec, snort,
         // netpol, daq, sink. The Rust twin folds snort from ptrs, netpol from the default,
         // daq from the default.
@@ -628,7 +666,14 @@ static ICMP4_DISPATCH: CodecDispatch = CodecDispatch {
         let mut snort = crate::codecs::cd_icmp4::Icmp4DecodeData::default();
         let netpol = crate::main::policy::NetworkPolicy::default();
         let daq = crate::codecs::cd_icmp4::DaqFace::default();
-        icmp4.decode(raw, codec, &mut snort, &netpol, daq, sink)
+        let ok = icmp4.decode(raw, codec, &mut snort, &netpol, daq, sink);
+        // P2i ground seam: cd_icmp4.cc:255 `snort.set_pkt_type(PktType::ICMP)`
+        // (set immediately before the cc:259 `return true`) — the typed
+        // DecodeData stamp rides onto the framework ptrs.
+        if ok {
+            ptrs.set_pkt_type(pkt_type_from_ord(snort.pkt_type));
+        }
+        ok
     },
     log: |raw_pkt, lyr_len, sink, _txt, _obfuscate| {
         // DEV-033: the `-L dump` parity face lands the ICMP4 codec log
