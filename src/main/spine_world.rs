@@ -1040,7 +1040,23 @@ impl SnortWorld for SpineWorld {
         if fname.is_empty() {
             return main_conf.clone();
         }
-        match crate::managers::lua_config::eval_lua_config(fname) {
+        // Unit E1 (2026-12-26): use the context-aware eval so the `include`
+        // global is registered and nested includes resolve against the
+        // including file's directory (shell.cc :653-:670 seeds the top-level
+        // parse-location; the closure pushes/pops per include, module_manager.cc
+        // :657-:669). The world's `conf_files` and `sc.include_path` feed the
+        // ladder rungs ("C"/"F"/"I", parse_conf.cc :138-:162).
+        let include_path = self
+            .sc
+            .as_ref()
+            .map(|sc| sc.include_path.as_str())
+            .unwrap_or("");
+        match crate::managers::lua_config::eval_lua_config_with_context(
+            fname,
+            &self.conf_files,
+            include_path,
+            &mut self.log,
+        ) {
             Ok(lua) => {
                 // The snort.lua HAS been loaded + evaluated (the ground
                 // Shell::configure essence, shell.cc :620+) and the state is
