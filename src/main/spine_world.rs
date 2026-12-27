@@ -531,27 +531,67 @@ impl SpineWorld {
 
         // P2b: compile the AC engine from the parsed rules and register it in the
         // thread-local seat; install the P2b fn pointers into `rt` (req 4). The
-        // seat holds the engine for the detect path. The interim matcher
-        // continues to run alongside (req 4 — P2c retires it after parity).
-        if let Err(_rc) =
+        // seat holds the engine for the detect path.
+        let ac_ready =
             crate::detection::mpse_from_rules::p2b_compile_and_register(&self.rules, &mut rt)
-        {
-            // Compile failed — the seat remains empty, so the AC drive is inert.
-            // The interim matcher still fires alerts (no regression).
-        }
+                .is_ok();
 
         // cc detection_engine.cc :647-:684 — the inspect ladder. decode_err
         // carries the ground :647 `decode_flags & DECODE_ERR_FLAGS` gate.
         let _inspected = de_inspect(&mut rt, &mut ctx, &handle, &mut engine, &mut der, decode_err);
 
-        // FIX (alert-fire defect): the ported search engine is unported, so
-        // the de_inspect ladder above can never alert. Run the proto/port-only
-        // matcher over the decoded packet and fire every matching rule
-        // through the opened FastLogger (detection/matcher.rs). The matcher
-        // skips content-option rules (they can never match), missing headers,
-        // and unknown protocols; it never panics. The handle above holds only
-        // a raw Packet pointer, so borrowing the rules state here is safe.
-        let matches = crate::detection::matcher::match_rules(&self.rules, pkt);
+        // ------------------------------------------------------------------
+        // P2c FIRE-LEG (route b — spine-level consume).
+        //
+        // WHY ROUTE (b), MEASURED NOT GUESSED: the live detect ladder cannot
+        // drive the AC engine. `de_detect` bails at the `ip_api_valid` gate
+        // (`|_| false`, detection_engine.rs:576) before `fp_full`; and even
+        // with that gate open, the fast-pattern compile chain that would
+        // populate `RuleGroupFace.pm_list` is an empty boot stub
+        // (`snort_configp.rs:912 fn fp_create(&mut self) {}`), so
+        // `FP_PRM_SEATS` is never written and `fp_eval_header_ip` early-returns
+        // (fp_detect.rs:2741 `if !ok`). Route (a) (install `ip_api_valid` and
+        // let `fp_batch_search`/`engine_batch_fire` fire) is therefore dead
+        // without first landing the whole `fp_create` unit.
+        //
+        // So the spine drives the engine DIRECTLY over the packet's content
+        // slice — ground's shape for a direct drive is `fp_immediate_group`
+        // (fp_detect.cc:840, "calls the engine directly with the provided
+        // buffer") — and consumes the recorded matches. This stands in for the
+        // ground legs `rule_tree_queue` -> stash -> `rule_tree_match`
+        // (fp_detect.cc:821/:1330): the AC pre-filter (`batch_search`) decides
+        // the content rules, and the fire-leg emits through the landed
+        // fast-alert path. It does NOT stand in for the header gate or the
+        // recheck: proto/ports still gate every rule (below), and the
+        // offset/distance/depth/within/negate recheck (uniSearchReal,
+        // ips_content.cc:285-:428) is NOT ported — see the ContentPolicy
+        // delegation gate in matcher.rs, which keeps non-AC-expressible rules
+        // on the BM recheck instead of firing a raw pre-filter hit.
+        // ------------------------------------------------------------------
+        let matches = if ac_ready {
+            // Fresh collector per packet: drive the AC engine over the cooked
+            // payload (detection_engine.cc:206-:207) and read back what it
+            // recorded for THIS packet only.
+            crate::detection::mpse_from_rules::p2b_clear_matches();
+            let slice = crate::detection::matcher::content_search_slice(pkt);
+            crate::detection::mpse_from_rules::p2b_drive_search(slice);
+            let ac_set: std::collections::HashSet<(u32, u32)> =
+                crate::detection::mpse_from_rules::p2b_recorded_matches()
+                    .into_iter()
+                    .map(|m| (m.gid, m.sid))
+                    .collect();
+            // Content rules decide on AC-set membership (ground's AC authority);
+            // header-only rules and non-AC-expressible content rules are
+            // unchanged. Proto/ports gate every rule, so a content rule can
+            // never fire on a packet whose header fails — no double-fire, since
+            // each content rule is decided by exactly one leg.
+            crate::detection::matcher::match_rules_with_ac(&self.rules, pkt, &ac_set)
+        } else {
+            // AC compile failed — the seat is empty, so the AC drive would be
+            // inert and every content rule would be wrongly skipped. Fall back
+            // to the interim BM matcher so content alerts do not regress.
+            crate::detection::matcher::match_rules(&self.rules, pkt)
+        };
         // FIX (unit D2): `rev` rides through from the match so the fast-log
         // header prints the rule's real revision (ground alert_fast.cc:353-354).
         for (msg, gid, sid, rev) in matches {

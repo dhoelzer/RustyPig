@@ -34,6 +34,8 @@
 //!
 //! Ground: `/opt/data/snort3-src/src/detection/`.
 
+use std::collections::HashSet;
+
 use crate::detection::parse_rule::{LiteralContent, RuleCoreState};
 use crate::detection::treenodes::{OptTreeNode, RtnHandle, get_rtn_from_otn};
 use crate::framework::ips_option::OptionType;
@@ -201,14 +203,64 @@ fn pkt_proto(pkt: &Packet) -> Option<u8> {
     }
 }
 
-/// Match every rule against the packet: proto/port-only rules on the header
-/// gates alone, content-bearing rules additionally on their captured literal
-/// contents (interim alert-fire leg — see the side table below).
+/// How a content-bearing rule reaches its verdict (P2c).
 ///
-/// Returns (message, gid, sid) for each matching rule, in OTN insertion
+/// Ground fires content rules through the AC/recheck path ONLY —
+/// `fp_search`'s `batch_search` is the pre-filter (`fp_detect.cc:863-:897`)
+/// and `PatternMatchData::uniSearchReal` (`ips_content.cc:285-:428`) is the
+/// recheck that applies offset/distance/depth/within/negate. There is no
+/// separate literal matcher in ground. This enum names which of those two
+/// legs decides a content rule here:
+///
+/// - [`ContentPolicy::Interim`]: the BM literal scan decides (the pre-P2c
+///   behavior; kept because the interim scan is the only thing that can model
+///   `negate` and the window options without a ported recheck).
+/// - [`ContentPolicy::Ac(&set)`]: the compiled AC engine's recorded matches
+///   decide — ground's shape, with the pre-filter as the authority for the
+///   rules it can fully express (see the gate below).
+#[derive(Debug, Clone, Copy)]
+pub enum ContentPolicy<'a> {
+    Interim,
+    /// The set of `(gid, sid)` the AC engine recorded for THIS packet.
+    Ac(&'a HashSet<(u32, u32)>),
+}
+
+/// Match every rule against the packet: proto/port gates for every rule, and
+/// the content leg per [`ContentPolicy`].
+///
+/// Returns (message, gid, sid, rev) for each matching rule, in OTN insertion
 /// order. Rules with content options but no captured literal contents,
 /// missing headers, or missing RTNs are skipped.
 pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
+    match_rules_inner(rules, pkt, ContentPolicy::Interim)
+}
+
+/// P2c fire-leg entry: match with the AC engine's recorded `(gid,sid)` set as
+/// the content authority (ground's AC-pre-filter shape; see
+/// [`ContentPolicy`]).
+///
+/// Proto/port gates are IDENTICAL to [`match_rules`] — the AC path carries no
+/// header logic of its own (ground's header gate is `fp_eval_header_ip`,
+/// `fp_detect.cc:1059-:1074`, upstream of `fp_search`).
+///
+/// A content rule is delegated to the AC set ONLY when the AC engine can
+/// fully express it: every captured literal is feasible, non-negated, and
+/// carries no `offset`/`distance`/`depth`/`within` window. Those options are
+/// RECHECK concerns in ground (`uniSearchReal`, ips_content.cc:323/:388-:397)
+/// and the AC engine ignores them by construction (`acsm_search_dfa_full`,
+/// acsmx2.cc:1015-:1077, reads neither `negative` nor any window), so a rule
+/// that uses them keeps the BM recheck instead of firing on a raw pre-filter
+/// hit. Everything else (header-only rules, rules with no literals) is
+/// unchanged from [`match_rules`].
+pub fn match_rules_with_ac(
+    rules: &RuleCoreState,
+    pkt: &Packet,
+    ac_matches: &HashSet<(u32, u32)>,
+) -> Vec<Match> {
+    match_rules_inner(rules, pkt, ContentPolicy::Ac(ac_matches))
+}
+
+fn match_rules_inner(rules: &RuleCoreState, pkt: &Packet, policy: ContentPolicy<'_>) -> Vec<Match> {
     let mut out = Vec::new();
     let pp = pkt_proto(pkt);
 
@@ -225,6 +277,7 @@ pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
         // A rule is content-bearing when the opt_func chain says so (hand-built
         // fixtures) OR literals were captured for it (parsed rules).
         let content_bearing = has_content_options(&ob) || lcs.is_some();
+        let key = (ob.sigInfo.gid, ob.sigInfo.sid);
 
         // Header lives on the RTN; pair through proto_nodes[policy]. Both the
         // proto/port-only and the content paths gate on it.
@@ -274,6 +327,21 @@ pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
             if lcs.iter().any(|lc| !lc.feasible) {
                 continue;
             }
+            // P2c: when the AC engine can fully express this rule (plain
+            // feasible literals, no negate, no window options) its recorded
+            // match IS the verdict — ground's pre-filter-as-authority shape.
+            // Otherwise fall through to the BM scan, which is the only landed
+            // leg that can model negate/window (ground: uniSearchReal recheck,
+            // ips_content.cc:285-:428).
+            if let ContentPolicy::Ac(ac) = policy {
+                if ac_expressible(lcs) {
+                    if !ac.contains(&key) {
+                        continue;
+                    }
+                    out.push((ob.sigInfo.message.clone(), ob.sigInfo.gid, ob.sigInfo.sid, ob.sigInfo.rev));
+                    continue;
+                }
+            }
             // The rule fires iff EVERY feasible entry matches the payload.
             if !content_matches(lcs, pkt) {
                 continue;
@@ -283,6 +351,61 @@ pub fn match_rules(rules: &RuleCoreState, pkt: &Packet) -> Vec<Match> {
         out.push((ob.sigInfo.message.clone(), ob.sigInfo.gid, ob.sigInfo.sid, ob.sigInfo.rev));
     }
     out
+}
+
+/// Can the compiled AC engine fully decide this rule? (See
+/// [`match_rules_with_ac`].) True only for plain feasible literals: no
+/// `negate` (the AC DFA still fires on a negated pattern's PRESENCE —
+/// acsmx2.cc:1015-:1077 never reads `negative`; the negation is a recheck
+/// concern, ips_content.cc:353-:359) and no `offset`/`distance`/`depth`/
+/// `within` (the engine has no window concept at all).
+fn ac_expressible(lcs: &[LiteralContent]) -> bool {
+    lcs.iter().all(|lc| {
+        lc.feasible
+            && !lc.negate
+            && !lc.offset_set
+            && !lc.distance_set
+            && !lc.depth_set
+    })
+}
+
+/// P2c: recover a recorded AC match's START offset in the searched window.
+///
+/// The engine's match callback index is the ONE-PAST-END offset of the match:
+/// ground computes it as `T - Tx` after `T` steps past the pattern
+/// (`acsmx2.cc:1100`), with the case check reading back `T - mlist->n`
+/// (`acsmx2.cc:1101`). So the start of a `k`-byte literal is `offset - k`,
+/// where `k` is the matched literal's length (the `literal_index` names WHICH
+/// literal, `mpse_from_rules.rs:326-:334`).
+///
+/// Returns `None` when the rule/literal is unknown or the recorded offset is
+/// shorter than the pattern (a malformed record — the caller skips rather
+/// than wrapping).
+pub fn p2c_match_start(
+    rules: &RuleCoreState,
+    gid: u32,
+    sid: u32,
+    literal_index: u32,
+    recorded_offset: usize,
+) -> Option<usize> {
+    let lcs = rules.literal_contents_by_rule.get(&(gid, sid))?;
+    let lc = lcs.get(literal_index as usize)?;
+    let plen = lc.pattern.len();
+    recorded_offset.checked_sub(plen)
+}
+
+/// P2c: the byte slice the AC engine searches for this packet.
+///
+/// Ground searches the COOKED payload (`detection_engine.cc:206-:207
+/// `p->data = c->buf; p->pkt = c->buf;``), so the AC window is the L4 payload,
+/// not the datagram start — the same base [`content_matches`] uses, which keeps
+/// the AC and BM legs looking at identical bytes. Falls back to the whole
+/// datagram when the headers cannot be decoded (hand-built fixtures), matching
+/// the BM leg's fallback rather than guessing a window.
+pub fn content_search_slice(pkt: &Packet) -> &[u8] {
+    let data = pkt.data();
+    let base = payload_start(pkt).unwrap_or(0).min(data.len());
+    &data[base..]
 }
 
 /// FIX-3 (unit D2) payload start offset: ground searches the COOKED
