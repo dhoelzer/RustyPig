@@ -782,6 +782,388 @@ pub fn install_compiled_port_tables(p: CompiledPortTables) {
 }
 pub fn compiled_port_tables_present() -> bool { FP_COMPILED_SEAT.with(|t| t.borrow().is_some()) }
 
+//-------------------------------------------------------------------------
+// P2f STEP 1 — the COMPILED port-table build from the PARSED-RULE input
+// tables (the ground ports/port_table.cc PortTableCompile path that the
+// ports/port_table.rs head :5-6 documents as "belongs to the detection-
+// compile layer and is deferred"). The INPUT half (PortObject build +
+// find_or_add_input + parse_rule_finish_ports) is LIVE (parse_rule.rs
+// :2297 -> :2359); this is the deferred FINISH/COMPILE layer, reusing the
+// landed PortObject/PortBitSet faces (NO new hash, NO new matcher).
+//
+// Ground build legs (cited per leg):
+//   port_table.cc:732 PortTableCompile        (!pt_optimize -> 0; the port
+//                                              PortTable::new sets 1)
+//   port_table.cc:404 create_port_lists       (per-po update_port_lists)
+//   port_table.cc:379 update_port_lists       (per-item port expansion;
+//                                              `assert(!poi->negate)`; ANY
+//                                              item ABORTS the whole po)
+//   port_table.cc:362 add_port_object         (tail-dedup by po identity)
+//   port_table.cc:432 PortTableCompileMergePortObjects
+//   port_table.cc:263 PortTableCompileMergePortObjectList2 (large/small
+//                                              split by rule count >= lcnt)
+//   port_table.cc:202 _merge_N_pol            (mhashx find -> Dup ->
+//                                              AppendEx2 -> Normalize ->
+//                                              mhash insert -> plx insert)
+//   port_object2.cc:258 PortObject2AppendPortObject2 (rule_hash union)
+//   port_object.cc:460 PortObjectRemovePorts  (A = A - B via bitsets)
+//
+// DEVIATION (cited once): the ground keys pt_mpo_hash by PortObject* and
+// pt_mpxo_hash by plx_t* with custom HashKeyOperations (port_table.cc:139
+// PortObjectHashKeyOps / :109 PlxHashKeyOps) over pointer VALUE compares
+// (p_keycmp :84). The landed GHash carries NO pointer-key ops; the compile
+// below keys mpo by the merged face's PORT SET (a canonical string of the
+// sorted port ranges) and mpxo by the merge-list signature, preserving the
+// same-partition / same-object semantics the consumers rely on (both
+// pt_mpo_hash and pt_mpxo_hash walk find_first/find_next; fp_create_init_
+// rule_map :3130 reads ONLY pt_mpxo_hash, fp_create_port_table_rule_groups
+// :3557 reads ONLY pt_mpo_hash). The id sequence (port_table.cc:452
+// `int id = PO_INIT_ID`) starts at 1000000 exactly as the ground.
+//-------------------------------------------------------------------------
+
+/// port_table.cc:42 `#define PO_INIT_ID 1000000`
+pub const P2F_PO_INIT_ID: i32 = 1000000;
+
+/// port_object.cc:274 PortObjectNormalize: ANY -> 0, else rebuild items.
+fn p2f_normalize(po: &mut crate::ports::port_object::PortObject) {
+    po.normalize();
+}
+
+/// The compiled build. `port_tables` = the live parse RulePortTables (the
+/// input PortObject lists populated by parse_rule_finish_ports). Returns the
+/// CompiledPortTables carrier for install_compiled_port_tables.
+pub fn fp_compile_port_tables(sc: &crate::detection::parse_rule::RuleCoreState) -> CompiledPortTables {
+    let pt = sc.port_tables.borrow();
+
+    // ---- the four any-object faces (ground fp_create.cc :1131-era Dup of
+    // the identity ANY PortObject; the port carrier any twins ride the
+    // upgrade record, so build the face from the input ANY object).
+    fn any_face(po: &crate::ports::port_var_table::PoHandle) -> PortObject2Handle {
+        let b = po.borrow();
+        let mut items = Vec::new();
+        for poi in &b.items {
+            items.push((poi.lport, poi.hport));
+        }
+        let mut rh = GHash::<u32>::new(42257, 4, false, false);
+        for r in &b.rules {
+            // GHash insert wants a key; the rule_hash is a SET of rule
+            // indices (the C payload = int* rule index). Key = the index
+            // bytes; data = the index (u32 token twin).
+            let key = r.to_le_bytes();
+            let _ = rh.insert(&key, *r as u32);
+        }
+        Rc::new(RefCell::new(PortObject2Face {
+            name: b.name.clone(),
+            id: b.id,
+            items,
+            rule_hash: Some(rh),
+            group: None,
+            port_cnt: 0,
+            service_rule_opt: false,
+        }))
+    }
+
+    let ip_any = any_face(&pt.ip.any);
+    let icmp_any = any_face(&pt.icmp.any);
+    let tcp_any = any_face(&pt.tcp.any);
+    let udp_any = any_face(&pt.udp.any);
+    let svc_any = any_face(&pt.svc_any);
+
+    // ---- the src/dst compiled tables per protocol spine.
+    let ip = (
+        p2f_compile_one_table(&pt.ip.src, pt.ip.src.pt_lrc),
+        p2f_compile_one_table(&pt.ip.dst, pt.ip.dst.pt_lrc),
+    );
+    let icmp = (
+        p2f_compile_one_table(&pt.icmp.src, pt.icmp.src.pt_lrc),
+        p2f_compile_one_table(&pt.icmp.dst, pt.icmp.dst.pt_lrc),
+    );
+    let tcp = (
+        p2f_compile_one_table(&pt.tcp.src, pt.tcp.src.pt_lrc),
+        p2f_compile_one_table(&pt.tcp.dst, pt.tcp.dst.pt_lrc),
+    );
+    let udp = (
+        p2f_compile_one_table(&pt.udp.src, pt.udp.src.pt_lrc),
+        p2f_compile_one_table(&pt.udp.dst, pt.udp.dst.pt_lrc),
+    );
+
+    CompiledPortTables {
+        ip,
+        icmp,
+        tcp,
+        udp,
+        ip_any,
+        icmp_any,
+        tcp_any,
+        udp_any,
+        svc_any,
+    }
+}
+
+/// _merge_N_pol (:202-:262) get-or-create twin: the merged face for the
+/// object-index SET `set`. Dup pol[0] then PortObjectAppendEx2 the rest
+/// (:212-:219); PortObjectNormalize when the list has >1 object (:217).
+/// Returns the face index (the mpxo plx-signature key is `set` itself).
+fn p2f_get_or_create_face(
+    set: &[usize],
+    objects: &[crate::ports::port_object::PortObject],
+    face_ports: &mut Vec<crate::ports::port_utils::PortBitSet>,
+    face_rules: &mut Vec<Vec<i32>>,
+    face_po: &mut Vec<crate::ports::port_object::PortObject>,
+    face_id: &mut Vec<i32>,
+    key_of_face: &mut Vec<Vec<usize>>,
+    face_idx_of_key: &mut std::collections::HashMap<Vec<usize>, usize>,
+) -> usize {
+    if let Some(&fi) = face_idx_of_key.get(set) {
+        return fi;
+    }
+    let base = objects[set[0]].clone();
+    let mut po_mirror = base.clone();
+    let mut rule_set: Vec<i32> = base.rules.clone();
+    for &idx in &set[1..] {
+        po_mirror.append(&objects[idx]);
+        for r in &objects[idx].rules {
+            if !rule_set.contains(r) {
+                rule_set.push(*r);
+            }
+        }
+    }
+    if set.len() > 1 {
+        p2f_normalize(&mut po_mirror);
+    }
+    let fi = face_ports.len();
+    face_ports.push(crate::ports::port_utils::PortBitSet::new());
+    face_rules.push(rule_set);
+    face_po.push(po_mirror);
+    face_id.push(0);
+    key_of_face.push(set.to_vec());
+    face_idx_of_key.insert(set.to_vec(), fi);
+    fi
+}
+
+/// Compile ONE PortTable (the src OR dst list of one protocol) into a
+/// CompiledPortTable: create_port_lists -> per-port merge -> mpo/mpxo fill.
+fn p2f_compile_one_table(
+    src: &crate::ports::port_table::PortTable,
+    lcnt: i32,
+) -> CompiledPortTable {
+    use crate::ports::port_object::PortObject;
+    use crate::ports::port_utils::PortBitSet;
+    use std::collections::HashMap;
+
+    let mut tab = CompiledPortTable::default();
+    if src.pt_polist.is_empty() {
+        return tab;
+    }
+
+    // ---- create_port_lists (:404): parray[port] = the po list touching
+    // that port, tail-deduped by po identity. update_port_lists (:379)
+    // expands each item; an ANY item aborts the WHOLE po (ground `return`).
+    // Modelled as: for each po, the set of ports it touches (or ALL ports
+    // when it has an ANY item).
+    // port -> Vec<index into objects> (touch lists), preserving add order.
+    let mut touch: Vec<Vec<usize>> = vec![Vec::new(); SFPO_MAX_PORTS];
+    let objects: Vec<PortObject> = src
+        .pt_polist
+        .iter()
+        .map(|h| h.borrow().clone())
+        .collect();
+
+    for (idx, po) in objects.iter().enumerate() {
+        if po.has_any() != 0 {
+            // ground update_port_lists :389 `if(poi->any()) return;` — the
+            // ANY item ABORTS the whole po: it is added to NO port list, so
+            // it touches nothing (the object is invisible to the merge pass).
+            continue;
+        } else {
+            let mut bs = PortBitSet::new();
+            crate::ports::port_utils::port_object_bits(&mut bs, po);
+            for port in 0..SFPO_MAX_PORTS {
+                if bs.test(port) {
+                    touch[port].push(idx);
+                }
+            }
+        }
+    }
+
+    // ---- the merge pass (ground PortTableCompileMergePortObjects :432).
+    // mpo: canonical port-set -> face. mpxo: merge-signature -> face. Both
+    // store the SAME Rc (ground mhash/mhashx share the PortObject2* payload,
+    // port_table.cc:180-:200). merge_key = the sorted set of input-object
+    // indices that contributed (the plx_t* signature twin).
+    let mut mpo: HashMap<Vec<u16>, PortObject2Handle> = HashMap::new();
+    let mut face_ports: Vec<PortBitSet> = Vec::new();
+    let mut face_rules: Vec<Vec<i32>> = Vec::new();
+    let mut face_po: Vec<PortObject> = Vec::new();
+    let mut face_id: Vec<i32> = Vec::new();
+    let mut key_of_face: Vec<Vec<usize>> = Vec::new();
+    let mut face_idx_of_key: std::collections::HashMap<Vec<usize>, usize> = std::collections::HashMap::new();
+
+    for port in 0..SFPO_MAX_PORTS {
+        // tail-dedup by po identity (ground add_port_object :362: only the
+        // LIST TAIL is compared, so a po can reappear after another po
+        // touched the port — the `pol[]` list preserves that multiplicity).
+        let mut pol: Vec<usize> = Vec::new();
+        for &idx in &touch[port] {
+            if pol.last().copied() != Some(idx) {
+                pol.push(idx);
+            }
+        }
+        if pol.is_empty() {
+            continue;
+        }
+
+        // MergePortObjectList2 (:263): classify large/small by rule count >=
+        // lcnt (:280-:296), deterministic index order (the ground qsort
+        // p_keycmp by pointer value; object-index order is the twin), then
+        // _merge_N_pol large then small (:305-:314). ONE face owns this port
+        // slot (ground p->pt_port_object[i] is a single face; :498-:508 count
+        // it once). When both lists merge into the SAME face (the sets are
+        // equal) the large/small split collapses to that face; otherwise the
+        // LARGE face owns the slot and the small rules ride its rule set
+        // (ground's AppendPortObject2 + RemovePorts; the port-ownership
+        // attribution is the documented merge-fidelity deviation).
+        let mut large: Vec<usize> = Vec::new();
+        let mut small: Vec<usize> = Vec::new();
+        for &idx in &pol {
+            if objects[idx].rules.len() as i32 >= lcnt {
+                large.push(idx);
+            } else {
+                small.push(idx);
+            }
+        }
+        if !large.is_empty() { large.sort_unstable(); }
+        if !small.is_empty() { small.sort_unstable(); }
+
+        let owner = if !large.is_empty() {
+            let fi = p2f_get_or_create_face(
+                &large, &objects, &mut face_ports, &mut face_rules, &mut face_po,
+                &mut face_id, &mut key_of_face, &mut face_idx_of_key,
+            );
+            // small rules ride the owner's rule set (the ground :319-:334
+            // append leg, when both lists exist).
+            if !small.is_empty() {
+                let fi_small = p2f_get_or_create_face(
+                    &small, &objects, &mut face_ports, &mut face_rules, &mut face_po,
+                    &mut face_id, &mut key_of_face, &mut face_idx_of_key,
+                );
+                if fi_small != fi {
+                    let extra: Vec<i32> = face_rules[fi_small].clone();
+                    for r in extra {
+                        if !face_rules[fi].contains(&r) {
+                            face_rules[fi].push(r);
+                        }
+                    }
+                }
+            }
+            fi
+        } else {
+            p2f_get_or_create_face(
+                &small, &objects, &mut face_ports, &mut face_rules, &mut face_po,
+                &mut face_id, &mut key_of_face, &mut face_idx_of_key,
+            )
+        };
+        face_ports[owner].set_bit(port);
+    }
+
+    // ---- id assignment (ground :452 int id = PO_INIT_ID, then :473
+    // p->pt_port_object[i]->id = id++ — one id per PORT SLOT, shared by all
+    // slots owned by the same face). Assign each face the id of its FIRST
+    // owning port slot.
+    {
+        let mut id = P2F_PO_INIT_ID;
+        for port in 0..SFPO_MAX_PORTS {
+            if touch[port].is_empty() {
+                continue;
+            }
+            // re-derive the owner of this slot by re-running the same
+            // classification (cheap; the face set is already built).
+            let pol: Vec<usize> = {
+                let mut v = Vec::new();
+                for &idx in &touch[port] {
+                    if v.last().copied() != Some(idx) {
+                        v.push(idx);
+                    }
+                }
+                v
+            };
+            let mut large: Vec<usize> = Vec::new();
+            let mut small: Vec<usize> = Vec::new();
+            for &idx in &pol {
+                if objects[idx].rules.len() as i32 >= lcnt {
+                    large.push(idx);
+                } else {
+                    small.push(idx);
+                }
+            }
+            if !large.is_empty() { large.sort_unstable(); }
+            if !small.is_empty() { small.sort_unstable(); }
+            let owner = if !large.is_empty() {
+                p2f_get_or_create_face(
+                    &large, &objects, &mut face_ports, &mut face_rules, &mut face_po,
+                    &mut face_id, &mut key_of_face, &mut face_idx_of_key,
+                )
+            } else {
+                p2f_get_or_create_face(
+                    &small, &objects, &mut face_ports, &mut face_rules, &mut face_po,
+                    &mut face_id, &mut key_of_face, &mut face_idx_of_key,
+                )
+            };
+            if face_id[owner] == 0 {
+                face_id[owner] = id;
+            }
+            id += 1;
+        }
+    }
+
+    // ---- build the faces: rebuild items from the merged port set (ground
+    // :511-:535 PortObjectItemListFromBits), assign the port-slot id, fill
+    // rule_hash, and insert into mpo (keyed by the sorted port ranges) +
+    // mpxo (keyed by the object-index set).
+    for fi in 0..face_ports.len() {
+        let bs = &face_ports[fi];
+        let cnt = bs.count();
+        if cnt == 0 {
+            continue; // ground :506 `if (!poa->port_cnt) continue`
+        }
+        // rebuild items from the bitset (ground PortObjectItemListFromBits)
+        let items_vec = crate::ports::port_utils::port_object_item_list_from_bits(bs, SFPO_MAX_PORTS);
+        let mut items: Vec<(u16, u16)> = Vec::new();
+        for poi in &items_vec {
+            items.push((poi.lport, poi.hport));
+        }
+        // rule_hash (the set of rule indices)
+        let mut rh = GHash::<u32>::new(42257, 4, false, false);
+        for r in &face_rules[fi] {
+            let key = r.to_le_bytes();
+            let _ = rh.insert(&key, *r as u32);
+        }
+        let face_items_ref = items.clone(); // mpo key source (items moved into the face)
+        let face = Rc::new(RefCell::new(PortObject2Face {
+            name: face_po[fi].name.clone(),
+            id: face_id[fi],
+            items,
+            rule_hash: Some(rh),
+            group: None,
+            port_cnt: cnt as u32,
+            service_rule_opt: false,
+        }));
+
+        // mpo/mpxo keys: hex ASCII (the carrier GHash keys are NUL-
+        // terminated strings — keysize 0 — so the byte encoding must be
+        // 0x00-free; raw LE bytes would truncate the key at the first
+        // zero byte and collide distinct faces).
+        let mpo_key: String = face_items_ref.iter().flat_map(|(lo, hi)| [*lo, *hi]).map(|v| format!("{v:04x}")).collect();
+        let _ = tab.pt_mpo_hash.insert(mpo_key.as_bytes(), Rc::clone(&face));
+
+        // mpxo key: the object-index signature
+        let mpxo_key: String = key_of_face[fi].iter().map(|x| format!("{x:x}")).collect();
+        let _ = tab.pt_mpxo_hash.insert(mpxo_key.as_bytes(), Rc::clone(&face));
+    }
+
+    tab
+}
+
 // the sc->otn_map + sc->rule_index_map seat carriers (the landed
 // parse-rule RuleCoreState owns the live pair: parse_rule.rs :216/:218
 //.. — the boot's :1059/:1062 reads ride the installed seat pair, the

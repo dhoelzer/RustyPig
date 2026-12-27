@@ -1305,7 +1305,12 @@ pub fn de_inspect(
             if (der.tracer_daq_active)() {
                 (der.tracer_restart_timer)(); // cc :668-:669 (`Packet-Tracer::restart_timer()`)
             }
-            let gates = DeDetectGates { ip: &default_ip(), offload_ok: e.offload_enabled, has_flow: false, pkt_type: 0, pass_rule: false };
+            // P2f STEP 3: pass the REAL packet ip-api (ground cc:671
+            // `detect(p)` -> de_detect reads p->ptrs.ip_api; the gate
+            // ip.h:74 is_valid()). The trait ip_api() face (fp_detect.rs:630)
+            // rides the decoded packet's IpApi (fp_packet_view.rs:366).
+            let real_ip = p.borrow().ip_api();
+            let gates = DeDetectGates { ip: &real_ip, offload_ok: e.offload_enabled, has_flow: false, pkt_type: 0, pass_rule: false };
             if de_detect(rt, ctx, p, der, gates) {
                 (der.packet_latency_exit)(); // cc :644 scope exit (D2)
                 return false; // cc :671-:672 (`if (detect(p, offload_enabled)) return false;`)
@@ -1317,12 +1322,6 @@ pub fn de_inspect(
     (der.packet_latency_exit)(); // cc :644 scope exit (D2)
     de_finish_inspect(der, inspected); // cc :681 (`finish_inspect(p, inspected)`)
     true // cc :683 (`return true;`)
-}
-
-/// the ip-api seat stand-in for the de_detect leg (the landed IpApiLite
-/// Default face; the C's `p->ptrs.ip_api` rides the seam).
-fn default_ip() -> IpApiLite {
-    IpApiLite::default()
 }
 
 //--------------------------------------------------------------------------

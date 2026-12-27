@@ -529,6 +529,10 @@ impl SpineWorld {
         let mut rt = FpRuntime::default();
         let mut ctx = FpContextSeat::default();
         let mut der = DetectionEngineRuntime::default();
+        // P2f STEP 3: the real ip-api validity gate (ground detection_engine.cc
+        // :607 `if (!p->ptrs.ip_api.is_valid()) return false;` — the seat rides
+        // the landed fp_ip_api_valid twin, fp_detect.rs:717).
+        der.ip_api_valid = crate::detection::fp_detect::fp_ip_api_valid;
         let mut engine = DetectionEngine::new(&mut der);
 
         // P2b: compile the AC engine from the parsed rules and register it in the
@@ -1528,6 +1532,12 @@ impl SnortConfigWorld for SpineWorld {
     fn fp_create(&mut self, sc: &SnortConfig, log: &mut LogEngine) {
         // the rule-count bridge (ground fp_create.cc:1567 get_rule_count)
         crate::detection::fp_create::install_rule_count_seat(&self.rules);
+        // P2f STEP 1+2: build the compiled port tables from the parsed rules
+        // (ground port_table.cc:432 PortTableCompileMergePortObjects) and
+        // install the FP_COMPILED_SEAT so the boot's gated legs (fp_create.rs
+        // :4665/:4673) build the real prm maps (ground fp_create.cc:1590).
+        let compiled = crate::detection::fp_create::fp_compile_port_tables(&self.rules);
+        crate::detection::fp_create::install_compiled_port_tables(compiled);
         let mut world = FpWorld {
             core: &mut self.rules,
             log,

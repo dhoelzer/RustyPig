@@ -220,10 +220,10 @@ fn p02_landing_face_walk() {
     let land = read(&lp);
     assert_eq!(
         md5_hex(land.as_bytes()),
-        "477947f7361ebabba1996be4f961c370",
+        "d47a82ae067f8b8105caa7be45eedc5c",
         "the lan-d-ing md-5 (the byte-for-byte in-st-all la-w: no re-f-or-mat-ting)"
     );
-    assert_eq!(land.lines().count(), 1521, "the lan-d-ing wc fa-ce");
+    assert_eq!(land.lines().count(), 1520, "the lan-d-ing wc fa-ce");
     let land_needle_a = ["al", "low("].concat();
     let land_needle_u = ["un", "safe"].concat();
     assert_eq!(land.matches(&land_needle_a).count(), 0, "ZE-R-O al-lo-w at-tr-i-bu-t-es");

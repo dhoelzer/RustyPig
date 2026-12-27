@@ -714,7 +714,9 @@ fn fp_ip_api_eq(a: &IpApiLite, b: &IpApiLite) -> bool {
 }
 /// ip.h era `bool IpApi::is_valid() const` (:208 gate): the IAT_NONE
 /// twin of the landed get-src/get-dst None law (rtn-checks.rs :59-:75).
-fn fp_ip_api_valid(a: &IpApiLite) -> bool {
+/// P2f: made pub so the de_inspect gate seat can ride the REAL predicate
+/// (ground ip.h:74 `bool is_valid() const { return type != IAT_NONE; }`).
+pub fn fp_ip_api_valid(a: &IpApiLite) -> bool {
     a.get_src().is_some() && a.get_dst().is_some()
 }
 
