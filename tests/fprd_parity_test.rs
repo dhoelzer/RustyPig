@@ -438,12 +438,12 @@ fn p02_landing_identity_cascade_prefixes() {
     let land = read(&format!("{ROOT}/src/de{}ction/fp_detect.rs", "te"));
     let wc = land.lines().count();
     assert_eq!(
-        wc, 3144,
+        wc, 3150,
         "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED)"
     );
     assert_eq!(
         md5_hex(land.as_bytes()),
-        "61b9bfb7312a53348451b22286d4f6bb",
+        "1f2238a48dcdd995ea2b1fd407df808e",
         "the lan-ding md-5 fa-ce (the wal-k fa-ce at the com-mit; MEA-S-UR-ED not g-u-e-ss-ed)"
     );
     assert_eq!(land.matches("allow(").count(), 0, "ZE-R-O ne-w all-ow at-trib-u-tes");

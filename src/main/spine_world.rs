@@ -528,6 +528,18 @@ impl SpineWorld {
         let mut ctx = FpContextSeat::default();
         let mut der = DetectionEngineRuntime::default();
         let mut engine = DetectionEngine::new(&mut der);
+
+        // P2b: compile the AC engine from the parsed rules and register it in the
+        // thread-local seat; install the P2b fn pointers into `rt` (req 4). The
+        // seat holds the engine for the detect path. The interim matcher
+        // continues to run alongside (req 4 — P2c retires it after parity).
+        if let Err(_rc) =
+            crate::detection::mpse_from_rules::p2b_compile_and_register(&self.rules, &mut rt)
+        {
+            // Compile failed — the seat remains empty, so the AC drive is inert.
+            // The interim matcher still fires alerts (no regression).
+        }
+
         // cc detection_engine.cc :647-:684 — the inspect ladder. decode_err
         // carries the ground :647 `decode_flags & DECODE_ERR_FLAGS` gate.
         let _inspected = de_inspect(&mut rt, &mut ctx, &handle, &mut engine, &mut der, decode_err);

@@ -230,6 +230,7 @@ use crate::detection::fp_create::{
     RuleGroupFace, SopgTableFace,
 }; // the LANDED 19c rails (REUSE; MAX_PORTS == the ports/port_item.rs SFPO_MAX_PORTS rail)
 use crate::detection::fp_config::PL_DEBUG_PRINT_NC_DETECT_RULES; // fp_config.h :21 era bit (landed :9)
+use crate::detection::mpse_from_rules::p2b_stash_batch; // P2b search-drive seat (mpse_from_rules.rs; the batch-stash push leg, cited at the :2416 batch arm)
 use crate::detection::rules::event_is_internal; // rules.h :43 face (REUSE)
 use crate::detection::rtn_checks::{IpApiLite, PROTO_BIT__UDP as UDP_BIT}; // landed :27/:44 (the PDU arm + ip-api subset)
 use crate::detection::treenodes::{
@@ -2413,6 +2414,11 @@ fn fp_batch_search(
             .or_default()
             .so
             .push(mpg.clone()); // :845
+        p2b_stash_batch(buf, len); // P2b search-drive seat: stash the OWNED payload at push
+        //   time — the raw `buf: usize` key is UNSOUND to reconstruct at fire time
+        //   (the PMT-PDU arm's buffer is scope-local, :2507, dropped before the
+        //   :2361 fire). Zero-growth when no engine is registered (the seat gate
+        //   inside the stash fn). Cited: mpse_batch.cc :37-:57 push-then-sync.
     }
 
     fp_dump_buffer(buf); // :848 (the detect-trace home shipped-empty face)
