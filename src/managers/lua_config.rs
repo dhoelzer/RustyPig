@@ -79,13 +79,237 @@
 //!    chunk call; only the cosmetic Loading/Finished lines are local.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::ffi::CString;
 use std::rc::Rc;
 
-use mlua::Lua;
+use mlua::{Function, Lua, Table, Value};
 
 use crate::log::messages::LogEngine;
+use crate::managers::module_manager::ModuleManager;
 use crate::parser::config_file::ConfFiles;
 use crate::parser::parse_conf::{ParseConf, SnortConfig as ParseConfSnortConfig};
+
+/// The whitelist sink: collects words from whitelist_append/add_prefix calls
+/// (unit E1b, 2026-12-27). Ground semantics (bootstrap.lua :34-:54 +
+/// module_manager.cc :647-:655): iterate words via gmatch("%S+"), filter
+/// strings matching ^%a, branch on is_prefix. The sink mirrors the ground's
+/// three-list ladder (shell.cc :904-:916): is_prefix → prefix list, else
+/// main allowlist.
+///
+/// DOCUMENT-DEFERRED: the ground's canonical sink is `Shell::allowlist_update`
+/// (shell.cc :904-:916, ported at shellp.rs :515), which selects between
+/// allowlist_prefixes / internal_allowlist / allowlist based on is_prefix +
+/// the bootstrapped flag (shell.cc :592). That sink is UNREACHABLE from this
+/// eval seam: the seam is a free function over a fresh `mlua::Lua` with no
+/// ShellWorld handle, `SpineWorld` carries no Shell-pool field, and the caller
+/// drops the state after eval (spine_world.rs :1069). Until a unit threads a
+/// Shell/ShellWorld reference into `parse_snort_conf`, the words land in this
+/// seam-local sink instead.
+///
+/// The sink is stored on the state via `Lua::set_app_data` (state.rs :2304)
+/// and readable through the public `whitelist_sink(lua)` face below, so a
+/// caller holding the returned state can consult the collected words
+/// (twin-test face). The bootstrapped-flag arm (internal_allowlist) is
+/// unobservable here: config-time words always land in the main allowlist
+/// per the ground's ctor ordering (shell.cc :592 sets bootstrapped=true
+/// BEFORE config eval), so the seam-local sink's main/prefix split is the
+/// faithful projection.
+#[derive(Debug, Default, Clone)]
+pub struct WhitelistSink {
+    /// Main allowlist words (is_prefix = false): ground shell.cc :907-:908
+    /// (the `!bootstrapped` → internal_allowlist arm does NOT ride here —
+    /// config-time words land in the main allowlist per shell.cc :592
+    /// bootstrapped=true BEFORE config eval).
+    main: BTreeSet<String>,
+    /// Prefix allowlist words (is_prefix = true): ground shell.cc :905-:906.
+    prefixes: BTreeSet<String>,
+}
+
+impl WhitelistSink {
+    /// Append a word to the appropriate list (ground shell.cc :904-:916).
+    pub fn append(&mut self, word: &str, is_prefix: bool) {
+        if word.is_empty() {
+            return; // ground shell.cc :911 `if (s) wlist->emplace(s)` null-skip
+        }
+        if is_prefix {
+            self.prefixes.insert(word.to_string());
+        } else {
+            self.main.insert(word.to_string());
+        }
+    }
+
+    /// Read face: the main allowlist words (sorted, ground BTreeSet order).
+    pub fn main_words(&self) -> Vec<String> {
+        self.main.iter().cloned().collect()
+    }
+
+    /// Read face: the prefix allowlist words (sorted).
+    pub fn prefix_words(&self) -> Vec<String> {
+        self.prefixes.iter().cloned().collect()
+    }
+}
+
+/// Read face (twin-test / spine): the `WhitelistSink` stored on a state
+/// produced by `eval_lua_config_with_context` (unit E1b). Returns `None` for
+/// states produced by any other path (e.g. the bare `eval_lua_config` seam,
+/// which registers no whitelist globals).
+///
+/// The sink rides mlua app-data (`Lua::set_app_data`, state.rs :2304), which
+/// is the supported seam for stashing owned context on a state. The returned
+/// `Rc` is the SAME sink the registered closures mutate, so the words are
+/// visible after eval returns.
+pub fn whitelist_sink(lua: &Lua) -> Option<Rc<RefCell<WhitelistSink>>> {
+    lua.app_data_ref::<Rc<RefCell<WhitelistSink>>>()
+        .map(|r| Rc::clone(&r))
+}
+
+/// Register the Lua `whitelist_append` global (unit E1b, 2026-12-27).
+///
+/// Ground semantics (bootstrap.lua :34-:46):
+///  1. Iterate `list:gmatch("%S+")` — each whitespace-delimited word.
+///  2. Filter: `type(w) == 'string'` (always true for gmatch without captures,
+///     but ground checks it explicitly — bootstrap.lua :36).
+///  3. Filter: `w:match('^%a') ~= nil` — word starts with a letter
+///     (bootstrap.lua :37, LuaJIT lib_string.c str_find_aux :464-:478).
+///  4. Branch: `is_prefix` → `ffi.C.snort_whitelist_add_prefix(w)`
+///     (module_manager.cc :652-:655), else `ffi.C.snort_whitelist_append(w)`
+///     (module_manager.cc :647-:650).
+///
+/// The closure takes `mlua::Value` (NOT `String`) so a missing/nil arg
+/// arrives as `Value::Nil` BEFORE the body (mlua FromLuaMulti blanket,
+/// multi.rs :66-:80 substitutes Nil for absent slots).
+///
+/// DOCUMENT-DEFERRED: the ground's ffi.C.* sink rides Shell::allowlist_update
+/// (shell.cc :904-:916) which selects between allowlist_prefixes/internal_
+/// allowlist/allowlist based on is_prefix + bootstrapped flag (shell.cc :592).
+/// The port's sink (WhitelistSink) mirrors the is_prefix branch only; the
+/// bootstrapped-flag arm is unobservable here (config-time words always land
+/// in the main allowlist per the ground's ctor ordering shell.cc :575-:595).
+fn register_whitelist_append_global(
+    lua: &Lua,
+    sink: Rc<RefCell<WhitelistSink>>,
+) -> mlua::Result<()> {
+    // Fetch string.gmatch and string.match from the state (LuaJIT builtins,
+    // lib_string.c :527-:558 + :464-:478). Function is Clone (function.rs :101)
+    // so the handles can be shared across the closure body.
+    let string_table: Table = lua.globals().get("string")?;
+    let gmatch_fn: Function = string_table.get("gmatch")?;
+    let match_fn: Function = string_table.get("match")?;
+
+    let whitelist_fn = lua.create_function(move |_, (list, is_prefix): (Value, Option<bool>)| -> mlua::Result<()> {
+        // (1) bootstrap.lua :34 — nil check: ground does NOT explicitly check
+        // nil, but `list:gmatch(...)` would raise on a nil list. The port
+        // mirrors that by letting the gmatch call raise naturally.
+        let list_str = match list {
+            Value::String(s) => s.to_string_lossy(),
+            Value::Nil => return Err(mlua::Error::runtime("attempt to index a nil value")),
+            other => other.to_string()?,
+        };
+
+        // (2) bootstrap.lua :35 — iterate list:gmatch("%S+"). The gmatch
+        // iterator is a stateless C closure (LuaJIT lib_string.c :527-:550)
+        // holding position in upvalue 3; calling it with no args advances
+        // the iteration. mlua's FromLuaMulti blanket (multi.rs :66-:80)
+        // decodes a 0-return (nil) as Value::Nil, terminating the loop.
+        let iter = gmatch_fn.call::<Function>((list_str.clone(), "%S+"))?;
+
+        loop {
+            let word_val = iter.call::<Value>(())?;
+            let word = match word_val {
+                Value::Nil => break,
+                Value::String(s) => s.to_string_lossy(),
+                // bootstrap.lua :36 `type(w) == 'string'` — gmatch without
+                // captures always yields strings, but ground checks it.
+                other => other.to_string()?,
+            };
+
+            // (3) bootstrap.lua :36 — type check (always true for gmatch
+            // without captures, but ground's explicit check is mirrored).
+            // (4) bootstrap.lua :37 — w:match('^%a') ~= nil: word starts
+            // with a letter. LuaJIT str_find_aux (lib_string.c :464-:478)
+            // with find=0 (string.match) pushes the whole match or nil.
+            let starts_letter = match_fn
+                .call::<Option<String>>((word.clone(), "^%a"))?
+                .is_some();
+
+            if starts_letter && !word.is_empty() {
+                // (5) bootstrap.lua :38-:42 — is_prefix branch.
+                let mut sink_ref = sink.borrow_mut();
+                sink_ref.append(&word, is_prefix.unwrap_or(false));
+            }
+        }
+
+        Ok(())
+    })?;
+
+    lua.globals().set("whitelist_append", whitelist_fn)?;
+    Ok(())
+}
+
+/// Register the Lua `snort_whitelist_append` global (unit E1b, 2026-12-27).
+///
+/// Ground semantics (bootstrap.lua :48-:50): `snort_whitelist_append(list)`
+/// = `whitelist_append(list, false)`. The closure delegates to the registered
+/// `whitelist_append` global with is_prefix=false.
+fn register_snort_whitelist_append_global(lua: &Lua) -> mlua::Result<()> {
+    let whitelist_fn = lua.globals().get::<Function>("whitelist_append")?;
+    let snort_fn = lua.create_function(move |_, list: Value| -> mlua::Result<()> {
+        // bootstrap.lua :49 — whitelist_append(list, false)
+        whitelist_fn.call::<()>((list, false))?;
+        Ok(())
+    })?;
+    lua.globals().set("snort_whitelist_append", snort_fn)?;
+    Ok(())
+}
+
+/// Register the Lua `snort_whitelist_add_prefix` global (unit E1b, 2026-12-27).
+///
+/// Ground semantics (bootstrap.lua :52-:54): `snort_whitelist_add_prefix(list)`
+/// = `whitelist_append(list, true)`. The closure delegates with is_prefix=true.
+fn register_snort_whitelist_add_prefix_global(lua: &Lua) -> mlua::Result<()> {
+    let whitelist_fn = lua.globals().get::<Function>("whitelist_append")?;
+    let prefix_fn = lua.create_function(move |_, list: Value| -> mlua::Result<()> {
+        // bootstrap.lua :53 — whitelist_append(list, true)
+        whitelist_fn.call::<()>((list, true))?;
+        Ok(())
+    })?;
+    lua.globals().set("snort_whitelist_add_prefix", prefix_fn)?;
+    Ok(())
+}
+
+/// Register the Lua `get_module_version` global (unit E1b, 2026-12-27).
+///
+/// Ground semantics (bootstrap.lua :67-:69): `get_module_version(name, type)`
+/// → `ffi.C.get_module_version(name, type)` (module_manager.cc :683-:699):
+///  - null name → -1
+///  - no module + no type → -1
+///  - no module + type → 0 if api exists, else -1
+///  - module exists → api ? api->version : 0
+///
+/// The port already has the backing implementation at module_manager.rs :274
+/// (raw C-string interface). This closure bridges Lua args to the Rust fn.
+/// Stock configs do NOT call this global, but it is defined in bootstrap.lua
+/// and exported to the sandbox (bootstrap.lua :146-:169), so it is registered
+/// here for ground-faithfulness.
+fn register_get_module_version_global(lua: &Lua) -> mlua::Result<()> {
+    let get_ver_fn = lua.create_function(|_, (name, type_): (Option<String>, Option<String>)| -> mlua::Result<i32> {
+        // Convert to raw C strings (ground ffi.C.get_module_version interface).
+        let name_c = match name {
+            Some(ref s) => CString::new(s.as_str()).map_err(|e| mlua::Error::runtime(e.to_string()))?,
+            None => return Ok(-1), // ground module_manager.cc :690-:693 null name → -1
+        };
+        let type_c = type_.and_then(|s| CString::new(s).ok());
+        
+        let result = ModuleManager::get_module_version(
+            name_c.as_ptr(),
+            type_c.as_ref().map_or(std::ptr::null(), |c| c.as_ptr()),
+        );
+        Ok(result)
+    })?;
+    lua.globals().set("get_module_version", get_ver_fn)?;
+    Ok(())
+}
 
 /// The ground ESC byte: `ifstream::get() == 27` (sh-ell.cc :530). 27 == 0x1B
 /// is the first byte of a compiled Lua bytecode blob (the LUAC signature
@@ -362,6 +586,34 @@ pub fn eval_lua_config_with_context(
 
     let lua = Lua::new();
     if let Err(e) = register_include_global(&lua, Rc::clone(&ctx)) {
+        return Err(LuaConfigError::Init(path.to_string(), e.to_string()));
+    }
+
+    // Unit E1b (2026-12-27): register the whitelist family so stock configs
+    // calling snort_whitelist_append(default_whitelist) at snort_defaults.lua
+    // :1496 do not crash with "attempt to call global 'snort_whitelist_append'
+    // (a nil value)". The sink is seam-local (DOCUMENT-DEFERRED from the
+    // ground's Shell::allowlist_update at shell.cc :904-:916 — no ShellWorld
+    // handle reaches this eval seam). Ground semantics: bootstrap.lua :34-:54.
+    let whitelist_sink = Rc::new(RefCell::new(WhitelistSink::default()));
+    // Store the SAME sink on the state (mlua app-data, state.rs :2304) so the
+    // public `whitelist_sink(lua)` read face can consult the collected words
+    // after eval returns (twin-test face). The closures hold a clone of this
+    // same Rc, so app-data and the closures mutate ONE sink.
+    lua.set_app_data(Rc::clone(&whitelist_sink));
+    if let Err(e) = register_whitelist_append_global(&lua, Rc::clone(&whitelist_sink)) {
+        return Err(LuaConfigError::Init(path.to_string(), e.to_string()));
+    }
+    if let Err(e) = register_snort_whitelist_append_global(&lua) {
+        return Err(LuaConfigError::Init(path.to_string(), e.to_string()));
+    }
+    if let Err(e) = register_snort_whitelist_add_prefix_global(&lua) {
+        return Err(LuaConfigError::Init(path.to_string(), e.to_string()));
+    }
+    // get_module_version: bootstrap.lua :67-:69 → module_manager.cc :683-:699.
+    // Stock configs do not call it, but it is defined in bootstrap.lua and
+    // exported to the sandbox (:146-:169), so registered for ground-faithfulness.
+    if let Err(e) = register_get_module_version_global(&lua) {
         return Err(LuaConfigError::Init(path.to_string(), e.to_string()));
     }
 
