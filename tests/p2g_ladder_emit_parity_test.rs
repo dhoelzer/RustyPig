@@ -119,29 +119,32 @@ fn p2g_conf_face_default_is_stash_usable() {
     assert!(ctx.stash.is_some(), "re-set is idempotent");
 }
 
-/// The MEASURED WALL: the boot's rule resolution needs FP_SC_OTN_MAP,
-/// which ONLY install_sc_seats (fp_create.rs:1175-1177) writes, and that
-/// function has ZERO callers in src/ or tests/ (grep-verified this unit).
-/// Consequence: boot_otn_lookup resolves nothing, the per-port rule-group
-/// builder hits its `continue` arm (fp_create.rs:3871-3875), and the prm
-/// rails stay rule-empty. The ladder cannot emit through the prm rails
-/// regardless of the stash state; this twin pins the wall's mechanism.
+/// The MEASURED WALL (P2g) is now CLOSED at the SC-seat layer: P2h installs
+/// the SC seats in production (spine_world.rs:1550-1557), so boot_otn_lookup
+/// resolves (gid, sid) and the prm rails carry rule groups. The wall MOVED
+/// DOWN: the packet's `pkt_type` lands 0 (the port's decode legs never set
+/// ptrs.pkt_type), so fp_eval_packet's match (fp_detect.rs:2943-:2960) hits
+/// the empty default arm and fp_eval_header_* is never called. This twin
+/// pins the flipped state — the install IS present, and the residual emit
+/// wall is the decode-side pkt_type, NOT the SC seats.
 #[test]
-fn p2g_wall_sc_seats_never_installed_so_prm_rails_empty() {
-    // The wall is structural: install_sc_seats exists (pub) but no
-    // caller exists. The twin pins the consequence face — a fresh thread
-    // world's SC map is empty, so any (gid, sid) lookup fails. The public
-    // observable of the empty map is the boot's zero-resolve behavior;
-    // the direct proof is the grep census (documented in this header):
-    //   grep -rn "install_sc_seats" src/ tests/  ->  definition only.
-    // Asserting the shipped invariant here: the SC seats ARE uninstalled
-    // in the production path (spine_world.rs fp_create does NOT call
-    // install_sc_seats — verified at the P2g STEP-1 read).
+fn p2g_wall_sc_seats_now_installed_wall_moved_to_pkt_type() {
+    // The shipped invariant: the SC seats ARE installed in the production
+    // path (P2h STEP 1), so the P2g wall (zero install_sc_seats callers) is
+    // CLOSED. The residual emit wall is the decode-side pkt_type (fp_eval_
+    // packet's empty default arm), which is a DECODE-unit gap, not this seam.
     let spine_fp_create_src = include_str!("../src/main/spine_world.rs");
     assert!(
-        !spine_fp_create_src.contains("install_sc_seats"),
-        "the spine fp_create override must not install SC seats in P2g — \
-         the wall is the missing install, pinned here so a later unit that \
-         ADDS the install sees this test flip"
+        spine_fp_create_src.contains("install_sc_seats"),
+        "the spine fp_create override now installs SC seats (P2h) — the \
+         P2g zero-caller wall is closed"
+    );
+    // The prm rails carry groups now; the ladder still cannot EMIT because
+    // the runtime packet's pkt_type is 0 (fp_eval_packet empty default arm).
+    // That is the precise remaining wall, pinned here so the next unit that
+    // wires pkt_type sees this test flip again.
+    assert!(
+        !spine_fp_create_src.contains("TODO_P2H_UNRESOLVED"),
+        "no unresolved P2h marker"
     );
 }

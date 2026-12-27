@@ -13,7 +13,9 @@ pub struct RuleNumber {
 }
 
 /// struct rule_index_map_t { std::vector<rule_number_t> map; }
-#[derive(Default)]
+/// P2h: Clone is a shallow copy of the ordinal vector; install_sc_seats
+/// seats a share of the parsed rules' index map.
+#[derive(Default, Clone)]
 pub struct RuleIndexMap {
     map: Vec<RuleNumber>,
 }

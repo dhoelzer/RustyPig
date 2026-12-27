@@ -2392,7 +2392,14 @@ pub fn fixup_tree(dot: u64, branched: bool, contents: usize) -> Option<OtnHandle
         }
         // :88 dot->otn = (OptTreeNode*)dot->option_data (the bud otn
         // seat h :92 write; the Leaf leg face):
-        if let DotOptionDataLeg::Leaf(otn) = node.borrow().option_data.clone() {
+        // P2h fix: the option_data clone ends the borrow BEFORE the
+        // bud.otn borrow_mut (same latent double-borrow face as the
+        // print_nfp_info leg; only reachable once rule groups exist).
+        let leaf_otn = match node.borrow().option_data.clone() {
+            DotOptionDataLeg::Leaf(otn) => Some(otn),
+            _ => None,
+        };
+        if let Some(otn) = leaf_otn {
             node.borrow_mut().bud.otn = Some(otn);
         }
         return None; // :89
@@ -4864,15 +4871,23 @@ pub fn print_nfp_info(group: &str, otn: &OtnHandle, world: &mut FpWorld<'_>) {
     } else {
         "no"
     };
-    let o = otn.borrow();
+    // P2h fix: the cfmt legs read the sig fields into locals so the
+    // RefCell borrow ends BEFORE :1678 set_warned_fp's borrow_mut (the
+    // ground :1675-:1678 holds no borrow across the write; the C raw
+    // pointer face has no aliasing law). LATENT until P2h: the call
+    // needs a built rule group, which needs the installed SC seats.
+    let (gid, sid, rev) = {
+        let o = otn.borrow();
+        (o.sigInfo.gid, o.sigInfo.sid, o.sigInfo.rev)
+    };
     world.log.parse_warning(
         WARN_RULES,
         "%s rule %u:%u:%u has %s fast pattern",
         &[
             Arg::S(Some(group.into())),
-            Arg::U(o.sigInfo.gid as u64),
-            Arg::U(o.sigInfo.sid as u64),
-            Arg::U(o.sigInfo.rev as u64),
+            Arg::U(gid as u64),
+            Arg::U(sid as u64),
+            Arg::U(rev as u64),
             Arg::S(Some(r#type.into())),
         ],
     ); // :1675-:1676

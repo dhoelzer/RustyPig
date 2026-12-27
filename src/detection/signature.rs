@@ -25,7 +25,11 @@ pub struct OtnKey {
 }
 
 /// GHash otn_map stand-in (see header note).
-#[derive(Debug, Default)]
+/// P2h: Clone is a SHALLOW handle-vec clone (the entries are
+/// Rc<RefCell<OptTreeNode>>); install_sc_seats seats a share of the
+/// parsed rules' tree nodes, mirroring the ground reading the same
+/// sc->otn_map.
+#[derive(Debug, Default, Clone)]
 pub struct OtnMap {
     pub entries: Vec<OtnHandle>,
 }

@@ -1547,6 +1547,15 @@ impl SnortConfigWorld for SpineWorld {
     fn fp_create(&mut self, sc: &SnortConfig, log: &mut LogEngine) {
         // the rule-count bridge (ground fp_create.cc:1567 get_rule_count)
         crate::detection::fp_create::install_rule_count_seat(&self.rules);
+        // P2h STEP 1: install the sc->otn_map / sc->rule_index_map seats
+        // (ground fp_create.cc reads them off the shared conf: the boot's
+        // parser_get_rule_ids/OtnLookup legs ride the SAME maps the parse
+        // leg filled — one seat, two walkers). Shallow Rc-handle clones
+        // (fp_create.rs:1171-1178 the seat law).
+        crate::detection::fp_create::install_sc_seats(
+            self.rules.otn_map.clone(),
+            self.rules.rule_index_map.clone(),
+        );
         // P2f STEP 1+2: build the compiled port tables from the parsed rules
         // (ground port_table.cc:432 PortTableCompileMergePortObjects) and
         // install the FP_COMPILED_SEAT so the boot's gated legs (fp_create.rs
