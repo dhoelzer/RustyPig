@@ -204,12 +204,12 @@ fn p02_landing_identity_cascade_prefixes() {
     let land = read(&format!("{ROOT}/src/de{}ction/fp_create.rs", "te"));
     let wc = land.lines().count();
     assert_eq!(
-        wc, 4554,
-        "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED; [19l: the ser-vice-ma-p ow-ner rider walked 4511 -> 4544])"
+        wc, 4593,
+        "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED; [19l: the ser-vice-ma-p ow-ner rider walked 4511 -> 4544; P2e boot-seam rider walked 4554 -> 4593: FpBootTables Rc prm fields + fp_boot_prm_seats + build-then-wrap])"
     );
     assert_eq!(
         md5_hex(land.as_bytes()),
-        "9cc18077040a580e198af57d1578e173",
+        "e3a728cd06d4e451adfd7cf23795e4ec",
         "the lan-ding md-5 fa-ce (the wal-k fa-ce at the com-mit; MEA-S-UR-ED not g-u-e-ss-ed)"
     );
     assert_eq!(land.matches("allow(").count(), 0, "ZE-R-O ne-w all-ow at-trib-u-tes");

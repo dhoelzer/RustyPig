@@ -45,6 +45,8 @@ use crate::packet_io::sfdaq_config::SFDAQConfig;
 use crate::packet_io::trough::Trough;
 use crate::protocols::packet_manager::PacketManager;
 use crate::detection::parse_rule::RuleCoreState;
+use crate::detection::fp_create::{fp_create_fast_packet_detection, fp_boot_prm_seats, FpWorld};
+use crate::detection::fp_detect::fp_install_prm_seats;
 
 // ======================================================================
 // cc main.cc :875 signal_check() / process.cc :460 init_signals() SEAT.
@@ -1496,6 +1498,44 @@ impl SnortConfigWorld for SpineWorld {
         for ev in rules_log.out {
             self.log.out.push(ev);
         }
+    }
+
+    /// P2e STEP 1+2 (boot seam A): the REAL ported boot leg + the
+    /// FP_PRM_SEATS publish. Ground: snort_config.cc:366
+    /// fpCreateFastPacketDetection(this) -> fp_create.cc:1556; the prm
+    /// maps ride sc->prmIpRTNX/prmTcpRTNX (fp_create.cc:886-:893) and
+    /// feed prm-Find-Rule-Group (pcrm.cc:77-:113); the sopg seat rides
+    /// fp_create.cc:1366. The trait default body (snort_configp.rs:918)
+    /// stays empty for the test witnesses — the SPINE is the one world
+    /// that owns the persistent RuleCoreState the FpWorld core seat
+    /// needs (fp_create.rs:815).
+    ///
+    /// The rule-count seat bridges the ground's parse counter: ground
+    /// fp_create.cc:1567 reads get_rule_count(); the port's parse leg
+    /// bumps sc.counts.rule_count (parse_rule.rs:2011) and the spine
+    /// hands that to the boot via install_rule_count_seat (the
+    /// fp_create.rs:3688 bridge).
+    ///
+    /// DEVIATION (cited): the ground shares the prm maps in-boot; the
+    /// fp_create.rs row keeps the fp_create -> fp_detect edge OUT (the
+    /// one-home law, the FpBootTables doc), so the publish rides HERE —
+    /// fp_boot_prm_seats() reads the boot tables, fp_install_prm_seats
+    /// lands them. FLAG (not claimed): the boot's prm-map legs are
+    /// gated on the FP_COMPILED_SEAT port tables (fp_create.rs:4314/
+    /// :4323) which no production unit builds yet, so the prm legs are
+    /// None in production today and the ladder stays inert — the full
+    /// ladder needs the port-table-build unit (P2f+).
+    fn fp_create(&mut self, sc: &SnortConfig, log: &mut LogEngine) {
+        // the rule-count bridge (ground fp_create.cc:1567 get_rule_count)
+        crate::detection::fp_create::install_rule_count_seat(&self.rules);
+        let mut world = FpWorld {
+            core: &mut self.rules,
+            log,
+        };
+        let _boot_ret = fp_create_fast_packet_detection(&mut world, sc);
+        // STEP 2: publish the boot-built seats (ground :886-:893/:1366)
+        let (ip, icmp, tcp, udp, sopg) = fp_boot_prm_seats();
+        fp_install_prm_seats(ip, icmp, tcp, udp, sopg);
     }
 }
 

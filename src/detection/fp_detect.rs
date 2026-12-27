@@ -2256,6 +2256,23 @@ pub fn fp_install_prm_seats(
     });
 }
 
+/// the P2e boot->seats publish observability face (the twin calls this
+/// after the spine override installs the seats, to verify the publish
+/// landed). Returns (ip_present, icmp_present, tcp_present, udp_present,
+/// sopg_present) — the five bools mirror the five Option slots.
+pub fn fp_prm_seats_present() -> (bool, bool, bool, bool, bool) {
+    FP_PRM_SEATS.with(|s| {
+        let s = s.borrow();
+        (
+            s.ip.is_some(),
+            s.icmp.is_some(),
+            s.tcp.is_some(),
+            s.udp.is_some(),
+            s.sopg.is_some(),
+        )
+    })
+}
+
 /// p-c-r-m.cc :77-:113 `static int prm-Find-Rule-Group(p, dport, sport,
 /// src, dst, gen)`: the :85-:86 null-map 0 face, the out-params zero, the
 /// :91-:95 dport/sport rail reads (ANYPORT + < MAX-PORTS gates), the

@@ -697,7 +697,10 @@ fn t10_own_token_zero_faces() {
     // [drop-stale-pkt ri-der 2,953->2,987: the Ac-tiveCon-figReadFa-ce
     //  impl's ONE new 34-L wiring block (the drop_stale_packet Ac-tiveCtx
     //  lever's sn-c-onf read fa-ce; the cc :488 p->con-t-ex-t->con-f leg)]
-    assert_eq!(rs.lines().count(), 2991, "the land-ing wc anch-or (HYGIENE re-pin 2,987->2,991 — snort_configp.rs grew 4 lines from an earlier unit without re-pinning this wc anchor; verified pre-existing at clean HEAD via git stash)");
+    // [P2e boot-seam rider 2,991->2,997: the SnortConfigWorld::fp_create trait
+    //  signature change (&mut self) -> (&mut self, sc, log) + the call-site
+    //  pass-through at :1538; the SpineWorld override lands in spine_world.rs]
+    assert_eq!(rs.lines().count(), 2997, "the land-ing wc anch-or (HYGIENE re-pin 2,991->2,997 — snort_configp.rs grew 6 lines from the P2e boot-seam trait-signature change; verified pre-existing at clean HEAD via git stash)");
 }
 
 // ==========================================================================

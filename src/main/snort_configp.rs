@@ -909,7 +909,13 @@ pub trait SnortConfigWorld {
     fn ips_manager_verify(&mut self) {}
     /// cc :366 fpCreateFastPacketDetection (detection/fp_create.h wall;
     /// the detection/fp_config.rs FastPatternConfig REUSE cite)
-    fn fp_create(&mut self) {}
+    /// P2e: the leg gains the (sc, log) pair the real ported boot body
+    /// needs — fp_create_fast_packet_detection(world, sc) (fp_create.rs;
+    /// ground fp_create.cc :1556) — so the config path is no longer an
+    /// orphan stub. The ground call is fpCreateFastPacketDetection(this),
+    /// i.e. the config IS the sc; the world seam receives it as an argument
+    /// (the SnortConfigWorld seam has no self-back-reference to the config).
+    fn fp_create(&mut self, _sc: &SnortConfig, _log: &mut crate::log::messages::LogEngine) {}
 
     // the destroy() ladder wall legs (cc :254-:333). The C free-class
     // top-level deallocations land as the Rust drop face (field -> None
@@ -1529,7 +1535,7 @@ impl SnortConfig {
         // cc :363-:364 the comment "Need to do this after dynamic
         // detection stuff is initialized, too" + IpsManager::verify:
         w.ips_manager_verify();
-        w.fp_create(); // cc :366 fpCreateFastPacketDetection (the detection/fp_config.rs REUSE cite rides the config slot)
+        w.fp_create(self, log); // cc :366 fpCreateFastPacketDetection (P2e: the sc + log ride the leg; the detection/fp_create.rs boot body is no longer orphaned)
     }
 
     /// cc :369-:379 `void SnortConfig::post_setup()`. REAL: the

@@ -641,10 +641,19 @@ pub fn agent_offload() -> MpseAgentFace {
 
 #[derive(Default)]
 pub struct FpBootTables {
-    pub prm_ip_rtnx: Option<PortRuleMapFace>,   // sc->prmIpRTNX (h :404-ish seat, cited)
-    pub prm_icmp_rtnx: Option<PortRuleMapFace>, // :887
-    pub prm_tcp_rtnx: Option<PortRuleMapFace>,  // :888
-    pub prm_udp_rtnx: Option<PortRuleMapFace>,  // :889
+    // P2e STEP 2 (seat install): the prm rails ride the Rc face from
+    // the :886-:889 calloc seat through the :887-:890 init legs to the
+    // FP_PRM_SEATS publish (fp_detect.rs fp_install_prm_seats wants the
+    // Rc seat; the map face is not Clone -- the Rc IS the row's shared-
+    // seat law, the D4 cite re-ridden). The boot writes the Rc; the
+    // fp_boot_prm_seats read face below + the SPINE's fp_create seam
+    // (main/spine_world.rs) bridge boot -> seats (the publish is the
+    // spine override, NOT a fp_create-local fn: the one-home law keeps
+    // the fp_create -> fp_detect edge out of this row).
+    pub prm_ip_rtnx: Option<Rc<PortRuleMapFace>>, // sc->prmIpRTNX (h :404-ish seat, cited)
+    pub prm_icmp_rtnx: Option<Rc<PortRuleMapFace>>, // :887
+    pub prm_tcp_rtnx: Option<Rc<PortRuleMapFace>>, // :888
+    pub prm_udp_rtnx: Option<Rc<PortRuleMapFace>>, // :889
     pub srmm_table: Option<SrmmTableFace>,      // :1515/:1528
     pub spgmm_table: Option<SpgmmTableFace>,    // :1313
     pub sopg_table: Option<SopgTableFace>,      // :1314/:1569
@@ -675,6 +684,31 @@ pub fn fp_boot_prm_all_null() -> bool {
         let t = t.borrow();
         t.prm_ip_rtnx.is_none() && t.prm_icmp_rtnx.is_none()
             && t.prm_tcp_rtnx.is_none() && t.prm_udp_rtnx.is_none()
+    })
+}
+
+/// the P2e boot->seats publish read face (the spine override calls this
+/// after the boot, then hands the results to fp_install_prm_seats).
+/// Returns (ip, icmp, tcp, udp, sopg) — the prm_*_rtnx Rc seats + the
+/// sopg table the boot built. The prm legs are None on the zero-rule
+/// path (the early return at :4297-:4303); the spine override publishes
+/// whatever the boot left in FP_BOOT_TABLES.
+pub fn fp_boot_prm_seats() -> (
+    Option<std::rc::Rc<crate::detection::fp_create::PortRuleMapFace>>,
+    Option<std::rc::Rc<crate::detection::fp_create::PortRuleMapFace>>,
+    Option<std::rc::Rc<crate::detection::fp_create::PortRuleMapFace>>,
+    Option<std::rc::Rc<crate::detection::fp_create::PortRuleMapFace>>,
+    Option<crate::detection::fp_create::SopgTableFace>,
+) {
+    FP_BOOT_TABLES.with(|t| {
+        let tb = t.borrow();
+        (
+            tb.prm_ip_rtnx.clone(),
+            tb.prm_icmp_rtnx.clone(),
+            tb.prm_tcp_rtnx.clone(),
+            tb.prm_udp_rtnx.clone(),
+            tb.sopg_table.clone(),
+        )
     })
 }
 
@@ -1028,7 +1062,11 @@ impl SpgmmTableFace {
 /// srv; RuleGroupVector to_cli; sopg_table_t(unsigned n) { resize }
 /// get_port_group(c2s, id) has_service_search(c2s,id) }` — the rails
 /// size at the proto count, the C bounds leg returns None (:232-:236).
-#[derive(Debug, Default)]
+// P2e: Clone rides the derive (the SopgTableFace seat rides the publish
+// bridge: the Rc law for the prm rails; the sopg face is a value seat the
+// publish shares by clone -- the Vec<Option<Rc<...>>> inner faces are the
+// Rc shared seats, the clone shares them).
+#[derive(Debug, Default, Clone)]
 pub struct SopgTableFace {
     pub to_srv: Vec<Option<Rc<RefCell<RuleGroupFace>>>>,
     pub to_cli: Vec<Option<Rc<RefCell<RuleGroupFace>>>>,
@@ -3156,26 +3194,27 @@ pub fn fp_create_init_rule_map(
 /// identity PortObject twins ride the upgrade PortObject2 faces, the :-
 /// :979-:992 the-C-upgrades-them law at that record).
 pub fn fp_create_rule_maps(sc: &SnortConfig, p: &mut CompiledPortTables) {
+    // P2e STEP 2 (seat install): the ground builds each prm map IN PLACE
+    // (prmNewMap() :886-:889 then fpCreateInitRuleMap() :891-:893) and only
+    // SHARES the finished sc->prmIpRTNX seat AFTER building. The row mirrors
+    // that order: build a local value (free &mut access), fill the rails,
+    // THEN wrap the finished map in the Rc seat. Rc<T> carries NO DerefMut
+    // (shared ownership forbids in-place mutation), and the detect path only
+    // READS the rails (p-cr-m.cc :77-:113), so the immutable Rc is exact.
+    let mut ip_map = prm_new_map();
+    fp_create_init_rule_map(&mut ip_map, Some(&mut p.ip.0), Some(&mut p.ip.1), &p.ip_any);
+    let mut icmp_map = prm_new_map();
+    fp_create_init_rule_map(&mut icmp_map, Some(&mut p.icmp.0), Some(&mut p.icmp.1), &p.icmp_any);
+    let mut tcp_map = prm_new_map();
+    fp_create_init_rule_map(&mut tcp_map, Some(&mut p.tcp.0), Some(&mut p.tcp.1), &p.tcp_any);
+    let mut udp_map = prm_new_map();
+    fp_create_init_rule_map(&mut udp_map, Some(&mut p.udp.0), Some(&mut p.udp.1), &p.udp_any);
     FP_BOOT_TABLES.with(|t| {
         let tb = &mut *t.borrow_mut();
-        tb.prm_ip_rtnx = Some(prm_new_map()); // :886 (the p-cr-m calloc face)
-        tb.prm_icmp_rtnx = Some(prm_new_map()); // :887
-        tb.prm_tcp_rtnx = Some(prm_new_map()); // :888
-        tb.prm_udp_rtnx = Some(prm_new_map()); // :889
-        // :891 the IP leg (the Option unwrap cite: the seats were JUST-
-        // seated; the C never checks) — disjoint field borrows:
-        if let Some(prm) = tb.prm_ip_rtnx.as_mut() {
-            fp_create_init_rule_map(prm, Some(&mut p.ip.0), Some(&mut p.ip.1), &p.ip_any);
-        }
-        if let Some(prm) = tb.prm_icmp_rtnx.as_mut() {
-            fp_create_init_rule_map(prm, Some(&mut p.icmp.0), Some(&mut p.icmp.1), &p.icmp_any);
-        }
-        if let Some(prm) = tb.prm_tcp_rtnx.as_mut() {
-            fp_create_init_rule_map(prm, Some(&mut p.tcp.0), Some(&mut p.tcp.1), &p.tcp_any);
-        }
-        if let Some(prm) = tb.prm_udp_rtnx.as_mut() {
-            fp_create_init_rule_map(prm, Some(&mut p.udp.0), Some(&mut p.udp.1), &p.udp_any);
-        }
+        tb.prm_ip_rtnx = Some(Rc::new(ip_map)); // :886 (the p-cr-m calloc face; the Rc handle is the shared seat the publish bridges to FP_PRM_SEATS)
+        tb.prm_icmp_rtnx = Some(Rc::new(icmp_map)); // :887
+        tb.prm_tcp_rtnx = Some(Rc::new(tcp_map)); // :888
+        tb.prm_udp_rtnx = Some(Rc::new(udp_map)); // :889
     });
     let _ = sc; // the C threads sc for the prm seats ONLY (they live on
                 // the row carrier — the fp_b carrier-deviation cite)
