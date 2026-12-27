@@ -528,6 +528,21 @@ impl SpineWorld {
             Rc::new(RefCell::new(FpPacketViewImpl::from_mut(pkt)));
         let mut rt = FpRuntime::default();
         let mut ctx = FpContextSeat::default();
+        // P2g STEP 1 (ground seam): cc ips_context.cc:66 — the IpsContext
+        // ctor calls fp_set_context(*this) right after packet->context =
+        // this; the row's per-packet context is THIS FpContextSeat, so the
+        // set-context leg lands HERE: stash = Some(MpseStash::new(fp_conf
+        // .fpcfg)), otnx = Some(16-row MatchInfo), context_num = 0 (the
+        // fp_detect.rs:1484 twin). fp_clear_context (ips_context.cc:86 dtor
+        // face) rides the seat drop: the Rust owns drop stash/otnx, the
+        // clear legs are drop-to-None and the ownership drop is equivalent.
+        // MEASURED: fp_conf() (fp_detect.rs:819 FP_SEAT) has ZERO production
+        // installs — fp_install_config (fp_detect.rs:816) has no src/ caller
+        // — so the conf face is the Default FpConfigSeat (queue_limit = 0 =
+        // the stash max leg: unlimited inserts; dedup = true; num_rule_types
+        // = 0). The stash is still fully usable (MpseStash::new reads only
+        // get_queue_limit/deduplicate, fp_detect.rs:1285).
+        crate::detection::fp_detect::fp_set_context(&mut ctx);
         let mut der = DetectionEngineRuntime::default();
         // P2f STEP 3: the real ip-api validity gate (ground detection_engine.cc
         // :607 `if (!p->ptrs.ip_api.is_valid()) return false;` — the seat rides
