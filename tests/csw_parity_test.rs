@@ -435,7 +435,7 @@ fn p06_modrs_cascade_face() {
     let wired = format!("pub mod {};", gname());
     let landed = std::fs::metadata(landing_path()).is_ok();
     if landed {
-        assert_eq!(m.lines().count(), 43, "the POST-IN-ST-ALL cas-ca-de (row 96: 23 -> 24; 19o: e-vent-tra-ce ow-ner TU GENUINE-LY NEW; 19n: de-tec-t ow-ner TU 21 -> 22; rows 1033, 1034, 1039; alert-fire unit: the ma-t-cher wir-ing line rode 41 -> 43)");
+        assert_eq!(m.lines().count(), 44, "the POST-IN-ST-ALL cas-ca-de (row 96: 23 -> 24; 19o: e-vent-tra-ce ow-ner TU GENUINE-LY NEW; 19n: de-tec-t ow-ner TU 21 -> 22; rows 1033, 1034, 1039; alert-fire unit: the ma-t-cher wir-ing line rode 41 -> 43)");
         assert!(m.contains(&wired), "the ONE N-E-W wir-ing li-ne PRE-S-ENT");
         let tag_line = m
             .lines()

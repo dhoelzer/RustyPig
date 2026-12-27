@@ -41,3 +41,4 @@ pub mod detection_buf; // row 1034 — detection/detection_buf.h (70 L)
 pub mod pattern_match_data; // row 1039 — detection/pattern_match_data.h (166 L)
 
 pub mod matcher; // alert-fire fix — proto/port-only rule matcher leg
+pub mod mpse_from_rules; // P2a — engine-from-rules compile seam (literal_contents_by_rule → AcfMpse)
