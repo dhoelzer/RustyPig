@@ -317,6 +317,13 @@ pub struct MpseFace {
     pub agent: Option<MpseAgentFace>,  // :58 era `MpseAgent*` seat (the create legs store it for the unlanded compile legs; cited)
     pub neg_lists: Vec<(u64, Vec<Rc<RefCell<NcListNode>>>)>, // the :650 era `std::vector<void*> neg_list` twin the unlanded compile legs own; the row stores per-tree seats
     pub trees: Vec<u64>,              // the :648 era `std::vector<void*> tree` twin (the create_tree seats)
+    /// P2u per-pattern PMX seat record — the ground acsmx2.cc:811-:812
+    /// twin: acsmAddPattern2 seats `plist->negative = negative` (:811) +
+    /// `plist->udata = user` (:812) per pattern (the head-insert into
+    /// acsmPatterns :814-:819 — the Vec push order cited). The prep arm
+    /// (:1632) walks this record through the agent slots (the
+    /// acsmBuildMatchStateTrees2 walk twin, acsmx2.cc:852-:881).
+    pub pattern_seats: Vec<(Rc<RefCell<Pmx>>, bool)>,
 }
 
 impl MpseFace {
@@ -327,13 +334,21 @@ impl MpseFace {
         &mut self,
         _pattern: &[u8],
         _pattern_len: u32,
-        _desc: (bool, bool, bool, bool, u16),
-        _pmx: Rc<RefCell<Pmx>>,
+        desc: (bool, bool, bool, bool, u16),
+        pmx: Rc<RefCell<Pmx>>,
     ) {
         // mpse_batch/mpse.cc era: `++num_patterns`-adjacent seat arithmetic
         // ONLY (the engine body lives in the searcher row — cited seam,
         // ZERO matcher semantics vended):
         self.pattern_count += 1;
+        // P2u seat record — the ground acsmx2.cc:811-:812 twin: the
+        // acsmAddPattern2 legs seat `plist->negative = negative` (:811) +
+        // `plist->udata = user` (:812) into the acsmPatterns list
+        // (:814-:819, the head-insert; the Vec push order cited — the
+        // prep walk reads the record, order irrelevant to the per-pattern
+        // slot drive). desc.1 = is_negated (the cc :431 arg order law:
+        // is_no_case, is_negated, ...).
+        self.pattern_seats.push((pmx, desc.1));
     }
 
     /// mpse.h :101 ``virtual int get_pattern_count() const { return 0; }``
@@ -1629,19 +1644,84 @@ pub fn get_mpse() -> Option<Rc<RefCell<MpseFace>>> {
 // :77): the engine reports ready -> counts; the row carrier counts a
 // bare carrier engine's pattern presence (the real body is the search
 //.. home, cited seam — the count rides queued-pattern existence).
-fn prep_patterns(m: &Rc<RefCell<MpseFace>>) -> bool {
-    m.borrow().pattern_count == 0 // the carrier arm: patterns queued => the engine's real prep belongs to the searcher (cited); a zero-pattern engine "succeeds" prep (the C !prep arms count compile FAILURES — the arithmetic face at :1614-:1617 NEVER fires at ZERO engines, the harness NF line)
+/// P2u: the carrier arm drives the engine's tree-build chain through the
+/// agent slots — the ground ac_full.cc:96-:97 twin: `prep_patterns(Snort-
+/// Config* sc) override { return acsmCompile2(sc, obj); }` -> acsmx2.cc:
+/// :971-:978 `acsmCompile2` -> `_acsmCompile2` (:973) then, `if (acsm-
+/// ->agent)` (:976), `acsmBuildMatchStateTrees2(sc, acsm)` (:977). The
+/// ground walk (acsmx2.cc:852-:881) reads the per-pattern seat record
+/// (the acsmAddPattern2 udata/negative seats, :811-:812): negative ->
+/// `agent->negate_list(udata, &neg_list)` (:866), else `agent->build_
+/// tree(sc, udata, &rule_option_tree)` (:870); then the per-state null-id
+/// finalize `agent->build_tree(sc, nullptr, &rule_option_tree)` (:878).
+/// The row drive: negative -> agent.add_neg (the :650 neg-list seat),
+/// else agent.create_tree (the :3009 pmx_create_tree face -> the :3029
+/// rn_rule_data read + :3033 root seat + :3036 otn_create_tree walk);
+/// the null-id finalize arm lands only when at least one seat built a
+/// tree (the :877 `if (MatchList[i])` guard — a zero-seat state has no
+/// rule_option_tree to finalize; the ground never calls null-id on an
+/// empty state). The ground's per-state slot model (ONE rule_option_tree
+/// slot per MatchList state, every build_tree call accumulating into it,
+/// acsmx2.cc:870 + :878) lands as ONE tree_slot for the carrier engine
+/// (the row's single-state carrier; cited). Returns false only on a slot
+/// failure (the C's compile-failure count arm, fp_utils.cc:705-:708).
+fn prep_patterns(sc: &SnortConfig, m: &Rc<RefCell<MpseFace>>) -> bool {
+    let agent = m.borrow().agent;
+    let seats: Vec<(Rc<RefCell<Pmx>>, bool)> = m.borrow().pattern_seats.clone();
+    let mut ok = true;
+    let mut rail: NcRail = Vec::new(); // the acsmx2.cc:866 per-state neg_list twin
+    if let Some(agent) = agent {
+        // the ground's single per-state tree slot (MatchList[i]->
+        // rule_option_tree, acsmx2.cc:870/:878 — the accumulate face):
+        let mut tree_slot: Option<u64> = None;
+        for (pmx, negative) in seats.iter() {
+            if *negative {
+                // acsmx2.cc:866 negate_list twin: the :2981 add_patrn_to_
+                // neg_list face (the insert(0) rail, the C head-insert
+                // order law cited at the :2981 home).
+                if (agent.add_neg)(pmx.clone(), &mut rail) != 0 {
+                    ok = false;
+                }
+                continue;
+            }
+            // acsmx2.cc:870 build_tree twin: the agent create_tree slot
+            // (the :3040/:3049 wrappers -> :3009 pmx_create_tree: the
+            // :3029 rn_rule_data read + :3033 root seat + :3036
+            // otn_create_tree walk, accumulating into the slot).
+            if (agent.create_tree)(sc, Some(pmx.clone()), &mut tree_slot) != 0 {
+                ok = false;
+            }
+        }
+        // acsmx2.cc:877-:878 the null-id finalize arm (the :877
+        // `if (MatchList[i])` guard: only a state that built a tree
+        // finalizes; the :3015-:3024 null-id face -> finalize_detection_
+        // option_tree over the accumulated token).
+        if tree_slot.is_some() {
+            let t = tree_slot.expect("checked above");
+            m.borrow_mut().trees.push(t);
+            // the neg_list seat lands under the tree token (the ground's
+            // per-state MatchList neg_list; the rail rides the MpseFace
+            // seat — the neg_list_free slot frees it at teardown).
+            m.borrow_mut().neg_lists.push((t, std::mem::take(&mut rail)));
+            let _ = (agent.create_tree)(sc, None, &mut tree_slot);
+        }
+    }
+    ok
 }
 
 /// fp_utils.cc :699-:722 the compile_mpse worker body (the set_inst-
 /// ance_id leg REUSES the 19b dot home thread seat; the s_mutex lock
-/// arms single-thread replay, cited) — the return rides the count.
-pub fn compile_mpse(world: &mut FpWorld<'_>) -> u32 {
+/// arms single-thread replay, cited) — the return rides the count. The
+/// sc leg rides the C's `compile_mpse(SnortConfig* sc, unsigned id,
+/// unsigned* count)` shape (fp_utils.cc:699) — P2u: the sc threads into
+/// prep_patterns (the ground `m->prep_patterns(sc)` call, fp_utils.cc:
+/// :705, ac_full.cc:96-:97 takes sc).
+pub fn compile_mpse(world: &mut FpWorld<'_>, sc: &SnortConfig) -> u32 {
     crate::detection::detection_options::dot_set_instance_id(0); // thread.h seat via the landed home (the C set_instance_id(id))
     let _ = world;
     let mut c: u32 = 0;
     while let Some(m) = get_mpse() {
-        if !prep_patterns(&m) {
+        if !prep_patterns(sc, &m) {
             // :705-:708: get_debug_mode print_info cite seam (the
             // debug-mode arm; the print body = the searcher row):
             c += 1;
@@ -1657,11 +1737,11 @@ pub fn compile_mpse(world: &mut FpWorld<'_>) -> u32 {
 pub fn compile_mpses(world: &mut FpWorld<'_>, sc: &SnortConfig, parallel: bool) -> u32 {
     let max = if parallel { sc.num_slots } else { 1 };
     if max <= 1 {
-        return compile_mpse(world);
+        return compile_mpse(world, sc);
     }
     let mut total: u32 = 0;
     for _ in 0..max {
-        total += compile_mpse(world); // the joined-thread sum face (serial replay; the mutex-protected *count += c face lands via the local sums, cited)
+        total += compile_mpse(world, sc); // the joined-thread sum face (serial replay; the mutex-protected *count += c face lands via the local sums, cited)
     }
     total
 }
