@@ -1375,15 +1375,98 @@ impl InspectorManager {
     }
 
     /// `get_service_inspector` (by protocol id) (inspector_manager.h:114).
-    pub fn get_service_inspector_by_protocol(_proto_id: u32) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    ///
+    /// Ground cc:1207-1213 (verbatim):
+    /// ```text
+    /// Inspector* InspectorManager::get_service_inspector(const SnortProtocolId protocol_id)
+    /// {
+    ///     InspectionPolicy* pi = get_inspection_policy();
+    ///     assert(pi and pi->service_group);
+    ///     auto g = pi->service_group->inspector_cache_by_id.find(protocol_id);
+    ///     return (g != pi->service_group->inspector_cache_by_id.end()) ? g->second : nullptr;
+    /// }
+    /// ```
+    ///
+    /// CITED-DEV (P3n): the ground reads `pi->service_group` — the port's
+    /// `InspectionPolicy.service_group` is the PERMANENTLY UNWIRED
+    /// `Option<()>` seam (policy.rs:129; P3j refutation #1: never
+    /// `Some(())`, no pub push/add face), so the read face takes the
+    /// ServicePig from the test-only SERVICE_PIG seat (the
+    /// install_test_group precedent, P3j). An empty seat is the ground's
+    /// `assert(pi and pi->service_group)` read as the port's defensive
+    /// null bail (the already-instantiated-assert posture, cc:1350 leg).
+    /// Parameter type: the ground h:114 `const SnortProtocolId` = the
+    /// port's u16 alias (target_based/snort_protocols.rs:14) — the stub's
+    /// u32 was the placeholder shape; the cache key is SnortProtocolId
+    /// (cc:1012), so a u32 leg would silently truncate.
+    pub fn get_service_inspector_by_protocol(
+        proto_id: crate::target_based::snort_protocols::SnortProtocolId,
+    ) -> *mut c_void {
+        // cc:1210-1212 `auto g = ...find(protocol_id); return (g != end)
+        // ? g->second : nullptr;` — the HashMap get/unwrap_or-null shape.
+        SERVICE_PIG
+            .with(|seat| {
+                let pig: Option<*mut ServicePig> = *seat.borrow();
+                pig.and_then(|pig| {
+                    // SAFETY: the seat holds the Box::leak'd ServicePig
+                    // installed by install_test_service_pig (P3n); the
+                    // pointer is live for the thread's lifetime; the cache
+                    // read is a plain HashMap lookup and the pin leaves as
+                    // a raw copy (no ownership transfer — the ground's
+                    // g->second is a raw pin, cc:1012-1013).
+                    unsafe { (*pig).inspector_cache_by_id.get(&proto_id).copied() }
+                })
+                .map(|p| p as *mut c_void)
+            })
+            .unwrap_or(std::ptr::null_mut())
     }
 
     /// `get_service_inspector` (by name) (inspector_manager.h:115).
-    pub fn get_service_inspector_by_name(_name: *const i8) -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+    ///
+    /// Ground cc:1200-1205 (verbatim):
+    /// ```text
+    /// Inspector* InspectorManager::get_service_inspector(const char* s)
+    /// {
+    ///     InspectionPolicy* pi = get_inspection_policy();
+    ///     assert(pi and pi->service_group);
+    ///     auto g = pi->service_group->inspector_cache_by_service.find(s);
+    ///     return (g != pi->service_group->inspector_cache_by_service.end()) ? g->second : nullptr;
+    /// }
+    /// ```
+    ///
+    /// CITED-DEV (P3n): same unwired `pi->service_group` seam as the id
+    /// face above — the read takes the ServicePig from the test-only
+    /// SERVICE_PIG seat; empty seat = defensive null bail. The ground's
+    /// `find(s)` on the `std::string`-keyed map (cc:1014-1015) is the
+    /// port's `HashMap<String, _>::get(&str)` after the CStr decode leg.
+    pub fn get_service_inspector_by_name(name: *const i8) -> *mut c_void {
+        if name.is_null() {
+            // The ground would UB constructing a std::string from nullptr;
+            // the port bails the find-miss posture instead (defensive).
+            return std::ptr::null_mut();
+        }
+        // SAFETY: `name` is the caller's NUL-terminated C string (the
+        // ground cc:1200 `const char* s`); from_ptr reads until the NUL,
+        // valid for the caller's lifetime (RAW-POINTER LAW, get_inspector
+        // leg).
+        let key = unsafe { std::ffi::CStr::from_ptr(name) };
+        let Ok(key) = key.to_str() else {
+            // Non-UTF8: the ground's std::string map has no such arm;
+            // the port bails null (the find-miss posture).
+            return std::ptr::null_mut();
+        };
+        SERVICE_PIG
+            .with(|seat| {
+                let pig: Option<*mut ServicePig> = *seat.borrow();
+                pig.and_then(|pig| {
+                    // SAFETY: as the id face — live seat pointer, plain
+                    // HashMap lookup, raw pin out (no ownership transfer;
+                    // the ground's g->second, cc:1014-1015).
+                    unsafe { (*pig).inspector_cache_by_service.get(key).copied() }
+                })
+                .map(|p| p as *mut c_void)
+            })
+            .unwrap_or(std::ptr::null_mut())
     }
 
     /// `get_inspector` (inspector_manager.h:118).
@@ -2549,6 +2632,40 @@ thread_local! {
     /// to a Vec seat (interior mutability for push).
     static GROUPS: std::cell::RefCell<Vec<*mut PolicyInspectorGroup>> =
         const { std::cell::RefCell::new(Vec::new()) };
+
+    /// P3n service-pig read seat — the port's twin of the ground's
+    /// `pi->service_group` pointer read (cc:1202/:1210). The ground's
+    /// InspectionPolicy.service_group is the port's PERMANENTLY UNWIRED
+    /// `Option<()>` seam (policy.rs:129; P3j refutation #1), so the
+    /// get_service_inspector read faces (cc:1200-1213) take the pig from
+    /// here instead: a single Option<*mut ServicePig> (the ground's seat
+    /// is exactly ONE pointer, not a vector — one live service group per
+    /// inspection policy). None = the ground's assert-bail arm (the port
+    /// reads it as the defensive null bail). install_test_service_pig is
+    /// the test-only installer (install_test_group precedent, P3j).
+    static SERVICE_PIG: std::cell::RefCell<Option<*mut ServicePig>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// P3n test-only installer — parks a Box::leak'd ServicePig in the
+/// SERVICE_PIG seat and returns it. The ground has no equivalent (the
+/// pig is created by the config parser's create_service_group, cc:1187,
+/// and read through `pi->service_group`); the port's seam is unwired, so
+/// the test injects the pig here to exercise the cc:1200-1213 read faces
+/// (install_test_group precedent, P3j, :2824).
+pub fn install_test_service_pig() -> &'static mut ServicePig {
+    // SAFETY: fresh heap ServicePig; ownership parked in the thread-local
+    // SERVICE_PIG seat for the thread's lifetime (the install_test_group
+    // Box::leak idiom, P3j). The seat is a single-Option (the ground's
+    // one-pointer seat shape); a second install replaces the first, which
+    // is a test-harness leak (the ground's pigs are config-parser-owned).
+    let pig = Box::leak(Box::new(ServicePig::new()));
+    SERVICE_PIG.with(|seat| *seat.borrow_mut() = Some(pig));
+    // SAFETY: `pig` was just Box::leak'd and parked in the seat; the
+    // reference is live for the thread's lifetime and read through only
+    // by the get_service_inspector faces (raw pin copies out, no
+    // ownership transfer).
+    unsafe { &mut *pig }
 }
 
 /// cc:1294-:1298 `static bool already_instantiated(PolicyInspectorGroup* pig, const char* s)`
