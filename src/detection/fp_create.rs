@@ -129,8 +129,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::detection::detection_options::{
-    add_detection_option_tree, dot_new_node, dot_node_drop, dot_node_get, free_detection_option_root,
-    print_option_tree_declare_cite, DotBud, DotNode, DotOptionDataLeg, DotOptionHost,
+    add_detection_option_tree, dot_new_node, dot_node_drop, dot_node_get, dot_root_set,
+    free_detection_option_root, print_option_tree_declare_cite, DotBud, DotNode, DotOptionDataLeg,
+    DotOptionHost,
 };
 use crate::detection::fp_utils::guess_service;
 use crate::detection::sfrim::RuleIndexMap;
@@ -3077,6 +3078,20 @@ pub fn fp_finish_rule_group(sc: &SnortConfig, pg: &Rc<RefCell<RuleGroupFace>>) -
         // guard -> the -1 face; the C DISCARDS the return value — literal,
         // the row binds it to _):
         let _ = finalize_detection_option_tree(sc, tree_slot.unwrap_or(FP_SLOT_NONE));
+        // P2j root-sync (the SEAT-MIRROR LAW closure, fp_create.rs :1707-
+        // :1739 cited at its home): the build/finalize walk above mutated
+        // ONLY the FP_ROOT_SEATS mirror (the DotRoot clone-by-value wall —
+        // 19b shipped no in-place root-bud mutation), leaving the 19b
+        // DOT_ROOTS seat at its ctor-empty face (dot_new_root :754 inserts
+        // num_children(0)). The EVAL side reads DOT_ROOTS through
+        // dot_root_get (detection_options.rs :764), so the built root bud
+        // (children + num_children) is SYNCED back under the SAME token —
+        // the one in-place write face the clone wall forces (detection_
+        // options.rs :767 dot_root_set, the seam cited at its home).
+        if let Some(t) = tree_slot {
+            let built = root_seat_with(t, |s| s.bud.clone());
+            dot_root_set(t, built);
+        }
         pg.borrow_mut().nfp_tree = tree_slot;
         has_rules = true; // :471
         pg.borrow_mut().delete_nfp_rules(); // :473 (the nfp_head = nullptr

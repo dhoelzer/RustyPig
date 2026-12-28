@@ -560,8 +560,18 @@ static TCP_DISPATCH: CodecDispatch = CodecDispatch {
         // P2i ground seam: cd_tcp.cc:276 `snort.set_pkt_type(PktType::TCP)`
         // (set immediately before the cc:293 `return true`) — the typed
         // DecodeData stamp rides onto the framework ptrs.
+        // P2j ground seam: cd_tcp.cc:287-:288 `snort.sp = tcph->src_port();
+        // snort.dp = tcph->dst_port();` — in ground the codec's `snort` arg IS
+        // `p->ptrs` (packet_manager.cc:252 `decode(raw, codec_data, p->ptrs)`,
+        // the DecodeData& seat), so the port writes land on the framework ptrs
+        // directly. The Rust twin carries a row-scoped TcpDecodeData, so the
+        // adapter copies the ports back onto the framework ptrs on decode
+        // success — the ladder's fp_eval_header_tcp port lookup (fp_detect.rs
+        // :1095/:1112 `p->ptrs.sp`/`p->ptrs.dp`) reads them from there.
         if ok {
             ptrs.set_pkt_type(pkt_type_from_ord(snort.pkt_type));
+            ptrs.sp = snort.sp;
+            ptrs.dp = snort.dp;
         }
         ok
     },
@@ -628,8 +638,15 @@ static UDP_DISPATCH: CodecDispatch = CodecDispatch {
         // (constant UDP; the port UdpDecodeData carries no pkt_type slot —
         // the module doc pins it as document-only) — the adapter stamps the
         // framework ptrs on success, mirroring the ground set-before-return.
+        // P2j ground seam: cd_udp.cc:434-:435 `snort.sp = src_port; snort.dp
+        // = dst_port;` — ground's codec `snort` arg IS `p->ptrs` (the
+        // DecodeData& seat, packet_manager.cc:252), so the port writes land on
+        // the framework ptrs directly; the row-scoped UdpDecodeData ports copy
+        // back here on success (the ladder's udp port lookup reads ptrs.sp/dp).
         if ok {
             ptrs.set_pkt_type(PktType::Udp);
+            ptrs.sp = snort.sp;
+            ptrs.dp = snort.dp;
         }
         ok
     },

@@ -282,10 +282,30 @@ impl SpineWorld {
         loop {
             match reader.next_record() {
                 Ok(Some(rec)) => {
+                    // cc packet_manager.cc :242 `p->pkth = pkthdr;` + analyzer.cc
+                    // :433 `const DAQ_PktHdr_t* pkthdr = daq_msg_get_pkthdr(msg);` —
+                    // the DAQ packet header rides on the Packet (ts/pktlen legs).
+                    // The read-mode twin: the pcap record header fields (pcap_read.rs
+                    // :149-:152 ts_sec/ts_usec/wirelen). The seat lives the WHOLE
+                    // packet-processing window (the ground daq_msg owns it until the
+                    // analyzer.cc :411 finalize nullptr). The MEASURED wall this
+                    // lands: the port's pkth was null -> pkth_ts() {0,0} matched the
+                    // default last_check.ts -> was_evaluated (detection_options.cc
+                    // :305-:307 ts gate) returned TRUE on the FIRST eval and every
+                    // node short-circuited at :497 (result=0) — the leaf/match leg
+                    // was unreachable. The real ts makes the gate discriminate.
+                    // DECLARED BEFORE the Packet so the header OUTLIVES it (drop
+                    // order: Packet first, pkth second — the raw-ptr seat never
+                    // dangles past the processing window).
+                    let mut pkth = crate::detection::ips_context::DAQ_PktHdr_t::default();
+                    pkth.ts_sec = rec.ts_sec as i64;
+                    pkth.ts_usec = rec.ts_usec as i64;
+                    pkth.pktlen = rec.wirelen;
                     // Allocate a packet through the PacketManager, then decode it.
                     // Ground: main_read() -> PacketManager::decode
                     // (packet_manager.cc :226) walks the codec dispatch ladder.
                     let mut pkt = self.packet_manager.alloc(rec.data, linktype as u16);
+                    pkt.pkth = std::ptr::addr_of!(pkth);
                     self.packet_manager.decode(&mut pkt, false);
 
                     // ---- Ground process_daq_pkt_msg tail (analyzer.cc :431-:484) ----

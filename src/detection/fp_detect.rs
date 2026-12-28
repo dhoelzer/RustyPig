@@ -2465,7 +2465,8 @@ fn fp_batch_search(
 ///   order = (D7) cite), the :909 cursor-buffer batch leg,
 ///   PMT-FILE (:914-:927): the srvc gate + the file-data seat.
 fn fp_search(rt: &mut FpRuntime, ctx: &mut FpContextSeat, port_group: &RuleGroupFace, p: &FpPacketHandle, srvc: bool) -> i32 {
-    p.borrow_mut().set_packet_flags(p.borrow().packet_flags() | PKT_FAST_PAT_EVAL); // :857
+    let fl = p.borrow().packet_flags();
+    p.borrow_mut().set_packet_flags(fl | PKT_FAST_PAT_EVAL); // :857
 
     let gadget = p.borrow().flow_inspector_present(); // :858 `p->flow ? p->flow->gadget : nullptr`
 
@@ -2548,7 +2549,8 @@ fn fp_search(rt: &mut FpRuntime, ctx: &mut FpContextSeat, port_group: &RuleGroup
             }
         }
     }
-    p.borrow_mut().set_packet_flags(p.borrow().packet_flags() & !PKT_FAST_PAT_EVAL); // :930
+    let fl = p.borrow().packet_flags();
+    p.borrow_mut().set_packet_flags(fl & !PKT_FAST_PAT_EVAL); // :930
     0 // :931 (the walked face: fp-search NEVER returns nonzero — the :961
       //  early-return arm is UNreachable; the C's return face kept)
 }
@@ -2597,14 +2599,16 @@ fn fp_eval_fp(
     let mut curr_ip_layer: i8 = 0;                // :945 (`int8_t curr_ip_layer = 0`)
 
     if !ip_rule {
-        p.borrow_mut().set_packet_flags(p.borrow().packet_flags() & !PKT_IP_RULE); // :940-:941
+        let fl = p.borrow().packet_flags();
+        p.borrow_mut().set_packet_flags(fl & !PKT_IP_RULE); // :940-:941
     } else {
         tmp_payload = p.borrow().payload_seat(); // :947-:948 (`tmp-payload = p->data; tmp-dsize = p->dsize;`, the FIXIT-M comment kept)
         if p.borrow_mut().rebase_outer_ip(&mut curr_ip_layer) {
             // :950 `if (layer::set-outer-ip-api(p, p->ptrs.ip-api, curr-ip-layer))`
             //   + the :952-:953 data/dsize store legs folded IN the view
             //   face (cited there)
-            p.borrow_mut().set_packet_flags(p.borrow().packet_flags() | PKT_IP_RULE); // :954
+            let fl = p.borrow().packet_flags();
+            p.borrow_mut().set_packet_flags(fl | PKT_IP_RULE); // :954
         }
     }
 
@@ -2649,7 +2653,8 @@ fn fp_eval_nfp(
     if ip_rule {
         tmp_payload = p.borrow().payload_seat(); // :984-:985
         if p.borrow_mut().rebase_outer_ip(&mut curr_ip_layer) {
-            p.borrow_mut().set_packet_flags(p.borrow().packet_flags() | PKT_IP_RULE); // :989-:991 (folded legs cited at the view face)
+            let fl = p.borrow().packet_flags();
+            p.borrow_mut().set_packet_flags(fl | PKT_IP_RULE); // :989-:991 (folded legs cited at the view face)
             repeat = true; // :992
         }
     }
@@ -2688,11 +2693,13 @@ fn fp_eval_nfp(
         if ip_rule {
             if p.borrow_mut().rebase_outer_ip(&mut curr_ip_layer) {
                 // :1023-:1027 "Evaluate again with the next IP layer"
-                p.borrow_mut().set_packet_flags(p.borrow().packet_flags() | PKT_IP_RULE_2ND | PKT_IP_RULE);
+                let fl = p.borrow().packet_flags();
+                p.borrow_mut().set_packet_flags(fl | PKT_IP_RULE_2ND | PKT_IP_RULE);
             } else {
                 // :1031 "Set the data & dsize back to original values."
                 p.borrow_mut().set_payload(tmp_payload);
-                p.borrow_mut().set_packet_flags(p.borrow().packet_flags() & !(PKT_IP_RULE | PKT_IP_RULE_2ND)); // :1034
+                let fl = p.borrow().packet_flags();
+                p.borrow_mut().set_packet_flags(fl & !(PKT_IP_RULE | PKT_IP_RULE_2ND)); // :1034
                 repeat = false; // :1035
             }
         } else {
@@ -2939,7 +2946,14 @@ fn fp_eval_packet(rt: &mut FpRuntime, ctx: &mut FpContextSeat, p: &FpPacketHandl
         return; // :1223-:1224
     }
     fp_eval_header_svc(rt, ctx, p, task); // :1226
-    match p.borrow().pkt_type() {
+    // :1228-:1255 (the pkt-type switch). The scrutinee binds the COPY of the
+    //   u8 face in a scoped borrow so the Ref DROPS before the match arms run
+    //   — the arms take borrow_mut()/nested borrows on the shared handle (the
+    //   ground reads `p->pkt-type` off the raw Packet, no aliasing; the
+    //   Rust twin carries an Rc<RefCell> so the scrutinee Ref must not span
+    //   the arms or every borrow_mut arm panics "already borrowed").
+    let pkt_type = { p.borrow().pkt_type() };
+    match pkt_type {
         PKT_TYPE__IP => fp_eval_header_ip(rt, ctx, p, task),   // :1230-:1231
         PKT_TYPE__ICMP => fp_eval_header_icmp(rt, ctx, p, task), // :1234-:1235
         PKT_TYPE__TCP => fp_eval_header_tcp(rt, ctx, p, task),  // :1238-:1239

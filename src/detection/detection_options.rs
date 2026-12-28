@@ -764,6 +764,27 @@ pub fn dot_new_root(bud_num: i32, otn: Option<OtnHandle>) -> u64 {
 pub fn dot_root_get(h: u64) -> Option<DotRoot> {
     DOT_ROOTS.with(|m| m.borrow().get(&h).cloned()) // DotRoot is not Copy; the roots map is the seat map
 }
+/// P2j root-sync face (the SEAT-MIRROR LAW closure, fp_create.rs :1707-
+/// :1739 cited at its home): the row's build side mutates ONLY the
+/// FP_ROOT_SEATS mirror (the DotRoot clone-by-value wall — 19b shipped
+/// no in-place root-bud mutation), so the 19b DOT_ROOTS seat stays at
+/// its ctor-empty face (dot_new_root :754 inserts num_children(0)). The
+/// EVAL side reads DOT_ROOTS through dot_root_get (:764), so the built
+/// root bud (children + num_children) is SYNCED back HERE under the
+/// SAME token once the build/finalize walk completes — the one in-place
+/// write face the clone wall forces. cc :157-:330 (otn_create_tree) +
+/// :466-:470 (fpFinishRuleGroup) are the walk this mirrors; the sync is
+/// the Rust-only seam that closes the seat-mirror law for the eval read.
+pub fn dot_root_set(h: u64, bud: DotBud) {
+    // the mutation rides INSIDE the with() closure (the RefCell borrow is
+    // dropped when with() returns — a get_mut() escape would outlive it,
+    // the E0515 face):
+    DOT_ROOTS.with(|m| {
+        if let Some(root) = m.borrow_mut().get_mut(&h) {
+            root.bud = bud; // the in-place bud re-seat (the mirror's truth lands)
+        }
+    });
+}
 
 /// detection/treenodes.h :60-:78 `struct alignas(64) OtnState` — the
 /// profile state legs this row walks (cc :387 matches++, :682-:707,
