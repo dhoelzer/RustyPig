@@ -1,22 +1,24 @@
 // service_inspectors — ported from service_inspectors/service_inspectors.h (26 L / 1147 B, md5 42b1a8ff595a6d24b2da3c6003a857bb)
 //                                                 + service_inspectors/service_inspectors.cc (110 L / 3400 B, md5 df38bf80d7cdaf93720bdb8e97483a21)
 //
-// FACES LANDED (row 942; P3a wires the loader):
+// FACES LANDED (row 942; P3a wires the loader; P3b adds the sin_http leg):
 //   load_service_inspectors() function (h :23; cc :85-:109 — the service inspector loader)
 //     The C face calls PluginManager::load_plugins with the service_inspectors array containing
 //     sin_dns, sin_file, sin_http, sin_http2, sin_sip, sin_socks, plus many more under
-//     STATIC_INSPECTORS; the Rust face now registers the ONE landed seat (sin_dns, P3a) and
-//     mirrors the (empty) STATIC_INSPECTORS array call (cc :87).
+//     STATIC_INSPECTORS; the Rust face now registers the TWO landed seats (sin_dns, P3a;
+//     sin_http, P3b) and mirrors the (empty) STATIC_INSPECTORS array call (cc :87).
 //
-// DEVIATIONS (row 942, P3a update):
+// DEVIATIONS (row 942, P3a+P3b update):
 //   - PluginManager::load_plugins (cc :87-:94) IS LANDED (plugin_manager.rs:311) — the cc :108
 //     call now goes through. The boot call site rides spine_world.rs load_plugins (the
 //     snort.cc :139 -> plugin_manager.cc :621 leg).
-//   - Of the six cc :89-:94 extern seats, ONLY sin_dns has a landed BaseApi face (dns_api.rs,
-//     P3a — the InspectApiRecord + bridge + 'static + accessor pattern). sin_file has a
+//   - Of the six cc :89-:94 extern seats, TWO have a landed BaseApi face: sin_dns (dns_api.rs,
+//     P3a) and sin_http (http_inspect/http_api.rs, P3b — the InspectApiRecord + bridge +
+//     'static + accessor pattern; the ~28 ips_http_* keyword faces of the ground sin_http[]
+//     array land with a later unit). sin_file has a record
 //     record (file_api/file_inspect.rs:515 SIN_FILE_FLOW) but no service_inspectors-chapter
-//     BaseApi face; sin_http, sin_http2, sin_sip, sin_socks have NO landed seat — those five
-//     cc :90-:94 legs are SKIPPED in this unit (the brief: skip, do not stub-fail). The
+//     BaseApi face; sin_http2, sin_sip, sin_socks have NO landed seat — those three
+//     cc :91-:94 legs are SKIPPED in this unit (the brief: skip, do not stub-fail). The
 //     STATIC_INSPECTORS legs (cc :96-:108) are ground-measured-OFF (the 19p posture —
 //     service_inspectors.cc:65-:83 folds to an empty array + nullptr terminator without the
 //     define).
@@ -51,7 +53,13 @@ pub fn load_service_inspectors() {
     // (dns/dns_api.rs sin_dns(), P3a — the dns.cc:1418-:1422 face).
     PluginManager::load_plugins(crate::service_inspectors::dns::dns_api::sin_dns());
 
-    // cc :90-:94 — sin_file, sin_http, sin_http2, sin_sip, sin_socks: NO
+    // cc :90 — PluginManager::load_plugins(sin_http); the second landed seat
+    // (http_inspect/http_api.rs sin_http(), P3b — the http_api.cc:115- face,
+    // main head only; the ~28 ips_http_* keyword faces land with a later
+    // unit).
+    PluginManager::load_plugins(crate::service_inspectors::http_inspect::http_api::sin_http());
+
+    // cc :91-:94 — sin_file, sin_http2, sin_sip, sin_socks: NO
     // landed BaseApi face in the port (grep-verified: only the file_api
     // SIN_FILE_FLOW record exists, and it is the file-flow record, not the
     // service_inspectors-chapter seat). SKIPPED in this unit per the brief
