@@ -910,6 +910,62 @@ pub fn fp_pkt_install(p: &FpPacketHandle) {
 pub fn fp_pkt_clear() {
     FP_PKT_SEAT.with(|s| *s.borrow_mut() = None);
 }
+
+//-------------------------------------------------------------------------
+// P2w: the fired-key seat + the drain fire face.
+//
+// Route-(b) (the P2m dot ladder) owns the content fire authority and emits
+// through `rt.queue_event` = `fp_queue_event_alert` (spine_world.rs:558).
+// `fire_alerts` has NO dedup (spine_world.rs:629), so the P2b drain consumer
+// (`matcher::p2w_drain_to_fire`) must never re-fire a (gid, sid) the ladder
+// already emitted. The seat below records every (gid, sid) that passes
+// through the queue-event sink THIS packet; the drain takes (and clears) it
+// at the fire boundary. Ground shape: the stash/process dedup per rule
+// (fp_detect.cc:815-:825 `rule_tree_queue` -> `MpseStash::push`, tree dedup).
+//-------------------------------------------------------------------------
+thread_local! {
+    /// P2w: the (gid, sid) keys route-(b) fired through the queue-event sink
+    /// for the CURRENT packet. Taken (swapped out empty) by the drain, so a
+    /// stale key can never suppress a later packet's fire.
+    static P2W_FIRED_KEYS: RefCell<std::collections::HashSet<(u32, u32)>> =
+        RefCell::new(std::collections::HashSet::new());
+}
+
+/// P2w: record that (gid, sid) fired through the queue-event sink (called
+/// from `fp_queue_event_alert` — every route-(b) emit passes through it).
+pub fn p2w_note_fired(gid: u32, sid: u32) {
+    P2W_FIRED_KEYS.with(|s| {
+        s.borrow_mut().insert((gid, sid));
+    });
+}
+
+/// P2w: take (and clear) the fired-key set — the drain's dedup authority.
+pub fn p2w_take_fired_keys() -> std::collections::HashSet<(u32, u32)> {
+    P2W_FIRED_KEYS.with(|s| std::mem::take(&mut *s.borrow_mut()))
+}
+
+/// P2w drain fire face: fire ONE recorded AC match through the same
+/// packet-view logic as `fp_queue_event_alert` (the ground queue-event reads
+/// p->data off the same packet — fp_detect.cc :658 / alert_fast.cc :306),
+/// reusing the route-(b) sink face, NEVER a parallel logger. The drain only
+/// calls this for (gid, sid) keys NOT in the fired set (hard dedup vs
+/// route-(b)), and only for AC-expressible rules (window/negate rules stay
+/// on the BM recheck — matcher.rs `p2s_emit_recorded` guard 1).
+pub fn p2w_fire_recorded(msg: &str, gid: u32, sid: u32, rev: u32) {
+    let view = FP_PKT_SEAT.with(|s| s.borrow().clone());
+    match view {
+        Some(p) => {
+            let guard = p.borrow();
+            let d = guard.data();
+            crate::managers::event_manager::fire_alerts(msg, gid, sid, rev, Some(d), d.len() as u32);
+        }
+        None => {
+            // no live packet view (the drain runs before fp_pkt_clear in the
+            // dispatch, so this arm is the hermetic-test path only).
+            crate::managers::event_manager::fire_alerts(msg, gid, sid, rev, None, 0);
+        }
+    }
+}
 /// The production queue-event seat body (FpRuntime.queue_event, :1088; the
 /// ground call site is Detection-Engine::queue-event, cc detection-engine.cc
 /// :95, reached from fp_final_select_event cc :658). Fire the matched otn's
@@ -923,6 +979,10 @@ pub fn fp_queue_event_alert(otn: &OptTreeNode) -> i32 {
     // `(rt.queue_event)(&otn.borrow())`, cc :658) — the RefCell guard is held
     // by the CALLER, so the fields read straight off the reference.
     let (gid, sid, rev, msg) = (otn.sigInfo.gid, otn.sigInfo.sid, otn.sigInfo.rev, otn.sigInfo.message.clone());
+    // P2w: record the fired key so the AC-engine drain (p2w_drain_to_fire)
+    // can hard-dedup against route-(b) — fire_alerts has NO dedup
+    // (spine_world.rs:629), so the seat is the ONLY dedup authority.
+    p2w_note_fired(gid, sid);
     // Clone the live view handle (releases the seat's borrow — no deadlock),
     // then hold the view's RefCell guard through the sink call so the
     // `data()` borrow stays live (the ground queue-event reads p->data off the

@@ -526,6 +526,81 @@ pub fn p2s_emit_collected(rules: &RuleCoreState) -> Vec<Match> {
     p2s_emit_recorded(rules, &mpse::p2b_recorded_matches())
 }
 
+/// P2w: the DRAIN CONSUMER at the P2b fire boundary — the production caller
+/// the P2s emit legs were landed for.
+///
+/// Shape (ground fp_detect.cc:815-:825 `rule_tree_queue` -> `MpseStash::push`
+/// -> `MpseStash::process`): after the detect ladder ran, take the engine's
+/// recorded matches, resolve each to its rule, and fire through the SAME
+/// queue-event sink route-(b) uses (`fp_detect::p2w_fire_recorded` ->
+/// `event_manager::fire_alerts`) — never a parallel logger.
+///
+/// HARD DEDUP vs route-(b) (the no-double-fire law): route-(b) (the P2m dot
+/// ladder) already fires content rules through `rt.queue_event` =
+/// `fp_queue_event_alert`, and `fire_alerts` has NO dedup
+/// (spine_world.rs:629). Every route-(b) emit passes through
+/// `fp_queue_event_alert`, which now records the (gid, sid) in the
+/// `P2W_FIRED_KEYS` seat (fp_detect.rs). The drain takes that seat (swapping
+/// it out empty — a stale key can never suppress a later packet) and fires
+/// ONLY recorded matches whose (gid, sid) is NOT in it. Two authorities, one
+/// emit per (gid, sid): the ladder wins its own keys; the drain is the
+/// ENGINE-RULE consumer for whatever the ladder did not cover.
+///
+/// GUARDS (inherited from `p2s_emit_recorded`, matcher.rs:471-:482):
+///   1. AC-expressibility membership: window/negate rules stay on the BM
+///      recheck — the engine records their literals too (presence-only).
+///   2. Per-(gid, sid) dedup INSIDE the drain (several recorded offsets ->
+///      one fire), mirroring ground's match-tree dedup.
+///
+/// STALE-COLLECTOR HAZARD (measured): `p2b_clear_matches` has NO production
+/// caller, so `P2B_MATCH_COLLECTOR` accumulates across packets. The drain
+/// clears the collector at its boundary (after taking the recorded set), so
+/// a match recorded on packet N can never re-fire on packet N+1 — the
+/// per-packet dedup and the cross-packet clear are both required.
+///
+/// Output order follows OTN INSERTION order (same contract as
+/// `p2s_emit_recorded`). Returns the fired (gid, sid) keys for the twin.
+pub fn p2w_drain_to_fire(rules: &RuleCoreState) -> Vec<(u32, u32)> {
+    let recorded = mpse::p2b_recorded_matches();
+    let ac_ok = ac_expressible_keys(rules);
+    let fired_by_ladder = crate::detection::fp_detect::p2w_take_fired_keys();
+    let mut emitted_keys: HashSet<(u32, u32)> = HashSet::new();
+    let mut fired: Vec<(u32, u32)> = Vec::new();
+    for otn in rules.otn_map.entries.iter() {
+        let ob = otn.borrow();
+        let key = (ob.sigInfo.gid, ob.sigInfo.sid);
+        // Guard 1: only AC-expressible rules are decided by the AC set.
+        if !ac_ok.contains(&key) {
+            continue;
+        }
+        // The rule must have a recorded AC match for THIS packet.
+        if !recorded.iter().any(|m| m.gid == key.0 && m.sid == key.1) {
+            continue;
+        }
+        // Guard 2: at most one fire per (gid, sid) inside the drain.
+        if !emitted_keys.insert(key) {
+            continue;
+        }
+        // HARD DEDUP vs route-(b): the ladder already fired this key.
+        if fired_by_ladder.contains(&key) {
+            continue;
+        }
+        crate::detection::fp_detect::p2w_fire_recorded(
+            &ob.sigInfo.message,
+            ob.sigInfo.gid,
+            ob.sigInfo.sid,
+            ob.sigInfo.rev,
+        );
+        fired.push(key);
+    }
+    // STALE-COLLECTOR CLEAR: the collector has no other production clear
+    // (p2b_clear_matches has zero src/ callers — measured), so the drain
+    // owns the clear at its boundary. Without this the collector would
+    // accumulate across packets and re-fire stale matches.
+    mpse::p2b_clear_matches();
+    fired
+}
+
 /// FIX-3 (unit D2) payload start offset: ground searches the COOKED
 /// payload (detection_engine.cc:206-207 `p->data = c->buf; p->pkt =
 /// c->buf;`), so every content constraint (offset/distance/depth/within)

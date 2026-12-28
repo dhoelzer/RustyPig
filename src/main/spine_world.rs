@@ -635,6 +635,33 @@ impl SpineWorld {
         // gate is installed a few lines above), so route-(a) is alive and is
         // now the path.
         let _ = ac_ready;
+        // ------------------------------------------------------------------
+        // P2w: the DRAIN CONSUMER at the P2b fire boundary.
+        //
+        // On the production packet path the route-(b) dot ladder owns the
+        // content fire authority; the AC engine records matches into the
+        // thread-local collector (p2b_batch_fire, mpse_from_rules.rs:571)
+        // but NOTHING consumes them (measured: p2s_emit_collected has zero
+        // production callers). The drain closes that gap: drive the engine
+        // over the packet's content slice (ground's direct-drive shape,
+        // fp_immediate_group fp_detect.cc:840), resolve each recorded
+        // (gid, sid) to its rule, and fire through the SAME queue-event
+        // sink route-(b) uses — with hard dedup: every key route-(b) fired
+        // rides the P2W_FIRED_KEYS seat (fp_queue_event_alert notes it,
+        // fp_detect.rs), the drain takes (and clears) the seat and skips
+        // those keys, so the same (gid, sid) can never double-fire. The
+        // drain also clears the match collector at its boundary (the stale-
+        // collector hazard: p2b_clear_matches has no other production
+        // caller, so the collector would otherwise accumulate across
+        // packets and re-fire stale matches). AC-inexpressible rules
+        // (window/negate) are presence-only — the BM recheck stays
+        // authoritative (the depth repro's 1-alert contract).
+        // ------------------------------------------------------------------
+        if ac_ready {
+            let slice = crate::detection::matcher::content_search_slice(pkt);
+            crate::detection::mpse_from_rules::p2b_drive_search(slice);
+            crate::detection::matcher::p2w_drain_to_fire(&self.rules);
+        }
         crate::detection::fp_detect::fp_pkt_clear();
     }
 
