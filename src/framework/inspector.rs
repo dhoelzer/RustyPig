@@ -446,7 +446,7 @@ impl Inspector {
 /// Deviation (documented): the Rust face is a plain `#[repr(u32)]` enum used
 /// as a value/type-tag; the C face additionally indexes a name table and the
 /// InspectorType drives dispatch in the (not-yet-landed) InspectorVector.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u32)]
 pub enum InspectorType {
     /// config only, or data consumer (eg file_log, binder, ftp_client) — h :247

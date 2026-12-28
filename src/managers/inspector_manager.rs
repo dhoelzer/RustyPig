@@ -342,9 +342,9 @@ pub fn ph_instance_construct(
 /// - The dtor (cc:759) has an EMPTY ground body — nothing to land; the
 ///   pinned Inspector outlives the PHInstance in the ground too (freeing
 ///   lives in the Manager teardown faces, DOCUMENT-DEFERRED).
-/// - `comp` (cc:712-714, cppcheck-marked unusedFunction) is NOT landed:
-///   the port's `InspectorType` carries no Ord and the face has no caller
-///   yet (it serves the unported instantiate() sort). Leftover, later unit.
+/// - `comp` (cc:716-717) is LANDED (P3p) — the ground comparator uses
+///   `get_type()`, NOT `get_iid()` (ground cc:718 refutes the P3p brief
+///   premise). `InspectorType` now carries `PartialOrd` + `Ord` (P3p).
 /// - `disable` (cc:731) is NOT landed with this unit: the port's
 ///   `Inspector::disable()` (inspector.rs:254) is a no-arg placeholder and
 ///   the ground's `SnortConfig*` arg is unported. Leftover, later unit.
@@ -420,6 +420,24 @@ impl PHInstance {
     /// cc:725-726 `is(const char* s)` — `return !strcmp(get_key(), s);`
     pub fn is(&self, s: &str) -> bool {
         self.get_key() == s
+    }
+
+    /// cc:716-717 `comp(const PHInstance* a, const PHInstance* b)` —
+    /// `return ( a->get_type() < b->get_type() );`
+    ///
+    /// The ground cppcheck-suppress comment (cc:715) marks this as
+    /// unusedFunction; it's an entry point retained for external, conditional,
+    /// or test use (the unported instantiate() sort at cc:1300 would invoke it).
+    /// The comparator uses `get_type()`, NOT `get_iid()` (ground cc:718).
+    ///
+    /// CITED-DEV (P3p): `get_type()` returns the `InspectorType` tag, which
+    /// needs `PartialOrd` + `Ord` to compare. The port's InspectorType enum
+    /// (inspector.rs:449) already carries `#[repr(u32)]`; adding `PartialOrd, Ord`
+    /// to the derive is the faithful port of the ground's `<` operator on the
+    /// enum's ordinal value. No heap-seat invention — the comparator reads the
+    /// already-landed `get_type()` face (cc:719-720).
+    pub fn comp(a: &PHInstance, b: &PHInstance) -> bool {
+        a.get_type() < b.get_type()
     }
 }
 
