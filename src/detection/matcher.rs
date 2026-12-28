@@ -37,7 +37,9 @@
 use std::collections::HashSet;
 
 use crate::detection::fp_create::{PMD_LITERAL, PMD_NEGATED, PMD_NO_CASE, PMD_RELATIVE};
+use crate::detection::mpse_from_rules::{self as mpse, P2bMatch};
 use crate::detection::parse_rule::{LiteralContent, RuleCoreState};
+use crate::detection::signature::{OtnMap, otn_lookup};
 use crate::detection::treenodes::{OptTreeNode, RtnHandle, get_rtn_from_otn};
 use crate::framework::cursor::Cursor;
 use crate::framework::ips_option::{EvalStatus, OptionType};
@@ -422,6 +424,106 @@ pub fn content_search_slice(pkt: &Packet) -> &[u8] {
     let data = pkt.data();
     let base = payload_start(pkt).unwrap_or(0).min(data.len());
     &data[base..]
+}
+
+/// P2s: the AC-membership authority for the double-fire suppression gate.
+///
+/// The compiled AC engine (mpse_from_rules::compile_engine_from_rules) compiles
+/// EVERY non-empty literal — window/negate options included (the engine has no
+/// window concept, acsmx2.cc:1015-:1077 reads neither `negative` nor any
+/// offset/distance/depth/within) — so a recorded `(gid, sid)` proves only that
+/// the literal is PRESENT, never that a window rule is satisfied. The
+/// membership set therefore decides ONLY the [`ac_expressible`] rules; the
+/// window/negate rules keep their BM recheck authority
+/// (`match_rules_inner`'s `recheck_matches` leg, ground uniSearchReal
+/// ips_content.cc:285-:428).
+///
+/// This is the set half of ground's batch_search → rule_tree_queue →
+/// MpseStash::process shape (fp_detect.cc:815-:825): the engine's recorded
+/// matches are the pre-filter verdict for the rules it can fully express.
+///
+/// Returns the `(gid, sid)` of every rule in `rules` whose literals are all
+/// ac_expressible AND feasible — i.e. the rules the AC set may decide. Rules
+/// with window/negate options are EXCLUDED so a membership hit can never
+/// stand in for their recheck (the no-double-fire law: a window rule fires
+/// from exactly ONE leg).
+pub fn ac_expressible_keys(rules: &RuleCoreState) -> HashSet<(u32, u32)> {
+    let mut out = HashSet::new();
+    for (key, lcs) in rules.literal_contents_by_rule.iter() {
+        if !lcs.is_empty() && ac_expressible(lcs) {
+            out.insert(*key);
+        }
+    }
+    out
+}
+
+/// P2s: the AC-authority emit face — turn the engine's recorded matches into
+/// fire-leg [`Match`]es without double-firing and without misfiring window
+/// rules.
+///
+/// Ground shape (fp_detect.cc:815-:825 `rule_tree_queue` → `MpseStash::push`,
+/// drained by `MpseStash::process` into the match tree / alerts): the engine's
+/// callback records `(gid, sid, offset, literal_index)`; the stash drains them
+/// into the tree exactly once. This face is the port's drain: it reads the
+/// thread-local `P2B_MATCH_COLLECTOR` and resolves each recorded match to the
+/// rule's real `(message, gid, sid, rev)`.
+///
+/// Two guards keep it safe as a fire authority:
+///   1. AC-expressibility membership ([`ac_expressible_keys`]): the engine
+///      compiles window/negate literals too, so a recorded hit for a rule that
+///      is NOT ac_expressible is PRESENCE-only and must NOT be emitted here —
+///      those rules stay on the BM recheck (ground uniSearchReal,
+///      ips_content.cc:285-:428). Emitting a raw presence hit for a `depth:30`
+///      rule would fire it on a `depth:70` packet — the exact regression the
+///      depth repro pins.
+///   2. Dedup: the collector can hold several offsets for one `(gid, sid)` (one
+///      per matching literal occurrence); ground's stash push is per-match but
+///      the tree dedups by rule. Each `(gid, sid)` is emitted at most ONCE
+///      (the no-double-fire law).
+///
+/// Output order follows OTN INSERTION order (`rules.otn_map.entries`), NOT the
+/// AC record order — the same order [`match_rules_with_ac`] produces, so the
+/// emit leg and the ladder gate agree byte-for-byte.
+///
+/// This face has NO production caller in P2s: the engine is inert on the
+/// production packet path (`RuleGroupFace.pm_list` is empty, so
+/// `fp_batch_search`/`p2b_stash_batch` never run and the collector never
+/// fills). It is landed + twin-proven so the moment the `pm_list` wiring lands
+/// (the flagged remaining gap), the emit leg is ready and cannot double-fire.
+pub fn p2s_emit_recorded(rules: &RuleCoreState, recorded: &[P2bMatch]) -> Vec<Match> {
+    let ac_ok = ac_expressible_keys(rules);
+    // Dedup: at most one emission per (gid, sid).
+    let mut emitted: HashSet<(u32, u32)> = HashSet::new();
+    // OTN-insertion-order output (mirrors match_rules_inner's walk).
+    let mut out: Vec<Match> = Vec::new();
+    for otn in rules.otn_map.entries.iter() {
+        let ob = otn.borrow();
+        let key = (ob.sigInfo.gid, ob.sigInfo.sid);
+        // Only ac-expressible rules may be decided by the AC set; window/negate
+        // rules stay on the BM recheck (guard 1).
+        if !ac_ok.contains(&key) {
+            continue;
+        }
+        // The rule must have a recorded AC match for THIS packet.
+        if !recorded.iter().any(|m| m.gid == key.0 && m.sid == key.1) {
+            continue;
+        }
+        // Dedup (guard 2): emit each rule at most once.
+        if !emitted.insert(key) {
+            continue;
+        }
+        out.push((ob.sigInfo.message.clone(), ob.sigInfo.gid, ob.sigInfo.sid, ob.sigInfo.rev));
+    }
+    out
+}
+
+/// P2s: convenience wrapper — drain the live thread-local collector and emit.
+/// Equivalent to `p2s_emit_recorded(rules, &mpse::p2b_recorded_matches())`.
+/// The production fire path would call this after the engine drive; the
+/// emitted `Match`es feed `event_manager::fire_alerts` (the same sink the
+/// route-(b) content gate uses, spine_world.rs). No production caller in P2s.
+pub fn p2s_emit_collected(rules: &RuleCoreState) -> Vec<Match> {
+    p2s_emit_recorded(rules, &mpse::p2b_recorded_matches())
 }
 
 /// FIX-3 (unit D2) payload start offset: ground searches the COOKED
