@@ -1040,6 +1040,10 @@ impl SnortWorld for SpineWorld {
         // Ground: plugin_manager.cc:617 — load_search_engines() registers the
         // static search-engine plugins (se_ac_bnfa, se_ac_full).
         crate::search_engines::search_engines::load_search_engines();
+        // Ground: plugin_manager.cc:621 — load_service_inspectors() registers
+        // the service inspector plugins (sin_dns landed in P3a; the other five
+        // cc :90-:94 seats are not yet landed — see service_inspectors.rs).
+        crate::service_inspectors::service_inspectors::load_service_inspectors();
     }
     fn capture_plugins(&mut self) {} // cc :169 seat
     fn revert_plugins(&mut self) {} // cc :360 seat

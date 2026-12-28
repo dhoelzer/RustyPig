@@ -1,25 +1,63 @@
 // service_inspectors — ported from service_inspectors/service_inspectors.h (26 L / 1147 B, md5 42b1a8ff595a6d24b2da3c6003a857bb)
 //                                                 + service_inspectors/service_inspectors.cc (110 L / 3400 B, md5 df38bf80d7cdaf93720bdb8e97483a21)
 //
-// FACES LANDED (row 942):
-//   load_service_inspectors() function (h :23; cc :106-:109 — the service inspector loader)
+// FACES LANDED (row 942; P3a wires the loader):
+//   load_service_inspectors() function (h :23; cc :85-:109 — the service inspector loader)
 //     The C face calls PluginManager::load_plugins with the service_inspectors array containing
 //     sin_dns, sin_file, sin_http, sin_http2, sin_sip, sin_socks, plus many more under
-//     STATIC_INSPECTORS; the Rust face is a no-op placeholder (the PluginManager is not yet
-//     fully ported).
+//     STATIC_INSPECTORS; the Rust face now registers the ONE landed seat (sin_dns, P3a) and
+//     mirrors the (empty) STATIC_INSPECTORS array call (cc :87).
 //
-// DEVIATIONS (row 942):
-//   - PluginManager::load_plugins (cc :108) not landed — the PluginManager is landed as a struct at
-//     managers/plugin_manager.rs:4 but the load_plugins method is not yet implemented.
-//   - sin_dns, sin_file, sin_http, sin_http2, sin_sip, sin_socks and the STATIC_INSPECTORS array
-//     (cc :29-:58) not landed — the service inspector APIs are not yet exported from their respective
-//     modules.
+// DEVIATIONS (row 942, P3a update):
+//   - PluginManager::load_plugins (cc :87-:94) IS LANDED (plugin_manager.rs:311) — the cc :108
+//     call now goes through. The boot call site rides spine_world.rs load_plugins (the
+//     snort.cc :139 -> plugin_manager.cc :621 leg).
+//   - Of the six cc :89-:94 extern seats, ONLY sin_dns has a landed BaseApi face (dns_api.rs,
+//     P3a — the InspectApiRecord + bridge + 'static + accessor pattern). sin_file has a
+//     record (file_api/file_inspect.rs:515 SIN_FILE_FLOW) but no service_inspectors-chapter
+//     BaseApi face; sin_http, sin_http2, sin_sip, sin_socks have NO landed seat — those five
+//     cc :90-:94 legs are SKIPPED in this unit (the brief: skip, do not stub-fail). The
+//     STATIC_INSPECTORS legs (cc :96-:108) are ground-measured-OFF (the 19p posture —
+//     service_inspectors.cc:65-:83 folds to an empty array + nullptr terminator without the
+//     define).
+//   - The cc :65-:83 `service_inspectors[]` array folds to a zero-length 'static slice (the
+//     cc :82 `nullptr` terminator rides the slice length — the 19p posture), so the cc :87
+//     call is preserved verbatim as a no-entry walk.
+
+use crate::managers::plugin_manager::PluginManager;
+
+/// cc :65-:83 `const BaseApi* service_inspectors[] = { nullptr };` — the
+/// STATIC_INSPECTORS array; the ground build measures the define OFF
+/// (service_inspectors.cc:67-:80 `#ifdef STATIC_INSPECTORS` bodies absent on
+/// this face), so the array carries ONLY the cc :82 nullptr terminator, which
+/// rides the slice length (the 19p posture). The cc :87 `load_plugins` call
+/// walks it as a no-entry loop — preserved verbatim.
+static SERVICE_INSPECTORS: [&crate::framework::base_api::BaseApi; 0] = [];
 
 /// The service inspector loader (h :23 `void load_service_inspectors();`)
-/// cc :106-:109 — the implementation
-/// The C face calls `PluginManager::load_plugins` with the service_inspectors array;
-/// the Rust face is a no-op placeholder (the PluginManager is not yet fully ported).
+/// cc :85-:109 — the implementation
+/// The C face calls `PluginManager::load_plugins` for the static array, then
+/// for each of sin_dns, sin_file, sin_http, sin_http2, sin_sip, sin_socks
+/// (cc :89-:94) and the STATIC_INSPECTORS set (cc :96-:108); the Rust face
+/// registers the ONE landed seat (sin_dns — P3a) and mirrors the empty
+/// static-array call (cc :87).
 pub fn load_service_inspectors() {
-    // cc :108 — PluginManager::load_plugins(service_inspectors);
-    // no-op placeholder: the PluginManager and the service inspector APIs are not yet fully ported
+    // cc :87 — PluginManager::load_plugins(service_inspectors); the array
+    // folds to zero entries (the STATIC_INSPECTORS define measures OFF on
+    // this ground face), so the walk is a no-entry loop.
+    PluginManager::load_plugins(&SERVICE_INSPECTORS);
+
+    // cc :89 — PluginManager::load_plugins(sin_dns); the ONE landed seat
+    // (dns/dns_api.rs sin_dns(), P3a — the dns.cc:1418-:1422 face).
+    PluginManager::load_plugins(crate::service_inspectors::dns::dns_api::sin_dns());
+
+    // cc :90-:94 — sin_file, sin_http, sin_http2, sin_sip, sin_socks: NO
+    // landed BaseApi face in the port (grep-verified: only the file_api
+    // SIN_FILE_FLOW record exists, and it is the file-flow record, not the
+    // service_inspectors-chapter seat). SKIPPED in this unit per the brief
+    // (skip, do not stub-fail) — they land with their own registration units.
+
+    // cc :96-:108 — the STATIC_INSPECTORS legs: ground-measured-OFF (the 19p
+    // posture; service_inspectors.cc:67 `#ifdef STATIC_INSPECTORS` bodies
+    // absent on this face). Not ported.
 }
