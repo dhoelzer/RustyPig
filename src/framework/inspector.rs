@@ -109,6 +109,51 @@
 
 use std::os::raw::c_void;
 
+/// `Inspector` — the ground private DATA face (h :212-:218), landed as a
+/// constructible stateful object (P3g).
+///
+/// Ground fields (inspector.h:212-:218):
+///   - `const InspectApi* api = nullptr;`                 (h :213)
+///   - `std::shared_ptr<ThreadSpecificData> thread_specific_data;` (h :214) — NOT
+///     landed here; deferred to the dispatch spine's tinit sub-unit.
+///   - `std::atomic_uint* ref_count;`                      (h :215) — ground
+///     allocates `1 + ThreadConfig::get_instance_max()` cells in the ctor
+///     (cc :51-:57); the Rust seat is a `Vec<u32>` zeroed at construction
+///     (the port's atomic convention is `AtomicU32`, but the ground seat is a
+///     plain atomic ARRAY indexed by instance — a `Vec<u32>` is the safe
+///     shape; no unsafe atomic-array is invented).
+///   - `SnortProtocolId snort_protocol_id = 0;`            (h :216) — ground
+///     `using SnortProtocolId = uint16_t` (snort_protocols.h :31; the port
+///     mirrors it at src/target_based/snort_protocols.rs :14), so the seat is
+///     u16, NOT u32.
+///   - `std::string alias_name;`                           (h :217)
+///   - `uint64_t network_policy_user_id = 0;`              (h :218)
+///
+/// The PHInstance ctor (ground inspector_manager.cc :736-:758) calls
+/// `pi->set_api(icon->api)`, `pi->add_global_ref()`, `pi->set_service(...)`
+/// and `pi->set_alias_name(s)`; those four legs + `new()` are the LANDED
+/// instance methods below. The remaining static placeholder methods stay
+/// untouched (later dispatch sub-units convert them).
+pub struct Inspector {
+    /// h :213 `const InspectApi* api = nullptr;` — the API seat (null by
+    /// default; set via set_api)
+    api: *const InspectApi,
+    /// h :216 `SnortProtocolId snort_protocol_id = 0;` — the service id seat
+    /// (u16 per snort_protocols.h :31)
+    snort_protocol_id: u16,
+    /// h :217 `std::string alias_name;` — the alias name seat (empty by
+    /// default; set via set_alias_name)
+    alias_name: String,
+    /// h :218 `uint64_t network_policy_user_id = 0;`
+    network_policy_user_id: u64,
+    /// h :215 `std::atomic_uint* ref_count;` — ground cc :51-:57 allocates
+    /// `1 + ThreadConfig::get_instance_max()` cells and zeroes each; cell 0
+    /// is the global ref seat (cc :132-:136), cells `1+instance_id` the
+    /// per-thread seats (cc :126-:129). The Rust seat is a zeroed `Vec<u32>`
+    /// of the same shape (safe seat — no unsafe atomic array).
+    ref_count: Vec<u32>,
+}
+
 /// Inspection buffer struct (h :57-:70 `struct InspectionBuffer`)
 /// cc :64-:76, :103-:108, :140, :146-:147, :149, :203 — the implementation
 /// The C face has data, len, is_accumulated; the Rust face uses *mut c_void placeholders.
@@ -116,13 +161,95 @@ pub struct InspectionBuffer {
     pub _opaque: *mut c_void,
 }
 
-/// Inspector struct (h :82-:204 `class SO_PUBLIC Inspector`)
-/// cc :45-:204 — the implementation
-/// The C face has 40+ virtual methods for packet inspection, thread storage, and reload handling;
-/// the Rust face is a placeholder struct with static method placeholders.
-pub struct Inspector;
-
 impl Inspector {
+    /// Ground ctor (cc :51-:57 `Inspector::Inspector()`): allocates the
+    /// `1 + ThreadConfig::get_instance_max()` ref_count seat and zeroes each
+    /// cell. The Rust seat is a zeroed `Vec<u32>`; the length is the port's
+    /// instance-max face (module.rs :736-:745 documents get_instance_max()
+    /// == 1 in the harness ground face, so the seat is 2 cells: global + one
+    /// per-thread).
+    pub fn new() -> Self {
+        Self {
+            api: std::ptr::null(),                // h :213 `= nullptr`
+            snort_protocol_id: 0,                 // h :216 `= 0`
+            alias_name: String::new(),            // h :217 std::string default
+            network_policy_user_id: 0,            // h :218 `= 0`
+            ref_count: vec![0; 2],                // cc :51-:57 — zeroed seat
+        }
+    }
+
+    /// h :158-:159 `void set_api(const InspectApi* p) { api = p; }`
+    pub fn set_api(&mut self, p: *const InspectApi) {
+        self.api = p;
+    }
+
+    /// h :133-:134 `void set_service(SnortProtocolId snort_protocol_id_param)
+    /// { snort_protocol_id = snort_protocol_id_param; }`
+    pub fn set_service(&mut self, snort_protocol_id_param: u16) {
+        self.snort_protocol_id = snort_protocol_id_param;
+    }
+
+    /// h :166-:167 `void set_alias_name(const char* name) { alias_name = name; }`
+    pub fn set_alias_name(&mut self, name: &str) {
+        self.alias_name = name.to_string();
+    }
+
+    /// cc :132-:133 `void Inspector::add_global_ref() { ++ref_count[0]; }`
+    pub fn add_global_ref(&mut self) {
+        if let Some(cell) = self.ref_count.get_mut(0) {
+            *cell += 1;
+        }
+    }
+
+    /// cc :135-:136 `void Inspector::rem_global_ref() { --ref_count[0]; }`
+    /// — the counterpart of add_global_ref; instance method (P3g).
+    /// Deviation: saturating_sub (Rust u32 underflow guard; the ground C
+    /// face would wrap — a negative ref count is a ground bug, not a
+    /// modeled state).
+    pub fn rem_global_ref(&mut self) {
+        if let Some(cell) = self.ref_count.get_mut(0) {
+            *cell = cell.saturating_sub(1);
+        }
+    }
+
+    /// h :158-:159 `const InspectApi* get_api()` — the api seat (null by
+    /// default). Converted from static placeholder to instance method (P3g):
+    /// the ground face is a non-static member reading the private `api` seat.
+    pub fn get_api(&self) -> *const InspectApi {
+        self.api
+    }
+
+    /// h :136 `SnortProtocolId get_service() const` — the service id seat
+    pub fn get_service(&self) -> u16 {
+        self.snort_protocol_id
+    }
+
+    /// h :169-:170 `const char* get_alias_name() const` — the alias name seat
+    pub fn get_alias_name(&self) -> &str {
+        &self.alias_name
+    }
+
+    /// h :173-:174 `void get_network_policy_user_id(uint64_t& user_id) const`
+    /// — the network-policy user id seat. Deviation: the Rust face returns
+    /// the value instead of taking an out-param (Rust convention).
+    pub fn get_network_policy_user_id(&self) -> u64 {
+        self.network_policy_user_id
+    }
+
+    /// cc :121 `unsigned get_ref(unsigned i)` — the ref_count seat read.
+    /// Converted from static placeholder to instance method (P3g).
+    pub fn get_ref(&self, i: usize) -> u32 {
+        self.ref_count.get(i).copied().unwrap_or(0)
+    }
+
+    /// cc :122 `void set_ref(unsigned i, unsigned r)` — the ref_count seat
+    /// write. Converted from static placeholder to instance method (P3g).
+    pub fn set_ref(&mut self, i: usize, r: u32) {
+        if let Some(cell) = self.ref_count.get_mut(i) {
+            *cell = r;
+        }
+    }
+
     /// Disable (h :101 `virtual bool disable(SnortConfig*)`)
     pub fn disable() -> bool {
         // placeholder: the C face returns false by default
@@ -160,35 +287,19 @@ impl Inspector {
         // placeholder: the C face is a no-op by default
     }
 
-    /// Get ref (h :121 `unsigned get_ref(unsigned i)`)
-    pub fn get_ref() -> u32 {
-        // placeholder: the C face returns ref_count[i]
-        0
-    }
-
-    /// Set ref (h :122 `void set_ref(unsigned i, unsigned r)`)
-    pub fn set_ref() {
-        // placeholder: the C face sets ref_count[i] = r
-    }
-
-    /// Add ref (h :124 `void add_ref();`)
-    pub fn add_ref() {
+    /// Add ref (h :124 `void add_ref();`) — STATIC PLACEHOLDER kept; the
+    /// instance face landed separately for the data-face legs (P3g). The
+    /// ground body is `++ref_count[1+get_instance_id()]` (cc :126-:127).
+    /// Deviation: named `add_ref_placeholder` to avoid colliding with the
+    /// P3g instance method of the same ground name.
+    pub fn add_ref_placeholder() {
         // placeholder: the C face increments ref_count[1+get_instance_id()]
     }
 
-    /// Rem ref (h :125 `void rem_ref();`)
-    pub fn rem_ref() {
+    /// Rem ref (h :125 `void rem_ref();`) — STATIC PLACEHOLDER kept; the
+    /// instance face landed separately (P3g). Ground body cc :129-:130.
+    pub fn rem_ref_placeholder() {
         // placeholder: the C face decrements ref_count[1+get_instance_id()]
-    }
-
-    /// Add global ref (h :128 `void add_global_ref();`)
-    pub fn add_global_ref() {
-        // placeholder: the C face increments ref_count[0]
-    }
-
-    /// Rem global ref (h :129 `void rem_global_ref();`)
-    pub fn rem_global_ref() {
-        // placeholder: the C face decrements ref_count[0]
     }
 
     /// Is inactive (h :131 `bool is_inactive();`)
@@ -218,12 +329,6 @@ impl Inspector {
     /// Get splitter (h :153 `virtual class StreamSplitter* get_splitter(bool to_server);`)
     pub fn get_splitter() -> *mut c_void {
         // placeholder: the C face creates AtomSplitter(to_server) for IT_SERVICE
-        std::ptr::null_mut()
-    }
-
-    /// Get api (h :158-:159 `const InspectApi* get_api()`)
-    pub fn get_api() -> *mut c_void {
-        // placeholder: the C face returns api
         std::ptr::null_mut()
     }
 

@@ -126,18 +126,25 @@ fn inspector_static_methods_callable() {
     snort3::framework::inspector::Inspector::likes();
     snort3::framework::inspector::Inspector::eval();
     snort3::framework::inspector::Inspector::clear();
-    snort3::framework::inspector::Inspector::get_ref();
-    snort3::framework::inspector::Inspector::set_ref();
-    snort3::framework::inspector::Inspector::add_ref();
-    snort3::framework::inspector::Inspector::rem_ref();
-    snort3::framework::inspector::Inspector::add_global_ref();
-    snort3::framework::inspector::Inspector::rem_global_ref();
+    // P3g: get_ref/set_ref/add_global_ref/get_api converted from static
+    // placeholders to instance methods (the ground face is non-static:
+    // h :121-:122, :128, :158-:159 read/write the private data seats).
+    let mut ins = snort3::framework::inspector::Inspector::new();
+    ins.get_ref(0);
+    ins.set_ref(0, 1);
+    snort3::framework::inspector::Inspector::add_ref_placeholder();
+    snort3::framework::inspector::Inspector::rem_ref_placeholder();
+    ins.add_global_ref();
+    ins.get_api();
+    // is_inactive stays a static placeholder (h :131; not a data-face leg
+    // of P3g — later dispatch sub-units convert it).
     snort3::framework::inspector::Inspector::is_inactive();
     snort3::framework::inspector::Inspector::get_buf();
     snort3::framework::inspector::Inspector::get_buf_id();
     snort3::framework::inspector::Inspector::get_fp_buf();
     snort3::framework::inspector::Inspector::get_splitter();
-    snort3::framework::inspector::Inspector::get_api();
+    // P3g: get_api is now an instance method (h :158-:159 reads the private
+    // api seat); the instance leg was exercised above via `ins.get_api()`.
     snort3::framework::inspector::Inspector::get_name();
     snort3::framework::inspector::Inspector::is_control_channel();
     snort3::framework::inspector::Inspector::can_carve_files();
