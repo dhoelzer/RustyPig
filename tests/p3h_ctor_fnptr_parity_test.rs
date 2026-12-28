@@ -243,7 +243,9 @@ fn presence_bool_registration_unchanged_all_six_seats() {
     assert!(api.ctor.is_some(), "typed ctor seat filled");
     // The opaque slots are unchanged KD handles (null in the file seat).
     assert!(api.pinit.is_null());
-    assert!(api.dtor.is_null());
+    // P3k: the dtor seat is now typed `Option<InspectDelFunc>` (h :259,
+    // the file record's file_dtor, cc:170) — Some, not the null opaque.
+    assert!(api.dtor.is_some(), "typed dtor seat filled (P3k, cc:170)");
     assert!(api.ssn.is_null());
     assert!(api.reset.is_null());
 

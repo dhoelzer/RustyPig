@@ -59,7 +59,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use crate::framework::inspector::{InspectApi, InspectNew, Inspector, InspectorType};
+use crate::framework::inspector::{InspectApi, InspectDelFunc, InspectNew, Inspector, InspectorType};
 
 use super::file_cache_share::{FileMpEvent, deserialize_file_event, serialize_file_event};
 use super::file_config::{FILE_ID_HELP, FILE_ID_NAME};
@@ -573,6 +573,33 @@ pub unsafe extern "C" fn file_ctor(_module: *mut std::os::raw::c_void) -> *mut I
 /// this seat directly).
 pub const FILE_CTOR_SEAT: InspectNew = file_ctor;
 
+/// cc:142-:145 `static void file_dtor(Inspector* p) { delete p; }` — the
+/// typed `InspectDelFunc` twin (h :259), the symmetric counterpart of
+/// file_ctor (P3k). The Trash teardown faces reach it through
+/// `pin->get_api()->dtor(pin)` (inspector_manager.cc:825/:846/:881); the
+/// ground `delete p` == Rust `Box::from_raw` drop (the object the
+/// file_ctor producer allocated with `Box::into_raw`).
+///
+/// CITED-DEV (ownership seam): the ground `delete p` is a plain delete of
+/// the ctor's `new`d object; the port recovers the Box exactly once and
+/// drops it. The `unsafe extern "C"` surface matches the seat type
+/// (InspectDelFunc, h :259) and the house fn-ptr precedent; the unsafety
+/// is the C-boundary call convention plus the caller's obligation that
+/// `p` is a live, uniquely-owned heap Inspector produced by file_ctor.
+pub unsafe extern "C" fn file_dtor(p: *mut Inspector) {
+    // cc:142-:145 — `delete p`. SAFETY: `p` is the live heap Inspector
+    // file_ctor allocated via Box::into_raw; recovered exactly once here
+    // (the Trash faces call the dtor seat exactly once per Trash row and
+    // then `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is
+    // NOT reachable after this call).
+    drop(Box::from_raw(p));
+}
+
+/// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
+/// that the file producer IS an `InspectDelFunc` fn-ptr (the twin test
+/// reads this seat directly; the FILE_CTOR_SEAT pattern, P3h).
+pub const FILE_DTOR_SEAT: InspectDelFunc = file_dtor;
+
 /// The cc:164 `service` seat ("file") as a NUL-terminated C string.
 static FILE_SERVICE_BYTES: [std::os::raw::c_char; 5] = [
     b'f' as std::os::raw::c_char,
@@ -617,7 +644,7 @@ pub const FILE_INSPECT_API: InspectApi = InspectApi {
     tinit: std::ptr::null(),                 // cc:167 nullptr
     tterm: std::ptr::null(),                 // cc:168 nullptr
     ctor: Some(file_ctor),                   // cc:169 file_ctor — the TYPED seat (P3h)
-    dtor: std::ptr::null(),                  // cc:170 (opaque KD slot — unchanged)
+    dtor: Some(file_dtor),                   // cc:170 file_dtor — the TYPED seat (P3k)
     ssn: std::ptr::null(),                   // cc:171 nullptr
     reset: std::ptr::null(),                 // cc:172 nullptr
 };

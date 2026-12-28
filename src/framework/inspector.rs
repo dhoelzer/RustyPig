@@ -302,9 +302,19 @@ impl Inspector {
         // placeholder: the C face decrements ref_count[1+get_instance_id()]
     }
 
-    /// Is inactive (h :131 `bool is_inactive();`)
-    pub fn is_inactive() -> bool {
-        // placeholder: the C face checks if all ref_counts are 0
+    /// Is inactive (h :131 `bool is_inactive();`) — instance face (P3k):
+    /// ground cc:71-78 loops `1 + ThreadConfig::get_instance_max()` cells
+    /// and returns false on the first non-zero ref_count. The Rust seat
+    /// mirrors the loop over the landed ref_count Vec (same shape as the
+    /// cc:51-:57 allocation the ctor zeroed).
+    pub fn is_inactive(&self) -> bool {
+        // cc:73-76 — any non-zero ref cell => still in use.
+        for i in 0..=(crate::main::thread_config::ThreadConfig::get_instance_max() as usize) {
+            if self.ref_count.get(i).copied().unwrap_or(0) != 0 {
+                return false;
+            }
+        }
+        // cc:77 — all cells zero => inactive.
         true
     }
 
@@ -332,10 +342,30 @@ impl Inspector {
         std::ptr::null_mut()
     }
 
-    /// Get name (h :161 `const char* get_name() const;`)
-    pub fn get_name() -> *const std::os::raw::c_char {
-        // placeholder: the C face returns api->base.name
-        std::ptr::null()
+    /// Get name (h :161 `const char* get_name() const;`; cc:168-169 inline
+    /// `return api->base.name;`) — instance face (P3k). The Trash ctor
+    /// (inspector_manager.cc:803) keys `PluginManager::get_plugin` on this
+    /// name, so the face must read the live api seat rather than stay a null
+    /// placeholder. The ground returns `api->base.name` (a `const char*`);
+    /// the port returns the `BaseApi::name` seat (`Option<&'static str>`,
+    /// base_api.rs:56) — `None` mirrors the ground's empty/null name when the
+    /// api/base seat is unset (the port's defensive posture; the ground UBs on
+    /// a null api).
+    pub fn get_name(&self) -> Option<&'static str> {
+        let api = self.api;
+        if api.is_null() {
+            return None;
+        }
+        // SAFETY: `api` is a live InspectApi (set via set_api at
+        // ph_instance_construct cc:748 before any Trash/dump_handler path
+        // reaches here); `base` is its BaseApi prefix (h :265). Field read.
+        let base = unsafe { (*api).base };
+        if base.is_null() {
+            return None;
+        }
+        // SAFETY: `base` is a live BaseApi; `name` is an owned 'static str
+        // seat (base_api.rs:56). No ownership transfer.
+        unsafe { (*base).name }
     }
 
     /// Is control channel (h :177 `virtual bool is_control_channel() const`)
@@ -463,6 +493,15 @@ static INSPECTOR_TYPE_NAMES: [&str; 8] = [
 /// the ground's `nullptr` ctor slot (h :276) as `None`.
 pub type InspectNew = unsafe extern "C" fn(*mut std::os::raw::c_void) -> *mut Inspector;
 
+/// h :259 `typedef void (* InspectDelFunc)(Inspector*);` — the typed
+/// inspector-DESTRUCTOR fn-pointer type (P3k), the symmetric counterpart of
+/// P3h's `InspectNew`. Ground: the Trash teardown faces call
+/// `pin->get_api()->dtor(pin)` (inspector_manager.cc:825/:846/:881), where
+/// `dtor` is this fn-ptr. The arg/return are the landed P3g `Inspector`
+/// base, so — like `InspectNew` — the seat is a real typed fn-pointer, not a
+/// KD opaque handle. `Option<>` carries the ground's `nullptr` dtor slot.
+pub type InspectDelFunc = unsafe extern "C" fn(*mut Inspector);
+
 /// Inspect API struct (h :263-:280 `struct InspectApi`).
 ///
 /// The ground face carries `BaseApi base`, the `type`/`proto_bits` tags, the
@@ -511,8 +550,15 @@ pub struct InspectApi {
     /// cc:136-:140) is `None`/`Some(fn)`; house precedent for typed fn
     /// seats: mp_transport.rs:134, policy_selector.rs:41.
     pub ctor: Option<InspectNew>,
-    /// dtor (h :277) — release inspector instance
-    pub dtor: *const std::os::raw::c_void,
+    /// dtor (h :277 `InspectDelFunc dtor;`) — release inspector instance.
+    /// TYPED seat replacing the KD opaque `*const c_void` handle (P3k): the
+    /// ground calls `pin->get_api()->dtor(pin)` in the Trash teardown faces
+    /// (inspector_manager.cc:825 purge_trash, :846 empty_trash, :881
+    /// dump_handler), reading this slot off the landed `InspectApi` — the
+    /// same face P3h typed the ctor seat on. House precedent for typed fn
+    /// seats: ctor (this struct, P3h), mp_transport.rs:135, policy_selector.rs:42.
+    /// The ground `nullptr` dtor slot is `None`/`Some(fn)`.
+    pub dtor: Option<InspectDelFunc>,
     /// ssn (h :278) — get new session tracker
     pub ssn: *const std::os::raw::c_void,
     /// reset (h :279) — clear stats

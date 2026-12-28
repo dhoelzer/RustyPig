@@ -26,13 +26,20 @@
 //!   placeholders); InspectorKey::from_usage CONTEXT/INSPECT arms (cc:174-180,
 //!   no record-level user_policy_id read face — main/policy.rs:1106).
 
+use std::borrow::Cow;
+use std::cell::RefCell;
 use std::os::raw::c_void;
 use std::sync::atomic::Ordering;
 
 use crate::codecs::codec_module::{C_USAGE_CONTEXT, C_USAGE_GLOBAL, C_USAGE_INSPECT};
 use crate::file_api::file_inspect::InspectApiRecord;
 use crate::framework::inspector::{InspectApi, Inspector, InspectorType};
+use crate::framework::reload_survivor_subscriptions::warning_message;
 use crate::managers::plug_interface::{PlugContext, PlugInterface};
+use crate::managers::plugin::Plugin;
+use crate::managers::plugin_manager::PluginManager;
+use crate::main::thread_config::ThreadConfig;
+use crate::utils::cfmt::Arg;
 
 /// `PlugInspect` class (inspector_manager.cc:89-127).
 ///
@@ -504,6 +511,342 @@ impl Default for PHVector {
 }
 
 // ============================================================================
+// P3k — the Trash/purge_trash teardown cluster (cc:793-:848) + the
+// PolicyInspectorGroup::dump_handler routing face (cc:869-:889).
+//
+// GROUND (verbatim, cc:798-848):
+// ```text
+// struct Trash
+// {
+//     std::shared_ptr<Plugin> plugin = nullptr;
+//     Inspector* pin;
+//
+//     Trash(Inspector* p) :
+//         plugin(PluginManager::get_plugin(p->get_name()))
+//     { pin = p; }
+// };
+//
+// using TrashCan = list<Trash*>;
+//
+// static TrashCan s_trash;
+// static TrashCan s_trash2;
+// ```
+// ============================================================================
+
+/// cc:798-805 `struct Trash` — one trashed inspector pin + the plugin its
+/// name keys.
+pub struct Trash {
+    /// cc:799 `std::shared_ptr<Plugin> plugin = nullptr;` — the plugin the
+    /// pin's name keys in the plug_map.
+    ///
+    /// CITED-DEV (shared_ptr seam): the ground seat is a shared_ptr COPY —
+    /// `PluginManager::get_plugin` (plugin_manager.cc:882-888) returns a
+    /// `PluginPtr` copy of the map's entry, keeping the Plugin alive past
+    /// load_set churn. The port folds it to a raw `*mut Plugin`
+    /// (non-owning): the port's `PluginManager::get_plugin`
+    /// (plugin_manager.rs:682) hands out a raw pointer INTO the LOAD_SET
+    /// plug_map (plugin_manager.rs:141-148), and the shared_ptr/PluginPtr
+    /// seat is not landed. Ownership-faithful: the ground `~Trash` merely
+    /// releases the shared_ptr copy (the map/load_set owns the Plugin); the
+    /// port Trash likewise never deletes `plugin`.
+    pub plugin: *mut Plugin,
+    /// cc:800 `Inspector* pin;` — the trashed inspector pin. NOT owned by
+    /// the Trash (the api dtor seat frees it — cc:825/:846/:881).
+    pub pin: *mut Inspector,
+}
+
+impl Trash {
+    /// cc:802-804 ctor — `plugin(PluginManager::get_plugin(p->get_name()))
+    /// { pin = p; }`.
+    ///
+    /// # SAFETY
+    /// `p` must be a live heap Inspector (the ground's `new Trash(pin)`
+    /// callers pass PHInstance handler pins, cc:708 get_pin; the Trash does
+    /// NOT own the pin — the dtor seat frees it). `get_name()` reads the
+    /// pin's api/base/name seats (set at cc:748 before any Trash path);
+    /// `get_plugin` reads the LOAD_SET plug_map (null-safe: a missing map
+    /// or entry yields null). No ownership transfer in either read.
+    pub fn new(p: *mut Inspector) -> Self {
+        // SAFETY: `p` is a live heap Inspector (fn SAFETY above); get_name
+        // is a field read of the api -> base -> name seats (inspector.rs).
+        let name = unsafe { (*p).get_name() };
+        // cc:803 — `PluginManager::get_plugin(p->get_name())`. The ground
+        // keys plug_map.find on the `const char*` name; the port's get_plugin
+        // takes `&str`, so a None name (null api/base seat — the ground UBs
+        // on find(nullptr)) folds to a null plugin seat: the defensive
+        // mirror of "no plugin under this name".
+        let plugin = match name {
+            Some(n) => PluginManager::get_plugin(n),
+            None => std::ptr::null_mut(),
+        };
+        Trash { plugin, pin: p }
+    }
+}
+
+/// cc:807 `using TrashCan = list<Trash*>;`
+///
+/// CITED-DEV (list -> Vec): the port models the ground's list of raw
+/// pointers as `Vec<*mut Trash>` — `pop_front` == `remove(0)`,
+/// `emplace_back` == `push`. The can does NOT own the rows (the ground
+/// `list<Trash*>` doesn't either — purge/empty `delete t` them, cc:827/:848);
+/// the rows are heap Trash objects `Box::into_raw`'d by dump_handler
+/// (cc:884) and `Box::from_raw`'d by the drain faces exactly once. House
+/// raw-pointer-seat precedent: PHInstanceList (this file, P3i),
+/// heap_interface.rs:99.
+pub type TrashCan = Vec<*mut Trash>;
+
+thread_local! {
+    /// cc:809 `static TrashCan s_trash;` — the non-passive trash seat.
+    ///
+    /// CITED-DEV (static -> thread_local): the ground seat is a file-static
+    /// (process-global). The port's seat is thread-local per the GROUPS
+    /// seat precedent (this file, P3j): the test harness runs tests in
+    /// parallel threads and a process-global mutable seat would race; the
+    /// production flow (dump_handler queues, empty_trash/release_plugins
+    /// drain — main.cc.rs house_keeping) observes the same single-writer
+    /// behavior on the port's structural pig model.
+    static S_TRASH: RefCell<TrashCan> = const { RefCell::new(Vec::new()) };
+    /// cc:810 `static TrashCan s_trash2;` — the IT_PASSIVE trash seat.
+    static S_TRASH2: RefCell<TrashCan> = const { RefCell::new(Vec::new()) };
+}
+
+/// P3k seat face — the row count of a trash seat (`passive = true` reads
+/// cc:810 `s_trash2`, else cc:809 `s_trash`). Parity/test face.
+pub fn trash_seat_len(passive: bool) -> usize {
+    if passive {
+        S_TRASH2.with(|s| s.borrow().len())
+    } else {
+        S_TRASH.with(|s| s.borrow().len())
+    }
+}
+
+/// P3k seat face — queue a heap Trash row into a seat (the ground's
+/// `s_trash.emplace_back(t)` / `s_trash2.emplace_back(t)`, cc:886/:888;
+/// dump_handler is the production writer). The seat owns the row from here
+/// (the drain faces `Box::from_raw` it exactly once).
+pub fn push_trash(passive: bool, t: *mut Trash) {
+    if passive {
+        S_TRASH2.with(|s| s.borrow_mut().push(t));
+    } else {
+        S_TRASH.with(|s| s.borrow_mut().push(t));
+    }
+}
+
+/// The ground's `pin->get_api()->dtor(pin)` call face (cc:825 purge_trash,
+/// cc:846 empty_trash, cc:881 dump_handler), factored once for the three
+/// call sites.
+///
+/// # SAFETY
+/// `pin` must be a live heap Inspector with a seated api (cc:748). The dtor
+/// seat, when Some, frees the pin (file_dtor == `delete p`, file_inspect.cc
+/// :142-145); the pin is NOT touched after this call. The None arm skips
+/// the call the ground would make through a nullptr fn-ptr (ground
+/// UB/crash; the port's defensive posture — house precedent:
+/// ph_instance_construct's None-ctor bail, this file).
+fn trash_dtor(pin: *mut Inspector) {
+    // SAFETY: `pin` is a live heap Inspector (fn SAFETY); get_api is a
+    // field read of the api seat (inspector.rs).
+    let api = unsafe { (*pin).get_api() };
+    if api.is_null() {
+        return;
+    }
+    // SAFETY: `api` non-null (checked above); dtor is a field read (h :277).
+    let dtor = unsafe { (*api).dtor };
+    if let Some(dtor) = dtor {
+        // SAFETY: `dtor` is a live InspectDelFunc producer (file_dtor);
+        // `pin` is the live uniquely-owned heap Inspector it frees.
+        unsafe { dtor(pin) };
+    }
+}
+
+/// cc:812-831 `static void purge_trash(TrashCan& trash)` — drain the can
+/// completely: a pin still in use draws the cc:819 WarningMessage + the
+/// cc:823-824 zeroing loop, then EVERY row is dtor'd + deleted.
+///
+/// # SAFETY
+/// Each `*mut Trash` in `trash` must be a live heap Trash (dump_handler
+/// cc:884 `new Trash(pin)`), and each `t->pin` a live heap Inspector whose
+/// api seat carries a dtor slot (or None — the port skips the call the
+/// ground would make through nullptr). purge_trash CONSUMES the can: every
+/// row is `Box::from_raw`'d exactly once (the Trash) and its pin freed
+/// exactly once (through the api dtor seat). No row survives the call.
+pub fn purge_trash(trash: &mut TrashCan) {
+    // cc:813 — `while ( !trash.empty() )`
+    while !trash.is_empty() {
+        // cc:815-816 — `auto* t = trash.front(); trash.pop_front();`
+        let t = trash.remove(0);
+        // SAFETY: `t` is a live heap Trash (fn SAFETY); pin is a field read.
+        let pin = unsafe { (*t).pin };
+
+        // cc:818 — `if ( !t->pin->is_inactive() )`
+        // SAFETY: `pin` is live (fn SAFETY); is_inactive reads the ref_count
+        // seat (inspector.rs, ground cc:71-78). No ownership transfer.
+        if !unsafe { (*pin).is_inactive() } {
+            // cc:819 — WarningMessage("Inspector found in the trash is
+            // still in use: '%s'.\n", t->pin->get_api()->base.name);
+            // SAFETY: `pin` is live; get_api is a field read of the api
+            // seat; base/name are field reads of the BaseApi prefix (h :265,
+            // base_api.rs:56). No ownership transfer.
+            let api = unsafe { (*pin).get_api() };
+            let name: Option<&'static str> = if api.is_null() {
+                None
+            } else {
+                let base = unsafe { (*api).base };
+                if base.is_null() {
+                    None
+                } else {
+                    // SAFETY: `base` is a live BaseApi; `name` is an owned
+                    // 'static str seat. Field read.
+                    unsafe { (*base).name }
+                }
+            };
+            warning_message(
+                "Inspector found in the trash is still in use: '%s'.\n",
+                &[Arg::S(name.map(Cow::Borrowed))],
+            );
+
+            // cc:823-824 — `for (unsigned i = 0; i < 1+get_instance_max();
+            // ++i) t->pin->set_ref(i, 0);` (the ground comment: "if we
+            // don't do this we leak at shutdown").
+            for i in 0..=(ThreadConfig::get_instance_max() as usize) {
+                // SAFETY: `pin` is live; set_ref is a bounds-guarded cell
+                // write (inspector.rs). The port's ref_count seat is 2 cells
+                // (cc:51-:57 shape); a larger instance_max makes the extra
+                // iterations bounds no-ops (the ground allocates 1+max cells).
+                unsafe { (*pin).set_ref(i, 0) };
+            }
+        }
+
+        // cc:825 — `t->pin->get_api()->dtor(t->pin);`
+        trash_dtor(pin);
+        // cc:827 — `delete t;`
+        // SAFETY: `t` was front+pop_front'd (consumed here, exactly once);
+        // Box::from_raw recovers the dump_handler-allocated Trash and drops
+        // it. The Trash has no drop glue over `pin`/`plugin` (raw seats).
+        unsafe { drop(Box::from_raw(t)) };
+    }
+}
+
+/// cc:833-848 `static void empty_trash(TrashCan& trash)` — drain the can,
+/// but a pin still in use is RE-QUEUED to the back and the drain STOPS
+/// (the ground's early return, cc:840 — the can keeps its remaining rows
+/// for a later pass).
+///
+/// # SAFETY
+/// Same obligations as purge_trash: live heap Trash rows + live pins with
+/// seated api dtor slots. Every DELETED row is `Box::from_raw`'d exactly
+/// once; the re-queued row stays live in the can (ground cc:840
+/// `trash.emplace_back(t)`).
+pub fn empty_trash(trash: &mut TrashCan) {
+    // cc:834 — `while ( !trash.empty() )`
+    while !trash.is_empty() {
+        // cc:836-837 — `auto* t = trash.front(); trash.pop_front();`
+        let t = trash.remove(0);
+        // SAFETY: `t` is a live heap Trash (fn SAFETY); pin is a field read.
+        let pin = unsafe { (*t).pin };
+
+        // cc:839 — `if ( !t->pin->is_inactive() )`
+        // SAFETY: `pin` is live; is_inactive reads the ref_count seat.
+        if !unsafe { (*pin).is_inactive() } {
+            // cc:840-841 — `trash.emplace_back(t); return;` — re-queue at
+            // the back and STOP (the rows behind `t` stay in the can).
+            trash.push(t);
+            return;
+        }
+
+        // cc:846 — `t->pin->get_api()->dtor(t->pin);`
+        trash_dtor(pin);
+        // cc:848 — `delete t;`
+        // SAFETY: `t` was front+pop_front'd (consumed here, exactly once);
+        // Box::from_raw recovers the Trash and drops it.
+        unsafe { drop(Box::from_raw(t)) };
+    }
+}
+
+// ============================================================================
+// PolicyInspectorGroup::dump_handler (cc:869-889) — landed on the P3j
+// minimal twin below (the ground face is a static member of the pig struct;
+// the port lands it as an associated fn of PolicyInspectorGroup).
+// ============================================================================
+
+/// cc:869-889 `static void dump_handler(const PHInstance* p)` — the
+/// pig-teardown routing face: unref the handler; free it outright if now
+/// inactive; else trash it (IT_PASSIVE -> s_trash2, else s_trash).
+///
+/// Ground (verbatim, cc:869-889):
+/// ```text
+/// static void dump_handler(const PHInstance* p)
+/// {
+///     Inspector* pin = p->get_handler();
+///     if ( !pin ) return;
+///     pin->rem_global_ref();
+///     if ( pin->is_inactive() )
+///     {
+///         pin->get_api()->dtor(pin);
+///         return;
+///     }
+///     Trash* t = new Trash(pin);
+///     if ( IT_PASSIVE == p->get_type() ) s_trash2.emplace_back(t);
+///     else s_trash.emplace_back(t);
+/// }
+/// ```
+///
+/// # SAFETY
+/// `p` must be a live heap PHInstance (the ground's pig dtor iterates
+/// ilist, cc:861) whose handler pin (get_handler -> curr_iv get_pin,
+/// cc:708) is a live heap Inspector with a seated api (cc:748). The face
+/// rem_global_refs the pin (cc:874) and then either frees it through the
+/// api dtor seat (cc:881) or hands it to a Trash row (cc:884) — the pin's
+/// ownership moves to the trash seat. `p` itself is NOT freed here (the
+/// ground's pig dtor `delete p`s it after the call, cc:862 — the dtor face
+/// is out of P3k scope).
+impl PolicyInspectorGroup {
+    /// cc:869-889 — the dump_handler routing face (P3k).
+    pub fn dump_handler(p: &PHInstance) {
+        // cc:870 — `Inspector* pin = p->get_handler();`
+        // SAFETY: `p` is live (fn SAFETY); get_handler reads the curr_iv
+        // seat + the iv pin slot (field copy); the pin was Box::into_raw'd
+        // by ph_instance_construct (cc:756 arm) exactly once.
+        let pin = p.get_handler();
+
+        // cc:872-873 — `if ( !pin ) return;`
+        if pin.is_null() {
+            return;
+        }
+
+        // cc:874 — `pin->rem_global_ref();`
+        // SAFETY: `pin` is live (checked above); rem_global_ref is a
+        // bounds-guarded cell write (inspector.rs).
+        unsafe { (*pin).rem_global_ref() };
+
+        // cc:876 — `if ( pin->is_inactive() )`
+        // SAFETY: `pin` is live; is_inactive reads the ref_count seat.
+        if unsafe { (*pin).is_inactive() } {
+            // cc:880-881 — `pin->get_api()->dtor(pin); return;`
+            trash_dtor(pin);
+            return;
+        }
+
+        // cc:884 — `Trash* t = new Trash(pin);`
+        // SAFETY: `pin` is live + uniquely owned by the iv seat; the Trash
+        // does not free it (the api dtor seat does, later). Box::into_raw
+        // transfers the Trash row into the seat (the ground's emplace_back,
+        // cc:886/:888, stores the raw pointer).
+        let t = Box::into_raw(Box::new(Trash::new(pin)));
+
+        // cc:886-889 — `if ( IT_PASSIVE == p->get_type() ) s_trash2...
+        // else s_trash...` — get_type reads get_api()->inspector_type
+        // (cc:719-720); the pin is still live on this path.
+        let passive = p.get_type() == InspectorType::Passive;
+        if passive {
+            S_TRASH2.with(|s| s.borrow_mut().push(t));
+        } else {
+            S_TRASH.with(|s| s.borrow_mut().push(t));
+        }
+    }
+}
+
+// ============================================================================
 // C43 SEATS — the inspector-vector seats (cc:494-495) + the
 // PolicyInspectorGroup old-policy-id statics (cc:899-900).
 //
@@ -762,8 +1105,17 @@ impl InspectorManager {
     /// Ground: inspector_manager.cc:1149-1153.
     /// Release all inspector plugins.
     pub fn release_plugins() {
-        // Ground: PluginManager::release_plugins();
-        crate::managers::plugin_manager::PluginManager::release_plugins();
+        // cc:1151-1152 — `purge_trash(s_trash); purge_trash(s_trash2);`
+        // (P3k: the PluginManager-side release is PluginManager::release_plugins,
+        // plugin_manager.rs — a separate integration point.)
+        S_TRASH.with(|s| {
+            let mut guard = s.borrow_mut();
+            purge_trash(&mut guard);
+        });
+        S_TRASH2.with(|s| {
+            let mut guard = s.borrow_mut();
+            purge_trash(&mut guard);
+        });
     }
 
     /// `get_apis` (inspector_manager.h:72).
@@ -889,8 +1241,18 @@ impl InspectorManager {
     }
 
     /// `empty_trash` (inspector_manager.h:103).
+    /// Ground cc:1155-1159: `::empty_trash(s_trash); ::empty_trash(s_trash2);`
+    /// (P3k: the free-fn twin lives above; main.cc.rs house_keeping :920-921
+    /// drives this face).
     pub fn empty_trash() {
-        // Stub: C integration point.
+        S_TRASH.with(|s| {
+            let mut guard = s.borrow_mut();
+            empty_trash(&mut guard);
+        });
+        S_TRASH2.with(|s| {
+            let mut guard = s.borrow_mut();
+            empty_trash(&mut guard);
+        });
     }
 
     /// `get_binder` (inspector_manager.h:109).
