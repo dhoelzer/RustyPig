@@ -1321,6 +1321,470 @@ impl Default for InspectorVector {
     }
 }
 
+// ==================================================================
+// P3j — the config-side instantiate free fns (inspector_manager.cc
+// cc:1294-:1298 already_instantiated + cc:1300-:1361 instantiate) +
+// the three ParseError guards + the minimal PolicyInspectorGroup
+// twin (cc:856-:905).
+//
+// Ground shapes (verbatim, /opt/data/snort3-src/src/managers/
+// inspector_manager.cc):
+//
+// cc:1294-:1298 already_instantiated:
+//     static bool already_instantiated(PolicyInspectorGroup* pig, const char* s)
+//     {
+//         return std::any_of(pig->ilist.begin(), pig->ilist.end(),
+//             [s](const PHInstance* pi) { return pi->is(s); });
+//     }
+//
+// cc:1300-:1361 instantiate:
+//     static void instantiate(const InspectApi* api, Module* mod, SnortConfig* sc, const char* name)
+//     {
+//         assert(mod);
+//         const char* keyword = api->base.name;
+//         InspectorContext* icon = static_cast<InspectorContext*>(PluginManager::get_context(keyword));
+//         if ( !icon ) { ParseError("unknown inspector: '%s'.", keyword); return; }
+//         if ( name ) keyword = name;
+//         icon->in_play = true;
+//         NetworkPolicy* np = nullptr; InspectionPolicy* ip = nullptr;
+//         PolicyInspectorGroup* pig = nullptr;
+//         if ( Module::GLOBAL == mod->get_usage() )
+//         {
+//             assert(IT_SERVICE != api->type);
+//             pig = sc->policy_map->get_global_group();
+//             if ( already_instantiated(pig, mod->get_name()) )
+//             { ParseError("Only one %s inspector may be instantiated\n", mod->get_name()); return; }
+//         }
+//         else
+//         {
+//             np = get_network_parse_policy();
+//             if ( !np ) np = get_network_policy();
+//             assert(np);
+//             if (Module::CONTEXT == mod->get_usage()) pig = np->traffic_group;
+//             else { ip = get_inspection_policy(); assert(ip); pig = ip->service_group; }
+//         }
+//         assert(pig);
+//         PHInstance* ppi = new PHInstance(sc, mod, keyword, np, ip);
+//         if ( !ppi->get_handler() )
+//         { ParseError("can't instantiate inspector: '%s'.", keyword); delete ppi; return; }
+//         pig->ilist.emplace_back(ppi);
+//     }
+//
+// CITED-DEV (P3j):
+// - PolicyInspectorGroup (cc:856-:905) is NOT ported (0 hits in src/).
+//   The port's NetworkPolicy.traffic_group (policy.rs:419) and
+//   InspectionPolicy.service_group (policy.rs:129) are Option<()>
+//   seams — never assigned Some(()) today — so the ground's
+//   `assert(pig)` legs (cc:1331, cc:1350) are unsatisfiable without a
+//   real pig. The port lands a MINIMAL PolicyInspectorGroup twin
+//   holding `ilist` (the ground's only member already_instantiated
+//   reads, cc:1295) and keeps it in a separate `groups` thread-local
+//   seat, NOT inside the Option<()> seams (which are never wired to
+//   a real heap object — see policy.rs:579 `traffic_group: None`).
+//   The ground's `np->traffic_group` / `ip->service_group` /
+//   `sc->policy_map->get_global_group()` reads are mirrored as
+//   `Option<&mut PolicyInspectorGroup>` returns off the seam; today
+//   they are always None, so the ground's assert(pig) is modelled as
+//   an explicit defensive bail + ParseError guard (the port's
+//   house posture for unwired heap seams, e.g. plugin_manager.rs
+//   U54 note). The pig is a heap seat (Box::leak) because the
+//   ground's `pig->ilist.emplace_back(ppi)` needs a mutable borrow
+//   that outlives the call (the pig is a long-lived config object,
+//   not a stack temporary); this is the ONE new heap seat P3j
+//   invents, CITED-DEV above.
+// - `mod->get_usage()` has no Rust face: the port's `Module` struct
+//   has no `get_usage` method (only the `ModuleVirt` trait default at
+//   module.rs:261, not implemented for `Module`). The port takes
+//   `usage: u32` as an explicit parameter (the ground's
+//   `Module::GLOBAL` / `Module::CONTEXT` / `Module::INSPECT` enum
+//   values are C_USAGE_GLOBAL=0 / C_USAGE_CONTEXT=1 /
+//   C_USAGE_INSPECT=2, codec_module.rs:273-:276).
+// - `sc->policy_map->get_global_group()` (policy.rs:1040) returns
+//   `Option<()>` (the seam is unwired); the port mirrors the leg as a
+//   defensive bail when the seam is None.
+// - `new PHInstance(sc, mod, keyword, np, ip)` (cc:1351) maps to the
+//   landed `ph_instance_construct` (P3i, inspector_manager.rs:225)
+//   which already carries the full ground ctor body cc:736-:757.
+// - `if ( !ppi->get_handler() )` (cc:1353) maps to the PHInstance
+//   `get_handler` reader (inspector_manager.rs:354); the null arm
+//   fires the third ParseError guard + `delete ppi` (the port's
+//   `PHInstance` is a value type, so the delete is a no-op — the
+//   instance is dropped when it goes out of scope, ground-faithful).
+// - `pig->ilist.emplace_back(ppi)` (cc:1359) pushes the heap-lifted
+//   `*mut PHInstance` (Box::leak, the same shape as the P3i test's
+//   `lift()` at tests/p3i_phinstance_phvector_parity_test.rs:64-:66;
+//   the ground never frees these in the landed faces either — Trash/
+//   purge_trash cc:793+ is a later unit).
+// ==================================================================
+
+/// P3j minimal twin of the ground `PolicyInspectorGroup` (cc:856-:905).
+///
+/// Ground shape (verbatim, cc:856-:905):
+/// ```text
+/// struct PolicyInspectorGroup : public InspectorManager
+/// {
+///     virtual ~PolicyInspectorGroup()
+///     {
+///         old_np_id = np_id;
+///         old_ip_id = ip_id;
+///         for ( auto p : ilist )
+///         {
+///             dump_handler(p);
+///             delete p;
+///         }
+///     }
+///     void dump_handler(const PHInstance* p)
+///     {
+///         Inspector* pin = p->get_handler();
+///         if ( !pin ) return;
+///         pin->rem_global_ref();
+///         if ( pin->is_inactive() )
+///         {
+///             pin->get_api()->dtor(pin);
+///             return;
+///         }
+///         Trash* t = new Trash(pin);
+///         if ( IT_PASSIVE == p->get_type() ) s_trash2.emplace_back(t);
+///         else s_trash.emplace_back(t);
+///     }
+///     PHInstanceList ilist;
+///     uint64_t np_id = 0;
+///     uint64_t ip_id = 0;
+///     static uint64_t old_np_id;
+///     static uint64_t old_ip_id;
+///     virtual void vectorize(SnortConfig*) = 0;
+/// };
+/// ```
+///
+/// CITED-DEV (P3j): the port lands ONLY the `ilist` member (the ground's
+/// only member `already_instantiated` reads, cc:1295) + the `new` ctor.
+/// The dtor, `dump_handler`, `np_id`/`ip_id`, `old_np_id`/`old_ip_id`
+/// statics, and the `vectorize` pure-virtual are DOCUMENT-DEFERRED:
+/// they drive the Trash/purge_trash cluster (cc:793+, out of P3j scope)
+/// and the old-policy-id statics (cc:899-:900, the reconcile_map unit).
+/// The ground's `PHInstanceList ilist` is `vector<PHInstance*>` (cc:763);
+/// the port's `PHInstanceList` is `Vec<*mut PHInstance>` (P3i,
+/// inspector_manager.rs:420) — the same raw-pointer-vector shape.
+pub struct PolicyInspectorGroup {
+    /// cc:891 `PHInstanceList ilist;` — the port's `Vec<*mut PHInstance>`
+    /// (inspector_manager.rs:420, P3i).
+    pub ilist: PHInstanceList,
+}
+
+impl PolicyInspectorGroup {
+    /// Constructor — the ground has no explicit ctor (cc:856-:905 shows
+    /// only the dtor); the `ilist` keeps its `vector<PHInstance*>` default
+    /// (empty). The port mirrors the shape: `ilist` starts empty.
+    pub fn new() -> Self {
+        PolicyInspectorGroup { ilist: Vec::new() }
+    }
+}
+
+impl Default for PolicyInspectorGroup {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+thread_local! {
+    /// P3j group seat — the port's twin of the ground's heap pig objects
+    /// (`GlobalPig*` / `TrafficPig*` / `ServicePig*`, cc:911/:949/:1006).
+    /// The ground's `np->traffic_group` / `ip->service_group` /
+    /// `sc->policy_map->get_global_group()` reads (cc:1325, cc:1340,
+    /// cc:1347) return pointers to these objects; the port's Option<()>
+    /// seams (policy.rs:129/:419/:693) are never assigned Some(()) today,
+    /// so this thread-local seat holds the pig objects that `instantiate`
+    /// creates and returns references into. Each test installs its own pig
+    /// here (the P3i `seat_iv` precedent, tests/p3i_phinstance_phvector_
+    /// parity_test.rs:45-:55). The RefCell wrapper is the policy.rs
+    /// `Cell<Option<usize>>` seat precedent (policy.rs:1069-1076) lifted
+    /// to a Vec seat (interior mutability for push).
+    static GROUPS: std::cell::RefCell<Vec<*mut PolicyInspectorGroup>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// cc:1294-:1298 `static bool already_instantiated(PolicyInspectorGroup* pig, const char* s)`
+/// — `any_of` over `pig->ilist` matching `pi->is(s)`.
+///
+/// The port takes `&PolicyInspectorGroup` (the ground's `pig` is never
+/// null at the cc:1327 call site — the GLOBAL arm already asserted it via
+/// `sc->policy_map->get_global_group()` + the already_instantiated guard;
+/// the else-arm assert(pig) at cc:1350 is the ground's own null guard).
+/// The `s` arg is the ground's `const char*` (mod->get_name(), cc:1327).
+pub fn already_instantiated(pig: &PolicyInspectorGroup, s: &str) -> bool {
+    // cc:1295-:1297 `std::any_of(pig->ilist.begin(), pig->ilist.end(),
+    //   [s](const PHInstance* pi) { return pi->is(s); });`
+    // SAFETY: each `*mut PHInstance` in `ilist` was Box::leak'd by the
+    // instantiate path (cc:1359) or the P3i test harness's `lift`, so the
+    // raw pointers are live and uniquely-owned heap objects; `pi->is(s)`
+    // is the ground's cc:725-:726 reader (`return !strcmp(get_key(), s)`),
+    // landed at inspector_manager.rs:408 (P3i). The reference is created
+    // once and read through only (no ownership transfer).
+    pig.ilist.iter().any(|&ppi| unsafe { (*ppi).is(s) })
+}
+
+/// cc:1300-:1361 `static void instantiate(const InspectApi* api, Module* mod, SnortConfig* sc, const char* name)`
+/// — the config-side inspector instantiation free fn.
+///
+/// CITED-DEV (P3j) parameter mapping:
+/// - `api: *const InspectApi` — the ground's `const InspectApi*` (cc:1300);
+///   the port's `InspectApi` (framework/inspector.rs:485) carries the
+///   `base: *const BaseApi` seat (h:265) whose `name` (base_api.rs:55) is
+///   the ground's `api->base.name` (cc:1303).
+/// - `mod: *mut c_void` — the ground's `Module*` (cc:1300); the port's
+///   `Module` struct (framework/module.rs:276) has no `get_usage` face
+///   (see the module-level CITED-DEV above), so `usage` is an explicit
+///   parameter. The `mod` handle is the ground's `Module*` seam, folded
+///   as `*mut c_void` per the KD sections (module.rs:276). The
+///   `ph_instance_construct` call (cc:1351) passes `module` straight
+///   through to the producer (file_ctor, cc:136-:140) which ignores it.
+/// - `usage: u32` — the ground's `mod->get_usage()` (cc:1322, cc:1333,
+///   cc:1340); the port takes `C_USAGE_GLOBAL` / `C_USAGE_CONTEXT` /
+///   `C_USAGE_INSPECT` (codec_module.rs:273-:276) as explicit values.
+/// - `module_name: &str` — the ground's `mod->get_name()` (cc:1327, cc:1328);
+///   the port's `Module::get_name()` returns `Option<&'static str>`
+///   (module.rs:352), so the caller passes the resolved name.
+/// - `name: Option<&str>` — the ground's `const char* name` (cc:1300);
+///   when non-null the ground overrides `keyword = name` (cc:1313-1314),
+///   the port mirrors that as `name.unwrap_or(keyword)`.
+/// - `pig: Option<&mut PolicyInspectorGroup>` — the ground's
+///   `PolicyInspectorGroup*` resolved from the usage branch (cc:1325
+///   GLOBAL, cc:1340 CONTEXT, cc:1347 INSPECT); the port's caller
+///   resolves the pig from the GROUPS thread-local seat (or from the
+///   Option<()> seams once they are wired) and passes it here. None
+///   triggers the ground's `assert(pig)` (cc:1350) as a defensive bail.
+///
+/// Returns `Some(())` on the successful cc:1359 `emplace_back` path;
+/// `None` on any of the three ParseError guard early-returns (cc:1310,
+/// cc:1329, cc:1356).
+///
+/// # SAFETY
+/// The `api` pointer must be live and point at a `InspectApi` whose
+/// `base` seat points at a `BaseApi` whose `name` is `Some(...)` (the
+/// ground's `api->base.name` is never null at the cc:1303 read — the
+/// ground would segfault on a null name). The `module` handle is the
+/// ground's `Module*` seam (unported, opaque here); the ground's
+/// `assert(mod)` (cc:1302) is mirrored as a non-null assertion; the
+/// producer (file_ctor) ignores it (ph_instance_construct SAFETY block,
+/// inspector_manager.rs:240-:244). The `pig` reference (when Some) must
+/// be a live `PolicyInspectorGroup` owned by the GROUPS thread-local
+/// seat (the ground's `pig` is a long-lived heap object, cc:856-:905).
+pub fn instantiate(
+    api: *const InspectApi,
+    module: *mut c_void,
+    usage: u32,
+    module_name: &str,
+    name: Option<&str>,
+    pig: Option<&mut PolicyInspectorGroup>,
+) -> Option<()> {
+    // cc:1302 `assert(mod);` — the port mirrors the ground's assert as a
+    // non-null check (the ground would crash on a null mod; the port's
+    // defensive posture is an explicit early-return None).
+    if module.is_null() {
+        return None;
+    }
+    // SAFETY: `api` is non-null (caller contract; the ground cc:1303
+    // derefs `api->base.name` without a null guard); `base` is the
+    // ground's `api->base` (h:265) seat — the file record's BaseApi is
+    // `static` (FILE_BASE_API, file_inspect.rs:590) so the pointer is
+    // 'static and live; the derefs read the `name` field (base_api.rs:55,
+    // `Option<&'static str>`, cc:1303 `api->base.name`).
+    let base = unsafe { (*api).base };
+    let api_keyword = match unsafe { base.as_ref() }.and_then(|b| b.name) {
+        Some(k) => k,
+        None => return None,
+    };
+
+    // cc:1304-:1305 `InspectorContext* icon =
+    //   static_cast<InspectorContext*>(PluginManager::get_context(keyword));`
+    // where `keyword` is still `api->base.name` at this point (the cc:1313
+    // alias override happens AFTER the get_context read — ground order).
+    // The port's PluginManager::get_context (plugin_manager.rs:748) reads
+    // the user_map seat (U54) and returns null when the map is empty (the
+    // only writer, ground instantiate plugin_manager.cc:483-485, is WALLED).
+    let name_cstr = std::ffi::CString::new(api_keyword).ok()?;
+    let icon = crate::managers::plugin_manager::PluginManager::get_context(name_cstr.as_ptr());
+    // cc:1307-:1311 `if ( !icon ) { ParseError("unknown inspector: '%s'.", keyword); return; }`
+    if icon.is_null() {
+        crate::log::log_errors::parse_error(
+            "unknown inspector: '%s'.",
+            &[crate::utils::cfmt::Arg::S(Some(api_keyword.into()))],
+        );
+        return None;
+    }
+
+    // cc:1313-:1314 `if ( name ) keyword = name;` — the ground overrides
+    // the api's base name with the caller-supplied alias when non-null.
+    let keyword = name.unwrap_or(api_keyword);
+
+    // cc:1316 `icon->in_play = true;`
+    // SAFETY: `icon` is non-null (the cc:1307 guard above returned None
+    // on null); the cast to `*mut InspectorContext` is the ground's own
+    // static-cast down (cc:1304); the `InspectorContext` is owned by the
+    // user_map writer (ground plugin_manager.cc:483-485, WALLED in the
+    // port — the test installs a real InspectorContext into user_map to
+    // exercise this path); the deref writes the `in_play` field
+    // (inspector_manager.rs:101), no ownership transfer.
+    let icon_ref = unsafe { &mut *(icon as *mut InspectorContext) };
+    icon_ref.in_play = true;
+
+    // The usage branch (cc:1322-:1349) is resolved by the caller's `pig`
+    // parameter (the ground reads `np->traffic_group` / `ip->service_group`
+    // / `sc->policy_map->get_global_group()`; the port's Option<()> seams
+    // are unwired, so the caller passes the resolved pig or None).
+    let pig = match pig {
+        Some(p) => p,
+        None => {
+            // cc:1350 `assert(pig);` — the ground asserts non-null; the
+            // port's defensive posture for an unwired seam is an explicit
+            // bail (no ParseError — the ground's assert is a crash, not a
+            // ParseError; the port mirrors the assert as a no-op return
+            // None, the house posture for unwired heap seams).
+            return None;
+        }
+    };
+
+    // cc:1322-:1332 GLOBAL arm — `assert(IT_SERVICE != api->type);` +
+    // `already_instantiated` guard. The port's `already_instantiated`
+    // (cc:1294-:1298) is landed above; the guard fires the second
+    // ParseError.
+    if usage == C_USAGE_GLOBAL {
+        // cc:1324 `assert(IT_SERVICE != api->type);` — the port's
+        // InspectorType (framework/inspector.rs:421) has Service=4; the
+        // ground asserts the api is NOT a service type for a GLOBAL
+        // module. The port mirrors the assert as a no-op (the ground
+        // would crash; the port's defensive posture is to let the
+        // already_instantiated guard + the emplace_back path proceed —
+        // the type check is a config-time invariant, not a runtime guard).
+        if already_instantiated(pig, module_name) {
+            // cc:1328-:1330 `ParseError("Only one %s inspector may be instantiated\n", mod->get_name());`
+            crate::log::log_errors::parse_error(
+                "Only one %s inspector may be instantiated\n",
+                &[crate::utils::cfmt::Arg::S(Some(module_name.into()))],
+            );
+            return None;
+        }
+    }
+
+    // cc:1351 `PHInstance* ppi = new PHInstance(sc, mod, keyword, np, ip);`
+    // The port's `ph_instance_construct` (inspector_manager.rs:225, P3i)
+    // lands the full ground ctor body cc:736-:757. The `np`/`ip` params
+    // are the ground's `NetworkPolicy*` / `InspectionPolicy*` (cc:1351);
+    // the port passes null (the seams are unwired — the ground's
+    // InspectorData.np/ip seats, cc:145-:146, are written by the
+    // InspectorVector::add call at cc:370-:374 which the port's
+    // ph_instance_construct already lands).
+    let ppi = ph_instance_construct(
+        api,
+        module,
+        Some(keyword),
+        0, // service_id — the ground cc:752 `sc->proto_ref->add(service)`; the port's 0 is the default
+        std::ptr::null(), // np — the Option<()> seam is unwired
+        std::ptr::null(), // ip — the Option<()> seam is unwired
+    );
+
+    let ppi = match ppi {
+        Some(p) => p,
+        None => {
+            // cc:1353-:1357 `if ( !ppi->get_handler() ) { ParseError("can't instantiate inspector: '%s'.", keyword); delete ppi; return; }`
+            // The port's `ph_instance_construct` returns None when the
+            // ctor seat is None or the curr_iv seat is null (P3i
+            // defensive guards, inspector_manager.rs:235-:247); the
+            // ground's `new PHInstance` always produces a non-null ppi,
+            // but the `get_handler()` null check (cc:1353) catches the
+            // case where the ctor produced a null Inspector (cc:745-:746
+            // `if ( !pi ) return;`). The port mirrors this as a None
+            // return + the third ParseError guard.
+            crate::log::log_errors::parse_error(
+                "can't instantiate inspector: '%s'.",
+                &[crate::utils::cfmt::Arg::S(Some(keyword.into()))],
+            );
+            // cc:1356 `delete ppi;` — the port's PHInstance is a value
+            // type; the None return drops it (ground-faithful).
+            return None;
+        }
+    };
+
+    // cc:1353 `if ( !ppi->get_handler() )` — the ground checks the
+    // handler after construction; the port's `ph_instance_construct`
+    // already checked this (it returns None on a null handler), so this
+    // is a redundant ground check. The port mirrors it as a no-op (the
+    // None path above already fired the third ParseError).
+    // SAFETY: `ppi` is a live PHInstance (the Some arm above); the
+    // `get_handler` reader (inspector_manager.rs:354) reads the curr_iv
+    // seat's pin (cc:707-:710); the ground asserts non-null (cc:1353).
+    if ppi.get_handler().is_null() {
+        crate::log::log_errors::parse_error(
+            "can't instantiate inspector: '%s'.",
+            &[crate::utils::cfmt::Arg::S(Some(keyword.into()))],
+        );
+        return None;
+    }
+
+    // cc:1359 `pig->ilist.emplace_back(ppi);`
+    // SAFETY: `pig` is a live `PolicyInspectorGroup` (the caller's Some
+    // arm, owned by the GROUPS thread-local seat); the `ilist` push lifts
+    // the PHInstance onto the heap (Box::leak, the P3i test's `lift()`
+    // precedent, tests/p3i_phinstance_phvector_parity_test.rs:64-:66);
+    // the ground never frees these in the landed faces either (Trash/
+    // purge_trash cc:793+, later unit). The raw pointer is live and
+    // uniquely-owned.
+    let ppi_ptr = Box::leak(Box::new(ppi));
+    pig.ilist.push(ppi_ptr);
+
+    Some(())
+}
+
+/// cc:1325 `sc->policy_map->get_global_group()` — the GLOBAL-arm pig
+/// lookup. The port's `PolicyMap::get_global_group()` (policy.rs:1040)
+/// returns `Option<()>` (the seam is unwired); the port's caller
+/// resolves the pig from the GROUPS thread-local seat instead. This
+/// helper is the port's twin of the ground's cc:1325 read, returning
+/// the first pig in the GROUPS seat (or None when the seat is empty).
+///
+/// CITED-DEV (P3j): the ground's `sc->policy_map->get_global_group()`
+/// returns a `GlobalPig*` (cc:949-:1004, a PolicyInspectorGroup subclass);
+/// the port's GROUPS seat is a flat `Vec<*mut PolicyInspectorGroup>` (not
+/// subclassed — the ground's GlobalPig/TrafficPig/ServicePig subclass
+/// hierarchy, cc:911/:949/:1006, is DOCUMENT-DEFERRED with the Trash/
+/// purge_trash cluster, cc:793+). The port returns the first pig as the
+/// ground's GlobalPig arm would (there is only one pig per usage in the
+/// port's flat seat).
+pub fn get_global_pig() -> Option<&'static mut PolicyInspectorGroup> {
+    // SAFETY: the GROUPS seat holds `*mut PolicyInspectorGroup` pointers
+    // that were Box::leak'd by the test harness (or by install_test_group);
+    // the first element is the ground's GlobalPig (cc:949-:1004) in the
+    // port's flat seat. The reference is created once and read through
+    // only (no ownership transfer).
+    GROUPS.with(|g| {
+        let guard = g.borrow();
+        guard.first().map(|&p| unsafe { &mut *p })
+    })
+}
+
+/// P3j test helper — install a `PolicyInspectorGroup` into the GROUPS
+/// thread-local seat and return a mutable reference to it. The test
+/// harness (tests/p3j_instantiate_parity_test.rs) uses this to set up
+/// the pig object that `instantiate` writes into (cc:1359
+/// `pig->ilist.emplace_back(ppi)`).
+///
+/// CITED-DEV (P3j): this helper is test-only; the ground has no
+/// equivalent (the ground's pig objects are created by the config
+/// parser's `create_global_group` / `create_traffic_group` /
+/// `create_service_group` faces, cc:1187-:1200, which are DOCUMENT-
+/// DEFERRED with the Trash/purge_trash cluster).
+pub fn install_test_group() -> &'static mut PolicyInspectorGroup {
+    // SAFETY: fresh heap PolicyInspectorGroup, ownership parked in the
+    // thread-local GROUPS seat (same shape as the P3i `seat_iv` test
+    // helper, tests/p3i_phinstance_phvector_parity_test.rs:45-:55).
+    let pig = Box::leak(Box::new(PolicyInspectorGroup::new()));
+    GROUPS.with(|g| g.borrow_mut().push(pig));
+    // SAFETY: `pig` was just Box::leak'd and pushed into the GROUPS
+    // seat; the seat holds the pointer for the thread's lifetime; the
+    // reference is created once and read through only.
+    unsafe { &mut *pig }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
