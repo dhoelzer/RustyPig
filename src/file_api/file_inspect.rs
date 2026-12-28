@@ -59,6 +59,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use crate::framework::inspector::{InspectApi, InspectNew, Inspector, InspectorType};
+
 use super::file_cache_share::{FileMpEvent, deserialize_file_event, serialize_file_event};
 use super::file_config::{FILE_ID_HELP, FILE_ID_NAME};
 use super::file_lib::{FileConfigLite, FileEnvLite, FileServiceLite};
@@ -533,4 +535,89 @@ pub const SIN_FILE_FLOW: InspectApiRecord = InspectApiRecord {
     dtor: true,
     ssn: false,
     reset: false,
+};
+
+// ==================================================================
+// P3h — the typed ctor fn-ptr seat producer (the file inspector).
+// ==================================================================
+
+/// cc:136-:140 `static Inspector* file_ctor(Module* m) { FileIdModule* mod
+/// = static_cast<FileIdModule*>(m); return new FileInspect(mod); }` — the
+/// typed `InspectNew` twin (h :258 `typedef Inspector* (* InspectNew)(Module*);`).
+///
+/// CITED-DEV (Module seam): the ground parameter `Module*` folds as the
+/// opaque `*mut c_void` handle (the unported Module row; the
+/// mp_transport.rs:134 `Option<unsafe extern "C" fn(*mut c_void) -> ...>`
+/// precedent). The body performs NO unsafe operations — the `unsafe extern
+/// "C"` surface matches the seat type (InspectNew, h :258) and the house
+/// fn-ptr precedent; the unsafety is the C-boundary call convention, not
+/// this body.
+///
+/// CITED-DEV (subtype seam — REFUTES the brief's literal "file_ctor ->
+/// FileInspect::new"): the ground returns `new FileInspect(mod)` where
+/// FileInspect IS-A Inspector; the port's `FileInspect` (this file :293)
+/// is NOT a subtype of the landed `Inspector` base
+/// (framework/inspector.rs:137) — there is no subtype/Deref seat, so the
+/// twin allocates the landed base (the object the PHInstance shape drives
+/// through set_api/add_global_ref/set_service/set_alias_name,
+/// inspector_manager.cc:748-:755). Binding the `FileInspect` payload (the
+/// steal ctor at :312) into the returned base is the later DEV-029
+/// subtype/dispatch sub-unit.
+pub unsafe extern "C" fn file_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
+    // cc:136-:140 — `new FileInspect(mod)`: allocate the inspector instance.
+    Box::into_raw(Box::new(Inspector::new()))
+}
+
+/// The typed seat value itself (h :258 `InspectNew`) — an explicit pin
+/// that the file producer IS an `InspectNew` fn-ptr (the twin test reads
+/// this seat directly).
+pub const FILE_CTOR_SEAT: InspectNew = file_ctor;
+
+/// The cc:164 `service` seat ("file") as a NUL-terminated C string.
+static FILE_SERVICE_BYTES: [std::os::raw::c_char; 5] = [
+    b'f' as std::os::raw::c_char,
+    b'i' as std::os::raw::c_char,
+    b'l' as std::os::raw::c_char,
+    b'e' as std::os::raw::c_char,
+    0,
+];
+
+/// The BaseApi head of the file record (cc:149-:160), through the
+/// existing record bridge (file_log.rs:793 inspector_record_to_base_api
+/// over SIN_FILE_FLOW) — the same ground object the loader face registers.
+/// A `static` (BaseApi is Sync — all owned/'static-ref slots), so the
+/// typed seat const below can point at it for 'static validity.
+pub static FILE_BASE_API: crate::framework::base_api::BaseApi =
+    crate::file_api::file_log::inspector_record_to_base_api(&SIN_FILE_FLOW);
+
+/// The framework-`InspectApi` face of the file record (h :263-:282) — the
+/// typed ctor seat's HOME. Ground: `static const InspectApi file_inspect_api`
+/// (cc:147-:173). The PHInstance shape reads the ctor off THIS face
+/// (inspector_manager.cc:743 `icon->api->ctor(mod)`; cc:748
+/// `pi->set_api(icon->api)`), where `icon->api` is the `InspectApi*`
+/// (h :276) — NOT off the BaseApi/InspectApiRecord loader face. So the
+/// typed seat lives here, and this const value (Copy; placed on the caller's
+/// stack, the p3g_inspector_data_face_parity_test.rs:25-:27 precedent —
+/// raw-pointer seats are not Sync, so NOT a `static`) is the carrier the
+/// PHInstance-shaped consumer + the twin test consume.
+///
+/// CITED-DEV (U52): the loader face (InspectApiRecord, presence bools,
+/// file_inspect.rs:486) and this typed face are the SAME ground object
+/// split across the port's two carrier types; the presence-bool record is
+/// UNCHANGED (the registration pin rides it), this face carries the typed
+/// dispatch seat. Slot values mirror cc:161-:172 verbatim.
+pub const FILE_INSPECT_API: InspectApi = InspectApi {
+    base: &FILE_BASE_API,                    // cc:149-:160 (the record's base prefix)
+    inspector_type: InspectorType::Passive,  // cc:161 IT_PASSIVE
+    proto_bits: 0,                           // cc:162 PROTO_BIT__NONE
+    buffers: std::ptr::null(),               // cc:163 nullptr
+    service: std::ptr::addr_of!(FILE_SERVICE_BYTES[0]) as *const std::os::raw::c_char, // cc:164 "file"
+    pinit: std::ptr::null(),                 // cc:165 (opaque KD slot — unchanged)
+    pterm: std::ptr::null(),                 // cc:166 nullptr
+    tinit: std::ptr::null(),                 // cc:167 nullptr
+    tterm: std::ptr::null(),                 // cc:168 nullptr
+    ctor: Some(file_ctor),                   // cc:169 file_ctor — the TYPED seat (P3h)
+    dtor: std::ptr::null(),                  // cc:170 (opaque KD slot — unchanged)
+    ssn: std::ptr::null(),                   // cc:171 nullptr
+    reset: std::ptr::null(),                 // cc:172 nullptr
 };

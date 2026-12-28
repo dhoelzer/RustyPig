@@ -35,7 +35,9 @@ fn test_api() -> InspectApi {
         pterm: std::ptr::null(),
         tinit: std::ptr::null(),
         tterm: std::ptr::null(),
-        ctor: std::ptr::null(),
+        // P3h: the ctor seat is typed `Option<InspectNew>` (h :276);
+        // null-slot ground shape is None.
+        ctor: None,
         dtor: std::ptr::null(),
         ssn: std::ptr::null(),
         reset: std::ptr::null(),

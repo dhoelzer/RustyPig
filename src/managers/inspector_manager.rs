@@ -26,6 +26,7 @@ use std::sync::atomic::Ordering;
 
 use crate::codecs::codec_module::{C_USAGE_CONTEXT, C_USAGE_GLOBAL, C_USAGE_INSPECT};
 use crate::file_api::file_inspect::InspectApiRecord;
+use crate::framework::inspector::{InspectApi, Inspector};
 use crate::managers::plug_interface::{PlugContext, PlugInterface};
 
 /// `PlugInspect` class (inspector_manager.cc:89-127).
@@ -164,6 +165,101 @@ impl PlugInspect {
     pub fn get_context(&self) -> InspectorContext {
         InspectorContext::new(self.api)
     }
+}
+
+/// PHInstance-ctor-SHAPED consumer (P3h twin target — NOT the full
+/// `PHInstance` struct; that + PHVector + `instantiate()` are later units).
+///
+/// Ground: `PHInstance::PHInstance(SnortConfig*, Module*, const char* alias,
+/// NetworkPolicy*, InspectionPolicy*)` (inspector_manager.cc:736-:757). This
+/// function mirrors the ctor BODY in ground order, reading the TYPED ctor off
+/// the framework `InspectApi` face (the seat's home — see file_inspect.rs
+/// FILE_INSPECT_API doc): ground `icon->api` is the `InspectApi*` (h :276),
+/// and the ctor is `icon->api->ctor(mod)` (cc:743). The port's loader face
+/// (`InspectApiRecord`, presence bools, inspector_manager.rs:96) carries NO
+/// typed ctor, so the typed seat's home — and what this consumer reads — is
+/// the framework `InspectApi` (inspector.rs:470).
+///
+/// # SAFETY
+/// The single `Box::from_raw` below is UNAVOIDABLE: `InspectNew` (h :258)
+/// returns a heap `Inspector*` (ground `new FileInspect`, file_inspect
+/// cc:136-:140), and driving the `&mut self` P3g mutators (set_api /
+/// add_global_ref / set_service / set_alias_name) on it requires recovering
+/// ownership of that pointer exactly once. The pointer originates from
+/// `Box::into_raw` in the producer (file_inspect.rs file_ctor) — a matched
+/// single ownership transfer, no aliasing, no re-free. Not an unsafe atomic
+/// array / heap seat.
+///
+/// Ground order (cc:743-:755), each leg cited:
+///   1. `pi = icon->api->ctor(mod)`                     (cc:743)
+///   2. `if (!pi) return;`                              (cc:745-:746)
+///   3. `pi->set_api(icon->api)`                        (cc:748)
+///   4. `pi->add_global_ref()`                          (cc:749)
+///   5. `if (icon->api->service) pi->set_service(...)`  (cc:751-:752)
+///   6. `const char* s = alias ? alias : pi->get_name()`(cc:754)
+///   7. `pi->set_alias_name(s)`                         (cc:755)
+/// CITED-DEV (not landed): cc:742 `icon->once = (usage==INSPECT)` is a
+/// context seat this fn does not own; cc:756 `curr_iv->add(np, ip, s, pi)`
+/// is the InspectorVector dispatch (DEV-029, a later unit) — this fn returns
+/// the built `Inspector` instead of inserting it. cc:752's
+/// `sc->proto_ref->add(service)` SnortProtocolId lookup is unported; the
+/// caller supplies `service_id` standing in for that result.
+pub fn ph_instance_construct(
+    api: *const InspectApi,
+    module: *mut c_void,
+    alias: Option<&str>,
+    service_id: u16,
+) -> Option<Inspector> {
+    // cc:743 — `pi = icon->api->ctor(mod)`. Defensive port guard: a null api
+    // or a None ctor seat cannot produce an instance (the ground assumes the
+    // ctor is set; the typed Option makes the null arm explicit).
+    if api.is_null() {
+        return None;
+    }
+    let ctor = unsafe { (*api).ctor };
+    let ctor = match ctor {
+        Some(c) => c,
+        None => return None,
+    };
+
+    // cc:743 — call the typed ctor. cc:136-:140 `new FileInspect(mod)`.
+    // SAFETY: the producer (file_ctor) allocates a uniquely-owned heap
+    // Inspector (Box::into_raw); the caller's `module` handle is the
+    // ground `Module*` seam (unported, opaque here) and the producer
+    // ignores it. Recovered exactly once below.
+    let pi = unsafe { ctor(module) };
+
+    // cc:745-:746 — `if ( !pi ) return;`
+    if pi.is_null() {
+        return None;
+    }
+
+    // SAFETY: `pi` is a live, uniquely-owned heap `Inspector` from the
+    // producer's `Box::into_raw`; recover it exactly once (see fn SAFETY).
+    let mut inspector = unsafe { Box::from_raw(pi) };
+
+    // cc:748 — `pi->set_api(icon->api)`
+    inspector.set_api(api);
+    // cc:749 — `pi->add_global_ref()`
+    inspector.add_global_ref();
+    // cc:751-:752 — `if ( icon->api->service ) pi->set_service(...)`
+    let service = unsafe { (*api).service };
+    if !service.is_null() {
+        inspector.set_service(service_id);
+    }
+    // cc:754-:755 — `const char* s = alias ? alias : pi->get_name();
+    // pi->set_alias_name(s);`
+    // CITED-DEV: the port's `Inspector::get_name()` (inspector.rs:336) is a
+    // null placeholder, so the `alias ? alias : get_name()` fallback has no
+    // non-null arm to read; a None alias leaves the std::string default
+    // (empty), the safe mirror of ground storing whatever get_name() returns.
+    if let Some(s) = alias {
+        inspector.set_alias_name(s);
+    }
+
+    // cc:756 — `iid = curr_iv->add(np, ip, s, pi)` is the InspectorVector
+    // dispatch (DEV-029, later unit); this fn returns the built inspector.
+    Some(*inspector)
 }
 
 // ============================================================================

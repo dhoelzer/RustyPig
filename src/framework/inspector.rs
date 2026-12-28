@@ -452,6 +452,17 @@ static INSPECTOR_TYPE_NAMES: [&str; 8] = [
     "probe_first", // cc :166
 ];
 
+/// h :258 `typedef Inspector* (* InspectNew)(Module*);` — the typed
+/// inspector-ctor fn-pointer type (P3h).
+///
+/// CITED-DEV (Module seam): the ground parameter is `Module*`, a row the
+/// port has not landed; it folds as the opaque `*mut c_void` handle (the
+/// mp_transport.rs:134 `Option<unsafe extern "C" fn(*mut c_void) -> ...>`
+/// precedent). The RETURN is the landed P3g `Inspector` base, so the seat
+/// is a real typed fn-pointer, not a KD opaque handle. `Option<>` carries
+/// the ground's `nullptr` ctor slot (h :276) as `None`.
+pub type InspectNew = unsafe extern "C" fn(*mut std::os::raw::c_void) -> *mut Inspector;
+
 /// Inspect API struct (h :263-:280 `struct InspectApi`).
 ///
 /// The ground face carries `BaseApi base`, the `type`/`proto_bits` tags, the
@@ -461,10 +472,14 @@ static INSPECTOR_TYPE_NAMES: [&str; 8] = [
 /// raw pointers per the KD seam posture (the InspectorVector that would
 /// dispatch through them is not yet landed — see DEV-029).
 ///
-/// Deviation: the eight C function pointers (`InspectFunc`/`InspectNew`/
-/// `InspectDelFunc`/`InspectSsnFunc`) are represented as `*const c_void`
-/// opaque handles rather than typed `extern "C"` fn pointers, because the
-/// Inspector/Module/Session/Flow types they reference are not yet landed.
+/// Deviation: the C function pointers (`InspectFunc`/`InspectDelFunc`/
+/// `InspectSsnFunc`) are represented as `*const c_void` opaque handles
+/// rather than typed `extern "C"` fn pointers, because the
+/// Inspector/Session/Flow types they reference are not yet landed.
+/// P3h exception: the `ctor` slot (h :276 `InspectNew`) IS a typed
+/// `Option<InspectNew>` (h :258) — ground reads it off `icon->api`
+/// (inspector_manager.cc:743), its return type (`Inspector*`) is the
+/// landed P3g base, and PHInstance-shaped consumers call it.
 #[derive(Debug, Clone, Copy)]
 #[repr(C)]
 pub struct InspectApi {
@@ -486,8 +501,16 @@ pub struct InspectApi {
     pub tinit: *const std::os::raw::c_void,
     /// tterm (h :275) — cleanup tinit()
     pub tterm: *const std::os::raw::c_void,
-    /// ctor (h :276) — instantiate inspector from Module data
-    pub ctor: *const std::os::raw::c_void,
+    /// ctor (h :276 `InspectNew ctor;`) — instantiate inspector from
+    /// Module data (P3h). TYPED seat replacing the KD opaque
+    /// `*const c_void` handle: ground reads this slot off `icon->api`
+    /// (inspector_manager.cc:743 `icon->api->ctor(mod)`, `icon->api` is
+    /// the `InspectApi*` h :276) — NOT off the BaseApi/InspectApiRecord
+    /// loader face — so the typed seat's home is THIS struct. The ground
+    /// `nullptr` ctor slot (file record rides `file_ctor`, file_inspect
+    /// cc:136-:140) is `None`/`Some(fn)`; house precedent for typed fn
+    /// seats: mp_transport.rs:134, policy_selector.rs:41.
+    pub ctor: Option<InspectNew>,
     /// dtor (h :277) — release inspector instance
     pub dtor: *const std::os::raw::c_void,
     /// ssn (h :278) — get new session tracker
