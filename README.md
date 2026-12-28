@@ -1,9 +1,14 @@
 # RustyPig — a Rust port of Snort 3
 
-Rust port of [Snort 3](https://github.com/snort3/snort3), built layer by layer from the
+A (mostly complete) Rust port of [Snort 3](https://github.com/snort3/snort3), built layer by layer from the
 C++ original (`snort3 @ fe29cbe7403a`). Each commit ports one subsystem with its own
 ground-truth tests: a C++ harness under `tools/` that compiles the **original**
-sources, and a Rust test that replays the harness transcript byte-for-byte.
+sources, and a Rust test that replays the harness transcript byte-for-byte. 
+
+This code is all copyright Cisco/Sourcefire since it is a port rather than a new or
+derivative project. Any missing copyrights or misattributions are purely accidental. If
+you open an issue with any copyright errors, I will be happy to correct them. Even better,
+open a PR.
 
 **Full documentation: [wiki](https://github.com/dhoelzer/RustyPig/wiki)**
 
