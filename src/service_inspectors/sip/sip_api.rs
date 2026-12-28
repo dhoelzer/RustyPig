@@ -39,11 +39,16 @@
 //!   `PlugInspect` over `*const InspectApiRecord`.
 //! - The eight C function-pointer slots (sip_init/sip_ctor/sip_dtor live;
 //!   pterm/tinit/tterm/ssn/reset null — sip.cc:339-:352) ride the record's
-//!   presence BOOLS (the file_inspect.rs:499-:507 posture). The ground liveness
-//!   is pinned (pinit/ctor/dtor = true); the Rust faces are NOT landed
-//!   (DEV-029 — no `sip_init`/`sip_ctor`/`sip_dtor` fn in the port sip module,
-//!   grep-verified), and NOTHING dispatches through these bools until the
-//!   InspectorVector unit.
+//!   presence BOOLS (the file_inspect.rs:499-:507 posture). The ground
+//!   liveness is pinned (pinit/ctor/dtor = true). P3q UPDATE: the
+//!   `sip_ctor`/`sip_dtor` typed fn-ptr faces ARE landed (sip_ctor/sip_dtor +
+//!   SIP_CTOR_SEAT/SIP_DTOR_SEAT + the framework-`InspectApi` const
+//!   SIP_INSPECT_API carrying `ctor: Some(sip_ctor)`/`dtor: Some(sip_dtor)` —
+//!   the FILE_INSPECT_API file_inspect.rs:636-:650 precedent). The loader
+//!   record's ctor/dtor presence bools stay UNCHANGED (the U52 two-carrier
+//!   split, file_inspect.rs:631-:635). `sip_init` stays unlanded (DEV-029 —
+//!   no `sip_init` fn in the port sip module, grep-verified), and NOTHING
+//!   dispatches through the pinit bool until the InspectorVector unit.
 //! - `sizeof(InspectApi)` (sip.cc:327) is the GROUND probe pin
 //!   `PROBE_SIZEOF_INSPECT_API` = 152 (file_inspect.rs:110 — the
 //!   packet_capture/appid/snort_ml/reputation probe-pin precedent), NEVER Rust
@@ -68,16 +73,19 @@
 //!   rides the slice length (the 19p posture).
 //!
 //! LAWS RIDDEN (house):
-//! - No new crate dependencies. No `unsafe` in this module (the bridge is a
-//!   `const fn` over plain fields). Token-scan clean per the house laws
-//!   (the debug-print / todo / unimplemented token classes are absent).
+//! - No new crate dependencies. The record bridge stays `unsafe`-free (a
+//!   `const fn` over plain fields); the P3q ctor/dtor faces are `unsafe extern
+//!   "C"` fn-ptr seats whose bodies are safe (the file_ctor/file_dtor
+//!   file_inspect.rs:566-:601 precedent) — every `unsafe` block carries a
+//!   SAFETY comment. Token-scan clean per the house laws (the debug-print /
+//!   todo / unimplemented token classes are absent).
 
 use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PT_INSPECTOR, PROBE_SIZEOF_INSPECT_API, InspectApiRecord,
 };
 use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD};
 use crate::framework::decode_data::{PROTO_BIT__PDU, PROTO_BIT__UDP};
-use crate::framework::inspector::InspectorType;
+use crate::framework::inspector::{InspectApi, InspectDelFunc, InspectNew, Inspector, InspectorType};
 use crate::service_inspectors::sip::sip_module_impls::{SIP_HELP, SIP_NAME};
 
 // ============================================================================
@@ -112,8 +120,8 @@ pub const SIP_API: InspectApiRecord = InspectApiRecord {
     pterm: false,                             // sip.cc:344 `nullptr, // pterm`
     tinit: false,                             // sip.cc:345 `nullptr, // tinit`
     tterm: false,                             // sip.cc:346 `nullptr, // tterm`
-    ctor: true,                               // sip.cc:347 `sip_ctor,` — ground-live; Rust face NOT landed (DEV-029)
-    dtor: true,                               // sip.cc:348 `sip_dtor,` — ground-live; Rust face NOT landed (DEV-029)
+    ctor: true,                               // sip.cc:347 `sip_ctor,` — ground-live; typed face LANDED (P3q, sip_ctor below)
+    dtor: true,                               // sip.cc:348 `sip_dtor,` — ground-live; typed face LANDED (P3q, sip_dtor below)
     ssn: false,                               // sip.cc:349 `nullptr, // ssn`
     reset: false,                             // sip.cc:350 `nullptr  // reset`
 };
@@ -168,3 +176,97 @@ static SIN_SIP_REFS: [&'static BaseApi; 1] = [&SIN_SIP_STORAGE[0]];
 pub fn sin_sip() -> &'static [&'static BaseApi] {
     &SIN_SIP_REFS
 }
+// ============================================================================
+// P3q — the typed ctor fn-ptr seat producer (the sip service inspector).
+// ============================================================================
+
+/// sip.cc:307-:311 `static Inspector* sip_ctor(Module* m) { SipModule* mod = static_cast<SipModule*>(m); return new Sip(mod->get_data()); }` — the typed `InspectNew` twin (h :258 `typedef Inspector*
+/// (* InspectNew)(Module*);`).
+///
+/// CITED-DEV (Module seam): the ground parameter `Module*` folds as the
+/// opaque `*mut c_void` handle (the unported Module row; the
+/// inspector.rs:488-:493 `InspectNew` precedent). The body performs NO
+/// unsafe operations — the `unsafe extern "C"` surface matches the seat
+/// type (InspectNew, h :258) and the house fn-ptr precedent; the unsafety
+/// is the C-boundary call convention, not this body.
+///
+/// CITED-DEV (subtype seam): the ground returns `new Sip(mod->get_data())` where Sip IS-A Inspector; the port's sip module has NO landed `Sip` inspector struct (grep-verified: only SIPData/SipFlowData/SipCommon data shapes) — the subtype seam is doubly open, the twin allocates the landed base. The twin allocates the landed
+/// base (the object the PHInstance shape drives through set_api/
+/// add_global_ref/set_service/set_alias_name, inspector_manager.cc:748-:755);
+/// binding the port payload into the returned base is the later DEV-029
+/// subtype/dispatch sub-unit (the file_ctor file_inspect.rs:556-:565
+/// precedent).
+pub unsafe extern "C" fn sip_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
+    // sip.cc:347 `sip_ctor,` — `new …(mod)`: allocate the inspector instance.
+    Box::into_raw(Box::new(Inspector::new()))
+}
+
+/// The typed seat value itself (h :258 `InspectNew`) — an explicit pin that
+/// the sip producer IS an `InspectNew` fn-ptr (the FILE_CTOR_SEAT
+/// file_inspect.rs:571-:574 pattern, P3h).
+pub const SIP_CTOR_SEAT: InspectNew = sip_ctor;
+
+/// sip.cc:313-:316 `static void sip_dtor(Inspector* p) { delete p; }` — the typed `InspectDelFunc` twin (h :259), the symmetric
+/// counterpart of sip_ctor (the file_dtor file_inspect.rs:576-:601 precedent,
+/// P3k). The ground `delete p` == Rust `Box::from_raw` drop (the object the
+/// sip_ctor producer allocated with `Box::into_raw`).
+///
+/// CITED-DEV (ownership seam): the ground `delete p` is a plain delete of
+/// the ctor's `new`d object; the port recovers the Box exactly once and
+/// drops it. The `unsafe extern "C"` surface matches the seat type
+/// (InspectDelFunc, h :259); the unsafety is the C-boundary call convention
+/// plus the caller's obligation that `p` is a live, uniquely-owned heap
+/// Inspector produced by sip_ctor.
+pub unsafe extern "C" fn sip_dtor(p: *mut Inspector) {
+    // sip.cc:348 `sip_dtor,` — `delete p`. SAFETY: `p` is the live heap Inspector
+    // sip_ctor allocated via Box::into_raw; recovered exactly once here (the
+    // Trash faces call the dtor seat exactly once per Trash row and then
+    // `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is NOT
+    // reachable after this call).
+    drop(unsafe { Box::from_raw(p) });
+}
+
+/// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
+/// that the sip producer IS an `InspectDelFunc` fn-ptr (the FILE_DTOR_SEAT
+/// file_inspect.rs:598-:601 pattern, P3k).
+pub const SIP_DTOR_SEAT: InspectDelFunc = sip_dtor;
+
+/// The sip.cc:342 `"sip",` `service` seat as a NUL-terminated C string (the
+/// FILE_SERVICE_BYTES file_inspect.rs:603-:610 precedent).
+static SIP_SERVICE_BYTES: [std::os::raw::c_char; 4] = [
+    b's' as std::os::raw::c_char,
+    b'i' as std::os::raw::c_char,
+    b'p' as std::os::raw::c_char,
+    0,
+];
+
+/// The BaseApi head of the SIP_API record, through the module's existing
+/// record bridge (the FILE_BASE_API file_inspect.rs:612-:618 precedent — a
+/// `static` BaseApi is Sync: all owned/'static-ref slots).
+pub static SIP_BASE_API: crate::framework::base_api::BaseApi =
+    inspector_record_to_base_api(&SIP_API);
+
+/// The framework-`InspectApi` face of the sip record (h :263-:282) — the
+/// typed ctor seat's HOME (the FILE_INSPECT_API file_inspect.rs:620-:650
+/// precedent). U52: the loader face (`InspectApiRecord`, presence bools,
+/// SIP_API above) and this typed face are the SAME ground object split across
+/// the port's two carrier types; the presence-bool record is UNCHANGED (the
+/// registration pin rides it), this face carries the typed dispatch seat.
+/// The PHInstance shape reads the ctor off THIS face (inspector_manager.cc:743
+/// `icon->api->ctor(mod)`; cc:748 `pi->set_api(icon->api)`). Slot values
+/// mirror the sip.cc:325-:338 ground record verbatim.
+pub const SIP_INSPECT_API: InspectApi = InspectApi {
+    base: &SIP_BASE_API,                    // the record's base prefix (sip.cc:325-:338 base head)
+    inspector_type: InspectorType::Service, // sip.cc:339 `IT_SERVICE,` = 4 (inspector.h:234)
+    proto_bits: PROTO_BIT__UDP | PROTO_BIT__PDU,               // sip.cc:340 `PROTO_BIT__UDP | PROTO_BIT__PDU,` (decode_data.h)
+    buffers: std::ptr::null(),              // the record's buffers seat (nullptr / folded None on the loader record)
+    service: std::ptr::addr_of!(SIP_SERVICE_BYTES[0]) as *const std::os::raw::c_char, // sip.cc:342 `"sip",`
+    pinit: std::ptr::null(),                // pinit — opaque KD slot; the record pins presence, the Rust face is DEV-029
+    pterm: std::ptr::null(),                // nullptr / unlanded face seat (the record pins presence)
+    tinit: std::ptr::null(),                // nullptr
+    tterm: std::ptr::null(),                // nullptr
+    ctor: Some(sip_ctor),                     // sip.cc:347 `sip_ctor,` — the TYPED seat (P3q)
+    dtor: Some(sip_dtor),                     // sip.cc:348 `sip_dtor,` — the TYPED seat (P3q)
+    ssn: std::ptr::null(),                  // nullptr
+    reset: std::ptr::null(),                // nullptr
+};

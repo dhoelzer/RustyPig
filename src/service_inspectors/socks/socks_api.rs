@@ -41,10 +41,16 @@
 //! - The eight C function-pointer slots (socks_init/socks_ctor/socks_dtor
 //!   live; pterm/tinit/tterm/ssn/reset null — socks.cc:1685-:1694) ride the
 //!   record's presence BOOLS (the file_inspect.rs:499-:507 posture). The
-//!   ground liveness is pinned (pinit/ctor/dtor = true); the Rust faces are
-//!   NOT landed (DEV-029 — no `socks_init`/`socks_ctor`/`socks_dtor` fn in
-//!   the port socks module, grep-verified), and NOTHING dispatches through
-//!   these bools until the InspectorVector unit.
+//!   ground liveness is pinned (pinit/ctor/dtor = true). P3q UPDATE: the
+//!   `socks_ctor`/`socks_dtor` typed fn-ptr faces ARE landed (socks_ctor/
+//!   socks_dtor + SOCKS_CTOR_SEAT/SOCKS_DTOR_SEAT + the framework-`InspectApi`
+//!   const SOCKS_INSPECT_API carrying `ctor: Some(socks_ctor)`/`dtor:
+//!   Some(socks_dtor)` — the FILE_INSPECT_API file_inspect.rs:636-:650
+//!   precedent). The loader record's ctor/dtor presence bools stay UNCHANGED
+//!   (the U52 two-carrier split, file_inspect.rs:631-:635). `socks_init`
+//!   stays unlanded (DEV-029 — no `socks_init` fn in the port socks module,
+//!   grep-verified), and NOTHING dispatches through the pinit bool until the
+//!   InspectorVector unit.
 //! - `sizeof(InspectApi)` (socks.cc:1670) is the GROUND probe pin
 //!   `PROBE_SIZEOF_INSPECT_API` = 152 (file_inspect.rs:110 — the
 //!   packet_capture/appid/snort_ml/reputation probe-pin precedent), NEVER Rust
@@ -69,9 +75,12 @@
 //!   The `nullptr` terminator rides the slice length (the 19p posture).
 //!
 //! LAWS RIDDEN (house):
-//! - No new crate dependencies. No `unsafe` in this module (the bridge is a
-//!   `const fn` over plain fields). Token-scan clean per the house laws
-//!   (the debug-print / todo / unimplemented token classes are absent).
+//! - No new crate dependencies. The record bridge stays `unsafe`-free (a
+//!   `const fn` over plain fields); the P3q ctor/dtor faces are `unsafe extern
+//!   "C"` fn-ptr seats whose bodies are safe (the file_ctor/file_dtor
+//!   file_inspect.rs:566-:601 precedent) — every `unsafe` block carries a
+//!   SAFETY comment. Token-scan clean per the house laws (the debug-print /
+//!   todo / unimplemented token classes are absent).
 
 use crate::file_api::file_inspect::{
     API_OPTIONS, API_RESERVED, INSAPI_VERSION, PT_INSPECTOR, PROBE_SIZEOF_INSPECT_API,
@@ -79,7 +88,7 @@ use crate::file_api::file_inspect::{
 };
 use crate::framework::base_api::{BaseApi, PlugType};
 use crate::framework::decode_data::PROTO_BIT__ANY_PDU;
-use crate::framework::inspector::InspectorType;
+use crate::framework::inspector::{InspectApi, InspectDelFunc, InspectNew, Inspector, InspectorType};
 
 // ============================================================================
 // Name/help constants — ground socks_module.h:29-:30. Landed here (the socks
@@ -124,8 +133,8 @@ pub const SOCKS_API: InspectApiRecord = InspectApiRecord {
     pterm: false,                             // socks.cc:1686 `nullptr,`
     tinit: false,                             // socks.cc:1687 `nullptr,`
     tterm: false,                             // socks.cc:1688 `nullptr,`
-    ctor: true,                               // socks.cc:1689 `socks_ctor,` — ground-live; Rust face NOT landed (DEV-029)
-    dtor: true,                               // socks.cc:1690 `socks_dtor,` — ground-live; Rust face NOT landed (DEV-029)
+    ctor: true,                               // socks.cc:1689 `socks_ctor,` — ground-live; typed face LANDED (P3q, socks_ctor below)
+    dtor: true,                               // socks.cc:1690 `socks_dtor,` — ground-live; typed face LANDED (P3q, socks_dtor below)
     ssn: false,                               // socks.cc:1691 `nullptr,`
     reset: false,                             // socks.cc:1692 `nullptr`
 };
@@ -180,3 +189,99 @@ static SIN_SOCKS_REFS: [&'static BaseApi; 1] = [&SIN_SOCKS_STORAGE[0]];
 pub fn sin_socks() -> &'static [&'static BaseApi] {
     &SIN_SOCKS_REFS
 }
+// ============================================================================
+// P3q — the typed ctor fn-ptr seat producer (the socks service inspector).
+// ============================================================================
+
+/// socks.cc:1665 `static Inspector* socks_ctor(Module* m) { return new SocksInspector(static_cast<SocksModule*>(m)); }` — the typed `InspectNew` twin (h :258 `typedef Inspector*
+/// (* InspectNew)(Module*);`).
+///
+/// CITED-DEV (Module seam): the ground parameter `Module*` folds as the
+/// opaque `*mut c_void` handle (the unported Module row; the
+/// inspector.rs:488-:493 `InspectNew` precedent). The body performs NO
+/// unsafe operations — the `unsafe extern "C"` surface matches the seat
+/// type (InspectNew, h :258) and the house fn-ptr precedent; the unsafety
+/// is the C-boundary call convention, not this body.
+///
+/// CITED-DEV (subtype seam): the ground returns `new SocksInspector(...)` where SocksInspector IS-A Inspector; the port's `Socks` (socks.rs:3, `Socks::new()`) is NOT a subtype of the landed `Inspector` base (framework/inspector.rs:137) — there is no subtype/Deref seat. The twin allocates the landed
+/// base (the object the PHInstance shape drives through set_api/
+/// add_global_ref/set_service/set_alias_name, inspector_manager.cc:748-:755);
+/// binding the port payload into the returned base is the later DEV-029
+/// subtype/dispatch sub-unit (the file_ctor file_inspect.rs:556-:565
+/// precedent).
+pub unsafe extern "C" fn socks_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
+    // socks.cc:1689 `socks_ctor,` — `new …(mod)`: allocate the inspector instance.
+    Box::into_raw(Box::new(Inspector::new()))
+}
+
+/// The typed seat value itself (h :258 `InspectNew`) — an explicit pin that
+/// the socks producer IS an `InspectNew` fn-ptr (the FILE_CTOR_SEAT
+/// file_inspect.rs:571-:574 pattern, P3h).
+pub const SOCKS_CTOR_SEAT: InspectNew = socks_ctor;
+
+/// socks.cc:1666 `static void socks_dtor(Inspector* p) { delete p; }` — the typed `InspectDelFunc` twin (h :259), the symmetric
+/// counterpart of socks_ctor (the file_dtor file_inspect.rs:576-:601 precedent,
+/// P3k). The ground `delete p` == Rust `Box::from_raw` drop (the object the
+/// socks_ctor producer allocated with `Box::into_raw`).
+///
+/// CITED-DEV (ownership seam): the ground `delete p` is a plain delete of
+/// the ctor's `new`d object; the port recovers the Box exactly once and
+/// drops it. The `unsafe extern "C"` surface matches the seat type
+/// (InspectDelFunc, h :259); the unsafety is the C-boundary call convention
+/// plus the caller's obligation that `p` is a live, uniquely-owned heap
+/// Inspector produced by socks_ctor.
+pub unsafe extern "C" fn socks_dtor(p: *mut Inspector) {
+    // socks.cc:1690 `socks_dtor,` — `delete p`. SAFETY: `p` is the live heap Inspector
+    // socks_ctor allocated via Box::into_raw; recovered exactly once here (the
+    // Trash faces call the dtor seat exactly once per Trash row and then
+    // `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is NOT
+    // reachable after this call).
+    drop(unsafe { Box::from_raw(p) });
+}
+
+/// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
+/// that the socks producer IS an `InspectDelFunc` fn-ptr (the FILE_DTOR_SEAT
+/// file_inspect.rs:598-:601 pattern, P3k).
+pub const SOCKS_DTOR_SEAT: InspectDelFunc = socks_dtor;
+
+/// The socks.cc:1684 `"socks",` `service` seat as a NUL-terminated C string (the
+/// FILE_SERVICE_BYTES file_inspect.rs:603-:610 precedent).
+static SOCKS_SERVICE_BYTES: [std::os::raw::c_char; 6] = [
+    b's' as std::os::raw::c_char,
+    b'o' as std::os::raw::c_char,
+    b'c' as std::os::raw::c_char,
+    b'k' as std::os::raw::c_char,
+    b's' as std::os::raw::c_char,
+    0,
+];
+
+/// The BaseApi head of the SOCKS_API record, through the module's existing
+/// record bridge (the FILE_BASE_API file_inspect.rs:612-:618 precedent — a
+/// `static` BaseApi is Sync: all owned/'static-ref slots).
+pub static SOCKS_BASE_API: crate::framework::base_api::BaseApi =
+    inspector_record_to_base_api(&SOCKS_API);
+
+/// The framework-`InspectApi` face of the socks record (h :263-:282) — the
+/// typed ctor seat's HOME (the FILE_INSPECT_API file_inspect.rs:620-:650
+/// precedent). U52: the loader face (`InspectApiRecord`, presence bools,
+/// SOCKS_API above) and this typed face are the SAME ground object split across
+/// the port's two carrier types; the presence-bool record is UNCHANGED (the
+/// registration pin rides it), this face carries the typed dispatch seat.
+/// The PHInstance shape reads the ctor off THIS face (inspector_manager.cc:743
+/// `icon->api->ctor(mod)`; cc:748 `pi->set_api(icon->api)`). Slot values
+/// mirror the socks.cc:1668-:1680 ground record verbatim.
+pub const SOCKS_INSPECT_API: InspectApi = InspectApi {
+    base: &SOCKS_BASE_API,                    // the record's base prefix (socks.cc:1668-:1680 base head)
+    inspector_type: InspectorType::Service, // socks.cc:1681 `IT_SERVICE,` = 4 (inspector.h:234)
+    proto_bits: PROTO_BIT__ANY_PDU,               // socks.cc:1682 `PROTO_BIT__ANY_PDU,` (decode_data.h:125)
+    buffers: std::ptr::null(),              // the record's buffers seat (nullptr / folded None on the loader record)
+    service: std::ptr::addr_of!(SOCKS_SERVICE_BYTES[0]) as *const std::os::raw::c_char, // socks.cc:1684 `"socks",`
+    pinit: std::ptr::null(),                // pinit — opaque KD slot; the record pins presence, the Rust face is DEV-029
+    pterm: std::ptr::null(),                // nullptr / unlanded face seat (the record pins presence)
+    tinit: std::ptr::null(),                // nullptr
+    tterm: std::ptr::null(),                // nullptr
+    ctor: Some(socks_ctor),                     // socks.cc:1689 `socks_ctor,` — the TYPED seat (P3q)
+    dtor: Some(socks_dtor),                     // socks.cc:1690 `socks_dtor,` — the TYPED seat (P3q)
+    ssn: std::ptr::null(),                  // nullptr
+    reset: std::ptr::null(),                // nullptr
+};

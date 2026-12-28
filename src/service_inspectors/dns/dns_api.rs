@@ -40,13 +40,18 @@
 //!   premise for the SEAT; the ground field VALUES pin verbatim below.
 //! - The eight C function-pointer slots (dns_init/dns_ctor/dns_dtor live;
 //!   pterm/tinit/tterm/ssn/reset null — dns.cc:1401-:1408) ride the record's
-//!   presence BOOLS (the file_inspect.rs:499-:507 posture). The ground liveness
-//!   is pinned (pinit/ctor/dtor = true); the Rust faces are NOT landed
-//!   (DEV-029 — no `dns_init`/`dns_ctor`/`dns_dtor` fn in the port dns module,
-//!   grep-verified 0 hits), and NOTHING dispatches through these bools until
-//!   the InspectorVector unit (PlugInspect::global_init inspector_manager.rs:65-
-//!   :69 is a presence-read no-op; register_plugin skips the global_init leg,
-//!   plugin_manager.rs:1097-:1098).
+//!   presence BOOLS (the file_inspect.rs:499-:507 posture). The ground
+//!   liveness is pinned (pinit/ctor/dtor = true). P3q UPDATE: the
+//!   `dns_ctor`/`dns_dtor` typed fn-ptr faces ARE landed (dns_ctor/dns_dtor +
+//!   DNS_CTOR_SEAT/DNS_DTOR_SEAT + the framework-`InspectApi` const
+//!   DNS_INSPECT_API carrying `ctor: Some(dns_ctor)`/`dtor: Some(dns_dtor)` —
+//!   the FILE_INSPECT_API file_inspect.rs:636-:650 precedent). The loader
+//!   record's ctor/dtor presence bools stay UNCHANGED (the U52 two-carrier
+//!   split, file_inspect.rs:631-:635). `dns_init` stays unlanded (DEV-029 —
+//!   no `dns_init` fn in the port dns module, grep-verified 0 hits), and
+//!   NOTHING dispatches through the pinit bool until the InspectorVector unit
+//!   (PlugInspect::global_init inspector_manager.rs:65-:69 is a presence-read
+//!   no-op; register_plugin skips the global_init leg, plugin_manager.rs:1097-:1098).
 //! - `sizeof(InspectApi)` (dns.cc:1387) is the GROUND probe pin
 //!   `PROBE_SIZEOF_INSPECT_API` = 152 (file_inspect.rs:110 — the packet_capture/
 //!   appid/snort_ml/reputation probe-pin precedent), NEVER Rust `size_of`.
@@ -65,16 +70,19 @@
 //!   length (the 19p posture).
 //!
 //! LAWS RIDDEN (house):
-//! - No new crate dependencies. No `unsafe` in this module (the bridge is a
-//!   `const fn` over plain fields). Token-scan clean per the house laws
-//!   (the debug-print / todo / unimplemented token classes are absent).
+//! - No new crate dependencies. The record bridge stays `unsafe`-free (a
+//!   `const fn` over plain fields); the P3q ctor/dtor faces are `unsafe extern
+//!   "C"` fn-ptr seats whose bodies are safe (the file_ctor/file_dtor
+//!   file_inspect.rs:566-:601 precedent) — every `unsafe` block carries a
+//!   SAFETY comment. Token-scan clean per the house laws (the debug-print /
+//!   todo / unimplemented token classes are absent).
 
 use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PT_INSPECTOR, PROBE_SIZEOF_INSPECT_API, InspectApiRecord,
 };
 use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD};
 use crate::framework::decode_data::PROTO_BIT__ANY_PDU;
-use crate::framework::inspector::InspectorType;
+use crate::framework::inspector::{InspectApi, InspectDelFunc, InspectNew, Inspector, InspectorType};
 use crate::service_inspectors::dns::dns_module::{DNS_HELP, DNS_NAME};
 
 // ============================================================================
@@ -111,8 +119,8 @@ pub const DNS_API: InspectApiRecord = InspectApiRecord {
     pterm: false,                             // dns.cc:1402 `nullptr, // pterm`
     tinit: false,                             // dns.cc:1403 `nullptr, // tinit`
     tterm: false,                             // dns.cc:1404 `nullptr, // tterm`
-    ctor: true,                               // dns.cc:1405 `dns_ctor,` — ground-live; Rust face NOT landed (DEV-029)
-    dtor: true,                               // dns.cc:1406 `dns_dtor,` — ground-live; Rust face NOT landed (DEV-029)
+    ctor: true,                               // dns.cc:1405 `dns_ctor,` — ground-live; typed face LANDED (P3q, dns_ctor below)
+    dtor: true,                               // dns.cc:1406 `dns_dtor,` — ground-live; typed face LANDED (P3q, dns_dtor below)
     ssn: false,                               // dns.cc:1407 `nullptr, // ssn`
     reset: false,                             // dns.cc:1408 `nullptr  // reset`
 };
@@ -167,3 +175,97 @@ static SIN_DNS_REFS: [&'static BaseApi; 1] = [&SIN_DNS_STORAGE[0]];
 pub fn sin_dns() -> &'static [&'static BaseApi] {
     &SIN_DNS_REFS
 }
+// ============================================================================
+// P3q — the typed ctor fn-ptr seat producer (the dns service inspector).
+// ============================================================================
+
+/// dns.cc:1372-:1376 `static Inspector* dns_ctor(Module* m) { DnsModule* mod = static_cast<DnsModule*>(m); return new Dns(mod); }` — the typed `InspectNew` twin (h :258 `typedef Inspector*
+/// (* InspectNew)(Module*);`).
+///
+/// CITED-DEV (Module seam): the ground parameter `Module*` folds as the
+/// opaque `*mut c_void` handle (the unported Module row; the
+/// inspector.rs:488-:493 `InspectNew` precedent). The body performs NO
+/// unsafe operations — the `unsafe extern "C"` surface matches the seat
+/// type (InspectNew, h :258) and the house fn-ptr precedent; the unsafety
+/// is the C-boundary call convention, not this body.
+///
+/// CITED-DEV (subtype seam): the ground returns `new Dns(mod)` where Dns IS-A Inspector; the port's `Dns` (dns.rs:301, `Dns::new(&mut DnsModule)`) is NOT a subtype of the landed `Inspector` base (framework/inspector.rs:137) — there is no subtype/Deref seat. The twin allocates the landed
+/// base (the object the PHInstance shape drives through set_api/
+/// add_global_ref/set_service/set_alias_name, inspector_manager.cc:748-:755);
+/// binding the port payload into the returned base is the later DEV-029
+/// subtype/dispatch sub-unit (the file_ctor file_inspect.rs:556-:565
+/// precedent).
+pub unsafe extern "C" fn dns_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
+    // dns.cc:1405 `dns_ctor,` — `new …(mod)`: allocate the inspector instance.
+    Box::into_raw(Box::new(Inspector::new()))
+}
+
+/// The typed seat value itself (h :258 `InspectNew`) — an explicit pin that
+/// the dns producer IS an `InspectNew` fn-ptr (the FILE_CTOR_SEAT
+/// file_inspect.rs:571-:574 pattern, P3h).
+pub const DNS_CTOR_SEAT: InspectNew = dns_ctor;
+
+/// dns.cc:1378-:1381 `static void dns_dtor(Inspector* p) { delete p; }` — the typed `InspectDelFunc` twin (h :259), the symmetric
+/// counterpart of dns_ctor (the file_dtor file_inspect.rs:576-:601 precedent,
+/// P3k). The ground `delete p` == Rust `Box::from_raw` drop (the object the
+/// dns_ctor producer allocated with `Box::into_raw`).
+///
+/// CITED-DEV (ownership seam): the ground `delete p` is a plain delete of
+/// the ctor's `new`d object; the port recovers the Box exactly once and
+/// drops it. The `unsafe extern "C"` surface matches the seat type
+/// (InspectDelFunc, h :259); the unsafety is the C-boundary call convention
+/// plus the caller's obligation that `p` is a live, uniquely-owned heap
+/// Inspector produced by dns_ctor.
+pub unsafe extern "C" fn dns_dtor(p: *mut Inspector) {
+    // dns.cc:1406 `dns_dtor,` — `delete p`. SAFETY: `p` is the live heap Inspector
+    // dns_ctor allocated via Box::into_raw; recovered exactly once here (the
+    // Trash faces call the dtor seat exactly once per Trash row and then
+    // `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is NOT
+    // reachable after this call).
+    drop(unsafe { Box::from_raw(p) });
+}
+
+/// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
+/// that the dns producer IS an `InspectDelFunc` fn-ptr (the FILE_DTOR_SEAT
+/// file_inspect.rs:598-:601 pattern, P3k).
+pub const DNS_DTOR_SEAT: InspectDelFunc = dns_dtor;
+
+/// The dns.cc:1400 `"dns",` `service` seat as a NUL-terminated C string (the
+/// FILE_SERVICE_BYTES file_inspect.rs:603-:610 precedent).
+static DNS_SERVICE_BYTES: [std::os::raw::c_char; 4] = [
+    b'd' as std::os::raw::c_char,
+    b'n' as std::os::raw::c_char,
+    b's' as std::os::raw::c_char,
+    0,
+];
+
+/// The BaseApi head of the DNS_API record, through the module's existing
+/// record bridge (the FILE_BASE_API file_inspect.rs:612-:618 precedent — a
+/// `static` BaseApi is Sync: all owned/'static-ref slots).
+pub static DNS_BASE_API: crate::framework::base_api::BaseApi =
+    inspector_record_to_base_api(&DNS_API);
+
+/// The framework-`InspectApi` face of the dns record (h :263-:282) — the
+/// typed ctor seat's HOME (the FILE_INSPECT_API file_inspect.rs:620-:650
+/// precedent). U52: the loader face (`InspectApiRecord`, presence bools,
+/// DNS_API above) and this typed face are the SAME ground object split across
+/// the port's two carrier types; the presence-bool record is UNCHANGED (the
+/// registration pin rides it), this face carries the typed dispatch seat.
+/// The PHInstance shape reads the ctor off THIS face (inspector_manager.cc:743
+/// `icon->api->ctor(mod)`; cc:748 `pi->set_api(icon->api)`). Slot values
+/// mirror the dns.cc:1385-:1396 ground record verbatim.
+pub const DNS_INSPECT_API: InspectApi = InspectApi {
+    base: &DNS_BASE_API,                    // the record's base prefix (dns.cc:1385-:1396 base head)
+    inspector_type: InspectorType::Service, // dns.cc:1397 `IT_SERVICE,` = 4 (inspector.h:234)
+    proto_bits: PROTO_BIT__ANY_PDU,               // dns.cc:1398 `PROTO_BIT__ANY_PDU,` (decode_data.h:125)
+    buffers: std::ptr::null(),              // the record's buffers seat (nullptr / folded None on the loader record)
+    service: std::ptr::addr_of!(DNS_SERVICE_BYTES[0]) as *const std::os::raw::c_char, // dns.cc:1400 `"dns",`
+    pinit: std::ptr::null(),                // pinit — opaque KD slot; the record pins presence, the Rust face is DEV-029
+    pterm: std::ptr::null(),                // nullptr / unlanded face seat (the record pins presence)
+    tinit: std::ptr::null(),                // nullptr
+    tterm: std::ptr::null(),                // nullptr
+    ctor: Some(dns_ctor),                     // dns.cc:1405 `dns_ctor,` — the TYPED seat (P3q)
+    dtor: Some(dns_dtor),                     // dns.cc:1406 `dns_dtor,` — the TYPED seat (P3q)
+    ssn: std::ptr::null(),                  // nullptr
+    reset: std::ptr::null(),                // nullptr
+};

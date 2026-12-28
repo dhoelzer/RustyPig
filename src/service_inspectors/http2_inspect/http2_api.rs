@@ -56,10 +56,17 @@
 //!   http2_dtor live; tinit/tterm/ssn/reset null — http2_api.cc:69-:76) ride
 //!   the record's presence BOOLS (the file_inspect.rs:499-:507 posture).
 //!   The HTTP/2 seat's pterm slot IS `http2_term` (:70) — pinned true here,
-//!   like the HTTP seat (http_api.cc:75) and unlike DNS (dns.cc:1402). The
-//!   Rust faces are NOT landed (DEV-029 — the ground init/term/ctor/dtor fn
-//!   bodies ride the not-yet-ported Http2FlowData/Http2Inspect chain), and
-//!   NOTHING dispatches through these bools until the InspectorVector unit.
+//!   like the HTTP seat (http_api.cc:75) and unlike DNS (dns.cc:1402). P3q
+//!   UPDATE: the `http2_ctor`/`http2_dtor` typed fn-ptr faces ARE landed
+//!   (http2_ctor/http2_dtor + HTTP2_CTOR_SEAT/HTTP2_DTOR_SEAT + the
+//!   framework-`InspectApi` const HTTP2_INSPECT_API carrying `ctor:
+//!   Some(http2_ctor)`/`dtor: Some(http2_dtor)` — the FILE_INSPECT_API
+//!   file_inspect.rs:636-:650 precedent). The loader record's ctor/dtor
+//!   presence bools stay UNCHANGED (the U52 two-carrier split,
+//!   file_inspect.rs:631-:635). `http2_init`/`http2_term` stay unlanded
+//!   (DEV-029 — their ground bodies ride the not-yet-ported Http2FlowData
+//!   chain), and NOTHING dispatches through the pinit/pterm bools until the
+//!   InspectorVector unit.
 //! - `sizeof(InspectApi)` (http2_api.cc:55) is the GROUND probe pin
 //!   `PROBE_SIZEOF_INSPECT_API` = 152 (file_inspect.rs:110), NEVER Rust
 //!   `size_of`.
@@ -85,16 +92,19 @@
 //!   terminator rides the slice length (the 19p posture).
 //!
 //! LAWS RIDDEN (house):
-//! - No new crate dependencies. No `unsafe` in this module (the bridge is a
-//!   `const fn` over plain fields). Token-scan clean per the house laws
-//!   (the debug-print / todo / unimplemented token classes are absent).
+//! - No new crate dependencies. The record bridge stays `unsafe`-free (a
+//!   `const fn` over plain fields); the P3q ctor/dtor faces are `unsafe extern
+//!   "C"` fn-ptr seats whose bodies are safe (the file_ctor/file_dtor
+//!   file_inspect.rs:566-:601 precedent) — every `unsafe` block carries a
+//!   SAFETY comment. Token-scan clean per the house laws (the debug-print /
+//!   todo / unimplemented token classes are absent).
 
 use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PT_INSPECTOR, PROBE_SIZEOF_INSPECT_API, InspectApiRecord,
 };
 use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD};
 use crate::framework::decode_data::PROTO_BIT__PDU;
-use crate::framework::inspector::InspectorType;
+use crate::framework::inspector::{InspectApi, InspectDelFunc, InspectNew, Inspector, InspectorType};
 use crate::service_inspectors::http2_inspect::http2_module::HTTP2_NAME;
 
 /// Ground `class Http2Api` (http2_api.h:31-:48) — the former placeholder
@@ -171,8 +181,8 @@ pub const HTTP2_API: InspectApiRecord = InspectApiRecord {
     pterm: true,                              // http2_api.cc:70 `Http2Api::http2_term,` — ground-live (UNLIKE dns.cc:1402); Rust face NOT landed (DEV-029)
     tinit: false,                             // http2_api.cc:71 `nullptr, // tinit`
     tterm: false,                             // http2_api.cc:72 `nullptr, // tterm`
-    ctor: true,                               // http2_api.cc:73 `Http2Api::http2_ctor,` — ground-live; Rust face NOT landed (DEV-029)
-    dtor: true,                               // http2_api.cc:74 `Http2Api::http2_dtor,` — ground-live; Rust face NOT landed (DEV-029)
+    ctor: true,                               // http2_api.cc:73 `Http2Api::http2_ctor,` — ground-live; typed face LANDED (P3q, http2_ctor below)
+    dtor: true,                               // http2_api.cc:74 `Http2Api::http2_dtor,` — ground-live; typed face LANDED (P3q, http2_dtor below)
     ssn: false,                               // http2_api.cc:75 `nullptr, // ssn`
     reset: false,                             // http2_api.cc:76 `nullptr  // reset`
 };
@@ -230,3 +240,99 @@ static SIN_HTTP2_REFS: [&'static BaseApi; 1] = [&SIN_HTTP2_STORAGE[0]];
 pub fn sin_http2() -> &'static [&'static BaseApi] {
     &SIN_HTTP2_REFS
 }
+// ============================================================================
+// P3q — the typed ctor fn-ptr seat producer (the http2 service inspector).
+// ============================================================================
+
+/// http2_api.cc:34-:38 `Inspector* Http2Api::http2_ctor(Module* mod) { Http2Module* const http2_mod = static_cast<Http2Module*>(mod); return new Http2Inspect(http2_mod->get_once_params()); }` — the typed `InspectNew` twin (h :258 `typedef Inspector*
+/// (* InspectNew)(Module*);`).
+///
+/// CITED-DEV (Module seam): the ground parameter `Module*` folds as the
+/// opaque `*mut c_void` handle (the unported Module row; the
+/// inspector.rs:488-:493 `InspectNew` precedent). The body performs NO
+/// unsafe operations — the `unsafe extern "C"` surface matches the seat
+/// type (InspectNew, h :258) and the house fn-ptr precedent; the unsafety
+/// is the C-boundary call convention, not this body.
+///
+/// CITED-DEV (subtype seam): the ground returns `new Http2Inspect(...)` where Http2Inspect IS-A Inspector; the port's `Http2Inspect` (http2_inspect.rs:3, `Http2Inspect::new()`) is NOT a subtype of the landed `Inspector` base (framework/inspector.rs:137) — there is no subtype/Deref seat. The twin allocates the landed
+/// base (the object the PHInstance shape drives through set_api/
+/// add_global_ref/set_service/set_alias_name, inspector_manager.cc:748-:755);
+/// binding the port payload into the returned base is the later DEV-029
+/// subtype/dispatch sub-unit (the file_ctor file_inspect.rs:556-:565
+/// precedent).
+pub unsafe extern "C" fn http2_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
+    // http2_api.cc:73 `Http2Api::http2_ctor,` — `new …(mod)`: allocate the inspector instance.
+    Box::into_raw(Box::new(Inspector::new()))
+}
+
+/// The typed seat value itself (h :258 `InspectNew`) — an explicit pin that
+/// the http2 producer IS an `InspectNew` fn-ptr (the FILE_CTOR_SEAT
+/// file_inspect.rs:571-:574 pattern, P3h).
+pub const HTTP2_CTOR_SEAT: InspectNew = http2_ctor;
+
+/// http2_api.h:44 `static void http2_dtor(snort::Inspector* p) { delete p; }` — the typed `InspectDelFunc` twin (h :259), the symmetric
+/// counterpart of http2_ctor (the file_dtor file_inspect.rs:576-:601 precedent,
+/// P3k). The ground `delete p` == Rust `Box::from_raw` drop (the object the
+/// http2_ctor producer allocated with `Box::into_raw`).
+///
+/// CITED-DEV (ownership seam): the ground `delete p` is a plain delete of
+/// the ctor's `new`d object; the port recovers the Box exactly once and
+/// drops it. The `unsafe extern "C"` surface matches the seat type
+/// (InspectDelFunc, h :259); the unsafety is the C-boundary call convention
+/// plus the caller's obligation that `p` is a live, uniquely-owned heap
+/// Inspector produced by http2_ctor.
+pub unsafe extern "C" fn http2_dtor(p: *mut Inspector) {
+    // http2_api.cc:74 `Http2Api::http2_dtor,` — `delete p`. SAFETY: `p` is the live heap Inspector
+    // http2_ctor allocated via Box::into_raw; recovered exactly once here (the
+    // Trash faces call the dtor seat exactly once per Trash row and then
+    // `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is NOT
+    // reachable after this call).
+    drop(unsafe { Box::from_raw(p) });
+}
+
+/// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
+/// that the http2 producer IS an `InspectDelFunc` fn-ptr (the FILE_DTOR_SEAT
+/// file_inspect.rs:598-:601 pattern, P3k).
+pub const HTTP2_DTOR_SEAT: InspectDelFunc = http2_dtor;
+
+/// The http2_api.cc:68 `"http2",` `service` seat as a NUL-terminated C string (the
+/// FILE_SERVICE_BYTES file_inspect.rs:603-:610 precedent).
+static HTTP2_SERVICE_BYTES: [std::os::raw::c_char; 6] = [
+    b'h' as std::os::raw::c_char,
+    b't' as std::os::raw::c_char,
+    b't' as std::os::raw::c_char,
+    b'p' as std::os::raw::c_char,
+    b'2' as std::os::raw::c_char,
+    0,
+];
+
+/// The BaseApi head of the HTTP2_API record, through the module's existing
+/// record bridge (the FILE_BASE_API file_inspect.rs:612-:618 precedent — a
+/// `static` BaseApi is Sync: all owned/'static-ref slots).
+pub static HTTP2_BASE_API: crate::framework::base_api::BaseApi =
+    inspector_record_to_base_api(&HTTP2_API);
+
+/// The framework-`InspectApi` face of the http2 record (h :263-:282) — the
+/// typed ctor seat's HOME (the FILE_INSPECT_API file_inspect.rs:620-:650
+/// precedent). U52: the loader face (`InspectApiRecord`, presence bools,
+/// HTTP2_API above) and this typed face are the SAME ground object split across
+/// the port's two carrier types; the presence-bool record is UNCHANGED (the
+/// registration pin rides it), this face carries the typed dispatch seat.
+/// The PHInstance shape reads the ctor off THIS face (inspector_manager.cc:743
+/// `icon->api->ctor(mod)`; cc:748 `pi->set_api(icon->api)`). Slot values
+/// mirror the http2_api.cc:53-:64 ground record verbatim.
+pub const HTTP2_INSPECT_API: InspectApi = InspectApi {
+    base: &HTTP2_BASE_API,                    // the record's base prefix (http2_api.cc:53-:64 base head)
+    inspector_type: InspectorType::Service, // http2_api.cc:65 `IT_SERVICE,` = 4 (inspector.h:234)
+    proto_bits: PROTO_BIT__PDU,               // http2_api.cc:66 `PROTO_BIT__PDU,` (decode_data.h)
+    buffers: std::ptr::null(),              // the record's buffers seat (nullptr / folded None on the loader record)
+    service: std::ptr::addr_of!(HTTP2_SERVICE_BYTES[0]) as *const std::os::raw::c_char, // http2_api.cc:68 `"http2",`
+    pinit: std::ptr::null(),                // pinit — opaque KD slot; the record pins presence, the Rust face is DEV-029
+    pterm: std::ptr::null(),                // nullptr / unlanded face seat (the record pins presence)
+    tinit: std::ptr::null(),                // nullptr
+    tterm: std::ptr::null(),                // nullptr
+    ctor: Some(http2_ctor),                     // http2_api.cc:73 `Http2Api::http2_ctor,` — the TYPED seat (P3q)
+    dtor: Some(http2_dtor),                     // http2_api.cc:74 `Http2Api::http2_dtor,` — the TYPED seat (P3q)
+    ssn: std::ptr::null(),                  // nullptr
+    reset: std::ptr::null(),                // nullptr
+};
