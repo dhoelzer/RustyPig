@@ -29,8 +29,15 @@
 //   - Module (h :37; cc :46-:47) — WIRED (unit 20): get_module delegates to
 //     the landed PluginManager::get_module (plugin_manager.rs:286); the
 //     opaque *mut c_void type-erasure posture rides the registry.
-//   - Inspector (h :40-:57; cc :53-:78) not landed — the C face returns Inspector pointers via
-//     InspectorManager; the Rust face uses *mut c_void placeholders.
+//   - Inspector (h :40-:57; cc :53-:78) — PARTIALLY WIRED (P3o):
+//     get_binder/get_file_inspector/acquire_file_inspector/
+//     get_service_inspector(id|svc) now delegate to the landed
+//     InspectorManager faces (inspector_manager.rs:1350/:1373/:1363/
+//     :1402/:1442) — ground pig_pen.cc:53-66 is pure delegation, mirrored
+//     1:1. get_inspector/get_new_inspector/get_old_inspector/release stay
+//     null placeholders pending Module::get_usage + real instantiate.
+//     The C face returns Inspector pointers; the Rust face's Inspector
+//     seam stays *mut c_void (opaque type-erasure posture).
 //   - SnortConfig (h :42; cc :56-:57) not landed — the C face has SnortConfig pointers; the Rust
 //     face uses *mut c_void placeholders.
 //   - Packet (h :69; cc :116-:119) not landed — the C face constructs DetectionEngine and inspects;
@@ -69,32 +76,51 @@ impl PigPen {
 
     /// h :40 `static Inspector* get_binder();`
     /// cc :53-:54 — `return InspectorManager::get_binder();`
+    /// 2026-12-22: WIRED (P3o) — delegates to the landed
+    /// InspectorManager::get_binder (inspector_manager.rs:1350).
     pub fn get_binder() -> *mut c_void {
-        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+        crate::managers::inspector_manager::InspectorManager::get_binder()
     }
 
     /// h :42 `static Inspector* get_file_inspector(const SnortConfig* = nullptr);`
     /// cc :56-:57 — `return InspectorManager::get_file_inspector(sc);`
+    /// 2026-12-22: WIRED (P3o) — delegates to the landed
+    /// InspectorManager::get_file_inspector (inspector_manager.rs:1373,
+    /// ground cc:1900-1903 get_inspector(file_id, Module::GLOBAL)).
     pub fn get_file_inspector(_sc: *mut c_void) -> *mut c_void {
-        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+        crate::managers::inspector_manager::InspectorManager::get_file_inspector(_sc as *const c_void)
     }
 
     /// h :43 `static Inspector* acquire_file_inspector();`
     /// cc :59-:60 — `return InspectorManager::acquire_file_inspector();`
+    /// 2026-12-22: WIRED (P3o) — delegates to the landed
+    /// InspectorManager::acquire_file_inspector (inspector_manager.rs:1363;
+    /// C43 DOCUMENT-DEFERRED leg, returns null until the refcount pins
+    /// land — the delegation mirrors ground pig_pen.cc:59-60 1:1).
     pub fn acquire_file_inspector() -> *mut c_void {
-        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+        crate::managers::inspector_manager::InspectorManager::acquire_file_inspector()
     }
 
     /// h :45 `static Inspector* get_service_inspector(const SnortProtocolId);`
     /// cc :62-:63 — `return InspectorManager::get_service_inspector(id);`
-    pub fn get_service_inspector(_id: u16) -> *mut c_void {
-        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    /// 2026-12-22: WIRED (P3o) — delegates to the landed P3n read face
+    /// InspectorManager::get_service_inspector_by_protocol
+    /// (inspector_manager.rs:1402, ground cc:1207-1213 find-by-id arm).
+    /// The param type is the ground h:45 `SnortProtocolId` = u16
+    /// (target_based/snort_protocols.rs:14) — no truncation leg.
+    pub fn get_service_inspector(id: u16) -> *mut c_void {
+        crate::managers::inspector_manager::InspectorManager::get_service_inspector_by_protocol(id)
     }
 
     /// h :46 `static Inspector* get_service_inspector(const char*);`
     /// cc :65-:66 — `return InspectorManager::get_service_inspector(svc);`
-    pub fn get_service_inspector_by_name(_svc: *const std::os::raw::c_char) -> *mut c_void {
-        std::ptr::null_mut() // placeholder: InspectorManager not yet ported
+    /// 2026-12-22: WIRED (P3o) — delegates to the landed P3n read face
+    /// InspectorManager::get_service_inspector_by_name
+    /// (inspector_manager.rs:1442, ground cc:1200-1205 find-by-name arm).
+    /// RAW-POINTER LAW: the *const i8 cast is the same caller-owned
+    /// NUL-terminated C string the IM face decodes with CStr::from_ptr.
+    pub fn get_service_inspector_by_name(svc: *const std::os::raw::c_char) -> *mut c_void {
+        crate::managers::inspector_manager::InspectorManager::get_service_inspector_by_name(svc as *const i8)
     }
 
     /// h :49 `static Inspector* get_inspector(const char* key, Module::Usage);`
