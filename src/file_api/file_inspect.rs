@@ -562,9 +562,14 @@ pub const SIN_FILE_FLOW: InspectApiRecord = InspectApiRecord {
 /// through set_api/add_global_ref/set_service/set_alias_name,
 /// inspector_manager.cc:748-:755). Binding the `FileInspect` payload (the
 /// steal ctor at :312) into the returned base is the later DEV-029
-/// subtype/dispatch sub-unit.
+/// subtype/dispatch sub-unit — P3r DECISION: the payload seat stays NULL
+/// for file (measured: file_ctor allocates the base today; the `FileInspect`
+/// steal ctor needs the unported FileIdModule row, so there is no faithful
+/// payload to bind yet); the seat exists on the base and this ctor leaves
+/// it null by design.
 pub unsafe extern "C" fn file_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
     // cc:136-:140 — `new FileInspect(mod)`: allocate the inspector instance.
+    // P3r: payload seat stays null (FileInspect binding = DEV-029, see above).
     Box::into_raw(Box::new(Inspector::new()))
 }
 
@@ -592,7 +597,18 @@ pub unsafe extern "C" fn file_dtor(p: *mut Inspector) {
     // (the Trash faces call the dtor seat exactly once per Trash row and
     // then `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is
     // NOT reachable after this call).
-    drop(Box::from_raw(p));
+    // P3r: the ground `delete p` runs the subtype dtor (~FileInspect) then
+    // the base dtor (~Inspector); the port mirrors that — free the bound
+    // payload exactly once (take_payload nulls the seat), then drop the
+    // base. The file payload seat is NULL by design (file_ctor does not
+    // bind FileInspect — DEV-029), so the typed arm is vacuous today and
+    // stays wired for the DEV-029 binding.
+    let mut insp = Box::from_raw(p);
+    let payload = insp.take_payload();
+    if !payload.is_null() {
+        drop(Box::from_raw(payload as *mut FileInspect));
+    }
+    drop(insp);
 }
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin

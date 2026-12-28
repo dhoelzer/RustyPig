@@ -89,6 +89,7 @@ use crate::file_api::file_inspect::{
 use crate::framework::base_api::{BaseApi, PlugType};
 use crate::framework::decode_data::PROTO_BIT__ANY_PDU;
 use crate::framework::inspector::{InspectApi, InspectDelFunc, InspectNew, Inspector, InspectorType};
+use crate::service_inspectors::socks::socks::Socks;
 
 // ============================================================================
 // Name/help constants — ground socks_module.h:29-:30. Landed here (the socks
@@ -206,12 +207,21 @@ pub fn sin_socks() -> &'static [&'static BaseApi] {
 /// CITED-DEV (subtype seam): the ground returns `new SocksInspector(...)` where SocksInspector IS-A Inspector; the port's `Socks` (socks.rs:3, `Socks::new()`) is NOT a subtype of the landed `Inspector` base (framework/inspector.rs:137) — there is no subtype/Deref seat. The twin allocates the landed
 /// base (the object the PHInstance shape drives through set_api/
 /// add_global_ref/set_service/set_alias_name, inspector_manager.cc:748-:755);
-/// binding the port payload into the returned base is the later DEV-029
-/// subtype/dispatch sub-unit (the file_ctor file_inspect.rs:556-:565
-/// precedent).
+/// binding the port payload into the returned base IS landed (P3r):
+/// socks_ctor allocates the `Socks` payload and binds it into the base's
+/// `payload` seat (framework/inspector.rs set_payload — CITED-DEV subtype
+/// seam); actual payload READS stay the DEV-029 dispatch sub-unit. NOTE:
+/// the brief's `SocksCurse` (socks_curse.rs:3) premise is REFUTED — no
+/// such struct exists (0 grep hits); `Socks` (socks.rs:3) is the landed
+/// payload (this file's P3q CITED-DEV pin already said so).
 pub unsafe extern "C" fn socks_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
     // socks.cc:1689 `socks_ctor,` — `new …(mod)`: allocate the inspector instance.
-    Box::into_raw(Box::new(Inspector::new()))
+    // P3r: bind the `Socks` payload (socks.rs:3, `Socks::new()`) into the
+    // base's payload seat: the ground's C++ inheritance does this binding
+    // for free.
+    let mut insp = Box::new(Inspector::new());
+    insp.set_payload(Box::into_raw(Box::new(Socks::new())) as *mut std::os::raw::c_void);
+    Box::into_raw(insp)
 }
 
 /// The typed seat value itself (h :258 `InspectNew`) — an explicit pin that
@@ -236,7 +246,16 @@ pub unsafe extern "C" fn socks_dtor(p: *mut Inspector) {
     // Trash faces call the dtor seat exactly once per Trash row and then
     // `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is NOT
     // reachable after this call).
-    drop(unsafe { Box::from_raw(p) });
+    // P3r: the ground `delete p` runs the subtype dtor (~Socks) then the
+    // base dtor (~Inspector); the port mirrors that — free the bound
+    // payload exactly once (take_payload nulls the seat, so a second pass
+    // can never double-free), then drop the base.
+    let mut insp = Box::from_raw(p);
+    let payload = insp.take_payload();
+    if !payload.is_null() {
+        drop(Box::from_raw(payload as *mut Socks));
+    }
+    drop(insp);
 }
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin

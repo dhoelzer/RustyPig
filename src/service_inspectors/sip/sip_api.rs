@@ -194,10 +194,13 @@ pub fn sin_sip() -> &'static [&'static BaseApi] {
 /// base (the object the PHInstance shape drives through set_api/
 /// add_global_ref/set_service/set_alias_name, inspector_manager.cc:748-:755);
 /// binding the port payload into the returned base is the later DEV-029
-/// subtype/dispatch sub-unit (the file_ctor file_inspect.rs:556-:565
-/// precedent).
+/// subtype/dispatch sub-unit — P3r RE-VERIFIED: the sip module still has
+/// NO landed `Sip` inspector struct (only SIPData/SipFlowData/SipCommon
+/// data shapes), so the P3r payload seat stays NULL for sip; the seat
+/// exists on the base and this ctor leaves it null by design.
 pub unsafe extern "C" fn sip_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
     // sip.cc:347 `sip_ctor,` — `new …(mod)`: allocate the inspector instance.
+    // P3r: payload seat stays null (no landed `Sip` inspector struct to bind).
     Box::into_raw(Box::new(Inspector::new()))
 }
 
@@ -223,7 +226,14 @@ pub unsafe extern "C" fn sip_dtor(p: *mut Inspector) {
     // Trash faces call the dtor seat exactly once per Trash row and then
     // `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is NOT
     // reachable after this call).
-    drop(unsafe { Box::from_raw(p) });
+    // P3r: the ground `delete p` runs the subtype dtor then the base dtor;
+    // the sip payload seat is structurally NULL (no landed `Sip` inspector
+    // struct — this file's CITED-DEV pin), so the take arm is vacuous:
+    // there is no payload type to recover, and the seat discipline
+    // (take nulls) keeps a hypothetical second pass from double-freeing.
+    let mut insp = Box::from_raw(p);
+    let _null_seat = insp.take_payload();
+    drop(insp);
 }
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin

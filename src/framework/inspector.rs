@@ -152,6 +152,21 @@ pub struct Inspector {
     /// per-thread seats (cc :126-:129). The Rust seat is a zeroed `Vec<u32>`
     /// of the same shape (safe seat — no unsafe atomic array).
     ref_count: Vec<u32>,
+    /// P3r payload subtype seam (CITED-DEV): the ground uses C++
+    /// inheritance (e.g. `class Dns : public snort::Inspector`,
+    /// dns.h:300), so every ground ctor's `new <Svc>(mod)` returns a
+    /// SUBTYPE object behind the `Inspector*`. The port has no
+    /// Deref/subtype seat, and a tagged union/enum would break the opaque
+    /// `*mut Inspector` pointer the C integration expects (the PHInstance
+    /// shape drives the base through set_api/add_global_ref/set_service/
+    /// set_alias_name, inspector_manager.cc:748-:755). The seam is a plain
+    /// `*mut c_void` raw-pointer seat holding the Box-allocated payload
+    /// struct: dns `Dns` / http `HttpInspect` / http2 `Http2Inspect` /
+    /// socks `Socks` / file `FileInspect`; sip has NO landed `Sip`
+    /// inspector struct (sip_api.rs CITED-DEV pin), so its seat stays
+    /// null. Null by default. Actual payload READS are the DEV-029
+    /// dispatch sub-unit; this field lands as a seat only.
+    payload: *mut c_void,
 }
 
 /// Inspection buffer struct (h :57-:70 `struct InspectionBuffer`)
@@ -175,6 +190,7 @@ impl Inspector {
             alias_name: String::new(),            // h :217 std::string default
             network_policy_user_id: 0,            // h :218 `= 0`
             ref_count: vec![0; 2],                // cc :51-:57 — zeroed seat
+            payload: std::ptr::null_mut(),        // P3r — null by default (subtype seam)
         }
     }
 
@@ -192,6 +208,32 @@ impl Inspector {
     /// h :166-:167 `void set_alias_name(const char* name) { alias_name = name; }`
     pub fn set_alias_name(&mut self, name: &str) {
         self.alias_name = name.to_string();
+    }
+
+    /// P3r payload subtype seam setter — the ctors bind their Box-allocated
+    /// payload struct here (`Box::into_raw`'d payload cast to `*mut c_void`).
+    /// The ground has no such call: C++ inheritance does it for free
+    /// (`class Dns : public snort::Inspector`, dns.h:300); the port folds
+    /// the same binding through this explicit seat (CITED-DEV — no
+    /// Deref/subtype seat, and a tagged union/enum would break the opaque
+    /// `*mut Inspector` pointer the C integration expects).
+    pub fn set_payload(&mut self, p: *mut c_void) {
+        self.payload = p;
+    }
+
+    /// P3r payload subtype seam getter — non-destructive read (the twin
+    /// test's seat read; the DEV-029 dispatch sub-unit will be the first
+    /// real reader).
+    pub fn payload(&self) -> *mut c_void {
+        self.payload
+    }
+
+    /// P3r dtor-side take — reads the payload seat and nulls it, so the
+    /// pointer can never be recovered twice (the ground `delete p` runs
+    /// the subtype dtor then the base dtor exactly once; this seat mirrors
+    /// that single-recovery discipline).
+    pub fn take_payload(&mut self) -> *mut c_void {
+        std::mem::replace(&mut self.payload, std::ptr::null_mut())
     }
 
     /// cc :132-:133 `void Inspector::add_global_ref() { ++ref_count[0]; }`

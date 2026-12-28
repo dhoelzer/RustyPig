@@ -83,6 +83,7 @@ use crate::file_api::file_inspect::{
 use crate::framework::base_api::{BaseApi, PlugType, PLUGIN_SO_RELOAD};
 use crate::framework::decode_data::PROTO_BIT__ANY_PDU;
 use crate::framework::inspector::{InspectApi, InspectDelFunc, InspectNew, Inspector, InspectorType};
+use crate::service_inspectors::dns::dns::Dns;
 use crate::service_inspectors::dns::dns_module::{DNS_HELP, DNS_NAME};
 
 // ============================================================================
@@ -192,12 +193,22 @@ pub fn sin_dns() -> &'static [&'static BaseApi] {
 /// CITED-DEV (subtype seam): the ground returns `new Dns(mod)` where Dns IS-A Inspector; the port's `Dns` (dns.rs:301, `Dns::new(&mut DnsModule)`) is NOT a subtype of the landed `Inspector` base (framework/inspector.rs:137) — there is no subtype/Deref seat. The twin allocates the landed
 /// base (the object the PHInstance shape drives through set_api/
 /// add_global_ref/set_service/set_alias_name, inspector_manager.cc:748-:755);
-/// binding the port payload into the returned base is the later DEV-029
-/// subtype/dispatch sub-unit (the file_ctor file_inspect.rs:556-:565
-/// precedent).
+/// binding the port payload into the returned base IS landed (P3r):
+/// dns_ctor allocates the `Dns` payload and binds it into the base's
+/// `payload` seat (framework/inspector.rs set_payload — CITED-DEV subtype
+/// seam); actual payload READS stay the DEV-029 dispatch sub-unit.
 pub unsafe extern "C" fn dns_ctor(_module: *mut std::os::raw::c_void) -> *mut Inspector {
     // dns.cc:1405 `dns_ctor,` — `new …(mod)`: allocate the inspector instance.
-    Box::into_raw(Box::new(Inspector::new()))
+    // P3r: bind the `Dns` payload (dns.rs:301 — `Dns { config: null }` is
+    // exactly what Dns::new produces, dns.rs:307-:311, whose DnsModule
+    // parameter is unused) into the base's payload seat: the ground's C++
+    // inheritance (dns.h:300) does this binding for free.
+    let mut insp = Box::new(Inspector::new());
+    let payload = Dns {
+        config: std::ptr::null(),
+    };
+    insp.set_payload(Box::into_raw(Box::new(payload)) as *mut std::os::raw::c_void);
+    Box::into_raw(insp)
 }
 
 /// The typed seat value itself (h :258 `InspectNew`) — an explicit pin that
@@ -222,7 +233,16 @@ pub unsafe extern "C" fn dns_dtor(p: *mut Inspector) {
     // Trash faces call the dtor seat exactly once per Trash row and then
     // `delete t`, inspector_manager.cc:826-827/:847-848 — the pin is NOT
     // reachable after this call).
-    drop(unsafe { Box::from_raw(p) });
+    // P3r: the ground `delete p` runs the subtype dtor (~Dns) then the
+    // base dtor (~Inspector); the port mirrors that — free the bound
+    // payload exactly once (take_payload nulls the seat, so a second pass
+    // can never double-free), then drop the base.
+    let mut insp = Box::from_raw(p);
+    let payload = insp.take_payload();
+    if !payload.is_null() {
+        drop(Box::from_raw(payload as *mut Dns));
+    }
+    drop(insp);
 }
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
