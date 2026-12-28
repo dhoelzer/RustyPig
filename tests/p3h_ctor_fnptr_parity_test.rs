@@ -5,6 +5,11 @@
 // 289 L; inspector_manager.cc PHInstance ctor :736-:758) are pinned by the
 // inspector_parity / registration parity tests; NOT duplicated here.
 //
+// P3i update: ph_instance_construct now lands the FULL ground ctor (cc:756
+// `iid = curr_iv->add(np, ip, s, pi)` included) and returns Option<PHInstance>
+// instead of Option<Inspector>. The mutator legs (b) are re-proved through
+// PHInstance::get_handler() (the cc:707-710 face reading the iv pin seat).
+//
 // Proves, per the P3h deliverable:
 //   (a) the typed ctor seat (framework InspectApi.ctor, inspector.rs:490,
 //       h :276 `InspectNew ctor;`) is a TYPED `Option<InspectNew>` and is
@@ -12,7 +17,7 @@
 //   (b) the PHInstance-shaped consumer (ph_instance_construct) CALLS the
 //       typed ctor and drives the P3g mutators in GROUND order
 //       (cc:743-:755): ctor -> set_api -> add_global_ref -> set_service ->
-//       set_alias_name.
+//       set_alias_name, then registers into curr_iv (cc:756, P3i arm).
 //   (c) the presence-bool registration is UNCHANGED — all six inspector
 //       records (file/dns/socks/sip/http/http2) still carry ctor: true.
 
@@ -20,7 +25,9 @@ use snort3::file_api::file_inspect::{
     FILE_CTOR_SEAT, FILE_INSPECT_API, SIN_FILE_FLOW, file_ctor,
 };
 use snort3::framework::inspector::{InspectApi, Inspector, InspectorType};
-use snort3::managers::inspector_manager::ph_instance_construct;
+use snort3::managers::inspector_manager::{
+    InspectorManager, InspectorVector, ph_instance_construct,
+};
 use snort3::service_inspectors::dns::dns_api::DNS_API;
 use snort3::service_inspectors::http2_inspect::http2_api::HTTP2_API;
 use snort3::service_inspectors::http_inspect::http_api::HTTP_API;
@@ -64,58 +71,99 @@ fn typed_ctor_seat_is_filled_for_file() {
 }
 
 /// (b) The PHInstance-shaped consumer calls the typed ctor and drives the
-/// P3g mutators in ground order (cc:743-:755).
+/// P3g mutators in ground order (cc:743-:755), then registers into curr_iv
+/// (cc:756, P3i arm). Each mutator leg is re-read through the PHInstance
+/// handler face (cc:707-710 get_handler -> iv get_pin -> Inspector).
 #[test]
 fn consumer_calls_ctor_and_drives_mutators_in_ground_order() {
     // Build a concrete InspectApi carrier (the file seat), then hand its
     // address to the consumer exactly as ground hands `icon->api`.
     let api = FILE_INSPECT_API;
 
-    // cc:743-:755 — drive the ctor body through the consumer. service_id
+    // cc:756 arm — the consumer needs a live curr_iv seat (ground UBs on a
+    // null seat at cc:756; the port bails None before building).
+    // SAFETY: fresh heap InspectorVector, ownership parked in the seat
+    // (same shape as tests/inspector_manager_get_inspector_parity_test.rs:247).
+    let iv = InspectorManager::curr_iv();
+    assert!(iv.is_null(), "test thread starts with a null curr_iv seat");
+    let iv = Box::into_raw(Box::new(InspectorVector::new()));
+    InspectorManager::set_curr_iv(iv);
+
+    // cc:743-:756 — drive the ctor body through the consumer. service_id
     // stands in for cc:752 `sc->proto_ref->add(service)` (unported lookup);
     // a NON-zero id proves the set_service leg fired (the default is 0).
-    let built = ph_instance_construct(&api, std::ptr::null_mut(), Some("file"), 42);
-    let ins = built.expect("consumer returns the built inspector");
+    let built = ph_instance_construct(
+        &api,
+        std::ptr::null_mut(),
+        Some("file"),
+        42,
+        std::ptr::null(),
+        std::ptr::null(),
+    );
+    let ph = built.expect("consumer returns the PHInstance");
+
+    // cc:756 — iid is the index the iv add() returned (first add -> 0,
+    // cc:373 `iv.size() - 1`).
+    assert_eq!(ph.iid, 0, "cc:756/iid = curr_iv->add(...) returned index");
+
+    // SAFETY: ph.iid indexes the live seat iv (asserted populated below);
+    // get_handler is the ground cc:707-710 face (field copy, no ownership).
+    let ins = ph.get_handler();
+    assert!(!ins.is_null(), "cc:708 get_handler reads the iv pin");
 
     // cc:748 — pi->set_api(icon->api): the instance's api seat == the api
     // pointer handed in (the same ground `icon->api`).
+    // SAFETY: `ins` is the live pinned Inspector (ph.iid -> iv pin, written
+    // once by the consumer's Box::into_raw at cc:756); reads below borrow it.
     assert!(
-        std::ptr::eq(ins.get_api(), &api),
+        std::ptr::eq(unsafe { (*ins).get_api() }, &api),
         "cc:748 set_api(icon->api) — the api seat == the pointer handed in"
     );
     // cc:749 — pi->add_global_ref(): ref_count[0] incremented from 0 to 1.
     assert_eq!(
-        ins.get_ref(0),
+        unsafe { (*ins).get_ref(0) },
         1,
         "cc:749 add_global_ref -> ref_count[0] == 1"
     );
     // cc:751-:752 — the file record's service seat is non-null (cc:164
-    // "file"), so set_service fires with the supplied id (42 here; the
+    // \"file\"), so set_service fires with the supplied id (42 here; the
     // default seat is 0, so this asserts the leg FIRED).
     assert_eq!(
-        ins.get_service(),
+        unsafe { (*ins).get_service() },
         42,
         "cc:751-:752 set_service fired (file service seat non-null)"
     );
     // cc:754-:755 — pi->set_alias_name(s) with s = alias.
     assert_eq!(
-        ins.get_alias_name(),
+        unsafe { (*ins).get_alias_name() },
         "file",
         "cc:755 set_alias_name(s), s = the alias"
     );
-    // cc:743 — the ctor actually allocated an Inspector base (the object
-    // exists + is driveable): get_api returns the pointer we set via
-    // set_api. The consumer stored the local `api` address; compare the
-    // pointer identity of the seat value the consumer received.
-    // (The ground cc:748 set_api(icon->api); here the consumer set it to
-    // the address of THIS local `api`, which is what we passed.)
-    // Sanity: a null ctor seat yields None (cc:745-:746 null arm mirror).
+
+    // cc:745-:746 — a null ctor seat yields None (null arm mirror). The
+    // null-ctor check precedes the iv seat read, so the seat state is
+    // irrelevant on that path.
     let mut null_ctor_api = FILE_INSPECT_API;
     null_ctor_api.ctor = None;
     assert!(
-        ph_instance_construct(&null_ctor_api, std::ptr::null_mut(), None, 0).is_none(),
+        ph_instance_construct(
+            &null_ctor_api,
+            std::ptr::null_mut(),
+            None,
+            0,
+            std::ptr::null(),
+            std::ptr::null(),
+        )
+        .is_none(),
         "cc:745-:746 — a null ctor seat produces no instance"
     );
+
+    // Cleanup (test-only; the ground frees these in the Manager teardown
+    // faces — DOCUMENT-DEFERRED, module header): drop the iv box. The
+    // pinned Inspector was intentionally leaked by cc:756 (ground ctor
+    // never frees it either); freeing lives with the teardown unit.
+    unsafe { drop(Box::from_raw(iv)) };
+    InspectorManager::set_curr_iv(std::ptr::null_mut());
 }
 
 /// (b, order) The alias-fallback arm: a None alias leaves the alias_name at
@@ -128,22 +176,48 @@ fn consumer_alias_fallback_and_null_service_guard() {
     let mut api = FILE_INSPECT_API;
     // Null the service seat -> cc:751-:752 guard must skip set_service.
     api.service = std::ptr::null();
-    let built = ph_instance_construct(&api, std::ptr::null_mut(), None, 99);
-    let ins = built.expect("ctor still fires with a null service seat");
-    // cc:754-:755 — None alias + null get_name -> alias_name stays default.
+
+    // cc:756 arm needs a live seat (see sibling test).
+    // SAFETY: fresh heap InspectorVector parked in the seat (house
+    // test precedent, inspector_manager_get_inspector_parity_test.rs:247).
+    let iv = Box::into_raw(Box::new(InspectorVector::new()));
+    InspectorManager::set_curr_iv(iv);
+
+    let built = ph_instance_construct(
+        &api,
+        std::ptr::null_mut(),
+        None,
+        99,
+        std::ptr::null(),
+        std::ptr::null(),
+    );
+    let ph = built.expect("ctor still fires with a null service seat");
+
+    // SAFETY: ph.iid indexes the live seat iv; get_handler is the cc:708
+    // field-copy face (no ownership transfer).
+    let ins = ph.get_handler();
+    assert!(!ins.is_null(), "cc:708 handler live");
+    // cc:754-:755 — None alias -> alias_name stays default (empty).
     assert_eq!(
-        ins.get_alias_name(),
+        unsafe { (*ins).get_alias_name() },
         "",
         "cc:754 — None alias leaves the default alias_name"
     );
     // cc:751 — null service seat -> set_service NOT called -> id stays 0.
     assert_eq!(
-        ins.get_service(),
+        unsafe { (*ins).get_service() },
         0,
         "cc:751-:752 — null service seat skips set_service (id stays 0)"
     );
     // cc:749 still fires.
-    assert_eq!(ins.get_ref(0), 1, "cc:749 add_global_ref still fires");
+    assert_eq!(
+        unsafe { (*ins).get_ref(0) },
+        1,
+        "cc:749 add_global_ref still fires"
+    );
+
+    unsafe { drop(Box::from_raw(iv)) };
+    InspectorManager::set_curr_iv(std::ptr::null_mut());
 }
 
 /// (c) The presence-bool registration is UNCHANGED — all six inspector
@@ -172,4 +246,18 @@ fn presence_bool_registration_unchanged_all_six_seats() {
     assert!(api.dtor.is_null());
     assert!(api.ssn.is_null());
     assert!(api.reset.is_null());
+
+    // The cc:756 arm's null-seat guard: with no curr_iv, the consumer
+    // bails BEFORE building (port deviation, documented in the fn docs —
+    // ground would UB at cc:756).
+    assert!(InspectorManager::curr_iv().is_null(), "null-seat precondition");
+    let none = ph_instance_construct(
+        &api,
+        std::ptr::null_mut(),
+        Some("file"),
+        0,
+        std::ptr::null(),
+        std::ptr::null(),
+    );
+    assert!(none.is_none(), "null curr_iv seat -> None before building");
 }

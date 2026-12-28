@@ -14,7 +14,12 @@
 //!   (cc:1900-1937) + the pure seat-shuffle map faces (new_map/prepare_map/
 //!   revert_map/restore_map/abort_map/cleanup/update_map, cc:527-594) +
 //!   InspectorVector::clear_init (cc:474-478) + InspectorKey::from_usage
-//!   (cc:170-187) are LANDED. DOCUMENT-DEFERRED: tear_down (cc:542-545) +
+//!   (cc:170-187) are LANDED. P3i adds the PHInstance struct (cc:701-:733,
+//!   readers get_handler/get_api/get_type/get_key/is), the cc:756
+//!   curr_iv->add arm of the PHInstance ctor (ph_instance_construct), the
+//!   PHInstanceList typedef (cc:763), the APP_ID const (cc:67) + PHVector
+//!   (cc:765-790, add/add_control appid-first). DOCUMENT-DEFERRED:
+//!   tear_down (cc:542-545) +
 //!   reconcile_map (cc:596-695) (unported Inspector vtable + RSS/policy_map);
 //!   acquire_file_inspector (cc:1905-1918) + release (cc:1939-1943) (the
 //!   Inspector refcount legs — framework/inspector.rs:184-192 no-arg
@@ -26,7 +31,7 @@ use std::sync::atomic::Ordering;
 
 use crate::codecs::codec_module::{C_USAGE_CONTEXT, C_USAGE_GLOBAL, C_USAGE_INSPECT};
 use crate::file_api::file_inspect::InspectApiRecord;
-use crate::framework::inspector::{InspectApi, Inspector};
+use crate::framework::inspector::{InspectApi, Inspector, InspectorType};
 use crate::managers::plug_interface::{PlugContext, PlugInterface};
 
 /// `PlugInspect` class (inspector_manager.cc:89-127).
@@ -167,8 +172,9 @@ impl PlugInspect {
     }
 }
 
-/// PHInstance-ctor-SHAPED consumer (P3h twin target — NOT the full
-/// `PHInstance` struct; that + PHVector + `instantiate()` are later units).
+/// PHInstance-ctor landing (P3i) — the FULL ground `PHInstance::PHInstance`
+/// body (inspector_manager.cc:736-:757), INCLUDING cc:756
+/// `iid = curr_iv->add(np, ip, s, pi)`.
 ///
 /// Ground: `PHInstance::PHInstance(SnortConfig*, Module*, const char* alias,
 /// NetworkPolicy*, InspectionPolicy*)` (inspector_manager.cc:736-:757). This
@@ -180,6 +186,17 @@ impl PlugInspect {
 /// typed ctor, so the typed seat's home — and what this consumer reads — is
 /// the framework `InspectApi` (inspector.rs:470).
 ///
+/// CITED-DEV (P3i, cc:756 arm): the built `Inspector` is re-pinned with
+/// `Box::into_raw` and handed to the EXISTING `InspectorVector::add` pin
+/// seat (`InspectorData.pin`, cc:147 — inspector_manager.rs:1019-1028).
+/// This is NOT a second heap seat: the ground stores exactly this raw
+/// `Inspector*` in the iv slot (cc:756 -> cc:370-374 `insd.pin = h`), and
+/// the ground ctor never frees it (freeing lives in the Manager teardown /
+/// release faces — DOCUMENT-DEFERRED, module header). The pin pointer is
+/// written exactly once here and read back via `get_pin` (cc:480-485).
+/// House raw-pointer-seat precedent: memory/heap_interface.rs:99,
+/// managers/ips_manager.rs:75-78.
+///
 /// # SAFETY
 /// The single `Box::from_raw` below is UNAVOIDABLE: `InspectNew` (h :258)
 /// returns a heap `Inspector*` (ground `new FileInspect`, file_inspect
@@ -187,10 +204,10 @@ impl PlugInspect {
 /// add_global_ref / set_service / set_alias_name) on it requires recovering
 /// ownership of that pointer exactly once. The pointer originates from
 /// `Box::into_raw` in the producer (file_inspect.rs file_ctor) — a matched
-/// single ownership transfer, no aliasing, no re-free. Not an unsafe atomic
-/// array / heap seat.
+/// single ownership transfer, no aliasing, no re-free; it is then re-pinned
+/// (into_raw) into the iv slot per the CITED-DEV above.
 ///
-/// Ground order (cc:743-:755), each leg cited:
+/// Ground order (cc:743-:756), each leg cited:
 ///   1. `pi = icon->api->ctor(mod)`                     (cc:743)
 ///   2. `if (!pi) return;`                              (cc:745-:746)
 ///   3. `pi->set_api(icon->api)`                        (cc:748)
@@ -198,18 +215,21 @@ impl PlugInspect {
 ///   5. `if (icon->api->service) pi->set_service(...)`  (cc:751-:752)
 ///   6. `const char* s = alias ? alias : pi->get_name()`(cc:754)
 ///   7. `pi->set_alias_name(s)`                         (cc:755)
+///   8. `iid = curr_iv->add(np, ip, s, pi)`             (cc:756)
 /// CITED-DEV (not landed): cc:742 `icon->once = (usage==INSPECT)` is a
-/// context seat this fn does not own; cc:756 `curr_iv->add(np, ip, s, pi)`
-/// is the InspectorVector dispatch (DEV-029, a later unit) — this fn returns
-/// the built `Inspector` instead of inserting it. cc:752's
-/// `sc->proto_ref->add(service)` SnortProtocolId lookup is unported; the
-/// caller supplies `service_id` standing in for that result.
+/// context seat this fn does not own; cc:752's `sc->proto_ref->add(service)`
+/// SnortProtocolId lookup is unported; the caller supplies `service_id`
+/// standing in for that result. Null-`curr_iv` arm: ground would UB at
+/// cc:756; the port mirrors the defensive-null style of the api/ctor guards
+/// and returns None BEFORE building (nothing constructed -> nothing leaks).
 pub fn ph_instance_construct(
     api: *const InspectApi,
     module: *mut c_void,
     alias: Option<&str>,
     service_id: u16,
-) -> Option<Inspector> {
+    np: *const c_void,
+    ip: *const c_void,
+) -> Option<PHInstance> {
     // cc:743 — `pi = icon->api->ctor(mod)`. Defensive port guard: a null api
     // or a None ctor seat cannot produce an instance (the ground assumes the
     // ctor is set; the typed Option makes the null arm explicit).
@@ -221,6 +241,13 @@ pub fn ph_instance_construct(
         Some(c) => c,
         None => return None,
     };
+
+    // cc:756 seat read — the ground `curr_iv->add(np, ip, s, pi)` needs a
+    // live curr_iv; a null seat bails before building (see fn CITED-DEV).
+    let iv = InspectorManager::curr_iv();
+    if iv.is_null() {
+        return None;
+    }
 
     // cc:743 — call the typed ctor. cc:136-:140 `new FileInspect(mod)`.
     // SAFETY: the producer (file_ctor) allocates a uniquely-owned heap
@@ -253,13 +280,227 @@ pub fn ph_instance_construct(
     // null placeholder, so the `alias ? alias : get_name()` fallback has no
     // non-null arm to read; a None alias leaves the std::string default
     // (empty), the safe mirror of ground storing whatever get_name() returns.
-    if let Some(s) = alias {
-        inspector.set_alias_name(s);
+    let s: &str = match alias {
+        Some(a) => a,
+        None => "",
+    };
+    inspector.set_alias_name(s);
+
+    // cc:756 — `iid = curr_iv->add(np, ip, s, pi)`. Re-pin the owned
+    // Inspector into the iv's pin seat (CITED-DEV above) and register; the
+    // returned index is the ground `iid` (cc:373 `iv.size() - 1`).
+    // SAFETY: `inspector` is uniquely owned here; `Box::into_raw` transfers
+    // that ownership into the InspectorData.pin slot exactly once (the same
+    // seat the ground writes at cc:372 `insd.pin = h`). `iv` is a live
+    // InspectorVector owned by the curr_iv seat holder (ground: the
+    // `new InspectorVector` of new_map, cc:534); the seat outlives this
+    // call. No aliasing: the pointer is not read again here.
+    let pin = Box::into_raw(inspector) as *mut c_void;
+    let iid = unsafe { (*iv).add(np, ip, s, pin) };
+    Some(PHInstance { iid })
+}
+
+/// cc:701-:733 `struct PHInstance` — one instantiated inspector + its iv
+/// slot index.
+///
+/// Ground (verbatim shape, cc:701-:733):
+/// ```text
+/// struct PHInstance
+/// {
+/// public:
+///     InspectorIndex iid = 0;
+///     PHInstance(SnortConfig*, Module*, const char*, NetworkPolicy*, InspectionPolicy*);
+///     ~PHInstance();
+///     Inspector* get_handler() const { Inspector* pi = curr_iv->get_pin(iid); return pi; }
+///     static bool comp(const PHInstance* a, const PHInstance* b)
+///     { return ( a->get_type() < b->get_type() ); }
+///     const InspectApi* get_api() const { return get_handler()->get_api(); }
+///     InspectorType get_type() const { return get_api()->type; }
+///     const char* get_key() const { return get_handler()->get_alias_name(); }
+///     bool is(const char* s) const { return !strcmp(get_key(), s); }
+///     bool disable(SnortConfig* sc) const { return get_handler()->disable(sc); }
+/// };
+/// ```
+///
+/// CITED-DEV (P3i):
+/// - The ctor is the free fn `ph_instance_construct` above (house posture:
+///   module header line 10 — "Static methods — represented as associated
+///   functions"; ground declares the ctor out-of-line at cc:736).
+/// - The dtor (cc:759) has an EMPTY ground body — nothing to land; the
+///   pinned Inspector outlives the PHInstance in the ground too (freeing
+///   lives in the Manager teardown faces, DOCUMENT-DEFERRED).
+/// - `comp` (cc:712-714, cppcheck-marked unusedFunction) is NOT landed:
+///   the port's `InspectorType` carries no Ord and the face has no caller
+///   yet (it serves the unported instantiate() sort). Leftover, later unit.
+/// - `disable` (cc:731) is NOT landed with this unit: the port's
+///   `Inspector::disable()` (inspector.rs:254) is a no-arg placeholder and
+///   the ground's `SnortConfig*` arg is unported. Leftover, later unit.
+pub struct PHInstance {
+    /// cc:703 `InspectorIndex iid = 0;` — the iv slot this instance owns.
+    pub iid: InspectorIndex,
+}
+
+impl PHInstance {
+    /// cc:707-710 `get_handler()` — `Inspector* pi = curr_iv->get_pin(iid);
+    /// return pi;`
+    ///
+    /// # SAFETY
+    /// The curr_iv seat must be live (the ground UBs on a null seat too);
+    /// the assert mirrors the port's defensive style at the other seat
+    /// faces. `get_pin` returns the stored `InspectorData.pin` raw pointer
+    /// (cc:147); the cast to `*mut Inspector` is the ground's own typed
+    /// read (`Inspector* pi`, cc:708) — the pin was written from a live
+    /// `Box::into_raw` by ph_instance_construct (cc:756 arm) exactly once.
+    pub fn get_handler(&self) -> *mut Inspector {
+        let iv = InspectorManager::curr_iv();
+        assert!(!iv.is_null(), "PHInstance::get_handler: null curr_iv (cc:708)");
+        // SAFETY: `iv` is a live InspectorVector owned by the seat holder
+        // (asserted non-null above); get_pin is a bounds+null-checked field
+        // copy (inspector_manager.rs:1044-1049), no ownership transfer.
+        let pin = unsafe { (*iv).get_pin(self.iid) };
+        pin as *mut Inspector
     }
 
-    // cc:756 — `iid = curr_iv->add(np, ip, s, pi)` is the InspectorVector
-    // dispatch (DEV-029, later unit); this fn returns the built inspector.
-    Some(*inspector)
+    /// cc:716-717 `get_api()` — `return get_handler()->get_api();`
+    ///
+    /// # SAFETY
+    /// `get_handler()` returns the live pinned Inspector (written once by
+    /// ph_instance_construct cc:756 from Box::into_raw); the null guard
+    /// mirrors the ground's non-null assumption; the deref reads the
+    /// `api` seat (h :213) set at cc:748. No ownership transfer.
+    pub fn get_api(&self) -> *const InspectApi {
+        let h = self.get_handler();
+        assert!(!h.is_null(), "PHInstance::get_api: null handler (cc:717)");
+        unsafe { (*h).get_api() }
+    }
+
+    /// cc:719-720 `get_type()` — `return get_api()->type;`
+    ///
+    /// # SAFETY
+    /// `get_api()` returns the live api seat (cc:748 `pi->set_api`); the
+    /// ground assumes non-null; the deref reads the `inspector_type` field
+    /// (h :266). No ownership transfer.
+    pub fn get_type(&self) -> InspectorType {
+        let api = self.get_api();
+        assert!(!api.is_null(), "PHInstance::get_type: null api (cc:720)");
+        unsafe { (*api).inspector_type }
+    }
+
+    /// cc:722-723 `get_key()` — `return get_handler()->get_alias_name();`
+    ///
+    /// The ground returns `const char*` off the Inspector's std::string
+    /// (h :169-170); the port returns the `&str` face of the same seat
+    /// (inspector.rs:228).
+    ///
+    /// # SAFETY
+    /// `get_handler()` returns the live pinned Inspector; the alias_name
+    /// seat was written at cc:755 before registration; the returned `&str`
+    /// borrows the pinned object, whose lifetime is the iv slot (same
+    /// aliasing posture as the ground's `const char*`). No ownership
+    /// transfer.
+    pub fn get_key(&self) -> &str {
+        let h = self.get_handler();
+        assert!(!h.is_null(), "PHInstance::get_key: null handler (cc:723)");
+        unsafe { (*h).get_alias_name() }
+    }
+
+    /// cc:725-726 `is(const char* s)` — `return !strcmp(get_key(), s);`
+    pub fn is(&self, s: &str) -> bool {
+        self.get_key() == s
+    }
+}
+
+/// cc:763 `typedef vector<PHInstance*> PHInstanceList;`
+///
+/// CITED-DEV (P3i): raw-pointer vector — the ground list stores
+/// `PHInstance*` created by the unported `instantiate()` (cc:1300, later
+/// unit); ownership of the pointed-to PHInstances is NOT the list's
+/// (ground Trash/purge_trash handles it, also later). House
+/// raw-pointer-seat precedent: heap_interface.rs:99.
+pub type PHInstanceList = Vec<*mut PHInstance>;
+
+/// cc:67 `#define app_id "appid"` — the control name add_control keys on.
+pub const APP_ID: &str = "appid";
+
+/// cc:765-777 `struct PHVector` — the control-priority instance list.
+///
+/// Ground (verbatim shape, cc:765-790):
+/// ```text
+/// struct PHVector
+/// {
+///     std::vector<PHInstance*> vec;
+///     PHVector() = default;
+///     void add(PHInstance* p) { vec.push_back(p); }
+///     void add_control(PHInstance*);
+/// };
+/// // a more sophisticated approach to handling controls etc. may be
+/// // warranted such as a configuration or priority scheme (a la 2X).
+/// // for now we only require that appid run first among controls.
+/// void PHVector::add_control(PHInstance* p)
+/// {
+///     if ( !p->is(app_id) or vec.empty() )
+///         add(p);
+///     else
+///     {
+///         add(vec[0]);
+///         vec[0] = p;
+///     }
+/// }
+/// ```
+///
+/// CITED-DEV (P3i): `vec` stores raw `*mut PHInstance` per the ground
+/// `vector<PHInstance*>` — the PHInstances are created/owned by the
+/// unported instantiate()/Trash faces (cc:1300, cc:793+, later units), so
+/// this struct must NOT own them (a `Vec<Box<...>>` would invent a second
+/// ownership and break the ground's duplicate-preserving add_control
+/// shuffle at cc:786-787). House raw-pointer-seat precedent:
+/// heap_interface.rs:99, ips_manager.rs:75-78.
+pub struct PHVector {
+    /// cc:767 `std::vector<PHInstance*> vec;`
+    pub vec: Vec<*mut PHInstance>,
+}
+
+impl PHVector {
+    /// cc:770 `PHVector() = default;`
+    pub fn new() -> Self {
+        Self { vec: Vec::new() }
+    }
+
+    /// cc:772-775 `void add(PHInstance* p) { vec.push_back(p); }`
+    pub fn add(&mut self, p: *mut PHInstance) {
+        self.vec.push(p); // cc:774
+    }
+
+    /// cc:779-790 `void add_control(PHInstance* p)` — the appid-first rule.
+    /// Ground comment (cc:776-778): "for now we only require that appid
+    /// run first among controls." Verbatim shuffle: non-appid (or empty
+    /// vec) appends; otherwise the OLD head is re-pushed (cc:786, which
+    /// preserves it) and slot 0 is overwritten with the appid instance
+    /// (cc:787).
+    ///
+    /// # SAFETY
+    /// `p` must be a live caller-owned PHInstance (ground: created by
+    /// `new PHInstance` in the unported instantiate(), cc:1300; PHVector
+    /// does not own the pointed-to objects). The `is(app_id)` read walks
+    /// get_key() -> the iv pin -> the Inspector alias seat (cc:723-726,
+    /// written at cc:755). No ownership transfer; no re-free.
+    pub fn add_control(&mut self, p: *mut PHInstance) {
+        // SAFETY: `p` is a live, non-null caller-owned PHInstance (see fn
+        // SAFETY); `is` reads only (get_key -> get_pin field copy).
+        let is_appid = unsafe { (*p).is(APP_ID) };
+        if !is_appid || self.vec.is_empty() {
+            self.add(p); // cc:781
+        } else {
+            self.add(self.vec[0]); // cc:786 — keep the old head
+            self.vec[0] = p; // cc:787 — appid takes slot 0
+        }
+    }
+}
+
+impl Default for PHVector {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 // ============================================================================
