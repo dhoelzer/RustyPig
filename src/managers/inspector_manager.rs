@@ -18,7 +18,13 @@
 //!   readers get_handler/get_api/get_type/get_key/is), the cc:756
 //!   curr_iv->add arm of the PHInstance ctor (ph_instance_construct), the
 //!   PHInstanceList typedef (cc:763), the APP_ID const (cc:67) + PHVector
-//!   (cc:765-790, add/add_control appid-first). DOCUMENT-DEFERRED:
+//!   (cc:765-790, add/add_control appid-first). P3m adds the
+//!   GlobalPig/TrafficPig/ServicePig subclass hierarchy (cc:910-:1080 —
+//!   composition twins: the base seat is a named `base:
+//!   PolicyInspectorGroup` field; the vectorize bodies cc:918-947/:959-
+//!   :1003/:1035-1080 + add_inspector_to_cache cc:1021-1033; the group
+//!   create/delete faces cc:1181-1198 replace the KD stubs) + the BIND_ID
+//!   (cc:68) / FILE_ID (cc:69) / WIZ_ID (cc:70) consts. DOCUMENT-DEFERRED:
 //!   tear_down (cc:542-545) +
 //!   reconcile_map (cc:596-695) (unported Inspector vtable + RSS/policy_map);
 //!   acquire_file_inspector (cc:1905-1918) + release (cc:1939-1943) (the
@@ -1130,37 +1136,122 @@ impl InspectorManager {
         std::ptr::null()
     }
 
-    /// `create_traffic_group` (inspector_manager.h:75).
+    /// cc:1195-:1196 `TrafficPig* InspectorManager::create_traffic_group()
+    /// { return new TrafficPig; }`
+    ///
+    /// The ground returns the heap pig as a typed pointer; the port's face
+    /// folds it to `*mut c_void` per the KD-section raw-pointer posture (the
+    /// module header's `GlobalPig/ServicePig/TrafficPig ... folded as raw
+    /// pointers` note). The typed twin is recovered by the paired delete
+    /// face (or by the caller casting to the pub subclass type).
     pub fn create_traffic_group() -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+        // Box::into_raw transfers the Box's ownership into the returned
+        // pointer exactly once (no unsafe in this face; the consumer side is
+        // delete_group_traffic's Box::from_raw).
+        Box::into_raw(Box::new(TrafficPig::new())) as *mut c_void
     }
 
-    /// `delete_group` (traffic) (inspector_manager.h:76).
-    pub fn delete_group_traffic(_group: *mut c_void) {
-        // Stub: C integration point.
+    /// cc:1197-:1198 `void InspectorManager::delete_group(TrafficPig* pig)
+    /// { delete pig; }`
+    ///
+    /// The ground's `delete pig` runs the dtor chain: ~TrafficPig (the two
+    /// PHVector members) then ~PolicyInspectorGroup (cc:858-:867 — the
+    /// old-id write-back + the ilist dump_handler walk + `delete p` per
+    /// row). The port's PHVectors hold raw pointers (no Drop glue over the
+    /// rows — the ground's `vector<PHInstance*>` doesn't own them either),
+    /// so the observable leg is `base.destroy()` (the P3l dtor-body twin);
+    /// the subclass then drops (freeing the two PHVectors).
+    ///
+    /// # SAFETY (caller contract)
+    /// `group` must be a pointer `create_traffic_group` handed out (a
+    /// `Box::into_raw`'d TrafficPig), consumed exactly once here. The
+    /// pig's ilist rows must each be a live Box::leak'd heap PHInstance
+    /// with a live curr_iv seat (destroy -> dump_handler reads it — the
+    /// P3l destroy SAFETY note); an empty ilist (the fresh-create
+    /// posture) needs no seat.
+    pub fn delete_group_traffic(group: *mut c_void) {
+        // SAFETY: `group` originates from create_traffic_group above (a
+        // uniquely-owned heap TrafficPig via Box::into_raw); Box::from_raw
+        // recovers it exactly once (no aliasing — the pointer is not read
+        // again after this face).
+        let mut pig = unsafe { Box::from_raw(group as *mut TrafficPig) };
+        // cc:858-:867 base dtor body (old-id write-back + row teardown).
+        pig.base.destroy();
+        // ~TrafficPig member teardown (the two PHVectors — raw-pointer
+        // rows, no glue; see fn doc).
+        drop(pig);
     }
 
-    /// `create_service_group` (inspector_manager.h:78).
+    /// cc:1187-:1188 `ServicePig* InspectorManager::create_service_group()
+    /// { return new ServicePig; }`
+    ///
+    /// Port posture: see create_traffic_group (same KD-section
+    /// raw-pointer fold; typed twin recovered by delete_group_service).
     pub fn create_service_group() -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+        // Box::into_raw transfers the Box's ownership into the returned
+        // pointer exactly once (consumer: delete_group_service).
+        Box::into_raw(Box::new(ServicePig::new())) as *mut c_void
     }
 
-    /// `delete_group` (service) (inspector_manager.h:79).
-    pub fn delete_group_service(_group: *mut c_void) {
-        // Stub: C integration point.
+    /// cc:1190-:1191 `void InspectorManager::delete_group(ServicePig* pig)
+    /// { delete pig; }`
+    ///
+    /// The ground's `delete pig` runs the dtor chain: ~ServicePig (the
+    /// PHVector + cache members) then ~PolicyInspectorGroup (cc:858-:867).
+    /// The port's mirror is `base.destroy()` + drop (see
+    /// delete_group_traffic for the full rationale + SAFETY contract).
+    ///
+    /// # SAFETY (caller contract)
+    /// `group` must be a pointer `create_service_group` handed out,
+    /// consumed exactly once here; ilist rows must each be a live
+    /// Box::leak'd heap PHInstance with a live curr_iv seat (empty ilist
+    /// needs no seat).
+    pub fn delete_group_service(group: *mut c_void) {
+        // SAFETY: `group` originates from create_service_group above (a
+        // uniquely-owned heap ServicePig via Box::into_raw); Box::from_raw
+        // recovers it exactly once (no aliasing).
+        let mut pig = unsafe { Box::from_raw(group as *mut ServicePig) };
+        // cc:858-:867 base dtor body (old-id write-back + row teardown).
+        pig.base.destroy();
+        // ~ServicePig member teardown (PHVectors + caches — raw-pointer
+        // rows/entries, no glue; see fn doc).
+        drop(pig);
     }
 
-    /// `create_global_group` (inspector_manager.h:81).
+    /// cc:1181-:1182 `GlobalPig* InspectorManager::create_global_group()
+    /// { return new GlobalPig; }`
+    ///
+    /// Port posture: see create_traffic_group (same KD-section
+    /// raw-pointer fold; typed twin recovered by delete_group_global).
     pub fn create_global_group() -> *mut c_void {
-        // Stub: C integration point.
-        std::ptr::null_mut()
+        // Box::into_raw transfers the Box's ownership into the returned
+        // pointer exactly once (consumer: delete_group_global).
+        Box::into_raw(Box::new(GlobalPig::new())) as *mut c_void
     }
 
-    /// `delete_group` (global) (inspector_manager.h:82).
-    pub fn delete_group_global(_group: *mut c_void) {
-        // Stub: C integration point.
+    /// cc:1184-:1185 `void InspectorManager::delete_group(GlobalPig* gp)
+    /// { delete gp; }`
+    ///
+    /// The ground's `delete gp` runs the dtor chain: ~GlobalPig (the five
+    /// PHVector members) then ~PolicyInspectorGroup (cc:858-:867). The
+    /// port's mirror is `base.destroy()` + drop (see delete_group_traffic
+    /// for the full rationale + SAFETY contract).
+    ///
+    /// # SAFETY (caller contract)
+    /// `group` must be a pointer `create_global_group` handed out,
+    /// consumed exactly once here; ilist rows must each be a live
+    /// Box::leak'd heap PHInstance with a live curr_iv seat (empty ilist
+    /// needs no seat).
+    pub fn delete_group_global(group: *mut c_void) {
+        // SAFETY: `group` originates from create_global_group above (a
+        // uniquely-owned heap GlobalPig via Box::into_raw); Box::from_raw
+        // recovers it exactly once (no aliasing).
+        let mut pig = unsafe { Box::from_raw(group as *mut GlobalPig) };
+        // cc:858-:867 base dtor body (old-id write-back + row teardown).
+        pig.base.destroy();
+        // ~GlobalPig member teardown (the five PHVectors — raw-pointer
+        // rows, no glue; see fn doc).
+        drop(pig);
     }
 
     /// `get_session` (inspector_manager.h:84).
@@ -1916,6 +2007,532 @@ impl Default for PolicyInspectorGroup {
         Self::new()
     }
 }
+
+// ============================================================================
+// P3m — the GlobalPig/TrafficPig/ServicePig subclass hierarchy (cc:910-
+// :1080) + the group create/delete faces (cc:1181-1198).
+//
+// GROUND DECLS (verbatim, cc:910-1080):
+//   cc:910-916  struct TrafficPig : public PolicyInspectorGroup
+//               { PHVector packet; PHVector control;
+//                 void vectorize(SnortConfig*) override; };
+//   cc:949-957  struct GlobalPig : public PolicyInspectorGroup
+//               { PHVector probe, probe_first, control, flow, file;
+//                 void vectorize(SnortConfig*) override; };
+//   cc:1006-1017 struct ServicePig : public PolicyInspectorGroup
+//               { PHVector packet, network, service;
+//                 Inspector* binder = nullptr; Inspector* wizard = nullptr;
+//                 std::unordered_map<SnortProtocolId, Inspector*>
+//                     inspector_cache_by_id;
+//                 std::unordered_map<std::string, Inspector*>
+//                     inspector_cache_by_service;
+//                 void vectorize(SnortConfig*) override;
+//                 void add_inspector_to_cache(const PHInstance*, SnortConfig*); };
+// ============================================================================
+
+/// cc:68 `#define bind_id "binder"` — the binder instance name.
+pub const BIND_ID: &str = "binder";
+
+/// cc:69 `#define file_id "file_inspect"` — the file-inspect instance
+/// name. The same literal already rides file_config.rs:91 as
+/// `FILE_ID_NAME` (file_config.h:42); the cc:69 define is the pig-local
+/// twin. Re-exported here so the vectorize legs cite one seat.
+pub use crate::file_api::file_config::FILE_ID_NAME as FILE_ID;
+
+/// cc:70 `#define wiz_id "wizard"` — the wizard instance name.
+pub const WIZ_ID: &str = "wizard";
+
+/// cc:910-916 `struct TrafficPig : public PolicyInspectorGroup` — the
+/// traffic-context pig. The port lands it as a composition twin: the
+/// ground's base seat becomes a named `base: PolicyInspectorGroup` field
+/// (the port's pig twin is NOT virtual — the P3l destroy note) and the two
+/// `PHVector` members keep their names/order (cc:913-914).
+pub struct TrafficPig {
+    /// cc:913 `PHVector packet;` — the IT_PACKET instances (cc:926 arm).
+    pub packet: PHVector,
+    /// cc:914 `PHVector control;` — the IT_CONTROL instances (cc:928 arm).
+    pub control: PHVector,
+    /// The cc:910 `: public PolicyInspectorGroup` base seat (ilist + the
+    /// cc:897-898 np_id/ip_id pair).
+    pub base: PolicyInspectorGroup,
+}
+
+impl TrafficPig {
+    /// Fresh-`new` posture (cc:1195 `return new TrafficPig;`): the base
+    /// keeps its ilist/np_id/ip_id defaults (P3l new) and the two
+    /// PHVectors keep their empty-vector defaults (cc:770 `= default`).
+    pub fn new() -> Self {
+        Self {
+            packet: PHVector::new(),
+            control: PHVector::new(),
+            base: PolicyInspectorGroup::new(),
+        }
+    }
+
+    /// cc:918-947 `void TrafficPig::vectorize(SnortConfig* sc)` — the
+    /// routing body over the base `ilist`.
+    ///
+    /// CITED-DEV (P3m) — parameter fold: the ground's `SnortConfig* sc`
+    /// is consumed ONLY by the `p->disable(sc)` check (cc:921); the port's
+    /// `Inspector::disable` (framework/inspector.rs:254) is the zero-arg
+    /// stub (ground h:101 `virtual bool disable(SnortConfig*) { return
+    /// false; }` — the default body never reads sc; SnortConfig is WALLED
+    /// here per the port posture). The sc arg is therefore folded out and
+    /// the zero-arg stub IS the disable leg:
+    ///   1. cc:921 — `if ( p->disable(sc) ) continue;`
+    ///   2. cc:923 — `switch ( p->get_type() )`
+    ///   3. cc:925 — IT_PASSIVE: break
+    ///   4. cc:926 — IT_PACKET: packet.add(p)
+    ///   5. cc:928 — IT_CONTROL: control.add(p)
+    ///   6. cc:930-935 — default: ParseError(...)
+    ///   7. cc:946 — np_id = get_network_policy()->user_policy_id
+    /// CITED-DEV (P3m) — the cc:946 leg: the ground reads the CURRENT
+    /// network policy's user_policy_id off a walled global (the port has no
+    /// record-level user_policy_id read face — policy.rs:1106, the same
+    /// wall InspectorKey::from_usage C43 cited); np_id stays at its NSDMI
+    /// 0, the ground's default-arm posture.
+    ///
+    /// # SAFETY
+    /// Each ilist row must be a live heap PHInstance (the ground's
+    /// `for ( auto* p : ilist )` iterates raw pointers over objects the
+    /// config parser created; the port's rows are Box::leak'd heap
+    /// PHInstances — the instantiate cc:1359 push / install_test_group
+    /// posture) with a LIVE curr_iv seat (get_type -> get_api ->
+    /// get_handler all read it; the ground UBs on a null seat too). The
+    /// rows are stored, NOT consumed: PHVector holds raw pointers exactly
+    /// like the ground `vector<PHInstance*>`; vectorize may run once per
+    /// pig (the ground re-routes on policy churn but never re-frees).
+    pub fn vectorize(&mut self) {
+        // cc:920-945 — `for ( auto* p : ilist ) { ... }`
+        for i in 0..self.base.ilist.len() {
+            // SAFETY: `self.base.ilist` rows are live heap PHInstances
+            // (fn SAFETY); the shared reference is read-only and lives
+            // only for the type read + the add calls below; the ground's
+            // `auto* p` (cc:920) is the same non-owning pointer posture.
+            let p = unsafe { &*self.base.ilist[i] };
+            // cc:921 — `if ( p->disable(sc) ) continue;` — the zero-arg
+            // stub (CITED-DEV above); PHInstance::disable (cc:731) is
+            // DOCUMENT-DEFERRED with the sc parameter (the port's
+            // Inspector::disable has no sc seat to forward).
+            // cc:923 — `switch ( p->get_type() )`
+            match p.get_type() {
+                // cc:925 — `case IT_PASSIVE: break;`
+                InspectorType::Passive => {}
+                // cc:926 — `case IT_PACKET: packet.add(p); break;`
+                InspectorType::Packet => self.packet.add(self.base.ilist[i]),
+                // cc:928 — `case IT_CONTROL: control.add(p); break;`
+                InspectorType::Control => self.control.add(self.base.ilist[i]),
+                // cc:930-935 — default: ParseError. The port's ground
+                // mirror is crate::log::log_errors::parse_error (the
+                // instantiate guard precedent, inspector_manager.rs:2107)
+                // with the two-arg cfmt shape: %s = p->get_key(), %s =
+                // InspectApi::get_type(p->get_type()) (the port's static
+                // name face, framework/inspector.rs:575).
+                t => {
+                    crate::log::log_errors::parse_error(
+                        "Network policy (context usage) does not handle inspector %s with type %s\n",
+                        &[
+                            crate::utils::cfmt::Arg::S(Some(p.get_key().into())),
+                            crate::utils::cfmt::Arg::S(Some(
+                                crate::framework::inspector::InspectApi::get_type(t).into(),
+                            )),
+                        ],
+                    );
+                }
+            }
+        }
+        // cc:946 — `np_id = get_network_policy()->user_policy_id;`
+        // DOCUMENT-DEFERRED (CITED-DEV above): the record-level
+        // user_policy_id read face is walled (policy.rs:1106); np_id
+        // stays NSDMI 0.
+    }
+}
+
+impl Default for TrafficPig {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// cc:949-957 `struct GlobalPig : public PolicyInspectorGroup` — the
+/// global-usage pig. Composition twin: the base seat + the five PHVector
+/// members, names/order per cc:952 (`probe, probe_first, control, flow,
+/// file`).
+pub struct GlobalPig {
+    /// cc:952 `PHVector probe` — the IT_PROBE instances (cc:967 arm).
+    pub probe: PHVector,
+    /// cc:952 `PHVector probe_first` — the IT_PROBE_FIRST instances
+    /// (cc:969 arm).
+    pub probe_first: PHVector,
+    /// cc:952 `PHVector control` — the IT_CONTROL instances (cc:971 arm,
+    /// the add_control appid-first face).
+    pub control: PHVector,
+    /// cc:952 `PHVector flow` — the IT_STREAM instances (cc:973 arm).
+    pub flow: PHVector,
+    /// cc:952 `PHVector file` — the IT_PASSIVE+file_id instances (cc:965
+    /// arm).
+    pub file: PHVector,
+    /// The cc:949 `: public PolicyInspectorGroup` base seat.
+    pub base: PolicyInspectorGroup,
+}
+
+impl GlobalPig {
+    /// Fresh-`new` posture (cc:1181 `return new GlobalPig;`): base defaults
+    /// + the five empty PHVectors (cc:770).
+    pub fn new() -> Self {
+        Self {
+            probe: PHVector::new(),
+            probe_first: PHVector::new(),
+            control: PHVector::new(),
+            flow: PHVector::new(),
+            file: PHVector::new(),
+            base: PolicyInspectorGroup::new(),
+        }
+    }
+
+    /// cc:959-1003 `void GlobalPig::vectorize(SnortConfig* sc)` — the
+    /// routing body over the base `ilist`. Same sc-fold CITED-DEV as
+    /// TrafficPig::vectorize (the disable(sc) leg is the zero-arg stub).
+    ///
+    /// Ground order:
+    ///   1. cc:962 — `if ( p->disable(sc) ) continue;`
+    ///   2. cc:964 — IT_PASSIVE: `if ( p->is(file_id) ) file.add(p);`
+    ///      (cc:965 — a passive WITHOUT file_id falls through to break:
+    ///      the ground switch has no arm for it, so it is dropped)
+    ///   3. cc:967 — IT_PROBE: probe.add(p)
+    ///   4. cc:969 — IT_PROBE_FIRST: probe_first.add(p)
+    ///   5. cc:971 — IT_CONTROL: control.add_control(p) — the appid-first
+    ///      shuffle (cc:779-790), NOT a plain add
+    ///   6. cc:973 — IT_STREAM: flow.add(p)
+    ///   7. cc:975-1002 — default: ParseError(...)
+    ///
+    /// CITED-DEV (P3m) — the cc:971 arm reads `control.add_control(p)` in
+    /// the ground verbatim (GlobalPig has no plain `add` on the control
+    /// vector); the port's add_control (P3i) is the landed face.
+    ///
+    /// # SAFETY
+    /// Each ilist row must be a live heap PHInstance with a live curr_iv
+    /// seat (same contract as TrafficPig::vectorize). Rows are stored, not
+    /// consumed (raw pointers, ground posture).
+    pub fn vectorize(&mut self) {
+        // cc:961-1001 — `for ( auto* p : ilist ) { ... }`
+        for i in 0..self.base.ilist.len() {
+            // SAFETY: rows are live heap PHInstances (fn SAFETY); shared
+            // reference read-only for the type/is reads + the add calls;
+            // the ground's `auto* p` (cc:961) is the same posture.
+            let p = unsafe { &*self.base.ilist[i] };
+            // cc:962 — `if ( p->disable(sc) ) continue;` — zero-arg stub
+            // (CITED-DEV above; PHInstance::disable deferred with sc).
+            // cc:964 — `switch ( p->get_type() )`
+            match p.get_type() {
+                // cc:965 — `case IT_PASSIVE: if ( p->is(file_id) )
+                // file.add(p); break;`
+                InspectorType::Passive => {
+                    if p.is(FILE_ID) {
+                        self.file.add(self.base.ilist[i]);
+                    }
+                }
+                // cc:967 — `case IT_PROBE: probe.add(p); break;`
+                InspectorType::Probe => self.probe.add(self.base.ilist[i]),
+                // cc:969 — `case IT_PROBE_FIRST: probe_first.add(p); break;`
+                InspectorType::ProbeFirst => self.probe_first.add(self.base.ilist[i]),
+                // cc:971 — `case IT_CONTROL: control.add_control(p); break;`
+                InspectorType::Control => self.control.add_control(self.base.ilist[i]),
+                // cc:973 — `case IT_STREAM: flow.add(p); break;`
+                InspectorType::Stream => self.flow.add(self.base.ilist[i]),
+                // cc:975-1002 — default: ParseError (same shape as the
+                // TrafficPig default leg, cc:976).
+                t => {
+                    crate::log::log_errors::parse_error(
+                        "Global inspector policy (global usage) does not handle inspector %s with type %s\n",
+                        &[
+                            crate::utils::cfmt::Arg::S(Some(p.get_key().into())),
+                            crate::utils::cfmt::Arg::S(Some(
+                                crate::framework::inspector::InspectApi::get_type(t).into(),
+                            )),
+                        ],
+                    );
+                }
+            }
+        }
+        // NOTE: the ground GlobalPig::vectorize has NO trailing policy-id
+        // leg (cc:959-1003 ends at the loop) — the np_id write-back the
+        // TrafficPig/ServicePig bodies carry is NOT here; nothing to land.
+    }
+}
+
+impl Default for GlobalPig {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// cc:1006-1017 `struct ServicePig : public PolicyInspectorGroup` — the
+/// inspect-context pig. Composition twin: the base seat + the three
+/// PHVectors (cc:1009) + the two Inspector* binder/wizard seats (cc:1010-
+/// :1011) + the two inspector caches (cc:1012-:1015).
+///
+/// CITED-DEV (P3m) — cache value type: the ground maps map to
+/// `Inspector*` (the raw handler pin). The port folds both caches to
+/// `HashMap<_, *mut Inspector>` — the pin is NOT owned by the pig (the
+/// ground's `delete pig` never frees the cached inspectors; ownership is
+/// the Trash/iv seat, cc:793+). House raw-pointer-seat precedent:
+/// PHInstanceList (this file, P3i), TrashCan (P3k).
+/// CITED-DEV (P3m) — `SnortProtocolId` = the port's u16 alias
+/// (target_based/snort_protocols.rs:14); `std::unordered_map` ->
+/// `HashMap` (same lookup semantics; ordering is not observable on this
+/// face).
+pub struct ServicePig {
+    /// cc:1009 `PHVector packet` — the IT_PACKET instances (cc:1041 arm).
+    pub packet: PHVector,
+    /// cc:1009 `PHVector network` — the IT_NETWORK instances (cc:1043 arm).
+    pub network: PHVector,
+    /// cc:1009 `PHVector service` — the IT_SERVICE instances minus the
+    /// wizard (cc:1045 arm).
+    pub service: PHVector,
+    /// cc:1010 `Inspector* binder = nullptr;` — the IT_PASSIVE+binder
+    /// handler (cc:1039 arm). NOT owned by the pig.
+    pub binder: *mut Inspector,
+    /// cc:1011 `Inspector* wizard = nullptr;` — the IT_SERVICE+wiz_id
+    /// handler (cc:1045 arm). NOT owned by the pig.
+    pub wizard: *mut Inspector,
+    /// cc:1012-:1013 `std::unordered_map<SnortProtocolId, Inspector*>
+    /// inspector_cache_by_id;` — the id-keyed service cache (the
+    /// get_service_inspector read face, cc:1202-1207). Values are raw
+    /// pins, NOT owned.
+    pub inspector_cache_by_id:
+        std::collections::HashMap<crate::target_based::snort_protocols::SnortProtocolId, *mut Inspector>,
+    /// cc:1014-:1015 `std::unordered_map<std::string, Inspector*>
+    /// inspector_cache_by_service;` — the service-name-keyed cache. Values
+    /// are raw pins, NOT owned.
+    pub inspector_cache_by_service: std::collections::HashMap<String, *mut Inspector>,
+    /// The cc:1006 `: public PolicyInspectorGroup` base seat.
+    pub base: PolicyInspectorGroup,
+}
+
+impl ServicePig {
+    /// Fresh-`new` posture (cc:1187 `return new ServicePig;`): base
+    /// defaults + empty PHVectors + null binder/wizard (cc:1010-:1011
+    /// NSDMI) + empty caches.
+    pub fn new() -> Self {
+        Self {
+            packet: PHVector::new(),
+            network: PHVector::new(),
+            service: PHVector::new(),
+            binder: std::ptr::null_mut(),
+            wizard: std::ptr::null_mut(),
+            inspector_cache_by_id: std::collections::HashMap::new(),
+            inspector_cache_by_service: std::collections::HashMap::new(),
+            base: PolicyInspectorGroup::new(),
+        }
+    }
+
+    /// cc:1021-1033 `void ServicePig::add_inspector_to_cache(const
+    /// PHInstance* p, SnortConfig* sc)` — the service-cache insert leg.
+    ///
+    /// Ground (verbatim, cc:1021-1033):
+    /// ```text
+    /// const char* svc = p->get_api()->service;
+    /// if ( p->get_type() == IT_SERVICE and svc and p->get_handler() )
+    /// {
+    ///     SnortProtocolId id = sc->proto_ref->find(svc);
+    ///     if ( id != UNKNOWN_PROTOCOL_ID )
+    ///         inspector_cache_by_id[id] = p->get_handler();
+    ///     inspector_cache_by_service[svc] = p->get_handler();
+    /// }
+    /// ```
+    ///
+    /// CITED-DEV (P3m) — the `sc->proto_ref->find(svc)` leg: SnortConfig
+    /// is WALLED here (the same wall as the vectorize sc arg). The port
+    /// takes an explicit `proto: Option<&ProtocolReference>` parameter —
+    /// the caller resolves the protocol-reference record (the ground's
+    /// `sc->proto_ref`) or passes None when the config seam is unwired.
+    /// None mirrors the ground's miss arm: `find` on a missing entry
+    /// returns UNKNOWN_PROTOCOL_ID (snort_protocols.rs:147-151), so the
+    /// id-keyed insert is skipped while the service-keyed insert still
+    /// fires — byte-faithful to the cc:1029 guard's false arm.
+    ///
+    /// # SAFETY
+    /// `p` must be a live heap PHInstance with a live curr_iv seat (the
+    /// get_api/get_handler/get_type reads). The cached `*mut Inspector`
+    /// values are raw pins — NOT owned by the pig (the pin's life is the
+    /// iv/Trash seats; the ground's dtor never frees them either).
+    pub fn add_inspector_to_cache(
+        &mut self,
+        p: &PHInstance,
+        proto: Option<&crate::target_based::snort_protocols::ProtocolReference>,
+    ) {
+        // cc:1022 — `const char* svc = p->get_api()->service;` — the port
+        // folds the C string seat to Option<&str>: null (the ground's
+        // `svc` null arm) -> None.
+        // SAFETY: `p` is a live heap PHInstance (fn SAFETY); get_api reads
+        // the iv pin's api seat (cc:716-717); the returned InspectApi is
+        // 'static-or-pig-lifetime (the carrier pattern, P3i); the service
+        // read is a field copy. When non-null, `sp` points at a
+        // NUL-terminated C string inside the api carrier (the ground's
+        // `const char* service` seat, h:270 — FILE_INSPECT_API's
+        // static seat is the producer pattern); CStr::from_ptr is the
+        // standard C-string bridge, to_str().ok() folds the invalid-UTF8
+        // arm to None (the ground never sees invalid UTF-8 protocol
+        // names — the proto_ref keys are the parser's own literals).
+        let sp = unsafe { (*p.get_api()).service };
+        let svc: Option<&str> = if sp.is_null() {
+            None
+        } else {
+            // SAFETY: `sp` non-null + NUL-terminated per the block above.
+            unsafe { std::ffi::CStr::from_ptr(sp) }.to_str().ok()
+        };
+        // cc:1023 — `if ( p->get_type() == IT_SERVICE and svc and
+        // p->get_handler() )` — the ground's three-way guard. The port's
+        // `svc` None arm short-circuits (the C `svc` null arm); the
+        // handler is re-read below for the cache inserts (get_handler is
+        // the cc:707-710 seat read; a null handler is the ground's own
+        // guard false arm — the cc:1024 condition covers it).
+        if p.get_type() == InspectorType::Service {
+            if let Some(svc) = svc {
+                // SAFETY: `p` live (fn SAFETY); get_handler is a seat
+                // read (get_pin field copy); the ground stores this same
+                // raw pin in both maps (cc:1027/:1029) — the pig does not
+                // own it, so no ownership transfer here.
+                let h = p.get_handler();
+                if !h.is_null() {
+                    // cc:1025-:1028 — `SnortProtocolId id =
+                    // sc->proto_ref->find(svc); if ( id !=
+                    // UNKNOWN_PROTOCOL_ID ) inspector_cache_by_id[id] =
+                    // p->get_handler();` — the CITED-DEV fold above: None
+                    // proto mirrors the find-miss arm (UNKNOWN -> skip).
+                    let id = proto
+                        .map(|pr| pr.find(svc))
+                        .unwrap_or(crate::target_based::snort_protocols::UNKNOWN_PROTOCOL_ID);
+                    if id != crate::target_based::snort_protocols::UNKNOWN_PROTOCOL_ID {
+                        self.inspector_cache_by_id.insert(id, h);
+                    }
+                    // cc:1029 — `inspector_cache_by_service[svc] =
+                    // p->get_handler();` — the operator[] insert (the
+                    // HashMap insert mirror; the ground's end()-insert
+                    // semantics match HashMap::insert's overwrite).
+                    self.inspector_cache_by_service.insert(svc.to_string(), h);
+                }
+            }
+        }
+    }
+
+    /// cc:1035-1080 `void ServicePig::vectorize(SnortConfig* sc)` — the
+    /// routing body over the base `ilist` + the cache rebuild.
+    ///
+    /// Ground order:
+    ///   1. cc:1038 — `if ( p->disable(sc) ) continue;` (zero-arg stub —
+    ///      CITED-DEV, TrafficPig::vectorize)
+    ///   2. cc:1040 — IT_PASSIVE: `if ( p->is(bind_id) ) binder =
+    ///      p->get_handler();`
+    ///   3. cc:1041 — IT_PACKET: packet.add(p)
+    ///   4. cc:1043 — IT_NETWORK: network.add(p)
+    ///   5. cc:1044 — IT_STREAM: break
+    ///   6. cc:1045 — IT_SERVICE: `if ( p->is(wiz_id) ) wizard =
+    ///      p->get_handler(); else service.add(p);`
+    ///   7. cc:1047-1052 — default: ParseError(...)
+    ///   8. cc:1054-1055 — np_id/ip_id = get_*_policy()->user_policy_id
+    ///      (DOCUMENT-DEFERRED — the same walled read face as
+    ///      InspectorKey::from_usage C43 / TrafficPig cc:946; both ids
+    ///      stay NSDMI 0)
+    ///   9. cc:1056-1057 — the two caches `.clear()`
+    ///  10. cc:1058 — `for ( auto* p : ilist ) add_inspector_to_cache(p,
+    ///      sc);` — the rebuild pass over ALL rows (no disable/type
+    ///      filter at this level — the guard rides the cache fn).
+    ///
+    /// CITED-DEV (P3m) — the `sc->proto_ref` parameter: same fold as
+    /// add_inspector_to_cache (the caller resolves the protocol-reference
+    /// record or passes None; None = the ground's find-miss posture for
+    /// the id-keyed leg).
+    ///
+    /// # SAFETY
+    /// Each ilist row must be a live heap PHInstance with a live curr_iv
+    /// seat (same contract as TrafficPig::vectorize). Rows are stored, not
+    /// consumed. The cached pins are raw — NOT owned (fn doc).
+    pub fn vectorize(&mut self, proto: Option<&crate::target_based::snort_protocols::ProtocolReference>) {
+        // cc:1037-1053 — `for ( auto* p : ilist ) { ... }`
+        for i in 0..self.base.ilist.len() {
+            // SAFETY: rows are live heap PHInstances (fn SAFETY); shared
+            // reference read-only for the type/is reads + the add calls;
+            // the ground's `auto* p` (cc:1037) is the same posture.
+            let p = unsafe { &*self.base.ilist[i] };
+            // cc:1038 — `if ( p->disable(sc) ) continue;` — zero-arg stub
+            // (CITED-DEV above; PHInstance::disable deferred with sc).
+            // cc:1040 — `switch ( p->get_type() )`
+            match p.get_type() {
+                // cc:1039 — `case IT_PASSIVE: if ( p->is(bind_id) )
+                // binder = p->get_handler(); break;`
+                InspectorType::Passive => {
+                    if p.is(BIND_ID) {
+                        // SAFETY: `p` live (fn SAFETY); get_handler is a
+                        // seat read (get_pin field copy); the pig does not
+                        // own the pin (cc:1010 NSDMI posture — the
+                        // ground's `delete pig` never frees binder), so
+                        // the raw store is ownership-faithful.
+                        self.binder = p.get_handler();
+                    }
+                }
+                // cc:1041 — `case IT_PACKET: packet.add(p); break;`
+                InspectorType::Packet => self.packet.add(self.base.ilist[i]),
+                // cc:1043 — `case IT_NETWORK: network.add(p); break;`
+                InspectorType::Network => self.network.add(self.base.ilist[i]),
+                // cc:1044 — `case IT_STREAM: break;`
+                InspectorType::Stream => {}
+                // cc:1045 — `case IT_SERVICE: if ( p->is(wiz_id) )
+                // wizard = p->get_handler(); else service.add(p); break;`
+                InspectorType::Service => {
+                    if p.is(WIZ_ID) {
+                        // SAFETY: `p` live (fn SAFETY); get_handler is a
+                        // seat read; the pig does not own the pin (cc:1011
+                        // NSDMI posture).
+                        self.wizard = p.get_handler();
+                    } else {
+                        self.service.add(self.base.ilist[i]);
+                    }
+                }
+                // cc:1047-1052 — default: ParseError (same two-arg shape).
+                t => {
+                    crate::log::log_errors::parse_error(
+                        "Inspection policy does not handle inspector %s with type %s\n",
+                        &[
+                            crate::utils::cfmt::Arg::S(Some(p.get_key().into())),
+                            crate::utils::cfmt::Arg::S(Some(
+                                crate::framework::inspector::InspectApi::get_type(t).into(),
+                            )),
+                        ],
+                    );
+                }
+            }
+        }
+        // cc:1054-1055 — `np_id = get_network_policy()->user_policy_id;
+        // ip_id = get_inspection_policy()->user_policy_id;`
+        // DOCUMENT-DEFERRED (CITED-DEV above): the record-level
+        // user_policy_id read face is walled (policy.rs:1106); both ids
+        // stay NSDMI 0.
+        // cc:1056-1057 — `inspector_cache_by_id.clear();
+        // inspector_cache_by_service.clear();`
+        self.inspector_cache_by_id.clear();
+        self.inspector_cache_by_service.clear();
+        // cc:1058 — `for ( auto* p : ilist ) add_inspector_to_cache(p,
+        // sc);` — the rebuild pass over ALL rows (the guard rides the
+        // cache fn; no disable/type filter at this level).
+        for i in 0..self.base.ilist.len() {
+            // SAFETY: rows are live heap PHInstances (fn SAFETY); the
+            // shared reference is read-only through add_inspector_to_cache
+            // (its fn SAFETY); the ground's `auto* p` (cc:1058) is the
+            // same posture.
+            let p = unsafe { &*self.base.ilist[i] };
+            self.add_inspector_to_cache(p, proto);
+        }
+    }
+}
+
+impl Default for ServicePig {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 
 thread_local! {
     /// P3j group seat — the port's twin of the ground's heap pig objects
