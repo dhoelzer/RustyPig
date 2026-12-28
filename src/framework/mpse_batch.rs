@@ -47,25 +47,33 @@
 //!   (C `unsigned`). The template-generic face (arbitrary BUF/LEN) is
 //!   deferred with the engine legs — it has zero ground consumers.
 //!
-//! DEFERRED LEGS (cited — engine-callback or un-landed-dependency):
-//! - `MpseBatch::search()` (h:134-:137): the inline body walks
-//!   `items.begin()->second.so[0]->get_normal_mpse()->search(*this,
-//!   MPSE_TYPE_NORMAL)` — the engine `search(MpseBatch&, MpseType)` leg
-//!   (mpse.h :92, body mpse.cc :55-:79) is DEFERRED by U9a (needs the
-//!   landed `MpseBatch` walk, which is THIS unit, plus the engine impl).
-//!   The MpseBase trait carries no batch-search method (mpse.rs
-//!   `receive_responses` docs cite the same deferral), so there is NO
-//!   seat to call through: the leg defers, cited.
-//! - `MpseBatch::receive_responses()` (h:139-:143): same engine leg
-//!   (`receive_responses(MpseBatch&, MpseType)` batch arm — the U9a
-//!   MpseBase trait lands ONLY the default-return leg, mpse.rs docs).
-//!   Defer, cited.
+//! P2r LANDING — the batch-search legs (the brief's unit):
+//! - `MpseBatch::search()` (h:134-:137) is LANDED: the entry calls the
+//!   batch-search DRIVER `search_type(MpseType)` — the static walk
+//!   `Mpse::search(MpseBatch&, MpseType)` (mpse.h :92, body mpse.cc
+//!   :55-:79) landed as an associated driver over `self.items` (the
+//!   ground is a STATIC, not a per-Mpse member; the fold is cited on
+//!   the method). The engine leg is the MpseBase trait `search`
+//!   (mpse.rs:256, the 5-arg face); the C `items.begin()` UB on empty
+//!   folds to the null-safe driver (answers nothing; cited).
+//! - `MpseBatch::receive_responses()` (h:139-:143) is LANDED: the
+//!   first bucket's first group's normal engine answers the 1-arg
+//!   `MpseBase::receive_responses(MpseType)` (mpse.rs:288, default
+//!   `CompleteSuccess`). The ground batch arm
+//!   `receive_responses(MpseBatch&, MpseType)` (mpse.h:94-:95) stays
+//!   DEFERRED — the trait signature is NOT widened (the cited
+//!   signature decision on the method). The C `items.begin()` UB on
+//!   empty folds to the `CompleteSuccess` answer (cited).
+//! - `MpseBatch::search_sync()` (cc:43-:64) now calls BOTH landed legs
+//!   (see the LANDED LEGS entry below); the do-while + items.clear()
+//!   shape is verbatim.
 //! - `MpseBatch::offload_search()` (h:145-:151): engine
 //!   `search(*this, MPSE_TYPE_OFFLOAD)` on `get_offload_mpse()` + the
 //!   h:147 `assert(items.begin()->second.so[0]->get_offload_mpse())` —
-//!   deferred with the search leg, cited.
+//!   deferred (the driver already carries the MPSE_TYPE_OFFLOAD arm,
+//!   mpse.cc:71-:72; only the entry + assert remain), cited.
 //! - `MpseBatch::receive_offload_responses()` (h:153-:159): engine batch
-//!   arm on the offload seat, deferred with receive_responses, cited.
+//!   arm on the offload seat, deferred with the batch-arm trait leg, cited.
 //! - `MpseBatch::poll_responses`/`poll_offload_responses` statics
 //!   (h:126-:130): the bodies call `Mpse::poll_responses` (mpse.cc
 //!   :81-:110) which U9a DEFERRED (needs FastPatternConfig + the
@@ -108,17 +116,14 @@
 //! - `MpseBatch::search_sync()` (cc:43-:64): the SELF-CONTAINED control
 //!   flow — `searches = items.size() > 0; if searches { search(); do
 //!   { resp_ret = receive_responses(); } while (resp_ret ==
-//!   MPSE_RESP_NOT_COMPLETE); } items.clear(); return searches;`. The
-//!   two engine-call legs (`search()` h:134-:137 and
-//!   `receive_responses()` h:139-:143) are the deferred engine legs
-//!   above, so the do-while collapses to ONE cited no-op call each and
-//!   the loop terminates on the documented `CompleteSuccess` stand-in
-//!   (the deferred engine answer); the items.clear() + return shape is
-//!   verbatim. DOCUMENTED-DEFERRED fold — the faithful alternative
-//!   (defer search_sync entirely) would leave the ONLY self-contained
-//!   batch leg unlanded; the task posture names search_sync's control
-//!   flow as landable with the engine calls as documented-deferred
-//!   no-ops, which is what lands here.
+//!   MPSE_RESP_NOT_COMPLETE); } items.clear(); return searches;`. P2r:
+//!   the two engine-call legs (`search()` h:134-:137 and
+//!   `receive_responses()` h:139-:143) are LANDED (the P2r LANDING
+//!   block above), so the do-while runs the REAL legs; the landed
+//!   engine answers the h:94-:95 default `CompleteSuccess`, so the
+//!   loop terminates on the first pass (a faithful `NotComplete`
+//!   continuation has no engine to produce it); the items.clear() +
+//!   return shape is verbatim.
 //! - `MpseBatch::can_fallback()` (h:161-:164): `items.begin()->second.
 //!   so[0]->can_fallback()` — the first bucket's first group. The C
 //!   `items.begin()` on an EMPTY map is UB (deref of end()); the Rust
@@ -134,11 +139,11 @@
 
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
-use std::os::raw::c_void;
+use std::os::raw::{c_int, c_void};
 
 use crate::detection::fp_config::FastPatternConfig;
 use crate::framework::module::Module;
-use crate::framework::mpse::{MpseApi, MpseBase, MpseRespType};
+use crate::framework::mpse::{MpseApi, MpseBase, MpseRespType, MpseType};
 use crate::main::snort_configp::SnortConfig;
 use crate::managers::mpse_manager::MpseManager;
 use crate::search_engines::search_common::{MpseAgent, MpseMatch};
@@ -618,6 +623,161 @@ impl MpseBatch {
             .unwrap_or(false)
     }
 
+    /// P2r: the batch-search DRIVER — the static walk
+    /// `Mpse::search(MpseBatch&, MpseType)` (mpse.cc:55-:79), landed as
+    /// an associated driver on the batch (the ground is a STATIC over
+    /// `batch.items`, not a per-Mpse member; the brief's fold).
+    ///
+    /// Ground cc:55-:79, verbatim control flow:
+    /// - `int start_state;` (cc:57) — the stack state rides a local.
+    /// - cc:59 `for (auto& item : batch.items)` — iterate ALL items.
+    /// - cc:61-:62 `if (item.second.done) continue;`
+    /// - cc:64-:65 `item.second.error = false; item.second.matches = 0;`
+    /// - cc:67 `for (auto& so : item.second.so)` — each group.
+    /// - cc:69 `start_state = 0;` — reset per group (cc:68 ground).
+    /// - cc:71-:72 `(mpse_type == MPSE_TYPE_OFFLOAD) ? so->get_offload_mpse()
+    ///   : so->get_normal_mpse()` — the engine seat pick.
+    /// - cc:74-:75 `item.second.matches += mpse->search(item.first.buf,
+    ///   item.first.len, batch.mf, batch.context, &start_state);`
+    /// - cc:77 `item.second.done = true;`
+    ///
+    /// DOCUMENTED FOLDS (cited):
+    /// - `item.first.buf` (h:73) rides `usize` — the ptr-identity key
+    ///   (the MpseBatchKey cite at :471-:477 above: the C
+    ///   `MpseBatchKey<>::buf` IS the `const uint8_t*` pointer, stored
+    ///   by value; fp_detect.rs:1155 `MpseBatchKeyFace { pub buf: usize }`
+    ///   is the measured house precedent for the SAME C key). The
+    ///   ground cc:75 passes `item.first.buf` (the BUF = pointer) to
+    ///   `mpse->search(buf, len, ...)`; the Rust fold converts the
+    ///   address back: `key.buf as *const u8`. The window outlives the
+    ///   packet-scoped batch (the D12 packet-scope cite; the fp rows own
+    ///   the buffer across the batch walk).
+    /// - `batch.mf` (h:113) is `Option<MpseMatch>`; the ground leaves
+    ///   `mf` UNINITIALIZED (h:113 — passing it raw is UB in C). The
+    ///   `None` arm is the faithful null fold (the U9a null-seat
+    ///   posture, the :25-:28 cite above): the engine search call is
+    ///   SKIPPED — a Rust raw fn-pointer seat cannot be null, and the
+    ///   landed engines (AcfMpse/AcBnfaMpse) never invoke the match
+    ///   callback in-TU anyway. `error`/`matches` still reset (cc:64-:65)
+    ///   and `done` still latches (cc:77), so the item bookkeeping is
+    ///   ground-shaped; only the engine call defers on the null arm.
+    /// - The engine seat is `Option<*mut dyn MpseBase>`: the C
+    ///   `Mpse*` null arm is `None` (the :16-:24 fold cite). The ground
+    ///   cc:74 derefs without a null-check (UB on null); the Rust
+    ///   `if let Some(eng)` guard is the null-safe twin (the same
+    ///   posture as `can_fallback`'s and_then chain above, cited). The
+    ///   seat is valid whenever the C seat is (the batch outlives no
+    ///   group; the group owners are the fp rows).
+    pub fn search_type(&mut self, mpse_type: MpseType) {
+        for (key, item) in self.items.iter_mut() {
+            // cc:61-:62 `if (item.second.done) continue;`
+            if item.done {
+                continue;
+            }
+            // cc:64-:65 `item.second.error = false; item.second.matches = 0;`
+            item.error = false;
+            item.matches = 0;
+            // cc:67 `for (auto& so : item.second.so)`; cc:57 `int
+            // start_state;` rides the local, reset cc:69 per group.
+            let mut start_state: c_int = 0;
+            // mf-None fold (documented above): the ground cc:75 passes
+            // `batch.mf` raw (uninitialized in C — UB); the faithful
+            // null fold skips the engine call on the None arm.
+            if let Some(mf) = self.mf {
+                for grp in item.so.iter() {
+                    // SAFETY (identity-seat law): `so` holds the
+                    // ground's owned `MpseGroup*` seats (h:102); the
+                    // C cc:71-:72 derefs each group to pick the engine
+                    // seat — the Rust deref is the verbatim leg. The
+                    // seat is valid whenever the C seat is (the batch
+                    // outlives no group: the group owners are the fp
+                    // rows, fp_detect.cc:845-:846 era push legs).
+                    let grp = unsafe { &**grp };
+                    // cc:71-:72 the offload/normal engine pick.
+                    let eng = if mpse_type == MpseType::Offload {
+                        grp.get_offload_mpse()
+                    } else {
+                        grp.get_normal_mpse()
+                    };
+                    // cc:74-:75 the engine search leg; the buf fold
+                    // (`usize` ptr-identity key -> `*const u8`, cited
+                    // above) and the null-safe seat guard (cited above).
+                    if let Some(eng) = eng {
+                        // SAFETY (identity-seat law): `eng` is the FAT
+                        // `*mut dyn MpseBase` seat (the :16-:24 fold);
+                        // the C cc:74 derefs the `Mpse*` to call the
+                        // vtable `search` — the `&mut *eng` deref is the
+                        // verbatim leg, guarded by the is_some arm above.
+                        item.matches += unsafe {
+                            (&mut *eng).search(key.buf as *const u8, key.len as c_int, mf, self.context, &mut start_state)
+                        };
+                    }
+                }
+            }
+            // cc:77 `item.second.done = true;`
+            item.done = true;
+        }
+    }
+
+    /// h:134-:137: `inline void MpseBatch::search() {
+    /// items.begin()->second.so[0]->get_normal_mpse()->search(*this,
+    /// Mpse::MPSE_TYPE_NORMAL); }` — the entry: the C chain walks the
+    /// FIRST bucket's FIRST group's normal seat to reach the STATIC
+    /// driver `Mpse::search(MpseBatch&, MpseType)` (mpse.cc:55-:79);
+    /// the driver itself iterates ALL items (cc:59). The Rust fold
+    /// lands the entry as the driver call with `MpseType::Normal` — the
+    /// C `items.begin()` on an EMPTY map is UB (end() deref); the Rust
+    /// driver answers nothing on empty (the null-safe twin, the same
+    /// posture as `can_fallback` above, cited).
+    pub fn search(&mut self) {
+        self.search_type(MpseType::Normal); // h:136 MPSE_TYPE_NORMAL
+    }
+
+    /// h:139-:143: `inline Mpse::MpseRespType MpseBatch::receive_responses()
+    /// { return items.begin()->second.so[0]->get_normal_mpse()->
+    /// receive_responses(*this, Mpse::MPSE_TYPE_NORMAL); }` — the FIRST
+    /// bucket's FIRST group's normal engine answers. The C
+    /// `items.begin()` on an EMPTY map is UB (end() deref); the Rust
+    /// null-safe twin answers `CompleteSuccess` (the h:94-:95 default
+    /// answer — it terminates the search_sync do-while exactly like the
+    /// ground's completed engines; cited, same posture as `can_fallback`).
+    ///
+    /// SIGNATURE DECISION (cited): the ground engine leg is the batch
+    /// arm `receive_responses(MpseBatch&, MpseType)` (mpse.h:94-:95,
+    /// default `return MPSE_RESP_COMPLETE_SUCCESS`); the port's
+    /// `MpseBase::receive_responses` (mpse.rs:288) carries ONLY the 1-arg
+    /// `MpseType` face and defaults to `CompleteSuccess` — the
+    /// `MpseBatch&` arm stays DEFERRED (mpse.rs:283-:287 docs cite it).
+    /// This leg calls the 1-arg face with `MpseType::Normal`; the trait
+    /// signature is NOT widened (the unit brief's posture: keep it
+    /// minimal — the 1-arg default IS the ground's completed answer for
+    /// every landed engine, and the batch arm adds no observable arm).
+    pub fn receive_responses(&mut self) -> MpseRespType {
+        self.items
+            .values()
+            .next()
+            .and_then(|item| item.so.first().copied())
+            // SAFETY (identity-seat law): `so` holds the ground's owned
+            // `MpseGroup*` seats (h:102); the C h:141 derefs `so[0]` to
+            // pick the normal engine — the Rust deref is the verbatim leg
+            // (the batch outlives no group; the group owners are the fp rows).
+            .and_then(|grp| {
+                // SAFETY: same deref law as the can_fallback chain above.
+                let grp = unsafe { &*grp };
+                // h:141 `get_normal_mpse()` (h:43-:44); the C null arm
+                // is the `Option` seat's `None` (the :16-:24 fold).
+                grp.get_normal_mpse()
+            })
+            .map_or(MpseRespType::CompleteSuccess, |eng| {
+                // SAFETY (identity-seat law): `eng` is the FAT
+                // `*mut dyn MpseBase` seat; the C h:141-:142 derefs the
+                // `Mpse*` to call the vtable `receive_responses` — the
+                // `&*eng` deref is the verbatim leg, guarded by the
+                // Option chain above.
+                unsafe { (&*eng).receive_responses(MpseType::Normal) } // h:142 MPSE_TYPE_NORMAL
+            })
+    }
+
     /// cc:43-:64: `bool MpseBatch::search_sync()`:
     ///
     /// ```text
@@ -633,46 +793,45 @@ impl MpseBatch {
     /// return searches;
     /// ```
     ///
-    /// DOCUMENTED-DEFERRED fold: the `search()` (h:134-:137) and
-    /// `receive_responses()` (h:139-:143) legs are the DEFERRED engine
-    /// legs (header block cites) — they call the engine
-    /// `search(MpseBatch&)`/`receive_responses(MpseBatch&, MpseType)`
-    /// which have no landed seat (the MpseBase trait carries no
-    /// batch-search method; mpse.rs receive_responses docs cite the
-    /// same deferral). The two calls ride cited no-ops and the do-while
-    /// answers the documented `CompleteSuccess` stand-in ONCE (the
-    /// deferred engine answer; the loop terminates on the first pass —
-    /// the faithful `NotComplete` continuation has no engine to
-    /// produce it). The `searches` flag, the size-guard, the
-    /// items.clear() and the return shape are VERBATIM.
+    /// P2r UPDATE — the two cited no-op legs are LANDED: `search()`
+    /// (h:134-:137 -> the mpse.cc:55-:79 batch driver, `search_type`)
+    /// and `receive_responses()` (h:139-:143, the 1-arg engine face —
+    /// the batch-arm deferral stays cited in `receive_responses` above).
+    /// The do-while keeps the ground shape: the landed engine answers
+    /// the h:94-:95 default `CompleteSuccess`, so the loop exits on the
+    /// first pass (a faithful `NotComplete` continuation has no engine
+    /// to produce it — the same termination fact the deferred fold
+    /// relied on, now grounded in the real leg). The `searches` flag,
+    /// the size-guard, the items.clear() and the return shape are
+    /// VERBATIM.
     pub fn search_sync(&mut self) -> bool {
         let mut searches = false; // cc:45
         if !self.items.is_empty() {
             // cc:47 `if (items.size() > 0)`
             searches = true; // cc:50
-            // cc:52 `search();` — DEFERRED engine leg (h:134-:137,
-            // header block cite): cited no-op.
-            // cc:53-:57 the do-while: ONE pass through the deferred
-            // receive_responses (h:139-:143) stand-in; the loop exits
-            // because the stand-in answers CompleteSuccess !=
-            // NotComplete (cc:57 `while (resp_ret ==
-            // Mpse::MPSE_RESP_NOT_COMPLETE)`).
-            let _resp_ret: MpseRespType = MpseRespType::CompleteSuccess; // cc:55 stand-in
+            self.search(); // cc:52 — LANDED (h:134-:137 -> mpse.cc:55-:79 driver)
+            loop {
+                // cc:53-:57 the do-while: `resp_ret = receive_responses();`
+                // (h:139-:143, LANDED P2r); `while (resp_ret ==
+                // MPSE_RESP_NOT_COMPLETE)` — the landed engine answers
+                // the h:94-:95 default CompleteSuccess, so the loop
+                // exits on the first pass.
+                let resp_ret: MpseRespType = self.receive_responses(); // cc:55
+                if resp_ret != MpseRespType::NotComplete {
+                    break; // cc:57 while-guard false
+                }
+            }
         }
         self.items.clear(); // cc:61
         searches // cc:63
     }
 
-    // DEFERRED legs (cited in the header block):
-    // - search() (h:134-:137) — engine search(MpseBatch&, MpseType)
-    //   (mpse.h :92, mpse.cc :55-:79), U9a-deferred.
-    // - receive_responses() (h:139-:143) — engine batch arm,
-    //   U9a-deferred (the MpseBase trait lands only the default-return
-    //   leg, mpse.rs docs).
+    // Remaining DEFERRED legs (cited in the header block):
     // - offload_search() (h:145-:151) — the offload engine search leg
-    //   + the h:147 assert; deferred with search().
-    // - receive_offload_responses() (h:153-:159) — deferred with
-    //   receive_responses().
+    //   + the h:147 assert; deferred with the offload entry (the driver
+    //   itself already carries the MPSE_TYPE_OFFLOAD arm, cc:71-:72).
+    // - receive_offload_responses() (h:153-:159) — the engine batch
+    //   arm on the offload seat; deferred with the batch-arm trait leg.
     // - poll_responses / poll_offload_responses statics (h:126-:130) —
     //   the bodies call Mpse::poll_responses (mpse.cc :81-:110),
     //   U9a-deferred (needs FastPatternConfig + search_api->poll).

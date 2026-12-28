@@ -516,4 +516,216 @@ mod tests {
         assert!(!g.normal_is_dup);
         assert!(!g.offload_is_dup);
     }
+
+    // =========================================================================
+    // P2r: the batch-search driver twin — MpseBatch::search_type/search/
+    // receive_responses + the search_sync legs (mpse.cc:55-:79,
+    // mpse_batch.h:134-:143). A stub engine records the 5-arg search
+    // call and returns a KNOWN count; the item bookkeeping is asserted.
+    // =========================================================================
+
+    use std::os::raw::{c_int, c_void};
+    use std::sync::{Arc, Mutex};
+    use snort3::framework::mpse::{MpseBase, MpseRespType, MpseType, PatternDescriptor};
+    use snort3::search_engines::search_common::MpseMatch;
+
+    /// The stub's recorded face (threaded through the seat so the test
+    /// reads the counters WITHOUT a concrete downcast — the identity-seat
+    /// law keeps the test off `dyn` casts).
+    #[derive(Default)]
+    struct StubRec {
+        calls: i32,
+        last_len: i32,
+        saw_null_state: bool,
+    }
+
+    /// A stub engine seat: `search` records `(len)` + the state-pointer
+    /// identity and returns the KNOWN count (3); `receive_responses` is
+    /// NOT overridden (the mpse.rs:288 default CompleteSuccess answers —
+    /// the ground h:94-:95 default arm).
+    struct StubMpse {
+        rec: Arc<Mutex<StubRec>>,
+    }
+
+    impl StubMpse {
+        fn new(rec: Arc<Mutex<StubRec>>) -> Self {
+            Self { rec }
+        }
+    }
+
+    unsafe extern "C" fn stub_match(
+        _user: *mut c_void,
+        _tree: *mut c_void,
+        _index: c_int,
+        _context: *mut c_void,
+        _list: *mut c_void,
+    ) -> c_int {
+        0
+    }
+
+    impl MpseBase for StubMpse {
+        fn add_pattern(&mut self, _pat: *const u8, _len: u32, _desc: &PatternDescriptor, _user: *mut c_void) -> c_int {
+            0
+        }
+        fn prep_patterns(&mut self, _sc: *mut snort3::main::snort_configp::SnortConfig) -> c_int {
+            0
+        }
+        fn search(
+            &mut self,
+            _t: *const u8,
+            n: c_int,
+            _match_fn: MpseMatch,
+            _context: *mut c_void,
+            current_state: *mut c_int,
+        ) -> c_int {
+            let mut r = self.rec.lock().unwrap();
+            r.calls += 1; // the cc:74 leg fired
+            r.last_len = n; // the cc:75 `item.first.len` leg
+            r.saw_null_state = current_state.is_null(); // cc:75 `&start_state` — never null
+            drop(r);
+            3 // the KNOWN count: cc:74 `matches += mpse->search(...)`
+        }
+        fn get_method(&self) -> &str {
+            "stub_mpse"
+        }
+        fn set_verbose(&mut self, _b: Option<bool>) {}
+        fn set_api(&mut self, _p: *const snort3::framework::mpse::MpseApi) {}
+        fn get_api(&self) -> *const snort3::framework::mpse::MpseApi {
+            std::ptr::null()
+        }
+    }
+
+    /// A real FAT engine seat for the stub (the P2p `engine_seat()` shape,
+    /// but the stub records the calls into `rec`).
+    fn stub_seat(rec: Arc<Mutex<StubRec>>) -> Option<*mut dyn MpseBase> {
+        let boxed: Box<dyn MpseBase> = Box::new(StubMpse::new(rec));
+        Some(Box::into_raw(boxed))
+    }
+
+    #[test]
+    fn mpse_batch_search_driver_walks_items_and_accumulates() {
+        use snort3::framework::mpse_batch::{MpseBatch, MpseBatchItem, MpseBatchKey, MpseGroup};
+        // mpse.cc:55-:79: iterate items; skip done; reset error/matches;
+        // per group pick normal engine; matches += search(...); done = true.
+        let rec = Arc::new(Mutex::new(StubRec::default()));
+        let eng = stub_seat(rec.clone());
+        let grp = Box::into_raw(Box::new(MpseGroup::with_normal(eng)));
+        let mut batch = MpseBatch::new();
+        batch.mf = Some(stub_match);
+        let buf: u8 = 0x5a; // a real byte so the key address is a live pointer
+        batch.items.insert(
+            MpseBatchKey::new(&buf as *const u8 as usize, 4),
+            MpseBatchItem::new(Some(grp)),
+        );
+
+        batch.search(); // h:134-:137 -> the cc:55-:79 driver, MPSE_TYPE_NORMAL
+
+        // The item bookkeeping: cc:64-:65 reset, cc:74 accumulate, cc:77 done.
+        let item = batch.items.values().next().unwrap();
+        assert!(item.done, "cc:77 done = true");
+        assert!(!item.error, "cc:64 error = false");
+        assert_eq!(item.matches, 3, "cc:74 matches += the engine's KNOWN count");
+        // The engine leg actually fired (the stub recorded it).
+        {
+            let r = rec.lock().unwrap();
+            assert_eq!(r.calls, 1, "the cc:74 search leg fired once");
+            assert_eq!(r.last_len, 4, "cc:75 item.first.len = 4");
+            assert!(!r.saw_null_state, "cc:75 &start_state is never null");
+        }
+
+        // A SECOND pass skips the done item (cc:61-:62 continue).
+        batch.search();
+        assert_eq!(rec.lock().unwrap().calls, 1, "cc:61-:62 done items skip the engine");
+
+        // mpse_type = Offload picks get_offload_mpse() (cc:71-:72); the
+        // item is done, so the offload pass still skips it (cc:61-:62).
+        batch.search_type(MpseType::Offload);
+        assert_eq!(rec.lock().unwrap().calls, 1, "done skip outranks the type pick");
+
+        unsafe { drop(Box::from_raw(grp)) };
+    }
+
+    #[test]
+    fn mpse_batch_search_mf_none_fold_skips_engine_call() {
+        use snort3::framework::mpse_batch::{MpseBatch, MpseBatchItem, MpseBatchKey, MpseGroup};
+        // The mf-None fold (cited on search_type): the ground leaves mf
+        // uninitialized (h:113); the None arm skips the engine call while
+        // keeping the ground-shaped bookkeeping (reset + done latch).
+        let rec = Arc::new(Mutex::new(StubRec::default()));
+        let eng = stub_seat(rec.clone());
+        let grp = Box::into_raw(Box::new(MpseGroup::with_normal(eng)));
+        let mut batch = MpseBatch::new();
+        assert!(batch.mf.is_none(), "the None arm is the faithful null fold");
+        let buf: u8 = 0xa5;
+        batch.items.insert(MpseBatchKey::new(&buf as *const u8 as usize, 2), MpseBatchItem::new(Some(grp)));
+        batch.search();
+        let item = batch.items.values().next().unwrap();
+        assert!(item.done, "cc:77 done still latches on the None-mf arm");
+        assert_eq!(item.matches, 0, "the engine call is skipped (no null fn called)");
+        assert_eq!(rec.lock().unwrap().calls, 0, "the mf-None arm never calls the engine");
+        unsafe { drop(Box::from_raw(grp)) };
+    }
+
+    #[test]
+    fn mpse_batch_receive_responses_answers_engine_default() {
+        use snort3::framework::mpse_batch::{MpseBatch, MpseBatchItem, MpseBatchKey, MpseGroup};
+        // h:139-:143: the first bucket's first group's normal engine
+        // answers receive_responses(MPSE_TYPE_NORMAL) — the stub does NOT
+        // override it, so the mpse.rs:288 default CompleteSuccess answers.
+        let rec = Arc::new(Mutex::new(StubRec::default()));
+        let eng = stub_seat(rec.clone());
+        let grp = Box::into_raw(Box::new(MpseGroup::with_normal(eng)));
+        let mut batch = MpseBatch::new();
+        let buf: u8 = 0x3c;
+        batch.items.insert(MpseBatchKey::new(&buf as *const u8 as usize, 1), MpseBatchItem::new(Some(grp)));
+        assert_eq!(
+            batch.receive_responses(),
+            MpseRespType::CompleteSuccess,
+            "the engine default answers (h:94-:95)"
+        );
+        // Null-safe arms: empty map + empty so answer CompleteSuccess (the
+        // C items.begin()/so[0] UB folds, cited on receive_responses).
+        let mut empty = MpseBatch::new();
+        assert_eq!(empty.receive_responses(), MpseRespType::CompleteSuccess);
+        let null_grp = Box::into_raw(Box::new(MpseGroup::new())); // null engines
+        empty.items.insert(MpseBatchKey::new(0x1000, 1), MpseBatchItem::new(Some(null_grp)));
+        assert_eq!(empty.receive_responses(), MpseRespType::CompleteSuccess, "the None engine seat folds to the default");
+        unsafe { drop(Box::from_raw(null_grp)) };
+        unsafe { drop(Box::from_raw(grp)) };
+    }
+
+    #[test]
+    fn mpse_batch_search_sync_fires_real_legs() {
+        use snort3::framework::mpse_batch::{MpseBatch, MpseBatchItem, MpseBatchKey, MpseGroup};
+        // cc:43-:64 with the LANDED legs: search() fires the engine, the
+        // do-while runs receive_responses (CompleteSuccess -> one pass),
+        // items.clear() empties the map. The PRE-clear bookkeeping is
+        // observed via the stub (the item is cleared away by cc:61).
+        let rec = Arc::new(Mutex::new(StubRec::default()));
+        let eng = stub_seat(rec.clone());
+        let grp = Box::into_raw(Box::new(MpseGroup::with_normal(eng)));
+        let mut batch = MpseBatch::new();
+        batch.mf = Some(stub_match);
+        let buf: u8 = 0x7e;
+        batch.items.insert(MpseBatchKey::new(&buf as *const u8 as usize, 3), MpseBatchItem::new(Some(grp)));
+        assert!(batch.search_sync(), "cc:50 searches = true");
+        assert!(batch.items.is_empty(), "cc:61 items.clear()");
+        let r = rec.lock().unwrap();
+        assert_eq!(r.calls, 1, "cc:52 search() fired the engine leg");
+        assert_eq!(r.last_len, 3, "cc:75 the len leg rode through search_sync");
+        unsafe { drop(Box::from_raw(grp)) };
+    }
+
+    #[test]
+    fn mpse_batch_search_empty_map_is_null_safe() {
+        use snort3::framework::mpse_batch::MpseBatch;
+        // The C h:136 items.begin() on an EMPTY map is UB (end() deref);
+        // the Rust driver answers nothing (the null-safe twin, cited).
+        let mut batch = MpseBatch::new();
+        batch.mf = Some(stub_match);
+        batch.search(); // must not panic
+        batch.search_type(MpseType::Offload);
+        assert_eq!(batch.receive_responses(), MpseRespType::CompleteSuccess);
+        assert!(batch.items.is_empty());
+    }
 }
