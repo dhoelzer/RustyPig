@@ -344,4 +344,39 @@ impl MpseManager {
     pub fn print_search_engine_stats() {
         // Stub: C integration point.
     }
+
+    /// P2t: the search-api BRIDGE face — the safe read of a raw
+    /// `*const MpseApi` seat into the `MpseApiFace` carrier the rule-group
+    /// ladder reads. Ground: the C ladder reads `sc->fast_pattern_config->
+    /// get_search_api()` (a raw `Mpse*`) and hands it straight to
+    /// `MpseManager::is_regex_capable` / `parallel_compiles` / the engine
+    /// ctor (fp_create.cc:504-511) — NO carrier conversion, because C++
+    /// passes the pointer. The Rust ladder reads an `Option<Rc<MpseApiFace>>`
+    /// off `FP_FP_CONFIG` (fp_create.rs:1237/:3166), so the boot must
+    /// convert the raw seat once. This face rides the SAME `is_null()`
+    /// guard posture as the capability faces above (the None arm == the
+    /// ground null arm): a null `api` yields `None` (the ladder's
+    /// `has_api == false` face), a non-null seat yields the name + the two
+    /// capability bits the ladder reads. The `unsafe` read of the raw
+    /// `MpseApi` seat lives HERE (this module already rides `unsafe` over
+    /// the raw seats at :333 etc.) — the `fp_create.rs` landing carries a
+    /// ZERO-`unsafe` parity pin (fpcs_parity_test.rs:216), so the conversion
+    /// is hosted here, cited ONCE (the one-home law).
+    pub fn api_face_from_raw(api: *const MpseApi) -> Option<crate::detection::fp_create::MpseApiFace> {
+        if api.is_null() {
+            return None;
+        }
+        // SAFETY: `api` is a live `MpseApi` seat vended by `get_search_api`
+        // (the PluginManager-registered engine) or a test-built static; the
+        // null arm above carries the ground `assert(api)` null case.
+        let face = unsafe {
+            let base = &(*api).base;
+            crate::detection::fp_create::MpseApiFace {
+                name: base.name.unwrap_or("").to_string(),
+                regex_capable: ((*api).flags & MPSE_REGEX) != 0,
+                parallel_compiles: ((*api).flags & MPSE_MTBLD) != 0,
+            }
+        };
+        Some(face)
+    }
 }

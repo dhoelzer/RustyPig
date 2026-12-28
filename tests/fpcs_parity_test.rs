@@ -204,12 +204,12 @@ fn p02_landing_identity_cascade_prefixes() {
     let land = read(&format!("{ROOT}/src/de{}ction/fp_create.rs", "te"));
     let wc = land.lines().count();
     assert_eq!(
-        wc, 5139,
-        "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED; [19l: the ser-vice-ma-p ow-ner rider walked 4511 -> 4544; P2e boot-seam rider walked 4554 -> 4593: FpBootTables Rc prm fields + fp_boot_prm_seats + build-then-wrap; P2f port-table rider walked 4593 -> 4975: fp_compile_port_tables + p2f_compile_one_table/p2f_get_or_create_face/p2f_normalize merge pass, minus the dead p2f_remove_ports twin; P2h SC-seat rider walked 4975 -> 4990: the two double-borrow restructures (print_nfp_info + dot->otn leg); P2j ladder rider walked 4990 -> 5005: the dot_root_set root-sync after finalize_detection_option_tree])"
+        wc, 5267,
+        "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED; [19l: the ser-vice-ma-p ow-ner rider walked 4511 -> 4544; P2e boot-seam rider walked 4554 -> 4593: FpBootTables Rc prm fields + fp_boot_prm_seats + build-then-wrap; P2f port-table rider walked 4593 -> 4975: fp_compile_port_tables + p2f_compile_one_table/p2f_get_or_create_face/p2f_normalize merge pass, minus the dead p2f_remove_ports twin; P2h SC-seat rider walked 4975 -> 4990: the two double-borrow restructures (print_nfp_info + dot->otn leg); P2j ladder rider walked 4990 -> 5005: the dot_root_set root-sync after finalize_detection_option_tree; P2t engine-drive rider walked 5139 -> 5267: fp_literals_content_provider + fp_install_content_seat (bridge-only production posture) + the MpseManager bridge import + the boot-head install call])"
     );
     assert_eq!(
         md5_hex(land.as_bytes()),
-        "572846612304ff2e65152188c3101a1c",
+        "a724df47d10028f22f12b6b7f34dec15",
         "the lan-ding md-5 fa-ce (the wal-k fa-ce at the com-mit; MEA-S-UR-ED not g-u-e-ss-ed)"
     );
     assert_eq!(land.matches("allow(").count(), 0, "ZE-R-O ne-w all-ow at-trib-u-tes");

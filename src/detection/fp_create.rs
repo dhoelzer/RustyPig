@@ -146,6 +146,7 @@ use crate::log::log_stats::{log_count, log_label};
 use crate::log::messages::{LogEngine, Phase, WARN_RULES};
 use crate::main::snort_::Snort;
 use crate::main::snort_configp::SnortConfig;
+use crate::managers::mpse_manager::MpseManager;
 use crate::ports::port_item::SFPO_MAX_PORTS;
 use crate::target_based::snort_protocols::{
     is_network_protocol, ProtocolReference, SnortProtocolId, UNKNOWN_PROTOCOL_ID,
@@ -2114,6 +2115,123 @@ fn get_fp_content(
         // (:728 false leg -> the :732 add_nfp_rule leg stands):
         None => (Vec::new(), None, None, false),
     })
+}
+
+/// P2t: the CONTENT-PROVIDER body (the ground `get_fp_content` fp_utils.cc
+/// :582-:645 twin). The ground walks `otn->opt_func` to pick the single
+/// best `FpSelector`; the port's option-walk is owned by the dot tree, so
+/// the row reads the rule's LITERALS off the content-literals seat
+/// (`FP_CONTENT_LITERAL_SEAT`, the `RuleCoreState.literal_contents_by_rule`
+/// clone installed at fp_create.rs:4848) keyed by `(gid, sid)` — the SAME
+/// key face `fp_seat_content_gate` reads at :4193. One `FpPatternFace` per
+/// literal: the primary pattern is pushed LAST (the ground :641
+/// `pmds.emplace_back(best.pmd)` order), each carrying `PMD_LITERAL`
+/// (+ `PMD_NO_CASE` when the literal is nocase) so `make_fast_pattern_only`
+/// and the add-ladder read a literal fast-pattern face. The `ofp` / `fp_opt`
+/// out-legs land `None` (the ground `OptFpList*` / `IpsOption*` seats are
+/// owned by the dot tree; the ladder's `opt`-is-None face at :3253 already
+/// rides the `"pkt_data"` name), and `exclude` is `false` (the ground's
+/// service-exclusion leg needs the service-map seat the row never lands).
+/// `only_literals` is accepted for signature parity with the ground's
+/// selector leg — the literals seat is already literal-only, so both arms
+/// read the same rail.
+/// P2t content provider (the ground get_fp_content twin, fp_utils.cc:
+/// :582-:645) over the literals seat. PRODUCTION POSTURE: NOT installed
+/// by the boot (MEASURED: installing it starves `nfp_rules` of the
+/// content rules and the port's route-(b) dot-tree walk loses its fire
+/// authority — repro 2/1 -> 0/0; the cite block at fp_install_content_
+/// seat). Twin-proven only (tests/p2t_engine_drive_parity_test.rs test
+/// (b)): installed there it proves the engine drive is reachable —
+/// pm_list populates, create_normal_mpse runs, the engine records.
+pub fn fp_literals_content_provider(
+    otn: &Rc<RefCell<OptTreeNode>>,
+    _srvc: bool,
+    _only_literals: bool,
+) -> FpContentFace {
+    let (gid, sid) = {
+        let o = otn.borrow();
+        (o.sigInfo.gid, o.sigInfo.sid)
+    };
+    let lcs = match FP_CONTENT_LITERAL_SEAT.with(|s| s.borrow().get(&(gid, sid)).cloned()) {
+        Some(l) if !l.is_empty() => l,
+        _ => return (Vec::new(), None, None, false),
+    };
+    let mut pmv: Vec<Rc<RefCell<FpPatternFace>>> = Vec::new();
+    for lc in lcs.iter() {
+        if !lc.feasible || lc.pattern.is_empty() {
+            continue; // the infeasible/empty literal arm (parse_rule.rs:1101)
+        }
+        let size = lc.pattern.len() as u32;
+        let mut face = FpPatternFace {
+            pattern_buf: lc.pattern.clone(),
+            pattern_size: size,
+            offset: lc.offset as i32,
+            depth: lc.depth as u32,
+            flags: PMD_LITERAL,
+            mpse_flags: 0,
+            fp_offset: 0,
+            fp_length: 0,
+            sticky_buf: String::new(),
+        };
+        if lc.nocase {
+            face.set_no_case(); // :106-setter leg (the PMD_NO_CASE bit)
+        }
+        if lc.negate {
+            face.flags |= PMD_NEGATED; // :103 arm (the negated-literal leg)
+        }
+        pmv.push(Rc::new(RefCell::new(face)));
+    }
+    if pmv.is_empty() {
+        return (Vec::new(), None, None, false);
+    }
+    // the ground :641 order: primary LAST. The literals seat order is the
+    // rule's content order; the row keeps it (the selector's "best" pick
+    // is the dot tree's, cited) — the primary is the last literal, so the
+    // add-ladder's `pmv.pop()` (:3225 main_pmd) reads it first.
+    (pmv, None, None, false)
+}
+
+/// P2t STEP 1+2 install face (the boot calls it at fp_create.rs:4848,
+/// next to install_content_literal_seat; the twin tests call it too).
+/// Ground: fp_create.cc:504-511 — the ladder reads
+/// `fp->get_search_api()` off the sc FastPatternConfig seat (built at
+/// spine_world.rs:1137, whose ctor resolves `ac_bnfa`, fp_config.cc:43)
+/// and hands it to the provider leg (:511 `get_fp_content`) + the create
+/// legs (:602). The COUPLING LAW: the provider seat and the carrier api
+/// land TOGETHER or not at all — a live provider over a null api seat
+/// would walk the :3177 gate into the :604 "Failed to create normal
+/// pattern matcher" ParseError arm (stderr), while the inert empty-pmv
+/// face is the no-regression posture (the pre-P2t behavior). Returns
+/// whether the seat pair landed (the twin-test assertion face).
+pub fn fp_install_content_seat(sc: &SnortConfig) -> bool {
+    let bridge: Option<Rc<MpseApiFace>> = sc
+        .fast_pattern_config
+        .as_ref()
+        .and_then(|f| MpseManager::api_face_from_raw(f.get_search_api()).map(Rc::new));
+    let Some(api) = bridge else {
+        return false; // the null-api arm: NOTHING installs (the inert face)
+    };
+    // the carrier install (the fp_b :208-:214 carrier stand): the seat is
+    // the const default at this point (install_fp_config has zero other
+    // callers — MEASURED), so the rebuild carries default + the api only.
+    let mut cfg = FpConfigFace::default();
+    cfg.search_api = Some(api);
+    install_fp_config(cfg);
+    // P2t PRODUCTION POSTURE (MEASURED): the boot lands the BRIDGE ONLY —
+    // the provider seat is NOT installed here. Installing
+    // fp_literals_content_provider in production STARVES `nfp_rules` of
+    // the content rules (they take the :724 add_rule early-return instead
+    // of the :732 add_nfp_rule leg), and the port's dot-tree build — the
+    // route-(b) FIRE AUTHORITY — walks ONLY `nfp_rules` (the tree-build
+    // block below; the ground twin fp_create.cc:460-:474). Ground reaches
+    // the content rules' trees through the search-engine `setup`/pmx
+    // callback (fp_create.cc:375-:390 pmx_create_tree leg) — a leg the
+    // port's MkRowEngine never ported. MEASURED: provider+bridge -> repro
+    // 2/1 -> 0/0; bridge-only -> 2/1 intact (inert: no provider = empty
+    // pmv = no engine). The provider install stays twin-proven only
+    // (tests/p2t_engine_drive_parity_test.rs); the fire-authority switch +
+    // the pmx tree leg are the LATER unit.
+    true
 }
 
 // THE option-host identity seat (the identity law, header (9)): the C
@@ -4846,6 +4964,16 @@ pub fn fp_create_fast_packet_detection(world: &mut FpWorld<'_>, sc: &SnortConfig
     // fp_seat_content_gate can bind each content rule's literals to its
     // Content-node option host (the install_rule_count_seat :4117 precedent).
     install_content_literal_seat(&*world.core);
+    // P2t STEP 2 (bridge-only production posture, MEASURED): bridge the sc
+    // FastPatternConfig search_api into the FP_FP_CONFIG carrier (the
+    // has_api face the create leg reads) — the null-api arm installs
+    // NOTHING (the inert face). The provider seat is deliberately NOT
+    // installed here: the port's route-(b) dot-tree walk reads ONLY
+    // `nfp_rules` and ground reaches content-rule trees via the engine
+    // setup/pmx leg (fp_create.cc:375-:390) the port never ported — the
+    // full cite block rides at fp_install_content_seat. The boot call
+    // site cites fp_create.cc:504-:511.
+    fp_install_content_seat(sc);
     // :1560 the compiled-rail carrier seat (the take/re-install law):
     let mut port_tables = FP_COMPILED_SEAT.with(|t| t.borrow_mut().take());
     // :1561/:1565 fp = sc->fast_pattern_config — the FP_FP_CONFIG seat;-
