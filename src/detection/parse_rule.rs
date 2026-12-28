@@ -60,6 +60,7 @@ use crate::log::log_stats::STATS_SEPARATOR;
 use crate::log::log_stats::stdout_defaults::{log_count, log_label, log_separator};
 use crate::log::messages::{Fatal, LogEngine, WARN_RULES};
 use crate::main::policy::Enable;
+use crate::parser::parse_utils::parse_byte_code;
 use crate::parser::parse_ports::port_object_parse_string_with_pos;
 use crate::ports::port_object::PortObject;
 use crate::ports::port_table::RulePortTables;
@@ -1066,9 +1067,14 @@ pub fn parse_rule_opt_set(sc: &mut RuleCoreState, key: &str, opt: &str, val: &st
 ///   row skips the FSM_END flush because rps.opt is empty); they are folded
 ///   in parse_rule_opt_end instead (see below).
 ///
-/// Feasibility is CONSERVATIVE (the settled design): feasible=true ONLY for
-/// a plain literal — ASCII printable bytes, no pipe (hex/pipe transforms),
-/// no regex metacharacters. FIX-3 (unit D2): offset/depth/distance/within
+/// Feasibility (P2z-updated): the option token goes through the ground-faithful
+/// byte-code decoder parse_byte_code (pipe-hex `|..|`, `!` negate, quote
+/// strip — ground parse_utils.cc:47-121 via ips_content.cc:470-494) and
+/// feasible=true iff the DECODED pattern is non-empty. Ground set_literal()s
+/// the decoded buffer unconditionally and the decoded bytes are arbitrary, so
+/// there is NO printable/metachar gate (the old conservative
+/// literal_bytes_feasible gate was removed — ground wins: decoded content of
+/// any byte value is a valid literal). FIX-3 (unit D2): offset/depth/distance/within
 /// are now CAPTURED (not feasibility-killing) and applied by the interim
 /// matcher (detection/matcher.rs content_matches) with ground's
 /// payload-relative window math (uniSearchReal ips_content.cc:323/:388-397).
@@ -1082,12 +1088,22 @@ pub fn parse_rule_opt_set(sc: &mut RuleCoreState, key: &str, opt: &str, val: &st
 ///   (fresh cursor: get_pos()==0, uniSearchReal:323), which is exactly the
 ///   brief's stated semantics.
 fn capture_content_witness(sc: &mut RuleCoreState, key: &str, opt: &str, val: &str) {
-    if key == "content" && opt.starts_with('"') {
-        // Pattern witness: strip the surrounding quotes. Unbalanced or
-        // empty -> a feasible=false entry (cannot be parsed -> never fires).
-        let inner = if opt.len() >= 2 && opt.ends_with('"') {
-            &opt[1..opt.len() - 1]
-        } else {
+    if key == "content" && (opt.starts_with('"') || opt.starts_with('!')) {
+        // P2z: run the option text (`opt`: optional `!` negate prefix + quoted
+        // byte-code string) through the ground-faithful byte-code decoder
+        // parse_byte_code (twin of ground parse_utils.cc:47-121). The decoder
+        // owns the `!` prefix (state 0/1), quote stripping (state 0/1) and the
+        // `|..|` pipe-hex decode (state 2/4). Ground's parse_content feeds the
+        // RAW token to it (ips_content.cc:470-476 `parse_byte_code(rule,
+        // negated, buf)`), and the canonical negate form is `content:!"|0a|"`
+        // — bang OUTSIDE the quotes (ground's own example, ips_isdataat.cc:33;
+        // the tokenizer state-7 pushes `!` into the token, parse_stream.rs:342-
+        // 344). The quoted form `opt` — not any pre-stripped `inner` — is the
+        // correct decoder input.
+        let r = parse_byte_code(opt.as_bytes());
+        if !r.ok {
+            // Malformed byte-code: the honest no-match posture (ground's
+            // parse_content returns early on failure, ips_content.cc:475-476).
             sc.literal_contents.push(LiteralContent {
                 pattern: Vec::new(),
                 nocase: false,
@@ -1101,13 +1117,21 @@ fn capture_content_witness(sc: &mut RuleCoreState, key: &str, opt: &str, val: &s
                 feasible: false,
             });
             return;
-        };
-        let pattern = inner.as_bytes().to_vec();
-        let feasible = !pattern.is_empty() && literal_bytes_feasible(&pattern);
+        }
+        // Feasibility is judged on the DECODED bytes. Ground's parse_content
+        // sets_literal()/set_negated() unconditionally (ips_content.cc:488-491)
+        // and accepts arbitrary decoded bytes, so printable-ASCII / metachar
+        // restrictions do NOT apply to a decoded pattern; only emptiness kills
+        // feasibility (ground's empty pattern_size still set_literal()s, but an
+        // empty pattern cannot match, so the port keeps feasible=false as the
+        // honest no-match posture). Plain-ASCII `content:"abc"` decodes to
+        // `abc` via state 2 (parse_utils.cc:80-88) — unchanged behavior.
+        let pattern = r.out;
+        let feasible = !pattern.is_empty();
         sc.literal_contents.push(LiteralContent {
             pattern,
             nocase: false,
-            negate: false,
+            negate: r.negate,
             depth: 0,
             depth_set: false,
             offset: 0,
@@ -1203,18 +1227,11 @@ fn fold_content_distance(last: &mut LiteralContent, num_src: &str) {
     }
 }
 
-/// Regex metacharacters that make a "literal" unrepresentable for the
-/// interim BM matcher (the design's non-ASCII/metachar infeasibility set).
-const CONTENT_REGEX_METACHARS: &[u8] = b".*+?()[]{}|^$\\\\";
-
-/// Conservative literal feasibility: printable ASCII (space + graphic) only
-/// and no regex metacharacter. Pipes (hex/pipe transforms), control bytes,
-/// non-ASCII and metachars all fail -> feasible=false.
-fn literal_bytes_feasible(pattern: &[u8]) -> bool {
-    pattern.iter().all(|b| {
-        (*b == b' ' || b.is_ascii_graphic()) && !CONTENT_REGEX_METACHARS.contains(b)
-    })
-}
+/// P2z: the old conservative literal-feasibility gate (printable ASCII +
+/// regex-metachar exclusion) was REMOVED: ground's parse_content sets_literal()
+/// on the DECODED byte-code buffer unconditionally (ips_content.cc:470-494) and
+/// the decoded bytes are arbitrary (pipe-hex may produce any byte). Feasibility
+/// is now `!pattern.is_empty()` at the capture site.
 
 /// select_section (file static; also re-read by parse_rule_close repair).
 fn select_section(otn_sects: &mut u16, sections: u16) {
