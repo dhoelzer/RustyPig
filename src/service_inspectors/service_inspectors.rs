@@ -1,24 +1,27 @@
 // service_inspectors — ported from service_inspectors/service_inspectors.h (26 L / 1147 B, md5 42b1a8ff595a6d24b2da3c6003a857bb)
 //                                                 + service_inspectors/service_inspectors.cc (110 L / 3400 B, md5 df38bf80d7cdaf93720bdb8e97483a21)
 //
-// FACES LANDED (row 942; P3a wires the loader; P3b adds the sin_http leg):
+// FACES LANDED (row 942; P3a wires the loader; P3b adds the sin_http leg; P3c adds the sin_sip + sin_socks legs):
 //   load_service_inspectors() function (h :23; cc :85-:109 — the service inspector loader)
 //     The C face calls PluginManager::load_plugins with the service_inspectors array containing
 //     sin_dns, sin_file, sin_http, sin_http2, sin_sip, sin_socks, plus many more under
-//     STATIC_INSPECTORS; the Rust face now registers the TWO landed seats (sin_dns, P3a;
-//     sin_http, P3b) and mirrors the (empty) STATIC_INSPECTORS array call (cc :87).
+//     STATIC_INSPECTORS; the Rust face now registers the FOUR landed seats (sin_dns, P3a;
+//     sin_http, P3b; sin_sip, P3c; sin_socks, P3c) and mirrors the (empty) STATIC_INSPECTORS array call (cc :87).
 //
-// DEVIATIONS (row 942, P3a+P3b update):
+// DEVIATIONS (row 942, P3a+P3b+P3c update):
 //   - PluginManager::load_plugins (cc :87-:94) IS LANDED (plugin_manager.rs:311) — the cc :108
 //     call now goes through. The boot call site rides spine_world.rs load_plugins (the
 //     snort.cc :139 -> plugin_manager.cc :621 leg).
-//   - Of the six cc :89-:94 extern seats, TWO have a landed BaseApi face: sin_dns (dns_api.rs,
-//     P3a) and sin_http (http_inspect/http_api.rs, P3b — the InspectApiRecord + bridge +
+//   - Of the six cc :89-:94 extern seats, FOUR have a landed BaseApi face: sin_dns (dns_api.rs,
+//     P3a), sin_http (http_inspect/http_api.rs, P3b — the InspectApiRecord + bridge +
 //     'static + accessor pattern; the ~28 ips_http_* keyword faces of the ground sin_http[]
-//     array land with a later unit). sin_file has a record
+//     array land with a later unit), sin_sip (sip/sip_api.rs, P3c — sip.cc:325-:352 record +
+//     :361- face, main head only; the 4 ips_sip_* keyword faces land with a later unit) and
+//     sin_socks (socks/socks_api.rs, P3c — socks.cc:1668-:1695 record + :1716- face, main head
+//     only; the 6 ips_socks_* keyword faces land with a later unit). sin_file has a record
 //     record (file_api/file_inspect.rs:515 SIN_FILE_FLOW) but no service_inspectors-chapter
-//     BaseApi face; sin_http2, sin_sip, sin_socks have NO landed seat — those three
-//     cc :91-:94 legs are SKIPPED in this unit (the brief: skip, do not stub-fail). The
+//     BaseApi face; sin_http2 has NO landed seat — those two cc :91-:92 legs are SKIPPED
+//     (the brief: skip, do not stub-fail). The
 //     STATIC_INSPECTORS legs (cc :96-:108) are ground-measured-OFF (the 19p posture —
 //     service_inspectors.cc:65-:83 folds to an empty array + nullptr terminator without the
 //     define).
@@ -59,7 +62,17 @@ pub fn load_service_inspectors() {
     // unit).
     PluginManager::load_plugins(crate::service_inspectors::http_inspect::http_api::sin_http());
 
-    // cc :91-:94 — sin_file, sin_http2, sin_sip, sin_socks: NO
+    // cc :91 — PluginManager::load_plugins(sin_sip); the third landed seat
+    // (sip/sip_api.rs sin_sip(), P3c — the sip.cc:361- face, main head only;
+    // the 4 ips_sip_* keyword faces land with a later unit).
+    PluginManager::load_plugins(crate::service_inspectors::sip::sip_api::sin_sip());
+
+    // cc :93 — PluginManager::load_plugins(sin_socks); the fourth landed
+    // seat (socks/socks_api.rs sin_socks(), P3c — the socks.cc:1716- face,
+    // main head only; the 6 ips_socks_* keyword faces land with a later unit).
+    PluginManager::load_plugins(crate::service_inspectors::socks::socks_api::sin_socks());
+
+    // cc :92, :94 — sin_http2, sin_file: NO
     // landed BaseApi face in the port (grep-verified: only the file_api
     // SIN_FILE_FLOW record exists, and it is the file-flow record, not the
     // service_inspectors-chapter seat). SKIPPED in this unit per the brief
