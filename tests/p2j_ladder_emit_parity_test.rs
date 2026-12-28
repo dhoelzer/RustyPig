@@ -60,8 +60,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use snort3::detection::fp_detect::{
-    fp_add_match, fp_set_context, pc_snapshot, FpContextSeat, FpRuntime, MatchInfo,
-    OtnxMatchData, MAX_NUM_RULE_TYPES,
+    fp_add_match, fp_clear_context, fp_otnx_seat, fp_set_context, pc_snapshot, FpContextSeat,
+    FpRuntime, MatchInfo, OtnxMatchData, MAX_NUM_RULE_TYPES,
 };
 use snort3::detection::treenodes::{
     ListHead, OtnHandle, OptTreeNode, RtnHandle, RuleListNode, RuleTreeNode,
@@ -186,49 +186,65 @@ fn unset_conf_blocks_real_fp_add_match() {
     SnortConfig::set_conf(None, &mut world);
 }
 
-/// WALL A' proof: the production emit seat is the STUB closure and the leaf's
-/// only context resolver (context_otnx_seat) returns a hardcoded 0. The stub
-/// records nothing for ANY input; the real fn body is correct (proven above),
-/// so the wall is the seat plumbing, not the fn.
+/// P2k WALL A' RESOLVED: the production emit seat is NO LONGER the stub — it is
+/// the named fp_add_match_seat -> the thread-local OTNX_SEAT -> the REAL
+/// fp_add_match. The pre-P2k premise ("the production seat is |_, _| 0 and the
+/// only resolver context_otnx_seat() returns 0") is REFUTED. This twin proves
+/// the seat now carries the live &mut OtnxMatchData: fp_set_context installs
+/// the thread-local seat, and with a real conf (num_rule_types=1) an otn driven
+/// through the production seat takes the real fn's ACCEPT arm (return 0) and
+/// sets have_match on the LIVE seat — the stub returned 0 for ANY input and
+/// recorded nothing.
 #[test]
-fn production_emit_seat_is_stub_and_seat_resolver_is_zero() {
-    // the production runtime installs the stub emit seat (fp_detect.rs:1082
-    // `fp_add_match: |_, _| 0`); it returns 0 for ANY input and records
-    // nothing — it is NOT the real fn (which would bump match_limit / set
-    // have_match under the unset conf).
-    let rt = FpRuntime::default();
+fn production_emit_seat_routes_to_real_fp_add_match() {
+    // a conf-gated otn (rtn with eval_index 0; the :310 chain).
     let otn = otn_with_rtn(0);
     let mut world = TwinWorld;
-    SnortConfig::set_conf(None, &mut world); // production conf state
-    let limit_before = pc_snapshot().match_limit;
+
+    // P2k: the thread-local OTNX_SEAT starts EMPTY (the default face) — the
+    // bare seat records nothing (return 0), the pre-P2k stub face.
+    let rt = FpRuntime::default();
     assert_eq!(
-        (rt.dot_rt.fp_add_match)(0, &otn.borrow()),
+        (rt.dot_rt.fp_add_match)(&otn),
         0,
-        "the production stub emit seat records nothing (|_, _| 0)"
-    );
-    assert_eq!(
-        pc_snapshot().match_limit - limit_before,
-        0,
-        "the stub seat must NOT bump match_limit (it is not the real fn)"
+        "the bare seat (no live otnx) records nothing (the pre-P2k stub face)"
     );
 
-    // the leaf's context resolver is the DEVIATION arm: a hardcoded 0. The
-    // real fp_add_match needs a live &mut OtnxMatchData; the seat type
-    // fn(u64, &OptTreeNode) cannot carry it, and the only resolver returns 0.
-    // (Pinned here as the u64 the leaf would thread; the live-otnx absence is
-    // the structural wall pinned in wall_a_signature_mismatch_is_structural.)
+    // P2k WALL A': fp_set_context installs the thread-local OTNX_SEAT with the
+    // live &mut OtnxMatchData; with a real conf (num_rule_types=1) the seat now
+    // resolves it and drives the REAL fp_add_match ACCEPT arm (return 0), and
+    // have_match flips on the LIVE seat (the stub recorded nothing).
+    let sc = Rc::new(RefCell::new(SnortConfig::default()));
+    sc.borrow_mut().num_rule_types = 1;
+    SnortConfig::set_conf(Some(Rc::clone(&sc)), &mut world);
+    let mut ctx = FpContextSeat::default();
+    fp_set_context(&mut ctx);
+    assert!(fp_otnx_seat().is_some(), "fp_set_context must install the thread-local OTNX_SEAT");
+    assert!(!fp_otnx_seat().unwrap().borrow().have_match, "the live seat starts empty");
+    assert_eq!(
+        (rt.dot_rt.fp_add_match)(&otn),
+        0,
+        "the seat must drive the REAL fp_add_match (accept arm, return 0), not the stub"
+    );
+    assert!(
+        fp_otnx_seat().unwrap().borrow().have_match,
+        "the seat must set have_match on the LIVE otnx (the real fn ran through the seat)"
+    );
+    fp_clear_context(&mut ctx);
+    assert!(fp_otnx_seat().is_none(), "fp_clear_context must clear the thread-local OTNX_SEAT");
+
     SnortConfig::set_conf(None, &mut world);
 }
 
-/// WALL A' (structural): pin the exact seat field types and the stub installs
-/// that block the bridge. The emit seat is a plain fn pointer
-/// `fn(otnx_seat: u64, otn: &OptTreeNode) -> i32` (detection_options.rs:1039);
-/// the real fn is `(&mut OtnxMatchData, &OtnHandle) -> i32` (fp_detect.rs:
-/// 1830). A plain fn pointer cannot capture the live &mut OtnxMatchData, and
-/// the leaf's only resolver context_otnx_seat() returns 0 (fp_packet_view.rs
-/// :193). These are source-level facts; pinned by reading the landing files.
+/// P2k WALL A' STRUCTURE: pin the NEW wired seat — the emit seat is a plain
+/// fn ptr `fn(otn: &OtnHandle) -> i32` (detection_options.rs:1039) installed as
+/// the named fp_add_match_seat (fp_detect.rs:841) -> the thread-local OTNX_SEAT
+/// (:826) -> the REAL fp_add_match (:1894). The pre-P2k wall (the stub
+/// `|_, _| 0` + the u64 context_otnx_seat resolver) is REFUTED: the seat now
+/// carries the live &mut OtnxMatchData through the thread-local, and the leaf
+/// invocation threads `&otn` directly (no context_otnx_seat resolver).
 #[test]
-fn wall_a_signature_mismatch_is_structural() {
+fn wall_a_seat_is_wired_to_real_fp_add_match() {
     let det = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/detection/detection_options.rs"),
     )
@@ -238,35 +254,44 @@ fn wall_a_signature_mismatch_is_structural() {
     )
     .expect("fp_detect.rs readable");
 
-    // the emit seat field type (the leaf's invocation face): a plain fn ptr.
+    // the NEW emit seat field type: fn(otn: &OtnHandle) -> i32.
     assert!(
-        det.contains("pub fp_add_match: fn(otnx_seat: u64, otn: &OptTreeNode) -> i32"),
-        "the emit seat must remain the plain fn pointer fn(u64, &OptTreeNode) -> i32 (detection_options.rs:1039)"
+        det.contains("pub fp_add_match: fn(otn: &OtnHandle) -> i32"),
+        "the emit seat must be the NEW fn(otn: &OtnHandle) -> i32 (detection_options.rs:1039) — P2k"
     );
-    // the production stub install at the runtime.
+    // the NEW production install: the named fp_add_match_seat (NOT the stub).
     assert!(
-        fpd.contains("fp_add_match: |_, _| 0"),
-        "the production runtime must still install the stub emit seat (fp_detect.rs:1082)"
+        fpd.contains("fp_add_match: |o| fp_add_match_seat(o)"),
+        "the production runtime must install the named fp_add_match_seat (fp_detect.rs:1142) — P2k WALL A'"
     );
-    // the real fn signature (the bridge target): needs &mut OtnxMatchData +
-    // &OtnHandle, which the plain fn-ptr seat cannot carry.
+    // the thread-local OTNX_SEAT the seat resolves (the live &mut OtnxMatchData carrier).
+    assert!(
+        fpd.contains("static OTNX_SEAT: RefCell<Option<Rc<RefCell<OtnxMatchData>>>>"),
+        "the thread-local OTNX_SEAT must exist (fp_detect.rs:826) — P2k WALL A'"
+    );
+    // the seat body drives the REAL fp_add_match.
+    assert!(
+        fpd.contains("fp_add_match(&mut b, otn)"),
+        "fp_add_match_seat must drive the REAL fp_add_match (fp_detect.rs:845) — P2k WALL A'"
+    );
+    // the real fn signature (unchanged bridge target).
     assert!(
         fpd.contains("pub fn fp_add_match(omd: &mut OtnxMatchData, otn: &OtnHandle) -> i32"),
-        "the real fp_add_match must remain (&mut OtnxMatchData, &OtnHandle) -> i32 (fp_detect.rs:1830)"
+        "the real fp_add_match must remain (&mut OtnxMatchData, &OtnHandle) -> i32 (fp_detect.rs:1894)"
     );
-    // the leaf invocation threads the hardcoded-0 resolver.
+    // the leaf invocation threads &otn directly (no context_otnx_seat resolver).
     assert!(
-        det.contains("(rt.fp_add_match)(p.borrow().context_otnx_seat(), &otn.borrow())"),
-        "the leaf emit seat must remain threaded via context_otnx_seat() (detection_options.rs:1935)"
+        det.contains("(rt.fp_add_match)(&otn)"),
+        "the leaf emit seat must thread &otn directly (detection_options.rs match_leaf) — P2k WALL A'"
     );
 }
 
-/// WALL B (structural): pin that the spine sc_set_conf is a no-op and that the
-/// real set_conf needs an Rc<RefCell<SnortConfig>> handle the by-value world
-/// sc cannot produce (SnortConfig has no Clone). The conf seat itself works
-/// (snort_conf_set_get_round_trip); the wall is the spine wiring.
+/// P2k WALL B RESOLVED: the spine world's sc seat is now an
+/// Option<Rc<RefCell<SnortConfig>>> (spine_world.rs:150) and sc_set_conf
+/// (spine_world.rs:1349) publishes it into the SNORT_CONF thread-local via
+/// SnortConfig::set_conf — the P2j no-op wall is inverted here.
 #[test]
-fn sc_set_conf_blocked_by_rc_signature() {
+fn sc_set_conf_wired_by_rc_seat() {
     let spine = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/main/spine_world.rs"),
     )
@@ -274,37 +299,39 @@ fn sc_set_conf_blocked_by_rc_signature() {
     let owner = std::fs::read_to_string(owner_home("src/main"))
         .expect("owner conf file readable");
 
-    // the spine sc_set_conf is still a no-op (the wall).
+    // the world's config seat is the shared Rc<RefCell<>> handle (P2k).
     assert!(
-        spine.contains("fn sc_set_conf(&mut self) {}"),
-        "the spine sc_set_conf must remain a no-op (spine_world.rs:1346) — P2j did not wire it (the Rc<RefCell> mismatch blocks it)"
+        spine.contains("pub sc: Option<Rc<RefCell<SnortConfig>>>"),
+        "the world sc seat must be Option<Rc<RefCell<SnortConfig>>> (P2k Wall B, spine_world.rs:150)"
     );
-    // the world's config is by-value Option<SnortConfig> (not Rc<RefCell>).
+    // sc_set_conf publishes the seat into SNORT_CONF (no longer a no-op).
     assert!(
-        spine.contains("pub sc: Option<SnortConfig>"),
-        "the world sc must remain by-value Option<SnortConfig> (spine_world.rs:148)"
+        spine.contains("SnortConfig::set_conf(sc_opt, self);"),
+        "the spine sc_set_conf must call SnortConfig::set_conf (P2k Wall B, spine_world.rs:1349) -- no longer the P2j no-op"
     );
-    // the real set_conf needs the Rc<RefCell<>> handle the by-value sc lacks.
+    assert!(
+        !spine.contains("fn sc_set_conf(&mut self) {}"),
+        "the P2j no-op sc_set_conf must be GONE (P2k Wall B resolved)"
+    );
+    // the real set_conf keeps its Rc<RefCell<>> handle shape (snort_configp.rs:1170).
     assert!(
         owner.contains("pub fn set_conf<W: SnortConfigWorld>(sc: Option<Rc<RefCell<SnortConfig>>>, w: &mut W)"),
-        "the real set_conf must remain (Option<Rc<RefCell<SnortConfig>>>, &mut W) (snort_configp.rs:1170) — the Rc<RefCell> handle the by-value world sc cannot produce"
+        "the real set_conf must remain (Option<Rc<RefCell<SnortConfig>>>, &mut W) (snort_configp.rs:1170)"
     );
-    // SnortConfig has NO Clone impl/derive (so the by-value sc cannot be
-    // cloned into the Rc<RefCell> handle). Pinned as an absence.
+    // SnortConfig still has NO Clone impl -- the Rc seat makes cloning moot.
     assert!(
         !owner.contains("impl Clone for SnortConfig"),
-        "SnortConfig must have NO Clone impl (the by-value world sc cannot be cloned into set_conf's Rc<RefCell> handle)"
+        "SnortConfig must have NO Clone impl (the Rc seat hands out shared handles instead)"
     );
 }
 
-/// WALL A (upstream): pin that the node-eval loop breaks before the LeafNode
-/// arm because match_rtn returns the fp_eval_rtn stub result. The production
-/// fp_eval_rtn seat is `|_, _, _| false` (fp_detect.rs:1081), so a node with a
-/// real rtn never reaches match_leaf (detection_options.rs:2194), hence never
-/// reaches the emit seat (:1935). This is the wall UPSTREAM of the fp_add_match
-/// stub.
+/// P2k WALL A RESOLVED: the node-eval loop still breaks when match_rtn returns
+/// false, but the fp_eval_rtn seat is NO LONGER the stub `|_, _, _| false` — it
+/// is the named fp_eval_rtn_seat (fp_detect.rs:857) which runs the real
+/// :355 head rail over the view's lite mirror. A matched rtn now reaches the
+/// LeafNode arm instead of being short-circuited to false.
 #[test]
-fn wall_eval_rtn_stub_blocks_leaf_reach() {
+fn wall_eval_rtn_seat_is_wired_not_stub() {
     let det = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/detection/detection_options.rs"),
     )
@@ -314,20 +341,26 @@ fn wall_eval_rtn_stub_blocks_leaf_reach() {
     )
     .expect("fp_detect.rs readable");
 
-    // the node-eval loop breaks when match_rtn returns false.
+    // the node-eval loop breaks when match_rtn returns false (unchanged).
     assert!(
         det.contains("if !match_rtn(&nb, &p_handle, rt) {\n            break;"),
         "the node-eval loop must break before the LeafNode arm when match_rtn returns false (detection_options.rs:2188)"
     );
-    // match_rtn's last statement returns the fp_eval_rtn seat result.
+    // match_rtn returns the fp_eval_rtn seat result — the NEW seat rides the
+    // shared DotPacketHandle (NOT the &mut *pv RefMut the pre-P2k seat took).
     assert!(
-        det.contains("(rt.fp_eval_rtn)(rtn.as_ref(), &mut *pv, check_ports)"),
-        "match_rtn must return the fp_eval_rtn seat result (detection_options.rs:1882)"
+        det.contains("(rt.fp_eval_rtn)(rtn.as_ref(), p, check_ports)"),
+        "match_rtn must return the fp_eval_rtn seat result over the shared p handle (detection_options.rs match_rtn) — P2k"
     );
-    // the production fp_eval_rtn seat is the stub `|_, _, _| false`.
+    // the NEW production fp_eval_rtn seat: the named fp_eval_rtn_seat (NOT the stub).
     assert!(
-        fpd.contains("fp_eval_rtn: |_, _, _| false"),
-        "the production fp_eval_rtn seat must remain the stub |_, _, _| false (fp_detect.rs:1081)"
+        fpd.contains("fp_eval_rtn: |r, p, cp| fp_eval_rtn_seat(r, p, cp)"),
+        "the production fp_eval_rtn seat must be the named fp_eval_rtn_seat (fp_detect.rs:1141) — P2k WALL A"
+    );
+    // the seat body runs the real head rail (eval_rule over the lite mirror).
+    assert!(
+        fpd.contains("crate::detection::rtn_checks::eval_rule(&lite, &r.borrow(), cp)"),
+        "fp_eval_rtn_seat must run the real head rail via rtn_checks::eval_rule (fp_detect.rs:877) — P2k WALL A"
     );
 }
 
@@ -362,7 +395,7 @@ fn real_fp_add_match_body_is_reachable_in_isolation() {
         "the live OtnxMatchData is owned by FpContextSeat.otnx (the spine_world.rs:547 local)"
     );
     assert!(
-        ctx.otnx.as_ref().unwrap().match_info.len() == MAX_NUM_RULE_TYPES,
+        ctx.otnx.as_ref().unwrap().borrow().match_info.len() == MAX_NUM_RULE_TYPES,
         "the live otnx carries exactly MAX_NUM_RULE_TYPES match_info rows"
     );
 

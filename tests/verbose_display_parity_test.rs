@@ -54,16 +54,16 @@ fn verbose_without_log_mode_implies_dump() {
     // Replay the stamped mode onto the spine exactly as src/bin/snort.rs
     // does, and assert the display hook lands.
     let mut spine = SpineWorld::default();
-    if let Some(mut sc) = spine.sc.take() {
-        sc.set_log_mode(&r.mirror.log_mode, &mut spine);
-        spine.sc = Some(sc);
+    if let Some(sc_rc) = spine.sc.take() {
+        sc_rc.borrow_mut().set_log_mode(&r.mirror.log_mode, &mut spine);
+        spine.sc = Some(sc_rc);
     }
     assert_eq!(
         spine.main_hook,
         Some(MainHook::SnortLog),
         "the auto-enabled mode must install the SnortLog main hook (display)"
     );
-    let sc = spine.sc.as_ref().unwrap();
+    let sc = spine.sc.as_ref().unwrap().borrow();
     assert_eq!(
         sc.output, "codecs",
         "dump must map to the codecs display output (snort_configp.rs :2344)"
@@ -83,9 +83,9 @@ fn explicit_log_mode_dump_with_verbose_still_snort_log() {
     );
 
     let mut spine = SpineWorld::default();
-    if let Some(mut sc) = spine.sc.take() {
-        sc.set_log_mode(&r.mirror.log_mode, &mut spine);
-        spine.sc = Some(sc);
+    if let Some(sc_rc) = spine.sc.take() {
+        sc_rc.borrow_mut().set_log_mode(&r.mirror.log_mode, &mut spine);
+        spine.sc = Some(sc_rc);
     }
     assert_eq!(
         spine.main_hook,

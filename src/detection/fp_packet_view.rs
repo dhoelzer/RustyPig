@@ -194,6 +194,19 @@ impl DotPacketEvalView for FpPacketViewImpl {
         0
     }
 
+    /// ground: the :355 head-chain ride arg — the landed rtn_checks
+    /// chain's PacketLite twin mirror. P2k: moved from the FpPacketView
+    /// impl block to the DotPacketEvalView impl block (the seat rides the
+    /// DotPacketEvalView dyn); the body is unchanged.
+    fn pkt_lite_mirror(&self) -> PacketLite {
+        PacketLite {
+            proto_bits: unsafe { self.pkt_ref().proto_bits },
+            sp: unsafe { self.pkt_ref().ptrs.sp },
+            dp: unsafe { self.pkt_ref().ptrs.dp },
+            ip_api: self.ip_api_lite(),
+        }
+    }
+
     /// ground: cc :633 `p->context->matched_buffers.emplace_back(...)`.
     /// DEVIATION: the view owns the copy (the context vector is unlanded).
     fn push_matched_buffer(&mut self, name: &str, bytes: &[u8], size: usize) {
@@ -430,17 +443,6 @@ impl FpPacketView for FpPacketViewImpl {
     /// ground: fp_detect.cc:1290-:1291 `delete; = nullptr` fold.
     /// DEVIATION: default empty (the wall is never-owned).
     fn ips_cont_drop(&mut self) {}
-
-    /// ground: the :355 head-chain ride arg — the landed rtn_checks
-    /// chain's PacketLite twin mirror.
-    fn pkt_lite_mirror(&self) -> PacketLite {
-        PacketLite {
-            proto_bits: unsafe { self.pkt_ref().proto_bits },
-            sp: unsafe { self.pkt_ref().ptrs.sp },
-            dp: unsafe { self.pkt_ref().ptrs.dp },
-            ip_api: self.ip_api_lite(),
-        }
-    }
 
     /// ground: ips_context.h:162 `DataBuffer alt_data` behind
     /// DetectionEngine::get-alt-buffer.

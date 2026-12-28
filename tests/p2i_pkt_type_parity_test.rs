@@ -242,17 +242,17 @@ fn emit_wall_pinned() {
     );
     assert!(!omd.have_match, "the bounds arm must record no match");
 
-    // the stub closure the production emit call site rides (the wall A
-    // face): it returns 0 for ANY input — it records nothing. The field
-    // type is fn(otnx_seat: u64, otn: &OptTreeNode) -> i32 (the
-    // fp-detect.h :93 `int fpAddMatch(OtnxMatchData*, const
-    // OptTreeNode*)` seat; the production call site detection_options.rs
-    // :1914 threads p.context_otnx_seat() = 0 (the DEVIATION note)).
+    // the P2k seat the production emit call site rides: the named
+    // fp_add_match_seat -> the thread-local OTNX_SEAT -> the real fp_add_match
+    // (fp_detect.rs :841/:826/:1894). With NO live otnx installed (the bare
+    // default face) the seat records nothing — it returns 0 for ANY input, the
+    // same observable face the pre-P2k stub had (the seat plumbing, not the fn
+    // body, was the wall; P2k wired the seat to carry the live &mut OtnxMatchData).
     let rt = FpRuntime::default();
     assert_eq!(
-        (rt.dot_rt.fp_add_match)(0, &otn.borrow()),
+        (rt.dot_rt.fp_add_match)(&otn),
         0,
-        "the production stub closure records nothing (|_, _| 0)"
+        "the bare seat (no live otnx) records nothing (|o| fp_add_match_seat(o))"
     );
 
     // with the conf leg set (the test-only bypass fprd rides), the REAL

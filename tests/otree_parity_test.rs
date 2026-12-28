@@ -227,6 +227,11 @@ impl DotPacketEvalView for UnitPkt {
     fn context_otnx_seat(&self) -> u64 {
         0
     }
+    fn pkt_lite_mirror(&self) -> snort3::detection::rtn_checks::PacketLite {
+        // P2k: the (D4) carrier face rides the DotPacketEvalView trait now;
+        // the unit packet carries no ports, so the mirror legs stay default.
+        snort3::detection::rtn_checks::PacketLite::default()
+    }
     fn push_matched_buffer(&mut self, _name: &str, _bytes: &[u8], _size: usize) {}
     fn ensure_pkth(&mut self) {} // :791-:792 (pkth exists here)
 }

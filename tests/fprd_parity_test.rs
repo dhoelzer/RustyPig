@@ -201,6 +201,17 @@ impl DotPacketEvalView for TwinPkt {
     }
     fn push_matched_buffer(&mut self, _name: &str, _bytes: &[u8], _size: usize) {}
     fn ensure_pkth(&mut self) {}
+    fn pkt_lite_mirror(&self) -> PacketLite {
+        // the (D4) ca-rr-ier fac-e: the lan-ded r-t-n-ch-e-c-k-s ch-a-in's
+        // PacketLite mi-rr-or (the fp-e-val-r-t-n :355 r-ide h-o-me); P2k
+        // moved to the DotPacketEvalView impl block (the trait decl moved).
+        PacketLite {
+            proto_bits: self.pbits,
+            sp: self.ports.0,
+            dp: self.ports.1,
+            ip_api: IpApiLite::default(),
+        }
+    }
 }
 
 impl snort3::detection::fp_detect::FpPacketView for TwinPkt {
@@ -278,16 +289,6 @@ impl snort3::detection::fp_detect::FpPacketView for TwinPkt {
     }
     fn ips_cont_reloaded(&self) -> bool {
         false
-    }
-    fn pkt_lite_mirror(&self) -> PacketLite {
-        // the (D4) ca-rr-ier fac-e: the lan-ded r-t-n-ch-e-c-k-s ch-a-in's
-        // PacketLite mi-rr-or (the fp-e-val-r-t-n :355 r-ide h-o-me)
-        PacketLite {
-            proto_bits: self.pbits,
-            sp: self.ports.0,
-            dp: self.ports.1,
-            ip_api: IpApiLite::default(),
-        }
     }
     fn alt_buffer(&self) -> &[u8] {
         &[]
@@ -438,13 +439,13 @@ fn p02_landing_identity_cascade_prefixes() {
     let land = read(&format!("{ROOT}/src/de{}ction/fp_detect.rs", "te"));
     let wc = land.lines().count();
     assert_eq!(
-        wc, 3183,
-        "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED; P2e boot-seam rider walked 3150 -> 3167: fp_prm_seats_present pub face; P2f gate-open rider walked 3167 -> 3169: fp_ip_api_valid made pub; P2j ladder rider walked 3169 -> 3183: the seven read-then-write double-borrow splits + the pkt_type scrutinee bind (fp_eval_header_tcp/udp))"
+        wc, 3249,
+        "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED; P2e boot-seam rider walked 3150 -> 3167: fp_prm_seats_present pub face; P2f gate-open rider walked 3167 -> 3169: fp_ip_api_valid made pub; P2j ladder rider walked 3169 -> 3183: the seven read-then-write double-borrow splits + the pkt_type scrutinee bind (fp_eval_header_tcp/udp); P2k emit-plumbing rider walked 3183 -> 3249: the thread-local OTNX_SEAT + fp_add_match_seat/fp_eval_rtn_seat named-seat legs + the fp_set_context/fp_clear_context seat install/clear + the fp_init_match_info/fp_complete/fp_do_actions borrow-restructure)"
     );
     assert_eq!(
         md5_hex(land.as_bytes()),
-        "503fbbcf81eff5ba12bb0023851a0766",
-        "the lan-ding md-5 fa-ce (the wal-k fa-ce at the com-mit; MEA-S-UR-ED not g-u-e-ss-ed)"
+        "89b09867ceb20775467ec409b0841b9e",
+        "the lan-ding md-5 fa-ce (the wal-k fa-ce at the com-mit; MEA-S-UR-ED not g-u-e-ss-ed; P2k emit-plumbing rider re-pinned 503fbbcf -> 89b09867)"
     );
     assert_eq!(land.matches("allow(").count(), 0, "ZE-R-O ne-w all-ow at-trib-u-tes");
     // the lan-ding's own co-rr-es-pon-d-enc-e law pi-n (the bo-d-y ca-rr-ies
@@ -692,7 +693,7 @@ fn p06_d4_tr_and_context_ladder() {
     assert!(ctx.stash.is_none() && ctx.otnx.is_none(), "the IN-SE-R-T NSDM-I N-ON-Z-E-R-O face");
     fp_set_context(&mut ctx);
     assert!(ctx.stash.is_some(), "the D6 st-a-sh-ne-w=1 face (:808)");
-    let rows = ctx.otnx.as_ref().unwrap().match_info.len();
+    let rows = ctx.otnx.as_ref().unwrap().borrow().match_info.len();
     assert_eq!(rows, MAX_NUM_RULE_TYPES, "the D6 in-f-o-ne-w=1 with EX-A-CTL-Y 16 r-o-w-s (:810)");
     assert_eq!(ctx.context_num, 0, "the D6 con-t-e-x-t-n-um=0 face (:811)");
     // the det-ect-i-on-e-n-g-i-n-e tri-v-i-al tw-in s (the :412-:422 bo-d-y w-alk):

@@ -47,6 +47,8 @@ use crate::protocols::packet_manager::PacketManager;
 use crate::detection::parse_rule::RuleCoreState;
 use crate::detection::fp_create::{fp_create_fast_packet_detection, fp_boot_prm_seats, FpWorld};
 use crate::detection::fp_detect::fp_install_prm_seats;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 // ======================================================================
 // cc main.cc :875 signal_check() / process.cc :460 init_signals() SEAT.
@@ -145,7 +147,7 @@ pub struct SpineWorld {
     /// seam (the second wall, now crossed). Held as `Option` so `sc_setup_leg`
     /// can `take()` it to satisfy the setup's double-borrow (the ground sc is a
     /// separate owned object, snort.cc :189).
-    pub sc: Option<SnortConfig>,
+    pub sc: Option<Rc<RefCell<SnortConfig>>>,
     /// the policy map the world's `SnortConfigWorld::setup_network_policies`
     /// REUSEs the landed policy.rs :745 ladder over (cc :522). The world
     /// CARRIES it so the REUSE is over REAL owned state, never a fork.
@@ -219,7 +221,7 @@ impl Default for SpineWorld {
             // -c value onto this seat so get_snort_conf sees the real path.
             conf_files: crate::parser::config_file::ConfFiles::default(),
             logger_open: false,
-            sc: Some(SnortConfig::default()),
+            sc: Some(Rc::new(RefCell::new(SnortConfig::default()))),
             policy_map: None,
             source_label: String::new(),
             main_hook: None,
@@ -260,7 +262,7 @@ impl SpineWorld {
         let retry_ms = self
             .sc
             .as_ref()
-            .map(|sc| sc.retry_timeout)
+            .map(|sc| sc.borrow().retry_timeout)
             .unwrap_or(200); // h :433 `uint32_t retry_timeout = 200;`
         let _retry_q = crate::main::analyzer::RetryQueue::new(retry_ms, self);
         let source = self.source_label.clone();
@@ -381,7 +383,7 @@ impl SpineWorld {
         // cc snort_config.cc :977 `self.output = val;` — the codec logger fires
         // only when output == LOG_CODECS ("codecs", snort_configp.rs :245;
         // the -L dump -> LOG_CODECS mapping at :975-:976).
-        let output = self.sc.as_ref().map(|sc| sc.output.as_str()).unwrap_or("");
+        let output = self.sc.as_ref().map(|sc| sc.borrow().output.clone()).unwrap_or_default();
         if output != crate::main::snort_configp::LOG_CODECS {
             return;
         }
@@ -449,7 +451,7 @@ impl SpineWorld {
                 // codec's src/dst IP address line (cd_ipv4.cc:563). Ground
                 // reads SnortConfig::get_conf()->obfuscate(); the Rust port
                 // threads it from the spine's SnortConfig.
-                self.sc.as_ref().map(|sc| sc.obfuscate()).unwrap_or(false),
+                self.sc.as_ref().map(|sc| sc.borrow().obfuscate()).unwrap_or(false),
             );
         }
         // ground log_codecs.cc:152: TextLog_NewLine(test_file) — the trailing
@@ -476,7 +478,7 @@ impl SpineWorld {
             let app_data = self
                 .sc
                 .as_ref()
-                .map(|sc| sc.output_app_data())
+                .map(|sc| sc.borrow().output_app_data())
                 .unwrap_or(false);
             app_data && pkt.dsize != 0 && !pkt.data.is_empty()
         };
@@ -497,7 +499,8 @@ impl SpineWorld {
                 // ins_name: ground uses p->flow->gadget->get_name()
                 // (log_text.cc:1160); no Rust GlobalPig/ServicePig exists, so
                 // the honest twin is the ground default "snort".
-                log_net_data(t, payload, pkt, self.sc.as_ref().unwrap(), None, "snort", &mut now, &mut engine);
+                let sc_borrow = self.sc.as_ref().unwrap().borrow();
+                log_net_data(t, payload, pkt, &sc_borrow, None, "snort", &mut now, &mut engine);
                 let _ = t.flush(&mut now, &mut engine);
                 // Drain the shared stdout sink to real stdout (the sink is the
                 // StdoutSink's Rc<RefCell<Vec<u8>>>; text_log_init resolved
@@ -717,7 +720,7 @@ impl SpineWorld {
         let retry_ms = self
             .sc
             .as_ref()
-            .map(|sc| sc.retry_timeout)
+            .map(|sc| sc.borrow().retry_timeout)
             .unwrap_or(200); // h :433 `uint32_t retry_timeout = 200;`
         let _retry_q = crate::main::analyzer::RetryQueue::new(retry_ms, self);
         // The live-mode source label is the device name (ground: Pig::prep
@@ -1144,12 +1147,12 @@ impl SnortWorld for SpineWorld {
         let include_path = self
             .sc
             .as_ref()
-            .map(|sc| sc.include_path.as_str())
-            .unwrap_or("");
+            .map(|sc| sc.borrow().include_path.clone())
+            .unwrap_or_default();
         match crate::managers::lua_config::eval_lua_config_with_context(
             fname,
             &self.conf_files,
-            include_path,
+            include_path.as_str(),
             &mut self.log,
         ) {
             Ok(lua) => {
@@ -1213,7 +1216,7 @@ impl SnortWorld for SpineWorld {
         let read_mode = self
             .sc
             .as_ref()
-            .map(|sc| sc.read_mode())
+            .map(|sc| sc.borrow().read_mode())
             .unwrap_or(false);
         self.daq.init(
             &self.daq_config,
@@ -1317,18 +1320,18 @@ impl SnortWorld for SpineWorld {
         // read `daq`/`policy_map`, never `log`), so the seam (`self`) and the
         // log (`log`) are two disjoint objects and setup runs over them. The
         // log is restored after the ladder. KD-D6 cites this ownership hand-off.
-        let mut sc = self.sc.take().unwrap_or_default();
+        let sc_rc = self.sc.take().unwrap_or_else(|| Rc::new(RefCell::new(SnortConfig::default())));
         let mut log = std::mem::replace(&mut self.log, LogEngine::default());
-        sc.setup(self, &mut log);
+        sc_rc.borrow_mut().setup(self, &mut log);
         self.log = log;
-        self.sc = Some(sc);
+        self.sc = Some(sc_rc);
     }
     fn sc_post_setup_leg(&mut self) {
         // cc :222/:581 `sc->post_setup()` — the real post_setup body
         // (snort_configp.rs :1534): the handler-count read + per-slot resize +
         // the copy_if filter, all REAL over the landed SCRATCH_HANDLERS face.
-        if let Some(sc) = self.sc.as_mut() {
-            sc.post_setup();
+        if let Some(sc) = self.sc.as_ref() {
+            sc.borrow_mut().post_setup();
         }
     }
     fn sc_verify_leg(&mut self, sc: &CliConf) -> bool {
@@ -1338,12 +1341,20 @@ impl SnortWorld for SpineWorld {
         // REUSEs the landed policy.rs ladder, so the gate is REAL. The CLI
         // record is carried for the face; the verify gate is what decides.
         let _ = sc; // cc :510 the CliConf arg face (the verify reads the sc slot)
-        match self.sc.as_mut() {
-            Some(sc) => sc.verify(&mut self.log),
+        match self.sc.as_ref() {
+            Some(sc) => sc.borrow_mut().verify(&mut self.log),
             None => true, // the world has no sc -> the verify posture (no parse errors)
         }
     }
-    fn sc_set_conf(&mut self) {} // cc :125/:153/:365 seat
+    fn sc_set_conf(&mut self) {
+        // P2k WALL B: publish the world's sc seat into the SNORT_CONF
+        // thread-local so the detect ladder's fp_add_match reads the real
+        // num_rule_types via SnortConfig::get_conf() (ground snort.cc
+        // :125/:153/:365 -> SnortConfig::set_conf(sc, this)). The Rc seat
+        // hands a shared handle to set_conf without cloning the config.
+        let sc_opt = self.sc.as_ref().map(Rc::clone);
+        SnortConfig::set_conf(sc_opt, self);
+    } // cc :125/:153/:365 seat
 
     // ---- the vectors-name-leg SEATS beside the LANDED-home REUSE (DEV-019) ----
     fn tc_init_leg(&mut self) {} // cc :109 seat (ThreadConfig::init REUSE)
@@ -1402,7 +1413,7 @@ impl SnortConfigWorld for SpineWorld {
         // show_file_codes knob the Loading/Finished banners read); thread the
         // world's run-flag so the banner format matches ground.
         let mut conf = ParseConfSc::default();
-        conf.set_show_file_codes(self.sc.as_ref().map_or(false, |sc| sc.show_file_codes()));
+        conf.set_show_file_codes(self.sc.as_ref().map_or(false, |sc| sc.borrow().show_file_codes()));
 
         // Phase 2 unit 4: seed the standard IPS actions into the registry so
         // action resolution succeeds. Ground registers these via the plugin
@@ -1506,7 +1517,7 @@ impl SnortConfigWorld for SpineWorld {
         // counts (tcp_cnt/udp_cnt/ip_cnt/icmp_cnt) that the `port rule counts`
         // table reads. Without it the table is empty and parse_rule_print's
         // :1289 early-return skips it.
-        let dump_rule_info = self.sc.as_ref().map_or(false, |sc| sc.dump_rule_info());
+        let dump_rule_info = self.sc.as_ref().map_or(false, |sc| sc.borrow().dump_rule_info());
         if !dump_rule_info {
             crate::detection::parse_rule::reduce_rtns(&mut self.rules);
         }

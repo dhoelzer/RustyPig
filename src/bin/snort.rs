@@ -95,8 +95,8 @@ fn main() -> ExitCode {
             // fires on the read leg.  (cc snort.cc :124 parse_cmd_line writes
             // the process-global snort_config; the Rust world owns its copy.)
             if (r.mirror.run_flags & RUN_FLAG__READ) != 0 {
-                if let Some(sc) = spine.sc.as_mut() {
-                    sc.run_flags |= RUN_FLAG__READ;
+                if let Some(sc) = spine.sc.as_ref() {
+                    sc.borrow_mut().run_flags |= RUN_FLAG__READ;
                 }
             }
             // DEV-033 layer 5: replay the output_flags the CLI parse stored on
@@ -106,8 +106,8 @@ fn main() -> ExitCode {
             // (snort_configp.rs :2844). The mirror's -d/-X/-C arms
             // (snort_module.rs :1216/:1332) can only touch the mirror because
             // the parse leg runs against NullWorld; here we copy the bits over.
-            if let Some(sc) = spine.sc.as_mut() {
-                sc.output_flags = r.mirror.output_flags;
+            if let Some(sc) = spine.sc.as_ref() {
+                sc.borrow_mut().output_flags = r.mirror.output_flags;
             }
             // Copy the CLI-parsed daq_config (with -i interfaces) to the spine
             // so the live-mode leg can access the interface list.
@@ -153,9 +153,9 @@ fn main() -> ExitCode {
                 let mode = r.mirror.log_mode.clone();
                 // Take the config out so `sc` and `spine` don't alias
                 // (set_log_mode needs &mut SnortConfig AND &mut SpineWorld).
-                if let Some(mut sc) = spine.sc.take() {
-                    sc.set_log_mode(&mode, &mut spine);
-                    spine.sc = Some(sc);
+                if let Some(sc_rc) = spine.sc.take() {
+                    sc_rc.borrow_mut().set_log_mode(&mode, &mut spine);
+                    spine.sc = Some(sc_rc);
                 }
             }
             // Phase 2 unit 3: replay the -A value onto the spine's real
@@ -168,16 +168,16 @@ fn main() -> ExitCode {
             // replay wins, matching the -L dump parity baseline.
             if r.mirror.log_mode.is_empty() && !r.mirror.alert_mode.is_empty() {
                 let mode = r.mirror.alert_mode.clone();
-                if let Some(mut sc) = spine.sc.take() {
-                    sc.set_alert_mode(&mode, &mut spine);
-                    spine.sc = Some(sc);
+                if let Some(sc_rc) = spine.sc.take() {
+                    sc_rc.borrow_mut().set_alert_mode(&mode, &mut spine);
+                    spine.sc = Some(sc_rc);
                 }
             }
             // Replay -l log_dir from mirror to spine (the CLI parse stores it
             // on the mirror because the parse leg runs against NullWorld).
-            if let Some(ref mut sc) = spine.sc {
+            if let Some(sc) = spine.sc.as_ref() {
                 if !r.mirror.log_dir.is_empty() {
-                    sc.set_log_dir(Some(&r.mirror.log_dir));
+                    sc.borrow_mut().set_log_dir(Some(&r.mirror.log_dir));
                 }
             }
             // Logger pipeline startup (ground snort.cc:173 + analyzer.cc:686):
@@ -186,7 +186,10 @@ fn main() -> ExitCode {
             {
                 snort3::loggers::loggers::load_loggers();
                 let (out_name, out_flags, log_dir) = spine.sc.as_ref()
-                    .map(|sc| (sc.output.clone(), sc.output_flags, sc.log_dir.clone()))
+                    .map(|sc| {
+                        let b = sc.borrow();
+                        (b.output.clone(), b.output_flags, b.log_dir.clone())
+                    })
                     .unwrap_or_default();
                 if !out_name.is_empty() {
                     snort3::managers::event_manager::EventManager::instantiate(&out_name, out_flags);
@@ -248,7 +251,7 @@ fn main() -> ExitCode {
             let paused = spine
                 .sc
                 .as_ref()
-                .map(|sc| (sc.run_flags & RUN_FLAG__PAUSE) != 0)
+                .map(|sc| (sc.borrow().run_flags & RUN_FLAG__PAUSE) != 0)
                 .unwrap_or(false);
             if snort3::main::main_cc::set_mode(&mut spine, paused) {
                 // snort_main() -> main_loop(): the read/live legs below ride

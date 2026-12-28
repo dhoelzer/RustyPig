@@ -667,11 +667,6 @@ pub trait FpPacketView: DotPacketEvalView {
     fn ips_cont_eval_note(&self) {} // :1287 (`eval(*p)` — the wall body, cited never-owned)
     fn ips_cont_drop(&mut self) {}  // :1290-:1291 (`delete; = nullptr` fold)
 
-    /// the :355 head-chain ride arg: the landed rtn-checks chain's
-    /// PacketLite twin mirror (the landed-home GAP carrier, (D4) cite —
-    /// call_head/eval_rule take &PacketLite, never a dyn view).
-    fn pkt_lite_mirror(&self) -> crate::detection::rtn_checks::PacketLite;
-
     /// ip-s-context.h :162 `DataBuffer alt_data` behind DetectionEngine::-
     /// get-alt-buffer (detection-engine.h :80 + .cc-in-h :140-:146 body
     /// `{ const auto& alt_buf = p->context->alt_data; return {alt_buf.-
@@ -818,6 +813,71 @@ pub fn fp_install_config(s: &FpConfigSeat) {
 }
 fn fp_conf() -> FpConfigSeat {
     FP_SEAT.with(|c| c.borrow().clone()) // the read face used by EVERY conf-deref leg (cite at each leg)
+}
+
+//-------------------------------------------------------------------------
+// P2k WALL A' — the OTNX seat: the leaf emit call site (match_leaf cc :400
+// `fpAddMatch(p->context->otnx, otn)`) reaches the LIVE OtnxMatchData through
+// a thread-local seat (the FP_SEAT/FP_PRM_SEATS precedent), because the plain
+// fn-ptr seat cannot carry `&mut OtnxMatchData` and the leaf's packet view
+// carries no context leg. fp_set_context installs it; fp_clear_context clears
+// it; fp_add_match_seat borrows it and drives the REAL fp_add_match (:1830).
+thread_local! {
+    static OTNX_SEAT: RefCell<Option<Rc<RefCell<OtnxMatchData>>>> = RefCell::new(None);
+}
+fn fp_otnx_install(o: &Option<Rc<RefCell<OtnxMatchData>>>) {
+    OTNX_SEAT.with(|s| *s.borrow_mut() = o.clone());
+}
+/// the seat face the emit call site resolves (detection_options.rs match_leaf
+/// cc :400 rides it through fp_add_match_seat).
+pub fn fp_otnx_seat() -> Option<Rc<RefCell<OtnxMatchData>>> {
+    OTNX_SEAT.with(|s| s.borrow().clone())
+}
+/// fp-detect.h :93 `int fpAddMatch(OtnxMatchData*, const OptTreeNode*)` — the
+/// production emit seat body (detection_options.rs match_leaf cc :400): resolve
+/// the thread-local otnx seat (the live &mut OtnxMatchData carrier) and drive
+/// the REAL fp_add_match (:1830). A bare seat (no live context) records nothing
+/// (return 0, the pre-P2k stub face).
+fn fp_add_match_seat(otn: &OtnHandle) -> i32 {
+    match fp_otnx_seat() {
+        Some(omd) => {
+            let mut b = omd.borrow_mut();
+            fp_add_match(&mut b, otn) // :304 the REAL body (fp_detect.rs :1830)
+        }
+        None => 0, // no live otnx seat (ground would deref a null context; the Rust seat records nothing)
+    }
+}
+/// fp-detect.h :53 `bool fp_eval_rtn(RuleTreeNode*, snort::Packet*, int)` — the
+/// production rtn-eval seat body (detection_options.rs match_rtn cc :364). The
+/// seat rides the real fp_eval_rtn's head rail over the packet view's lite
+/// mirror (the same eval_rule the :1890 twin drives at :1920); the enabled /
+/// user_mode guards are the :349-:353 legs. The plain fn-ptr seat CAN carry
+/// this because it only needs the (Rc-shared) packet handle + the rtn handle —
+/// no &mut OtnxMatchData.
+fn fp_eval_rtn_seat(rtn: Option<&RtnHandle>, p: &DotPacketHandle, check_ports: i32) -> bool {
+    let r = match rtn {
+        Some(r) => r,
+        None => return false, // :349 `!rtn`
+    };
+    if !r.borrow().enabled() {
+        return false; // :349-:350
+    }
+    let mut cp = check_ports;
+    if r.borrow().user_mode() {
+        cp = 1; // :352-353 `if (rtn->user_mode()) check_ports = 1;`
+    }
+    // :355 `if ( !rtn->rule_func->Rule-Head-Func(p, rtn, rtn->rule_func, check-ports)) return false;`
+    // — THE head rails live at rtn-checks (call-head :398 / eval-rule :421, the
+    //   PacketLite view): the seat threads the view's lite mirror through the
+    //   landed chain (the :1920 fp_rule_head_via_view body, REUSE cite).
+    // P2k: the handle is Rc<RefCell<dyn DotPacketEvalView>>; pkt_lite_mirror
+    //   now rides the DotPacketEvalView trait (detection_options.rs :937), so
+    //   the dyn resolves it directly (no FpPacketView downcast needed).
+    let lite = p.borrow().pkt_lite_mirror();
+    if crate::detection::rtn_checks::eval_rule(&lite, &r.borrow(), cp) == 0 {
+        return false; // :356
+    }
+    true // :358
 }
 
 //-------------------------------------------------------------------------
@@ -1078,8 +1138,8 @@ impl Default for FpRuntime {
                 postpone: |_, _, _, _| {},                   // the 19b seat (detection-continuation wall, ledger (viii))
                 recall: |_, _| {},                           // the 19b seat (same wall)
                 detection_filter_test: |_, _| false,         // the 19b seat (detection-filter home)
-                fp_eval_rtn: |_, _, _| false,                // fp-detect.h :53 (this row lands the h-face twin fp_eval_rtn over the rtn-checks head rails; the dyn-view seat keeps the 19b neutral, folded cite)
-                fp_add_match: |_, _| 0,                      // fp-detect.h :93 (this row lands the h-face twin fp_add_match; the seat's &OptTreeNode face cannot produce the landed handle, cited fold)
+                fp_eval_rtn: |r, p, cp| fp_eval_rtn_seat(r, p, cp), // fp-detect.h :53 (P2k WALL A: the seat rides the named fp_eval_rtn_seat -> fp_eval_rtn_core, the real :347-:353 head rail over the view's lite mirror; the stub `|_,_,_| false` short-circuited a real rtn to false and starved the LeafNode arm)
+                fp_add_match: |o| fp_add_match_seat(o),  // fp-detect.h :93 (P2k WALL A': the seat rides the named fp_add_match_seat -> the real fp_add_match over the thread-local OTNX_SEAT; the stub `|_, _| 0` recorded nothing)
                 ips_policy_id: || 0,                         // the empty-policy face (policy.rs slot home cite)
             },
             rate_filter_test: |_, _| -1,                    // :182
@@ -1455,7 +1515,7 @@ pub fn fp_set_detects(c: &mut FpContextSeat, ar: u8) {
 #[derive(Debug)]
 pub struct FpContextSeat {
     pub stash: Option<MpseStash>,           // :153 (None = the `nullptr` NSDMI face; the :808 new-store / :816 delete faces at fp_set/fp_clear_context)
-    pub otnx: Option<OtnxMatchData>,        // :154 (:809-:810 store; None = the :817-:818 freed face)
+    pub otnx: Option<Rc<RefCell<OtnxMatchData>>>, // :154 (:809-:810 store; None = the :817-:818 freed face). P2k WALL A': re-owned as Rc<RefCell<_>> so the thread-local OTNX_SEAT and FpContextSeat SHARE one live OtnxMatchData (ground p->context->otnx is one pointer two walkers)
     pub context_num: u64,                   // :166 (:811 store + the :413 read leg)
     pub packet_number: u64,                 // :167 (rides the COMPILED-OUT debug legs' args ONLY — cited-never-invoke, the DEBUG_MSGS-OFF law)
     pub active_rules: u8,                   // :168 (NSDMI NONE :90; the detection-engine twins above)
@@ -1484,10 +1544,11 @@ impl Default for FpContextSeat {
 pub fn fp_set_context(c: &mut FpContextSeat) {
     let conf = fp_conf(); // :807 `const Fast-Pattern-Config* fp = c->conf->fast_pattern_config` (the conf-slot carrier cite, D8)
     c.stash = Some(MpseStash::new(&conf.fpcfg)); // :808 (`new Mpse-Stash(*fp)`)
-    c.otnx = Some(OtnxMatchData {                // :809-:810 the calloc pair (zero face -> the Default rows)
+    c.otnx = Some(Rc::new(RefCell::new(OtnxMatchData {     // :809-:810 the calloc pair (zero face -> the Default rows)
         match_info: vec![MatchInfo::default(); MAX_NUM_RULE_TYPES], // :810 EXACTLY 16 rows (the h :57 law)
         have_match: false,
-    });
+    })));
+    fp_otnx_install(&c.otnx); // P2k WALL A': publish the live otnx to the thread-local seat the leaf emit call site resolves (ground p->context->otnx is one pointer the packet-thread legs reach; the FP_SEAT precedent)
     c.context_num = 0; // :811
 }
 
@@ -1497,6 +1558,7 @@ pub fn fp_set_context(c: &mut FpContextSeat) {
 pub fn fp_clear_context(c: &mut FpContextSeat) {
     c.stash = None; // :816 `delete c->stash`
     c.otnx = None;  // :817-:818 `snort-free(c->otnx->matchInfo); snort-free(c->otnx)`
+    fp_otnx_install(&None); // P2k WALL A': clear the thread-local seat with the context (ground frees otnx with the Ips-Context)
 }
 
 /// :121-:127 `static inline void init-match-info(const Ips-Context* c)`
@@ -1505,11 +1567,12 @@ pub fn fp_clear_context(c: &mut FpContextSeat) {
 fn fp_init_match_info(c: &mut FpContextSeat) {
     if let Some(omd) = c.otnx.as_mut() {
             let nt = fp_conf().num_rule_types; // :123 `c->conf->num_rule_types` (landed sc :356 shape REUSE, conf-slot carrier cite)
-            for mi in omd.match_info.iter_mut().take(nt) {
+            let mut ob = omd.borrow_mut();
+            for mi in ob.match_info.iter_mut().take(nt) {
                 mi.i_match_count = 0; // :124
                 mi.match_array.clear(); // (D11) lock-step face
             }
-            omd.have_match = false; // :126
+            ob.have_match = false; // :126
     } // the C nulls on a context without otnx (:123-:126 crash arm folded, cited)
 }
 
@@ -3028,8 +3091,9 @@ pub fn fp_complete(rt: &mut FpRuntime, ctx: &mut FpContextSeat, p: &FpPacketHand
     }
     fp_print_pkt_info(p, "non-fast-patterns"); // :1296
     fp_eval_packet(rt, ctx, p, FpTask::NonFp as u8); // :1297
-    if let Some(omd) = ctx.otnx.as_mut() {
-        fp_final_select_event_entry(rt, p, omd); // :1298 (the :679 entry twin)
+    if let Some(omd) = ctx.otnx.clone() {
+        let mut ob = omd.borrow_mut();
+        fp_final_select_event_entry(rt, p, &mut ob); // :1298 (the :679 entry twin)
     }
     ctx.searches.items.clear(); // :1299 (the C's EXTRA clear; the search-
     //   sync face already cleared on the search arm — cited harmless re-ride)
@@ -3096,17 +3160,19 @@ fn fp_immediate_group(
 /// answers the continue at the seat), the :1355-:1356 Act-Info + exec, the
 /// return 0.
 fn fp_do_actions(rt: &mut FpRuntime, ctx: &mut FpContextSeat, _p: &FpPacketHandle) -> i32 {
-    let nrt = fp_conf().num_rule_types; // :1343
-    let omd = match ctx.otnx.as_mut() {
+    let omd = match ctx.otnx.clone() {
         Some(o) => o,
         None => return 0, // :1340 reads have_match through the null seat (the C crash arm folded, cited)
     };
-    if !omd.have_match {
+    let have_match = omd.borrow().have_match;
+    if !have_match {
         return 0; // :1340-:1341
     }
     // :1344 the same index-rail leg as the :620 twin above (iter_mut +
     // take; the C i only EVER indexes match_info, walked)
-    for mi in omd.match_info.iter_mut().take(nrt) {
+    let nrt = fp_conf().num_rule_types;
+    let mut ob = omd.borrow_mut();
+    for mi in ob.match_info.iter_mut().take(nrt) {
         if mi.i_match_count != 0 {
             mi.match_array.sort_by(sort_by_content_length); // :1347-:1348 (D10 cite)
             let otn = mi.match_array[0].clone(); // :1349

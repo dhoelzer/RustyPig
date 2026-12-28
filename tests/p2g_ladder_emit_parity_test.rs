@@ -34,8 +34,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use snort3::detection::fp_detect::{
-    fp_clear_context, fp_set_context, FpContextSeat, FpRuntime, FpPacketHandle,
-    MpseStash, StashMatchData,
+    fp_clear_context, fp_set_context, FpContextSeat, FpRuntime, FpPacketHandle, StashMatchData,
 };
 use snort3::detection::fp_packet_view::FpPacketViewImpl;
 use snort3::protocols::packet::Packet;
@@ -55,8 +54,8 @@ fn p2g_set_context_populates_stash_and_otnx() {
     assert!(ctx.otnx.is_some(), "post: otnx Some (cc:66 seam)");
     assert_eq!(ctx.context_num, 0, "cc:811 context_num = 0");
     let otnx = ctx.otnx.as_ref().unwrap();
-    assert!(!otnx.match_info.is_empty(), "the MAX_NUM_RULE_TYPES row face");
-    assert!(!otnx.have_match, "fresh seat: no match yet");
+    assert!(!otnx.borrow().match_info.is_empty(), "the MAX_NUM_RULE_TYPES row face");
+    assert!(!otnx.borrow().have_match, "fresh seat: no match yet");
 }
 
 #[test]

@@ -925,7 +925,7 @@ pub trait DotPacketEvalView {
     /// cc :400 `p->context->otnx` (the OtnxMatchData seat, ip-
     /// s_context.h; the fpAddMatch arg)
     fn context_otnx_seat(&self) -> u64;
-    /// cc :633 `p->context->matched_buffers.emplace_back(cursor.get_-
+    /// cc :633 `p->context->matched_buffers.emplace_back(cursor.get_
     /// name(), cursor.buffer(), cursor.size());` — ip-
     /// s_context.h :179 vector<MatchedBuffer>; detection_buf.h :57-:66
     /// carries const name/data/size (the port copies — no zero-copy
@@ -934,6 +934,13 @@ pub trait DotPacketEvalView {
     /// the UNIT-era :791-:792 `if ( !p->pkth ) p->pkth = new
     /// DAQ_PktHdr_t();` face
     fn ensure_pkth(&mut self);
+    /// the :355 head-chain ride arg: the landed rtn-checks chain's
+    /// PacketLite twin mirror (the landed-home GAP carrier, (D4) cite —
+    /// call_head/eval_rule take &PacketLite, never a dyn view). P2k: the
+    /// seat rides this face from the DotPacketEvalView dyn (the ladder's
+    /// handle is Rc<RefCell<dyn DotPacketEvalView>>), so the decl moves
+    /// up from FpPacketView to THIS trait — the impl body is unchanged.
+    fn pkt_lite_mirror(&self) -> crate::detection::rtn_checks::PacketLite;
 }
 
 /// framework/cursor.h :185-:186
@@ -1033,10 +1040,10 @@ pub struct DotEvalRuntime {
     /// (`!rtn or !rtn->enabled()` false; `user_mode()` forces
     /// check_ports=1) — the FP campaign owns it; null rtn lands as the
     /// None face.
-    pub fp_eval_rtn: fn(rtn: Option<&RtnHandle>, p: &mut dyn DotPacketEvalView, check_ports: i32) -> bool,
+    pub fp_eval_rtn: fn(rtn: Option<&RtnHandle>, p: &DotPacketHandle, check_ports: i32) -> bool, // P2k: the C `Packet*` face (cc :364); the seat evaluates the head rail over the view's lite mirror (no &mut dyn — the RefMut aliasing hazard is dropped at the call site)
     /// detection/fp_detect.h :93 `int fpAddMatch(OtnxMatchData*, const
     /// OptTreeNode*);` (cc :400; body :304+ is the FP campaign)
-    pub fp_add_match: fn(otnx_seat: u64, otn: &OptTreeNode) -> i32,
+    pub fp_add_match: fn(otn: &OtnHandle) -> i32, // P2k: the C `fpAddMatch(p->context->otnx, otn)` otn leg (cc :400); the otnx carrier rides the thread-local OTNX_SEAT (fp_detect.rs), so the seat needs only the OtnHandle
     /// parser/parser.h :85 `snort::get_ips_policy()->policy_id` — the
     /// one-arg getRtnFromOtn leg (the cc :364 site; landed home
     /// get_rtn_from_otn takes the id explicitly, treenodes.rs :426).
@@ -1878,8 +1885,13 @@ fn match_rtn(
     // UNIT-era arms :902-:904 set id 0); the REUSE home takes the id
     // explicitly (treenodes.rs :426):
     let rtn: Option<RtnHandle> = get_rtn_from_otn(otn, (rt.ips_policy_id)());
-    let mut pv = p.borrow_mut();
-    (rt.fp_eval_rtn)(rtn.as_ref(), &mut *pv, check_ports) // SEAM (fp_detect.h :53; body :347-:353 the rtn->enabled()/user_mode() legs; &mut RefMut seat -> &mut dyn face)
+    // P2k WALL A (ground cc :364): the C passes the Packet* face through;
+    // the landed fp_eval_rtn_seat evaluates the head rail over the view's
+    // lite mirror. The `p.borrow_mut()` the pre-P2k seat took is dropped
+    // so the seat's inner p.borrow()/pkt_lite_mirror() (fp_detect.rs:1920)
+    // cannot trip the RefCell already-mutably-borrowed panic (the
+    // fp_eval_packet :2955 scoped-borrow precedent).
+    (rt.fp_eval_rtn)(rtn.as_ref(), p, check_ports) // SEAM (fp_detect.h :53; body :347-:353 the rtn->enabled()/user_mode() legs)
 }
 
 /// cc :367-:403 `static inline int match_leaf(const detection_-
@@ -1930,9 +1942,12 @@ fn match_leaf(
     //     const SigInfo& si = otn->sigInfo;
     //     debug_logf(detection_trace, TRACE_RULE_EVAL, p,
     //         "Matched rule gid:sid:rev %u:%u:%u\n", si.gid, si.sid, si.rev);
-    // :400 `fpAddMatch(p->context->otnx, otn);` — SEAM (fp_detect.h :93;
-    // the p->context->otnx carrier leg):
-    let _ = (rt.fp_add_match)(p.borrow().context_otnx_seat(), &otn.borrow());
+    // P2k WALL A' (ground cc :400 `fpAddMatch(p->context->otnx, otn);`):
+    // the seat rides the named fp_add_match_seat -> the thread-local
+    // OTNX_SEAT -> the REAL fp_add_match (fp_detect.rs:1894). The &otn is
+    // the OtnHandle the real fn reads (no context_otnx_seat() resolver —
+    // the seat carries the live otnx, ground p->context->otnx one pointer).
+    let _ = (rt.fp_add_match)(&otn);
     MATCH_INT // :402 `return (int)IpsOption::MATCH;`
 }
 
