@@ -217,6 +217,19 @@ impl DotPacketEvalView for FpPacketViewImpl {
     /// ground: the :791-:792 `if ( !p->pkth ) p->pkth = new DAQ_PktHdr_t()` face.
     /// DEVIATION: the view does not own the pkth allocation; no-op.
     fn ensure_pkth(&mut self) {}
+
+    /// P2m: the Content-node evaluate provider's byte-accessor. The
+    /// base trait (DotPacketEvalView) DEFAULTS this to the empty slice;
+    /// the production view OVERRIDES it to the payload-windowed bytes —
+    /// the SAME slice `content_search_slice` hands the route-(b) matcher
+    /// (detection_engine.cc:206-207 `p->data = c->buf`, payload-relative
+    /// base), so a `depth:N`/`offset:N` content constraint measures from
+    /// the L4 payload base exactly as ground does. Whole-datagram bytes
+    /// would mis-base the depth clamp (the sqlmap literal sits past the
+    /// transport header).
+    fn payload_bytes(&self) -> &[u8] {
+        crate::detection::matcher::content_search_slice(unsafe { self.pkt_ref() })
+    }
 }
 
 impl FpPacketView for FpPacketViewImpl {

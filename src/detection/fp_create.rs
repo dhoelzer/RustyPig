@@ -3078,6 +3078,12 @@ pub fn fp_finish_rule_group(sc: &SnortConfig, pg: &Rc<RefCell<RuleGroupFace>>) -
         // guard -> the -1 face; the C DISCARDS the return value — literal,
         // the row binds it to _):
         let _ = finalize_detection_option_tree(sc, tree_slot.unwrap_or(FP_SLOT_NONE));
+        // P2m: seat the Content-node gate (root -> content -> leaf) for each
+        // content rule, AFTER finalize and BEFORE the P2j root-sync publishes
+        // the built tree (the published bud must carry the content node).
+        if let Some(t) = tree_slot {
+            fp_seat_content_gate(t, &rules);
+        }
         // P2j root-sync (the SEAT-MIRROR LAW closure, fp_create.rs :1707-
         // :1739 cited at its home): the build/finalize walk above mutated
         // ONLY the FP_ROOT_SEATS mirror (the DotRoot clone-by-value wall —
@@ -4122,6 +4128,129 @@ pub fn install_rule_count_seat(sc: &crate::detection::parse_rule::RuleCoreState)
 fn fp_rule_count() -> u32 {
     FP_RULE_COUNT_SEAT.with(|r| *r.borrow())
 }
+
+//-------------------------------------------------------------------------
+// P2m: the Content-node gate rail.
+//
+// GROUND shape: a content rule's tree is root -> Content -> leaf; the
+// Content option node's evaluate decides whether the leaf below it is
+// reached (detection_options.cc :532-:543 — a NO_MATCH rval short-circuits
+// BEFORE the children walk, so the leaf is NEVER evaluated). These rules
+// carry an EMPTY opt_func, so otn_create_tree (:2548) built root -> leaf
+// with NO Content node (the fbss-empty early return at the leaf tail) —
+// the ladder would match on RTN alone and OVER-FIRE. P2m MANUFACTURES the
+// Content node from the RuleCoreState.literal_contents_by_rule rail
+// (parse_rule.rs :320, installed by install_content_literal_seat off
+// FpWorld.core) — NOT from OptFpList — and seats it as the root's child,
+// re-hanging each rule's leaf UNDER it (the task's decided design).
+//
+// The evaluate provider is detection_options.rs dot_content_provider: it
+// reads the packet bytes via the defaulted DotPacketEvalView::payload_bytes
+// accessor and runs the port's content matcher
+// (matcher.rs content_matches_payload — the offset/distance/depth/negate/
+// nocase face) over the literals seated for THIS rule's option host. The
+// literals seat is keyed by the OPTION-HOST POINTER (Rc::as_ptr), so the
+// host instance seated here and the host instance carried on the node's
+// DotOptionDataLeg::Option MUST be the SAME Rc (the pointer identity is
+// the entire rule-binding; a mismatch fails the provider OPEN).
+//-------------------------------------------------------------------------
+
+thread_local! {
+    /// the (gid, sid) -> literals rail for the Content gate (the
+    /// literal_contents_by_rule clone; installed once per boot off
+    /// FpWorld.core — the install_rule_count_seat :4117 precedent shape).
+    static FP_CONTENT_LITERAL_SEAT: RefCell<
+        HashMap<(u32, u32), Vec<crate::detection::parse_rule::LiteralContent>>,
+    > = RefCell::new(HashMap::new());
+}
+
+/// the install face (the boot publishes the literals off FpWorld.core —
+/// fp_create_fast_packet_detection calls it BEFORE the rule-group build;
+/// the install_rule_count_seat precedent).
+pub fn install_content_literal_seat(core: &crate::detection::parse_rule::RuleCoreState) {
+    FP_CONTENT_LITERAL_SEAT.with(|s| {
+        *s.borrow_mut() = core.literal_contents_by_rule.clone();
+    });
+}
+
+/// P2m: seat ONE Content node per content rule as the root's child and
+/// re-hang that rule's leaf UNDER it (root -> content -> leaf). A rule
+/// with NO literals in the seat is header-only (left root -> leaf, fires
+/// on RTN alone — correct ground behavior); a rule whose leaf was not
+/// found (deduped / not built) is skipped. The Content node's evaluate
+/// provider gates the leaf on the rule's literals (content absent ->
+/// NO_MATCH -> the leaf is never evaluated, detection_options.cc
+/// :532-:543 short-circuit).
+fn fp_seat_content_gate(root_tok: u64, rules: &[OtnHandle]) {
+    let root = FpBud::Root(root_tok);
+    let n = root.num_children();
+    for otn in rules.iter() {
+        let (gid, sid, rev) = {
+            let o = otn.borrow();
+            (o.sigInfo.gid, o.sigInfo.sid, o.sigInfo.rev)
+        };
+        // the literals for THIS rule (gid, sid) — none = header-only, skip.
+        let lcs = match FP_CONTENT_LITERAL_SEAT.with(|s| s.borrow().get(&(gid, sid)).cloned()) {
+            Some(l) if !l.is_empty() => l,
+            _ => continue,
+        };
+        // find THIS rule's leaf among the root's DIRECT children (by sig).
+        let mut leaf_h = FP_SLOT_NONE;
+        let mut leaf_idx = FP_SLOT_NONE as usize;
+        for ci in 0..n {
+            let ch = root.child_at(ci);
+            if ch == FP_SLOT_NONE {
+                continue;
+            }
+            if let Some(cn) = node_get(ch) {
+                let cb = cn.borrow();
+                if cb.option_type == OptionType::LeafNode {
+                    if let DotOptionDataLeg::Leaf(lo) = &cb.option_data {
+                        let lo = lo.borrow();
+                        if lo.sigInfo.gid == gid
+                            && lo.sigInfo.sid == sid
+                            && lo.sigInfo.rev == rev
+                        {
+                            leaf_h = ch;
+                            leaf_idx = ci;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if leaf_h == FP_SLOT_NONE {
+            continue; // no leaf for this rule (deduped / not built) — skip
+        }
+        // the content option host (the pointer-identity seat key) — the
+        // null_option_host_seat ctor face, OptionType::Content + CatNone
+        // (is_buffer_setter() = cursor > CAT_ADJUST is FALSE, so the
+        // content node is NOT a buffer setter — cited).
+        let host = Rc::new(RefCell::new(crate::detection::detection_options::DotOptionHost {
+            base: IpsOption::new("content", OptionType::Content),
+            cursor_type: CursorActionType::CatNone,
+            retry_face: None,
+            pattern: None,
+            flowbits_setter: false,
+        }));
+        let content_h = dot_new_node(OptionType::Content, DotOptionDataLeg::Option(Rc::clone(&host)));
+        // bind the literals to THIS host pointer + attach the provider.
+        crate::detection::detection_options::dot_content_seat_install(
+            Rc::as_ptr(&host).addr() as usize,
+            lcs,
+        );
+        crate::detection::detection_options::dot_node_set_evaluate(
+            content_h,
+            crate::detection::detection_options::dot_content_provider,
+        );
+        // re-hang: the content node's child = the rule's leaf; the root's
+        // slot = the content node (the leaf leaves the root's direct face).
+        let cb = FpBud::Node(content_h);
+        cb.grow();
+        cb.set_child(0, leaf_h);
+        root.set_child(leaf_idx, content_h);
+    }
+}
 //-------------------------------------------------------------------------
 // fpBuildServiceRuleGroupByServiceOtnList — cc :1240-:1264.
 //-------------------------------------------------------------------------
@@ -4712,6 +4841,11 @@ pub fn fp_print_service_rule_group_summary(log: &mut LogEngine) {
 /// at this landing (the C's only failure face is the :1617 ParseError-
 /// that does NOT abort, same face).
 pub fn fp_create_fast_packet_detection(world: &mut FpWorld<'_>, sc: &SnortConfig) -> i32 {
+    // P2m: publish the content-literals rail (the RuleCoreState
+    // literal_contents_by_rule clone) BEFORE the rule-group build, so
+    // fp_seat_content_gate can bind each content rule's literals to its
+    // Content-node option host (the install_rule_count_seat :4117 precedent).
+    install_content_literal_seat(&*world.core);
     // :1560 the compiled-rail carrier seat (the take/re-install law):
     let mut port_tables = FP_COMPILED_SEAT.with(|t| t.borrow_mut().take());
     // :1561/:1565 fp = sc->fast_pattern_config — the FP_FP_CONFIG seat;-

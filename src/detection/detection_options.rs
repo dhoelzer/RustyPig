@@ -724,6 +724,69 @@ pub fn dot_set_instance_max(m: u32) {
     DOT_THREAD.with(|t| t.instance_max.set(m));
 }
 
+/// P2m evaluate attach seam: the C binds node->evaluate at the option-
+/// tree BUILD (cc :408/:424 dispatch reads it; the Rust ctor seat leaves
+/// it None, :536). The Content-node provider (P2m) attaches through this
+/// seam after dot_new_node — the node handle is the arena key, the same
+/// face dot_set_instance_id/dot_set_run_num write under.
+pub fn dot_node_set_evaluate(h: u64, f: EvalFunc) {
+    if let Some(node) = dot_node_get(h) {
+        node.borrow_mut().evaluate = Some(f);
+    }
+}
+
+// ---- P2m: the Content-node evaluate provider rail ----
+// The dot tree's Content node GATES its leaf: the provider (a capture-less
+// fn — the EvalFunc face, :385-:386) reads the per-rule literals from a
+// thread-local seat keyed by the node's option-host pointer, matches them
+// against the payload-windowed bytes (DotPacketEvalView::payload_bytes,
+// :960), and returns MATCH/NO_MATCH. NO_MATCH short-circuits the walk
+// (:532-:542), so the leaf is NEVER reached — content gates the leaf.
+thread_local! {
+    static DOT_CONTENT_LITERALS: RefCell<
+        HashMap<usize, Vec<crate::detection::parse_rule::LiteralContent>>,
+    > = RefCell::new(HashMap::new());
+}
+
+/// Seat a Content node's literals under its option-host pointer (the
+/// fp_create build calls this when it manufactures the node; the provider
+/// resolves the SAME pointer back out of the node's option_data leg).
+pub fn dot_content_seat_install(
+    host_ptr: usize,
+    lcs: Vec<crate::detection::parse_rule::LiteralContent>,
+) {
+    DOT_CONTENT_LITERALS.with(|m| {
+        m.borrow_mut().insert(host_ptr, lcs);
+    });
+}
+
+/// The Content-node evaluate provider (attached via dot_node_set_evaluate).
+/// Mirrors the ground content gate: a Content node whose literals do NOT
+/// match the packet payload returns NO_MATCH and the leaf under it is
+/// never evaluated (detection_options.cc :532 short-circuit).
+pub fn dot_content_provider(
+    option_data: &DotOptionDataLeg,
+    _cursor: &mut DotCursor,
+    p: &DotPacketHandle,
+) -> i32 {
+    let host_ptr = match option_data {
+        DotOptionDataLeg::Option(host) => Rc::as_ptr(host).addr() as usize,
+        _ => return MATCH_INT, // a non-option node carries no content gate
+    };
+    let lcs = match DOT_CONTENT_LITERALS.with(|m| m.borrow().get(&host_ptr).cloned()) {
+        Some(l) if !l.is_empty() => l,
+        // no literals seated for this node — don't gate (avoid under-fire)
+        _ => return MATCH_INT,
+    };
+    let guard = p.borrow();
+    let payload = guard.payload_bytes();
+    if crate::detection::matcher::content_matches_payload(&lcs, payload) {
+        MATCH_INT
+    } else {
+        NO_MATCH_INT
+    }
+}
+
 // attach a node to the graph (the C `new detection_option_tree_node_t`
 // and the fp_create tree-build wiring attach; harness/face-support,
 // cited-never-called by the production walk itself)
@@ -941,6 +1004,14 @@ pub trait DotPacketEvalView {
     /// handle is Rc<RefCell<dyn DotPacketEvalView>>), so the decl moves
     /// up from FpPacketView to THIS trait — the impl body is unchanged.
     fn pkt_lite_mirror(&self) -> crate::detection::rtn_checks::PacketLite;
+    /// P2m: the packet payload bytes face (the Content node evaluate
+    /// provider's byte-accessor). DEFAULTED to empty — the 3 test impls
+    /// (UnitPkt/TwinPkt) inherit the empty default (their content rules
+    /// don't need bytes). The production FpPacketViewImpl overrides to
+    /// return the packet bytes (the same bytes FpPacketView::data() returns).
+    fn payload_bytes(&self) -> &[u8] {
+        &[]
+    }
 }
 
 /// framework/cursor.h :185-:186

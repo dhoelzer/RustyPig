@@ -514,6 +514,17 @@ fn content_matches(lcs: &[LiteralContent], pkt: &Packet) -> bool {
     // datagram cannot be decoded (hand-built fixtures, short buffers).
     let base = payload_start(pkt).unwrap_or(0).min(data.len());
     let payload = &data[base..];
+    content_matches_payload(lcs, payload)
+}
+
+/// P2m: the payload-windowed content core — the per-literal search loop
+/// extracted verbatim from `content_matches` so the dot-tree Content-node
+/// evaluate provider (which holds payload bytes via
+/// `DotPacketEvalView::payload_bytes`, NOT a `&Packet`) runs the SAME
+/// matching against the SAME payload base. `content_matches` delegates
+/// here with `content_search_slice`'s window, so route-(b) and the ladder
+/// gate are byte-identical by construction.
+pub fn content_matches_payload(lcs: &[LiteralContent], payload: &[u8]) -> bool {
     for lc in lcs {
         if lc.pattern.is_empty() {
             return false; // defensive: feasible entries are non-empty

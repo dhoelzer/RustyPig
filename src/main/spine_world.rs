@@ -550,6 +550,13 @@ impl SpineWorld {
         let handle: crate::detection::fp_detect::FpPacketHandle =
             Rc::new(RefCell::new(FpPacketViewImpl::from_mut(pkt)));
         let mut rt = FpRuntime::default();
+        // P2m: re-arm the P2l drain + the per-packet view seat. The
+        // queue-event seat drives the alert sink (fp_queue_event_alert,
+        // fp_detect.rs :921) so a leaf reached through the dot ladder emits
+        // its alert; the packet view rides FP_PKT_SEAT (fp_pkt_install :905)
+        // so the drain body can read the payload bytes for the alert text.
+        rt.queue_event = crate::detection::fp_detect::fp_queue_event_alert;
+        crate::detection::fp_detect::fp_pkt_install(&handle);
         let mut ctx = FpContextSeat::default();
         // P2g STEP 1 (ground seam): cc ips_context.cc:66 — the IpsContext
         // ctor calls fp_set_context(*this) right after packet->context =
@@ -614,42 +621,21 @@ impl SpineWorld {
         // window concept, acsmx2.cc:1015-:1077) instead of firing a raw
         // pre-filter hit; see the ContentPolicy seam in matcher.rs.
         // ------------------------------------------------------------------
-        let matches = if ac_ready {
-            // Fresh collector per packet: drive the AC engine over the cooked
-            // payload (detection_engine.cc:206-:207) and read back what it
-            // recorded for THIS packet only.
-            crate::detection::mpse_from_rules::p2b_clear_matches();
-            let slice = crate::detection::matcher::content_search_slice(pkt);
-            crate::detection::mpse_from_rules::p2b_drive_search(slice);
-            let ac_set: std::collections::HashSet<(u32, u32)> =
-                crate::detection::mpse_from_rules::p2b_recorded_matches()
-                    .into_iter()
-                    .map(|m| (m.gid, m.sid))
-                    .collect();
-            // Content rules decide on AC-set membership (ground's AC authority);
-            // header-only rules and non-AC-expressible content rules are
-            // unchanged. Proto/ports gate every rule, so a content rule can
-            // never fire on a packet whose header fails — no double-fire, since
-            // each content rule is decided by exactly one leg.
-            crate::detection::matcher::match_rules_with_ac(&self.rules, pkt, &ac_set)
-        } else {
-            // AC compile failed — the seat is empty, so the AC drive would be
-            // inert and every content rule would be wrongly skipped. Fall back
-            // to the interim BM matcher so content alerts do not regress.
-            crate::detection::matcher::match_rules(&self.rules, pkt)
-        };
-        // FIX (unit D2): `rev` rides through from the match so the fast-log
-        // header prints the rule's real revision (ground alert_fast.cc:353-354).
-        for (msg, gid, sid, rev) in matches {
-            crate::managers::event_manager::fire_alerts(
-                &msg,
-                gid,
-                sid,
-                rev,
-                Some(pkt.data()),
-                pkt.caplen() as u32,
-            );
-        }
+        // P2m: route-(b) SUPPRESSED (unit P2c's interim direct drive). The
+        // ground-shaped dot ladder now owns the content rules: the P2m Content
+        // node gates each leaf on the rule's literals (content absent ->
+        // NO_MATCH -> leaf never evaluated), and a reached leaf emits through
+        // the P2k/P2l legs (fp_complete -> fp_final_select_event ->
+        // rt.queue_event = fp_queue_event_alert). fire_alerts has NO dedup, so
+        // keeping this second fire-leg would double-fire every content alert.
+        // The AC compile + rt fn-pointer install above still ride (the P2b seam
+        // the detection engine reads); only the direct drive/fire is dropped.
+        // NOTE: the "WHY ROUTE (b)" block above is REFUTED by P2f/P2k/P2m
+        // measurement — de_inspect DOES reach fp_full (the real ip_api_valid
+        // gate is installed a few lines above), so route-(a) is alive and is
+        // now the path.
+        let _ = ac_ready;
+        crate::detection::fp_detect::fp_pkt_clear();
     }
 
     /// Read all pcaps in a directory (the Trough queue).
