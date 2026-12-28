@@ -1721,9 +1721,22 @@ pub fn compile_mpse(world: &mut FpWorld<'_>, sc: &SnortConfig) -> u32 {
     let _ = world;
     let mut c: u32 = 0;
     while let Some(m) = get_mpse() {
-        if !prep_patterns(sc, &m) {
-            // :705-:708: get_debug_mode print_info cite seam (the
-            // debug-mode arm; the print body = the searcher row):
+        // P2x POLARITY FIX (ground fp_utils.cc:705 `if ( !m->prep_patterns(sc) ) c++;`):
+        // ground prep_patterns returns 0 on SUCCESS (acsmx2.cc:979 acsmCompile2
+        // `return 0`; ac_full.cc:96-:97 routes prep_patterns -> acsmCompile2), so
+        // the C `!rval` face counts the engines that compiled CLEAN (SUCCESSES).
+        // The port's prep_patterns returns `ok` = true on success, so the
+        // ground-faithful count face is `if prep_patterns { c += 1 }`. The pre-P2x
+        // `if !prep_patterns { c += 1 }` counted FAILURES — an INVERTED face,
+        // dormant while mpse_count stayed 0 (boot `expected - c` then read 0-0),
+        // exposed once the provider install bumped mpse_count at the :608 leg
+        // (expected=1, c=0 -> spurious "Failed to compile 1"). The boot check
+        // (:5141-:5152) is the faithful twin of ground `expected - c`
+        // (created - successes = failures); with c=successes it reads correctly.
+        if prep_patterns(sc, &m) {
+            // ground :705-:708 counts the clean compiles here (the get_debug_mode
+            // print_info face is the FAILURE arm — the C prints detail only when
+            // prep_patterns FAILED; the port lands the count, the print seam cited):
             c += 1;
         }
     }
@@ -2236,6 +2249,20 @@ pub fn fp_literals_content_provider(
         Some(l) if !l.is_empty() => l,
         _ => return (Vec::new(), None, None, false),
     };
+    // P2x AC-GATE (the repro-safety law): feed ONLY AC-expressible rules to
+    // the engine route. A window/negate rule (depth/offset/distance/negate)
+    // returns the EMPTY face here, so it takes the :732 add_nfp_rule leg and
+    // KEEPS `nfp_rules` — route-(b) stays its fire authority. This is exactly
+    // the drain's guard 1 (ac_expressible_keys, matcher.rs:450): a rule the
+    // drain cannot decide must never leave `nfp_rules`. The pre-P2x wall was a
+    // NAIVE install that fed window rules too -> they starved out of
+    // `nfp_rules` -> route-(b) silent AND the drain refused them -> repro
+    // 2/1 -> 0/0. Gating to AC-expressible moves ONLY the rules the drain CAN
+    // decide (the P2b engine already compiles them from the same literals
+    // seat, mpse_from_rules.rs:530) onto the drain fire authority.
+    if !crate::detection::matcher::ac_expressible(&lcs) {
+        return (Vec::new(), None, None, false);
+    }
     let mut pmv: Vec<Rc<RefCell<FpPatternFace>>> = Vec::new();
     for lc in lcs.iter() {
         if !lc.feasible || lc.pattern.is_empty() {
@@ -5044,16 +5071,23 @@ pub fn fp_create_fast_packet_detection(world: &mut FpWorld<'_>, sc: &SnortConfig
     // fp_seat_content_gate can bind each content rule's literals to its
     // Content-node option host (the install_rule_count_seat :4117 precedent).
     install_content_literal_seat(&*world.core);
-    // P2t STEP 2 (bridge-only production posture, MEASURED): bridge the sc
+    // P2t STEP 2 + P2x PRODUCTION POSTURE (MEASURED): bridge the sc
     // FastPatternConfig search_api into the FP_FP_CONFIG carrier (the
     // has_api face the create leg reads) — the null-api arm installs
-    // NOTHING (the inert face). The provider seat is deliberately NOT
-    // installed here: the port's route-(b) dot-tree walk reads ONLY
-    // `nfp_rules` and ground reaches content-rule trees via the engine
-    // setup/pmx leg (fp_create.cc:375-:390) the port never ported — the
-    // full cite block rides at fp_install_content_seat. The boot call
-    // site cites fp_create.cc:504-:511.
-    fp_install_content_seat(sc);
+    // NOTHING (the inert face). P2x: on a landed bridge ALSO install the
+    // content provider (the api/provider COUPLING LAW, cited at
+    // fp_install_content_seat). The provider is AC-GATED (fp_create.rs
+    // :2240): it feeds ONLY AC-expressible rules to the engine route, so a
+    // window/negate rule KEEPS `nfp_rules` and route-(b) stays its fire
+    // authority. The pre-P2x wall was a NAIVE install that fed window rules
+    // too -> they starved out of `nfp_rules` -> route-(b) silent AND the
+    // drain refused them -> repro 2/1 -> 0/0. Gated, the provider moves ONLY
+    // the drain-decidable rules (already compiled into the P2b engine from
+    // the same literals seat, mpse_from_rules.rs:530) onto the drain fire
+    // authority — repro-safe. The boot call site cites fp_create.cc:504-:511.
+    if fp_install_content_seat(sc) {
+        set_fp_content_provider(Some(fp_literals_content_provider));
+    }
     // :1560 the compiled-rail carrier seat (the take/re-install law):
     let mut port_tables = FP_COMPILED_SEAT.with(|t| t.borrow_mut().take());
     // :1561/:1565 fp = sc->fast_pattern_config — the FP_FP_CONFIG seat;-

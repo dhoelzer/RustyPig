@@ -189,9 +189,12 @@ fn p2u_a_provider_engine_path_builds_detection_option_tree() {
         };
         compile_mpses(&mut world, &conf, false)
     };
-    // the engine compiled cleanly (prep_patterns returned ready — the ground
-    // acsmCompile2 0-face; a slot failure would count it).
-    assert_eq!(c, 0, "the engine must compile cleanly (got {} failures)", c);
+    // P2x POLARITY: compile_mpses now counts SUCCESSES (the ground fp_utils.cc:705
+    // face — `!prep_patterns` in C counts the 0-returns, i.e. the clean compiles;
+    // the port's prep_patterns returns ok=true on success, so the port counts
+    // `prep_patterns == true`). One queued engine compiling clean => c == 1.
+    // (The pre-P2x twin asserted c == 0 under the inverted failure-count face.)
+    assert_eq!(c, 1, "the engine must compile cleanly (1 success; got {})", c);
 
     // (a4) THE PAYOFF: the agent create_tree slot built a detection-option
     // tree — the token landed on MpseFace.trees and resolves through the

@@ -377,7 +377,7 @@ fn match_rules_inner(rules: &RuleCoreState, pkt: &Packet, policy: ContentPolicy<
 /// acsmx2.cc:1015-:1077 never reads `negative`; the negation is a recheck
 /// concern, ips_content.cc:353-:359) and no `offset`/`distance`/`depth`/
 /// `within` (the engine has no window concept at all).
-fn ac_expressible(lcs: &[LiteralContent]) -> bool {
+pub fn ac_expressible(lcs: &[LiteralContent]) -> bool {
     lcs.iter().all(|lc| {
         lc.feasible
             && !lc.negate
