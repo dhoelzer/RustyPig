@@ -26,7 +26,7 @@ use std::sync::atomic::Ordering;
 
 use crate::codecs::codec_module::{C_USAGE_CONTEXT, C_USAGE_GLOBAL, C_USAGE_INSPECT};
 use crate::file_api::file_inspect::InspectApiRecord;
-use crate::managers::plug_interface::PlugInterface;
+use crate::managers::plug_interface::{PlugContext, PlugInterface};
 
 /// `PlugInspect` class (inspector_manager.cc:89-127).
 ///
@@ -40,8 +40,11 @@ use crate::managers::plug_interface::PlugInterface;
 ///   `tinit`/`tterm` (file_inspect.rs:502-505), not raw fn-ptrs, so the four
 ///   faces below mirror the null-check SHAPE (a presence read), not a raw call
 ///   (U49 `IpsOptionInterface` precedent, ips_manager.rs).
-/// - `get_context()` (ground `:123-124` -> `new InspectorContext(api)`) is NOT
-///   landed: there is no Rust `InspectorContext` twin.
+/// - `get_context()` (ground `:123-124` -> `new InspectorContext(api)`) IS
+///   landed as the `InspectorContext` twin below; `PlugInspect::get_context`
+///   returns the context BY VALUE (CITED-DEV, see the twin's docs — the
+///   heap-`PlugContext*` wiring of `PluginManager::get_context` cc:738-739 is
+///   deferred to the DEV-029 dispatch sub-unit).
 /// - `instantiate()` (ground `:118-121` -> `::instantiate(api, mod, sc, name)`,
 ///   free fn at `:1300`) is NOT landed: it drives `Module`/`SnortConfig` (WALLED).
 pub struct PlugInspect {
@@ -50,6 +53,66 @@ pub struct PlugInspect {
     pub base: PlugInterface,
     /// The InspectApi record (ground `const InspectApi* api;` `:126`).
     pub api: *const InspectApiRecord,
+}
+
+/// `InspectorContext` class (inspector_manager.cc:78-87).
+///
+/// Ground (verbatim shape):
+/// ```text
+/// class InspectorContext : public PlugContext
+/// {
+/// public:
+///     InspectorContext(const InspectApi* api) : api(api) { }
+///
+/// public:
+///     const InspectApi* api = nullptr;
+///     bool in_play = false;
+///     bool once = false;
+/// };
+/// ```
+///
+/// CITED-DEV:
+/// - Ground inherits `PlugContext` (plug_interface.h:31-35, an empty base
+///   with a virtual dtor). The port's `PlugContext` (plug_interface.rs:15)
+///   is a zero-sized stub, so the twin EMBEDS it as the first-declared
+///   field (`base`), per the house convention (`PlugInspect` embeds
+///   `PlugInterface`, inspector_manager.rs:50). No vtable is invented.
+/// - Field pins: `api` (ground `:84`, `= nullptr`), `in_play` (ground
+///   `:85`, `= false`), `once` (ground `:86`, `= false`). The ctor
+///   `InspectorContext::new` mirrors ground `:81` (`: api(api) { }`) — it
+///   stores the api pointer and leaves both bools at their default false.
+/// - The reader face: PHInstance's ctor (cc:738-743) does
+///   `static_cast<InspectorContext*>(PluginManager::get_context(mod->get_name()))`,
+///   then `icon->once = (mod->get_usage() == Module::INSPECT)` and
+///   `icon->api->ctor(mod)`. The static-cast down from a
+///   `PlugContext*` seat has NO Rust twin yet — that wiring (and the
+///   ground's heap `new InspectorContext(api)` allocation) belongs to the
+///   DEV-029 dispatch sub-unit; this twin lands the data type only.
+pub struct InspectorContext {
+    /// Base PlugContext (first-declared per the U42 law; ground inherits
+    /// `PlugContext`, cc:78).
+    pub base: PlugContext,
+    /// The InspectApi record (ground `const InspectApi* api = nullptr;` `:84`).
+    pub api: *const InspectApiRecord,
+    /// `in_play` (ground `bool in_play = false;` `:85`).
+    pub in_play: bool,
+    /// `once` (ground `bool once = false;` `:86`; PHInstance cc:742 sets
+    /// this from `mod->get_usage() == Module::INSPECT`).
+    pub once: bool,
+}
+
+impl InspectorContext {
+    /// Constructor (inspector_manager.cc:81) — `InspectorContext(const
+    /// InspectApi* api) : api(api) { }`: stores the api pointer; `in_play`
+    /// and `once` keep their `= false` defaults (cc:85-86).
+    pub fn new(api: *const InspectApiRecord) -> Self {
+        InspectorContext {
+            base: PlugContext {},
+            api,
+            in_play: false,
+            once: false,
+        }
+    }
 }
 
 impl PlugInspect {
@@ -87,6 +150,19 @@ impl PlugInspect {
         if !self.api.is_null() && unsafe { (*self.api).tterm } {
             // ground: api->tterm()
         }
+    }
+
+    /// `get_context` (inspector_manager.cc:123-124) — `return new
+    /// InspectorContext(api);`.
+    ///
+    /// CITED-DEV: ground returns a heap-allocated `PlugContext*`; the port
+    /// twin returns the `InspectorContext` BY VALUE (the base `PlugContext`
+    /// is a zero-sized stub, plug_interface.rs:15, and the
+    /// `PluginManager::get_context` static-cast reader seat cc:738-739 is the
+    /// DEV-029 dispatch sub-unit's seam). The carried `api` pointer is the
+    /// same `self.api` the ground ctor stored (`: api(api)`, cc:81).
+    pub fn get_context(&self) -> InspectorContext {
+        InspectorContext::new(self.api)
     }
 }
 
