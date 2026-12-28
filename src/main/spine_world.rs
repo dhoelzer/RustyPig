@@ -1010,6 +1010,9 @@ impl SnortWorld for SpineWorld {
         // modules.cc :2419 new TraceModule (trace_module.cc :122 TWO-ARG ctor)
         let m = Box::leak(Box::new(TraceModule::new()));
         crate::managers::plugin_manager::PluginManager::add_module("trace", m as *mut TraceModule as *mut std::ffi::c_void);
+        // Ground: plugin_manager.cc:617 — load_search_engines() registers the
+        // static search-engine plugins (se_ac_bnfa, se_ac_full).
+        crate::search_engines::search_engines::load_search_engines();
     }
     fn capture_plugins(&mut self) {} // cc :169 seat
     fn revert_plugins(&mut self) {} // cc :360 seat

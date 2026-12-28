@@ -22,8 +22,10 @@ pub struct FastPatternConfig {
     pub debug: bool,
 
     // U35: search_api seats (fp_config.h:150-151). The C ctor calls
-    // MpseManager::get_search_api("ac_bnfa"); the Rust seat defaults to
-    // null (the plugin may not be registered at construction time).
+    // MpseManager::get_search_api("ac_bnfa") (fp_config.cc:43); P2n: the
+    // ctor rides that face now — the boot registers se_ac_bnfa before the
+    // rule tree builds, so production resolves non-null; an unregistered
+    // context (test threads, no LOAD_SET) keeps the null arm.
     pub search_api: *const crate::framework::mpse::MpseApi,
     pub offload_search_api: *const crate::framework::mpse::MpseApi,
     pub dedup: bool, // fp_config.h:156 in-class init true
@@ -35,11 +37,14 @@ impl FastPatternConfig {
             portlists_flags: 0,
             bleedover_port_limit: 1024, // fp_config.h:159 in-class init
             debug: false,
-            // U35: the C ctor calls MpseManager::get_search_api("ac_bnfa")
-            // and asserts non-null; the Rust seat defaults to null (the
-            // plugin may not be registered at construction time). The
-            // ground assert is cited per the house is_null() guard posture.
-            search_api: std::ptr::null(),
+            // Ground: fp_config.cc:43 — search_api = MpseManager::get_search_api("ac_bnfa");
+            // and cc:44 `assert(search_api)` — the assert is cited per the house
+            // is_null() guard posture (no hard assert in the port). P2n: the
+            // boot's load_plugins leg now registers se_ac_bnfa (search_engines.rs
+            // load_search_engines), so the production boot resolves a NON-null
+            // seat here; test threads without the registration keep the null arm
+            // (the PluginManager LOAD_SET is thread_local — plugin_manager.rs:91).
+            search_api: crate::managers::mpse_manager::MpseManager::get_search_api("ac_bnfa"),
             offload_search_api: std::ptr::null(),
             dedup: true, // fp_config.h:156 in-class init
         }
