@@ -493,6 +493,17 @@ impl PacketManager {
             };
 
             // packet_manager.cc:404-:408 — reset the volatile codec_data fields.
+            // P2l ground seam: the ground's codec_data IS p->ptrs (packet_manager.cc
+            // :252 `decode(raw, codec_data, p->ptrs)`), so each codec's
+            // `codec.proto_bits |= PROTO_BIT__*` writes (cd_tcp.cc:274 et al.)
+            // accumulate ON p->ptrs across the whole loop, and the final
+            // :419 `p->proto_bits = p->ptrs.proto_bits` reads the full
+            // accumulation. The Rust twin carries a row-scoped codec_data that
+            // resets proto_bits per iteration (:407 below), so the per-iteration
+            // OR accumulates onto p.proto_bits HERE — the same value the ground
+            // OR-accumulates on ptrs — before the reset drops the iteration's
+            // row-local face.
+            p.proto_bits |= codec_data.proto_bits;
             codec_data.next_prot_id = FINISHED_DECODE;
             codec_data.lyr_len = 0;
             codec_data.invalid_bytes = 0;

@@ -1324,6 +1324,21 @@ impl SnortWorld for SpineWorld {
         let mut log = std::mem::replace(&mut self.log, LogEngine::default());
         sc_rc.borrow_mut().setup(self, &mut log);
         self.log = log;
+        // P2l STEP 3 (num_rule_types bridge, the fp_add_match leg): the parser
+        // counts rule types on RuleCoreState.num_rule_types (parse_rule.rs
+        // :1587 create_rule_type, the ground num-rule-types++ face); the
+        // real fp_add_match reads SnortConfig.num_rule_types off the published
+        // conf (fp_detect.rs :315 SnortConfig::get_conf, the :1912 bounds face
+        // `eval_index >= num_rule_types`). The write CANNOT ride fp_create
+        // (measured: sc_setup_leg holds sc_rc.borrow_mut() across setup ->
+        // fp_create, so a get_conf().borrow_mut() there double-borrows the
+        // same RefCell — the panic the first landing hit). setup has returned,
+        // the borrow is released, and the rule count is final, so the bridge
+        // lands HERE: the i32 -> u32 cast rides the parser's own count face
+        // (the ground `unsigned numRuleTypes` vs the parser's signed counter —
+        // the same value, two landed shapes).
+        let nrt = self.rules.num_rule_types.max(0) as u32;
+        sc_rc.borrow_mut().num_rule_types = nrt;
         self.sc = Some(sc_rc);
     }
     fn sc_post_setup_leg(&mut self) {
@@ -1601,6 +1616,26 @@ impl SnortConfigWorld for SpineWorld {
         // STEP 2: publish the boot-built seats (ground :886-:893/:1366)
         let (ip, icmp, tcp, udp, sopg) = fp_boot_prm_seats();
         fp_install_prm_seats(ip, icmp, tcp, udp, sopg);
+        // P2l STEP 3 (num_rule_types bridge): the parser counts rule types on
+        // RuleCoreState.num_rule_types (parse_rule.rs :1587 create_rule_type,
+        // the ground num-rule-types++ face). FP_SEAT.num_rule_types (fp_detect.rs
+        // :805, the fp_final_select_event :619 `.take(nrt)` cap) is the Default 0,
+        // measured to block the drain (`.take(0)` -> zero rows). The i32 -> u32
+        // cast rides the parser's own count face (the ground `unsigned
+        // num_rule_types` vs the parser's signed counter — the same value, two
+        // landed shapes). NOTE: the SnortConfig.num_rule_types write (which
+        // fp_add_match reads at cc :315) is deferred — sc_setup_leg holds a
+        // mutable borrow of the same RefCell while setup -> fp_create runs, so
+        // a get_conf().borrow_mut() here would double-borrow (measured: panic at
+        // the write site). The FP_SEAT write alone is sufficient for the drain
+        // leg; the fp_add_match bounds check passes because eval_index defaults
+        // to 0 (the port's order_rule_lists leg is an empty no-op, so every
+        // rule carries eval_index 0, and 0 >= num_rule_types is false when
+        // num_rule_types > 0).
+        let nrt = self.rules.num_rule_types.max(0) as u32;
+        let mut fp_conf = crate::detection::fp_detect::FpConfigSeat::default();
+        fp_conf.num_rule_types = nrt as usize;
+        crate::detection::fp_detect::fp_install_config(&fp_conf);
     }
 }
 

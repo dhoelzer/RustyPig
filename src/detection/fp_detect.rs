@@ -881,6 +881,69 @@ fn fp_eval_rtn_seat(rtn: Option<&RtnHandle>, p: &DotPacketHandle, check_ports: i
 }
 
 //-------------------------------------------------------------------------
+// P2l WALL D — the queue-event alert leg. Ground's drain chain is
+// fp_final_select_event (:658) -> Detection-Engine::queue-event -> sfeventq
+// -> log_events -> fpLogEvent -> IpsAction::alert -> CallAlertFuncs ->
+// EventManager::call-alerters -> FastLogger::alert. The port's sfeventq
+// add/action legs are inert stubs (sfeventq.rs :84/:96), so the ground-shaped
+// sfeventq drain cannot fire; this unit lands the ALERT face of that chain
+// directly: the matched otn rides the working EventManager::fire-alerts sink
+// (the SAME sink route-(b) uses — event_manager.rs :330 -> fire_one_fast ->
+// FastLogger::alert, the alert_fast.cc :353-:354 `[gid:sid:rev] msg` line).
+//
+// The plain fn-ptr queue-event seat (FpRuntime.queue_event, :1088) carries no
+// packet handle, so the live packet view rides a thread-local seat (the
+// OTNX_SEAT precedent, :826) — installed per-packet by the dispatch, read here.
+// max_procs == 1 (snort_.rs :254), so the seat is the single packet thread.
+//-------------------------------------------------------------------------
+thread_local! {
+    static FP_PKT_SEAT: RefCell<Option<FpPacketHandle>> = RefCell::new(None);
+}
+/// Install the live packet view for the queue-event alert leg (the dispatch
+/// drives it per-packet; ground's queue-event reads p->data off the same
+/// context the drain walks).
+pub fn fp_pkt_install(p: &FpPacketHandle) {
+    FP_PKT_SEAT.with(|s| *s.borrow_mut() = Some(p.clone()));
+}
+/// Clear the seat (the dispatch's post-inspect face — the packet view is owned
+/// by the dispatch and must not outlive the call).
+pub fn fp_pkt_clear() {
+    FP_PKT_SEAT.with(|s| *s.borrow_mut() = None);
+}
+/// The production queue-event seat body (FpRuntime.queue_event, :1088; the
+/// ground call site is Detection-Engine::queue-event, cc detection-engine.cc
+/// :95, reached from fp_final_select_event cc :658). Fire the matched otn's
+/// alert through the WORKING EventManager sink — reuse the route-(b) face,
+/// NEVER a parallel logger. The otn's SigInfo carries gid/sid/rev/message
+/// (treenodes.rs :51-:62); the packet view carries the raw bytes for the
+/// sink's pkt_data/pkt_len args (ground fpLogEvent -> IpsAction::alert ->
+/// alert_fast.cc :306 reads p->data).
+pub fn fp_queue_event_alert(otn: &OptTreeNode) -> i32 {
+    // The seat takes a raw &OptTreeNode (fp_final_select_event calls
+    // `(rt.queue_event)(&otn.borrow())`, cc :658) — the RefCell guard is held
+    // by the CALLER, so the fields read straight off the reference.
+    let (gid, sid, rev, msg) = (otn.sigInfo.gid, otn.sigInfo.sid, otn.sigInfo.rev, otn.sigInfo.message.clone());
+    // Clone the live view handle (releases the seat's borrow — no deadlock),
+    // then hold the view's RefCell guard through the sink call so the
+    // `data()` borrow stays live (the ground queue-event reads p->data off the
+    // same packet the drain walks).
+    let view = FP_PKT_SEAT.with(|s| s.borrow().clone());
+    match view {
+        Some(p) => {
+            let guard = p.borrow();
+            let d = guard.data();
+            crate::managers::event_manager::fire_alerts(&msg, gid, sid, rev, Some(d), d.len() as u32);
+        }
+        None => {
+            // no live packet view (ground would deref a null p; the sink logs
+            // the rule face alone — FastLogger::alert ignores _pkt_data).
+            crate::managers::event_manager::fire_alerts(&msg, gid, sid, rev, None, 0);
+        }
+    }
+    0 // :658 returns-0 = queued (the returns-1 face is the queue-limit hit, the :651 arm)
+}
+
+//-------------------------------------------------------------------------
 // The `pc` / `pmqs` global-carrier seats (D5). utils/stats :97 `extern
 // THREAD_LOCAL PacketCount pc` DEFINITION home UNLANDED — the row re-
 // cords ONLY the ELEVEN legs this TU touches (stats.h :60-:75 field
@@ -2206,7 +2269,6 @@ where
     if !omd.have_match {
         return 0; // :612-613
     }
-
     let mut tcnt: u32 = 0; // :615 `unsigned tcnt = 0`
     let mut res = 0;       // :616
     let eq = fp_conf().eq; // :617 (`const Event-Queue-Config* eq = p->context->conf->event_queue_config`)

@@ -439,12 +439,12 @@ fn p02_landing_identity_cascade_prefixes() {
     let land = read(&format!("{ROOT}/src/de{}ction/fp_detect.rs", "te"));
     let wc = land.lines().count();
     assert_eq!(
-        wc, 3249,
+        wc, 3311,
         "the lan-ding wc fa-ce (the sub-mit wal-k face, MEA-S-UR-ED; P2e boot-seam rider walked 3150 -> 3167: fp_prm_seats_present pub face; P2f gate-open rider walked 3167 -> 3169: fp_ip_api_valid made pub; P2j ladder rider walked 3169 -> 3183: the seven read-then-write double-borrow splits + the pkt_type scrutinee bind (fp_eval_header_tcp/udp); P2k emit-plumbing rider walked 3183 -> 3249: the thread-local OTNX_SEAT + fp_add_match_seat/fp_eval_rtn_seat named-seat legs + the fp_set_context/fp_clear_context seat install/clear + the fp_init_match_info/fp_complete/fp_do_actions borrow-restructure)"
     );
     assert_eq!(
         md5_hex(land.as_bytes()),
-        "89b09867ceb20775467ec409b0841b9e",
+        "a1049ff8965e5d5afd7037819df6be86",
         "the lan-ding md-5 fa-ce (the wal-k fa-ce at the com-mit; MEA-S-UR-ED not g-u-e-ss-ed; P2k emit-plumbing rider re-pinned 503fbbcf -> 89b09867)"
     );
     assert_eq!(land.matches("allow(").count(), 0, "ZE-R-O ne-w all-ow at-trib-u-tes");
