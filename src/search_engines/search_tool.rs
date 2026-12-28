@@ -35,11 +35,12 @@
 //!   offload seat is null (mpse_batch.rs:202-:208 falls back to normal), so
 //!   the branch is dead code in the search-tool path. Ported as-is,
 //!   DOCUMENT-DEFERRED with the ground cite.
-//! - The engine seat is freed via `AC_FULL_API.dtor` (the `acf_ctor`/
-//!   `acf_dtor` pair, ac_full.rs:447/:467) in `Drop` — the ground dtor is
-//!   `delete mpsegrp;` (cc:53-:56). The landed `MpseGroup::Drop` routes
-//!   through the `delete_search_engine` no-op stub (mpse_manager.rs:88), so
-//!   the explicit dtor ride is required to avoid the leak.
+//! - The engine seat is freed by the ground dtor shape `delete mpsegrp;`
+//!   (cc:53-:56) → the landed `MpseGroup::Drop` (mpse_batch.rs) →
+//!   `MpseManager::delete_search_engine` (P2p, mpse_manager.rs:117, ground
+//!   mpse_manager.cc:65-:69: get_api + api->dtor). P2p: NO explicit dtor
+//!   ride lives here any more — the manager face frees the engine through
+//!   the api association the ctor's set_api leg installed.
 
 use std::os::raw::{c_int, c_void};
 use std::ptr;
@@ -47,7 +48,6 @@ use std::ptr;
 use crate::detection::fp_config::FastPatternConfig;
 use crate::framework::mpse::{MpseBase, PatternDescriptor};
 use crate::framework::mpse_batch::MpseGroup;
-use crate::search_engines::ac_full::{AcfMpse, AC_FULL_API};
 use crate::search_engines::search_common::MpseMatch;
 
 /// SearchTool (search_tool.h :37-:68).
@@ -153,7 +153,7 @@ impl SearchTool {
         // enforces this in debug builds (the caller must register the
         // ac_full plugin first — PluginManager::load_plugins(se_ac_full())).
         debug_assert!(
-            !mpsegrp.get_normal_mpse().is_null(),
+            mpsegrp.get_normal_mpse().is_some(),
             "SearchTool ctor: normal_mpse must be created (register ac_full plugin first)"
         );
 
@@ -170,18 +170,18 @@ impl SearchTool {
     ///
     /// Ground: `return mpsegrp->get_normal_mpse()->get_method();`
     ///
-    /// The `MpseBase::get_method` trait face returns `&str` (mpse.rs:305). The
-    /// seat is cast back to `*mut AcfMpse` per the house raw-seat idiom
-    /// (ac_full.rs:467 `acf_dtor` precedent). Null-safe: returns the
-    /// `"ac_full"` default when no engine seat exists.
+    /// The `MpseBase::get_method` trait face returns `&str` (mpse.rs:305).
+    /// P2p: the seat is the FAT engine seat, so the call is plain trait
+    /// dispatch (no concrete cast-back). None-safe: returns the `"ac_full"`
+    /// default when no engine seat exists.
     pub fn get_method(&self) -> &str {
-        let seat = self.mpsegrp.get_normal_mpse();
-        if seat.is_null() {
-            return "ac_full";
+        if let Some(eng) = self.mpsegrp.get_normal_mpse() {
+            // SAFETY: eng is the live Box<dyn MpseBase> from the ctor seat;
+            // get_method only reads the engine's method seat.
+            unsafe { (*eng).get_method() }
+        } else {
+            "ac_full"
         }
-        // SAFETY: seat is the `*mut c_void` fold of the `AcfMpse*` returned by
-        // `acf_ctor`; the cast-back is the house raw-seat idiom.
-        unsafe { &(*(seat as *mut AcfMpse)).get_method() }
     }
 
     /// The `max_len` seat (h:66 `unsigned max_len = 0;`). The ground test reads
@@ -197,7 +197,7 @@ impl SearchTool {
     /// checks `stool->mpsegrp->normal_mpse` (search_tool_test.cc:64); this pub
     /// predicate is the Rust test-access fold for that assertion.
     pub fn mpsegrp_normal_is_null(&self) -> bool {
-        self.mpsegrp.get_normal_mpse().is_null()
+        self.mpsegrp.get_normal_mpse().is_none()
     }
 
     /// add (search_tool.cc :70-:82) — the `void* id` arm (the other three C
@@ -230,24 +230,17 @@ impl SearchTool {
         let desc = PatternDescriptor::new(no_case, false, literal, self.multi_match, 0);
 
         // cc:74-:75: if ( mpsegrp->normal_mpse ) ...->add_pattern(...)
-        if !self.mpsegrp.normal_mpse.is_null() {
-            // SAFETY: normal_mpse is the `*mut c_void` seat of the engine
-            // created by `create_normal_mpse_type`; the cast-back to
-            // `*mut AcfMpse` is the house raw-seat idiom (ac_full.rs:467).
-            unsafe {
-                let mpse = &mut *(self.mpsegrp.normal_mpse as *mut AcfMpse);
-                mpse.add_pattern(pat, len, &desc, id);
-            }
+        // P2p: trait dispatch on the FAT engine seat (no cast-back).
+        if let Some(eng) = self.mpsegrp.normal_mpse {
+            // SAFETY: eng is the live Box<dyn MpseBase> from the ctor seat.
+            unsafe { (*eng).add_pattern(pat, len, &desc, id) };
         }
 
         // cc:77-:78: if ( mpsegrp->offload_mpse ) ...->add_pattern(...)
-        // (dead in the search-tool path — the offload seat is null).
-        if !self.mpsegrp.offload_mpse.is_null() {
-            // SAFETY: offload_mpse is the engine seat (null in typical path).
-            unsafe {
-                let mpse = &mut *(self.mpsegrp.offload_mpse as *mut AcfMpse);
-                mpse.add_pattern(pat, len, &desc, id);
-            }
+        // (dead in the search-tool path — the offload seat is None).
+        if let Some(eng) = self.mpsegrp.offload_mpse {
+            // SAFETY: eng is the live engine seat (None in typical path).
+            unsafe { (*eng).add_pattern(pat, len, &desc, id) };
         }
 
         // cc:80-:81: if ( len > max_len ) max_len = len;
@@ -276,19 +269,14 @@ impl SearchTool {
     /// Ground: `if ( mpsegrp->normal_mpse ) ...->prep_patterns(nullptr);`
     /// plus the offload twin.
     pub fn prep(&mut self) {
-        if !self.mpsegrp.normal_mpse.is_null() {
-            // SAFETY: normal_mpse is the engine seat; cast-back per house idiom.
-            unsafe {
-                let mpse = &mut *(self.mpsegrp.normal_mpse as *mut AcfMpse);
-                mpse.prep_patterns(ptr::null_mut());
-            }
+        // P2p: trait dispatch on the FAT engine seat (no cast-back).
+        if let Some(eng) = self.mpsegrp.normal_mpse {
+            // SAFETY: eng is the live Box<dyn MpseBase> from the ctor seat.
+            unsafe { (*eng).prep_patterns(ptr::null_mut()) };
         }
-        if !self.mpsegrp.offload_mpse.is_null() {
-            // SAFETY: offload_mpse is the engine seat (null in typical path).
-            unsafe {
-                let mpse = &mut *(self.mpsegrp.offload_mpse as *mut AcfMpse);
-                mpse.prep_patterns(ptr::null_mut());
-            }
+        if let Some(eng) = self.mpsegrp.offload_mpse {
+            // SAFETY: eng is the live engine seat (None in typical path).
+            unsafe { (*eng).prep_patterns(ptr::null_mut()) };
         }
     }
 
@@ -297,19 +285,14 @@ impl SearchTool {
     /// Ground: `if ( mpsegrp->normal_mpse ) ...->reuse_search();` plus the
     /// offload twin.
     pub fn reload(&mut self) {
-        if !self.mpsegrp.normal_mpse.is_null() {
-            // SAFETY: normal_mpse is the engine seat; cast-back per house idiom.
-            unsafe {
-                let mpse = &mut *(self.mpsegrp.normal_mpse as *mut AcfMpse);
-                mpse.reuse_search();
-            }
+        // P2p: trait dispatch on the FAT engine seat (no cast-back).
+        if let Some(eng) = self.mpsegrp.normal_mpse {
+            // SAFETY: eng is the live Box<dyn MpseBase> from the ctor seat.
+            unsafe { (*eng).reuse_search() };
         }
-        if !self.mpsegrp.offload_mpse.is_null() {
-            // SAFETY: offload_mpse is the engine seat (null in typical path).
-            unsafe {
-                let mpse = &mut *(self.mpsegrp.offload_mpse as *mut AcfMpse);
-                mpse.reuse_search();
-            }
+        if let Some(eng) = self.mpsegrp.offload_mpse {
+            // SAFETY: eng is the live engine seat (None in typical path).
+            unsafe { (*eng).reuse_search() };
         }
     }
 
@@ -381,43 +364,32 @@ impl SearchTool {
             ptr::null()
         };
 
+        // P2p: the `!=` is the Option-seat PartialEq (identity compare).
         let offload_ne_normal =
             self.mpsegrp.get_offload_mpse() != self.mpsegrp.get_normal_mpse();
 
-        // cc:115-:124 the search branch.
+        // cc:115-:124 the search branch (P2p: trait dispatch, no cast-back).
         if !offload_api.is_null()
             && (len as u32) >= self.offload_limit
             && offload_ne_normal
         {
             // cc:118: num = get_offload_mpse()->search(...)
-            let seat = self.mpsegrp.get_offload_mpse();
-            if !seat.is_null() {
-                // SAFETY: seat is the engine; cast-back per house idiom.
-                num = unsafe {
-                    let mpse = &mut *(seat as *mut AcfMpse);
-                    mpse.search(str, len as c_int, mf, user_data, state)
-                };
+            if let Some(eng) = self.mpsegrp.get_offload_mpse() {
+                // SAFETY: eng is the live Box<dyn MpseBase> engine seat.
+                num = unsafe { (*eng).search(str, len as c_int, mf, user_data, state) };
                 // cc:120-:121: if ( num < 0 ) num = get_normal_mpse()->search(...)
                 if num < 0 {
-                    let normal_seat = self.mpsegrp.get_normal_mpse();
-                    if !normal_seat.is_null() {
-                        // SAFETY: normal_seat is the engine; cast-back.
-                        num = unsafe {
-                            let mpse = &mut *(normal_seat as *mut AcfMpse);
-                            mpse.search(str, len as c_int, mf, user_data, state)
-                        };
+                    if let Some(normal_eng) = self.mpsegrp.get_normal_mpse() {
+                        // SAFETY: normal_eng is the live engine seat.
+                        num = unsafe { (*normal_eng).search(str, len as c_int, mf, user_data, state) };
                     }
                 }
             }
         } else {
             // cc:123-:124: num = get_normal_mpse()->search(...)
-            let seat = self.mpsegrp.get_normal_mpse();
-            if !seat.is_null() {
-                // SAFETY: seat is the engine; cast-back per house idiom.
-                num = unsafe {
-                    let mpse = &mut *(seat as *mut AcfMpse);
-                    mpse.search(str, len as c_int, mf, user_data, state)
-                };
+            if let Some(eng) = self.mpsegrp.get_normal_mpse() {
+                // SAFETY: eng is the live Box<dyn MpseBase> engine seat.
+                num = unsafe { (*eng).search(str, len as c_int, mf, user_data, state) };
             }
         }
 
@@ -512,43 +484,32 @@ impl SearchTool {
             ptr::null()
         };
 
+        // P2p: the `!=` is the Option-seat PartialEq (identity compare).
         let offload_ne_normal =
             self.mpsegrp.get_offload_mpse() != self.mpsegrp.get_normal_mpse();
 
-        // cc:158-:167 the search_all branch.
+        // cc:158-:167 the search_all branch (P2p: trait dispatch, no cast-back).
         if !offload_api.is_null()
             && (len as u32) >= self.offload_limit
             && offload_ne_normal
         {
             // cc:161: num = get_offload_mpse()->search_all(...)
-            let seat = self.mpsegrp.get_offload_mpse();
-            if !seat.is_null() {
-                // SAFETY: seat is the engine; cast-back per house idiom.
-                num = unsafe {
-                    let mpse = &mut *(seat as *mut AcfMpse);
-                    mpse.search_all(str, len as c_int, mf, user_data, &mut state)
-                };
+            if let Some(eng) = self.mpsegrp.get_offload_mpse() {
+                // SAFETY: eng is the live Box<dyn MpseBase> engine seat.
+                num = unsafe { (*eng).search_all(str, len as c_int, mf, user_data, &mut state) };
                 // cc:163-:164: if ( num < 0 ) num = get_normal_mpse()->search_all(...)
                 if num < 0 {
-                    let normal_seat = self.mpsegrp.get_normal_mpse();
-                    if !normal_seat.is_null() {
-                        // SAFETY: normal_seat is the engine; cast-back.
-                        num = unsafe {
-                            let mpse = &mut *(normal_seat as *mut AcfMpse);
-                            mpse.search_all(str, len as c_int, mf, user_data, &mut state)
-                        };
+                    if let Some(normal_eng) = self.mpsegrp.get_normal_mpse() {
+                        // SAFETY: normal_eng is the live engine seat.
+                        num = unsafe { (*normal_eng).search_all(str, len as c_int, mf, user_data, &mut state) };
                     }
                 }
             }
         } else {
             // cc:166-:167: num = get_normal_mpse()->search_all(...)
-            let seat = self.mpsegrp.get_normal_mpse();
-            if !seat.is_null() {
-                // SAFETY: seat is the engine; cast-back per house idiom.
-                num = unsafe {
-                    let mpse = &mut *(seat as *mut AcfMpse);
-                    mpse.search_all(str, len as c_int, mf, user_data, &mut state)
-                };
+            if let Some(eng) = self.mpsegrp.get_normal_mpse() {
+                // SAFETY: eng is the live Box<dyn MpseBase> engine seat.
+                num = unsafe { (*eng).search_all(str, len as c_int, mf, user_data, &mut state) };
             }
         }
 
@@ -561,30 +522,9 @@ impl SearchTool {
     }
 }
 
-impl Drop for SearchTool {
-    /// The ground dtor (search_tool.cc :53-:56) is `delete mpsegrp;`. The
-    /// landed `MpseGroup::Drop` (mpse_batch.rs:408-:434) routes through the
-    /// `delete_search_engine` no-op stub (mpse_manager.rs:88), so the engine
-    /// seat would leak. The explicit `AC_FULL_API.dtor` ride frees the boxed
-    /// `AcfMpse` (the `acf_ctor`/`acf_dtor` pair, ac_full.rs:447/:467 — the
-    /// record pairs them, so the cast is type-sound). The seat is nulled
-    /// after the free so `MpseGroup::Drop` sees a null seat (no double-free).
-    /// The offload seat is null in the search-tool path (no ride needed).
-    ///
-    /// NOTE: the SearchTool is only constructed with the ac_full engine
-    /// (h:32-:33 "We force non-hyperscan to be ac_full"), so the seat is
-    /// always an `AcfMpse` and the cast-back is type-sound.
-    fn drop(&mut self) {
-        let seat = self.mpsegrp.normal_mpse;
-        if !seat.is_null() {
-            // SAFETY: seat is the `*mut c_void` fold of the `AcfMpse*` from
-            // `acf_ctor`; `AC_FULL_API.dtor` (acf_dtor) casts back and drops.
-            // This is the ground `delete mpsegrp;` → `delete normal_mpse` leg.
-            if let Some(dtor) = AC_FULL_API.dtor {
-                unsafe { dtor(seat) };
-            }
-            // Null the seat so MpseGroup::Drop sees null (no double-free).
-            self.mpsegrp.normal_mpse = std::ptr::null_mut();
-        }
-    }
-}
+// P2p: the ground dtor (search_tool.cc :53-:56) is just `delete mpsegrp;`.
+// `mpsegrp` is owned by value, so the automatic field drop IS the ground
+// shape: `MpseGroup::Drop` (mpse_batch.rs) routes each seat through the
+// landed `MpseManager::delete_search_engine` (get_api + api->dtor, P2p).
+// The former explicit `AC_FULL_API.dtor` ride is REMOVED — keeping it
+// alongside the landed manager face would double-free the engine.

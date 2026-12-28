@@ -464,35 +464,35 @@ impl MpseBase for AcBnfaMpse {
 
 /// cc:155-:159 `static Mpse* bnfa_ctor(const SnortConfig*, class Module*, const
 /// MpseAgent* agent) { return new AcBnfaMpse(agent); }`. The C `Mpse*` return
-/// folds to `*mut c_void` (framework/mpse.rs:145 `MpseNewFunc` cite); the Rust
-/// ctor boxes the `AcBnfaMpse` and erases it to the C-void seat. `bnfa_dtor`
-/// casts back and drops — the per-engine registration pairs ctor/dtor on the
-/// SAME record (`bnfa_api`), so the cast-back is type-sound.
+/// rides the FAT engine seat `Option<*mut dyn MpseBase>` (the MpseNewFunc
+/// cite, framework/mpse.rs:153); the Rust ctor boxes the `AcBnfaMpse` and
+/// coerces it to the trait-object seat. `bnfa_dtor` drops the box — the
+/// per-engine registration pairs ctor/dtor on the SAME record (`bnfa_api`).
 ///
-/// SAFETY: the returned seat is a live `Box<AcBnfaMpse>` erased to `*mut c_void`;
-/// it MUST be released exactly once via `bnfa_dtor` (the record pairs them).
+/// SAFETY: the returned seat is a live `Box<dyn MpseBase>`; it MUST be
+/// released exactly once via `bnfa_dtor` (the record pairs them).
 pub unsafe extern "C" fn bnfa_ctor(
     _sc: *const SnortConfig,
     _module: *const Module,
     agent: *const MpseAgent,
-) -> *mut c_void {
+) -> Option<*mut dyn MpseBase> {
     // No inner `unsafe {}` needed: `AcBnfaMpse::new` is safe (the engine leg
     // is deferred) and `Box::into_raw` is a safe fn — the house-law edition-
     // 2024 wrap would be an `unused_unsafe` warning.
     let mpse = AcBnfaMpse::new(agent);
-    Box::into_raw(Box::new(mpse)) as *mut c_void
+    let boxed: Box<dyn MpseBase> = Box::new(mpse);
+    Some(Box::into_raw(boxed))
 }
 
-/// cc:161-:164 `static void bnfa_dtor(Mpse* p) { delete p; }`. The `Mpse*` seat
-/// folds back to the boxed `AcBnfaMpse` and is dropped (the ctor/dtor pairing on
-/// `bnfa_api` makes the cast type-sound).
+/// cc:161-:164 `static void bnfa_dtor(Mpse* p) { delete p; }`. The FAT engine
+/// seat is dropped via `Box::from_raw` (the ctor/dtor pairing on `bnfa_api`).
 ///
-/// SAFETY: `p` must be the seat returned by `bnfa_ctor` (a live `Box<AcBnfaMpse>`);
-/// passing any other pointer is UB. Null is tolerated (no-op).
-pub unsafe extern "C" fn bnfa_dtor(p: *mut c_void) {
-    unsafe {
-        if !p.is_null() {
-            drop(Box::from_raw(p as *mut AcBnfaMpse));
+/// SAFETY: `p` must be the seat returned by `bnfa_ctor` (a live `Box<dyn
+/// MpseBase>`); passing any other pointer is UB. `None` is tolerated (no-op).
+pub unsafe extern "C" fn bnfa_dtor(p: Option<*mut dyn MpseBase>) {
+    if let Some(ptr) = p {
+        unsafe {
+            drop(Box::from_raw(ptr));
         }
     }
 }

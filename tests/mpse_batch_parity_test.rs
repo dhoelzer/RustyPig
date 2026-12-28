@@ -97,6 +97,17 @@ fn md5_hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
+    /// P2p: a real FAT engine seat — a boxed `AcBnfaMpse` seated as
+    /// `Box<dyn MpseBase>` (the ground-faithful `Mpse*` mirror; the engine
+    /// is never dereferenced past the trait vtable). Each call mints a
+    /// DISTINCT allocation, so two seats compare unequal (identity law).
+    fn engine_seat() -> Option<*mut dyn snort3::framework::mpse::MpseBase> {
+        use snort3::search_engines::ac_bnfa::AcBnfaMpse;
+        let boxed: Box<dyn snort3::framework::mpse::MpseBase> =
+            Box::new(AcBnfaMpse::new(std::ptr::null()));
+        Some(Box::into_raw(boxed))
+    }
+
     #[test]
     fn ground_header_identity() {
         let ground_path = Path::new(ground_lit_1());
@@ -138,14 +149,14 @@ mod tests {
         // ground h:35-:36: normal_mpse = nullptr; offload_mpse = nullptr;
         // + the h:66-:67 NSDMI is_dup pair false.
         let g = MpseGroup::new();
-        assert!(g.get_normal_mpse().is_null());
-        assert!(g.get_offload_mpse().is_null());
+        assert!(g.get_normal_mpse().is_none());
+        assert!(g.get_offload_mpse().is_none());
         assert!(!g.normal_is_dup);
         assert!(!g.offload_is_dup);
         // the Default face is the same ctor (h:35-:36).
         let g2 = MpseGroup::default();
-        assert!(g2.normal_mpse.is_null());
-        assert!(g2.offload_mpse.is_null());
+        assert!(g2.normal_mpse.is_none());
+        assert!(g2.offload_mpse.is_none());
     }
 
     #[test]
@@ -154,10 +165,10 @@ mod tests {
         // ground h:38-:39: normal_mpse = normal; offload_mpse = nullptr;
         // (the is_dup pair rides the h:66-:67 NSDMI false — the ctor
         // body does NOT touch them).
-        let seat = 0x1234usize as *mut std::os::raw::c_void; // identity seat (never deref'd)
+        let seat = engine_seat(); // P2p: real FAT engine seat (Box<dyn MpseBase>)
         let g = MpseGroup::with_normal(seat);
         assert_eq!(g.get_normal_mpse(), seat);
-        assert!(g.get_offload_mpse() == seat, "h:52 fallback: offload null -> normal");
+        assert!(g.get_offload_mpse() == seat, "h:52 fallback: offload None -> normal");
         assert!(!g.normal_is_dup);
         assert!(!g.offload_is_dup);
     }
@@ -166,10 +177,10 @@ mod tests {
     fn mpse_group_get_offload_fallback_logic() {
         use snort3::framework::mpse_batch::MpseGroup;
         // ground h:51-:52: offload_mpse ? offload_mpse : normal_mpse.
-        let normal = 0xAAAAusize as *mut std::os::raw::c_void;
-        let offload = 0xBBBBusize as *mut std::os::raw::c_void;
+        let normal = engine_seat();
+        let offload = engine_seat();
         let mut g = MpseGroup::with_normal(normal);
-        // offload null -> normal returned (h:52).
+        // offload None -> normal returned (h:52).
         assert_eq!(g.get_offload_mpse(), normal);
         // offload set -> offload returned.
         g.offload_mpse = offload;
@@ -180,10 +191,10 @@ mod tests {
     fn mpse_group_can_fallback() {
         use snort3::framework::mpse_batch::MpseGroup;
         // ground h:60-:61: get_offload_mpse() != normal_mpse.
-        let normal = 0xAAAAusize as *mut std::os::raw::c_void;
-        let offload = 0xBBBBusize as *mut std::os::raw::c_void;
+        let normal = engine_seat();
+        let offload = engine_seat();
         let mut g = MpseGroup::with_normal(normal);
-        // offload null -> fallback returns normal -> can_fallback false.
+        // offload None -> fallback returns normal -> can_fallback false.
         assert!(!g.can_fallback());
         // distinct offload -> can_fallback true.
         g.offload_mpse = offload;
@@ -265,12 +276,12 @@ mod tests {
     fn mpse_batch_can_fallback_delegates_to_group() {
         use snort3::framework::mpse_batch::{MpseBatch, MpseBatchItem, MpseBatchKey, MpseGroup};
         // ground h:161-:164: items.begin()->second.so[0]->can_fallback().
-        let normal = 0xAAAAusize as *mut std::os::raw::c_void;
-        let offload = 0xBBBBusize as *mut std::os::raw::c_void;
+        let normal = engine_seat();
+        let offload = engine_seat();
         let group = MpseGroup::with_normal(normal);
         let seat = Box::into_raw(Box::new(group));
         let mut batch = MpseBatch::new();
-        // offload null -> group can_fallback false -> batch false.
+        // offload None -> group can_fallback false -> batch false.
         batch.items.insert(MpseBatchKey::new(0x1000, 4), MpseBatchItem::new(Some(seat)));
         assert!(!batch.can_fallback());
         // distinct offload -> group can_fallback true -> batch true.
@@ -316,9 +327,11 @@ mod tests {
     // U9c: the four MpseGroup::create_*_mpse factory legs (cc:86-:177).
     // The fixtures below are NULL-SEAT MpseApi records (every fn seat None —
     // the ground plugin registers the ones it has, mpse.h:141-:149); they
-    // exercise the CONTROL FLOW only. The legs stay functionally inert
-    // until a real engine registers (get_search_engine stub + no public
-    // plug_map registration face — cited in the source header block).
+    // exercise the CONTROL FLOW only. P2p: the create legs are LANDED
+    // (get_search_engine mpse_manager.rs:151-:190 + the cc:120/cc:169
+    // set_api legs); with the null-ctor fixture the engine seat folds to
+    // None, so the ground's true-returns still hold (the ground cc:94-:97
+    // / cc:165-:170 arms return true without a null-check).
     // =========================================================================
 
     /// A null-seat MpseApi fixture (the cc:114/cf:139-:140 api-seat shape).
@@ -352,7 +365,7 @@ mod tests {
         // normal_mpse = nullptr; return false.
         let mut g = MpseGroup::new();
         assert!(!g.create_normal_mpse_agent(std::ptr::null(), std::ptr::null(), std::ptr::null()));
-        assert!(g.get_normal_mpse().is_null());
+        assert!(g.get_normal_mpse().is_none());
     }
 
     #[test]
@@ -368,17 +381,18 @@ mod tests {
             &fp as *const FastPatternConfig,
             std::ptr::null(),
         ));
-        assert!(g.get_normal_mpse().is_null());
+        assert!(g.get_normal_mpse().is_none());
     }
 
     #[test]
     fn create_normal_mpse_agent_api_seat_true_arm() {
         use snort3::detection::fp_config::FastPatternConfig;
         use snort3::framework::mpse_batch::MpseGroup;
-        // cc:94-:97: search_api non-null -> get_search_engine (STUB,
-        // mpse_manager.rs:96-:107) -> the ground assigns the result and
-        // returns TRUE without a null-check (cc:96-:97); the stub seat is
-        // null, so normal_mpse stays null while the return is true.
+        // cc:94-:97: search_api non-null -> get_search_engine (LANDED,
+        // P2p, mpse_manager.rs:151-:190) -> the ground assigns the result
+        // and returns TRUE without a null-check (cc:96-:97); the null-ctor
+        // fixture folds the engine seat to None, so normal_mpse stays None
+        // while the return is true.
         let api = null_seat_api("ac_bnfa");
         let mut fp = FastPatternConfig::new();
         fp.search_api = api;
@@ -388,7 +402,7 @@ mod tests {
             &fp as *const FastPatternConfig,
             std::ptr::null(),
         ));
-        assert!(g.get_normal_mpse().is_null(), "the stub engine seat is null (cited)");
+        assert!(g.get_normal_mpse().is_none(), "the null-ctor fixture folds the engine seat to None (cited)");
     }
 
     #[test]
@@ -400,7 +414,7 @@ mod tests {
         // mpse_manager_parity_test.rs:216-:220); cc:123-:127 -> false.
         let mut g = MpseGroup::new();
         assert!(!g.create_normal_mpse_type(std::ptr::null(), std::ptr::null(), None));
-        assert!(g.get_normal_mpse().is_null());
+        assert!(g.get_normal_mpse().is_none());
         // cc:108-:109: fp non-null, get_search_method() null (no seat) ->
         // still the cc:112 default; same null api -> false.
         let fp = FastPatternConfig::new();
@@ -417,7 +431,7 @@ mod tests {
             std::ptr::null(),
             Some("ac_bnfa"),
         ));
-        assert!(g3.get_normal_mpse().is_null());
+        assert!(g3.get_normal_mpse().is_none());
     }
 
     #[test]
@@ -427,7 +441,7 @@ mod tests {
         // cc:136-:140: fp null -> both apis null -> cc:147-:151 false.
         let mut g = MpseGroup::new();
         assert!(!g.create_offload_mpse_agent(std::ptr::null(), std::ptr::null(), std::ptr::null()));
-        assert!(g.get_offload_mpse().is_null());
+        assert!(g.get_offload_mpse().is_none());
         // cc:142: offload null -> guard false -> false (the h:46-:50
         // fallback-ladder arm: only the normal engine exists).
         let api = null_seat_api("ac_bnfa");
@@ -447,8 +461,9 @@ mod tests {
             &fp as *const FastPatternConfig,
             std::ptr::null(),
         ));
-        // cc:142-:145: DISTINCT offload api -> the get_search_engine stub
-        // arm: ground assigns + returns true (no null-check); stub seat null.
+        // cc:142-:145: DISTINCT offload api -> get_search_engine (LANDED,
+        // P2p); the null-ctor fixture folds the seat to None, the ground-
+        // shaped return stays true (no null-check, cc:144-:145).
         let api2 = null_seat_api("ac_full");
         fp.offload_search_api = api2;
         let mut g4 = MpseGroup::new();
@@ -457,7 +472,7 @@ mod tests {
             &fp as *const FastPatternConfig,
             std::ptr::null(),
         ));
-        assert!(g4.get_offload_mpse().is_null(), "the stub engine seat is null (cited)");
+        assert!(g4.get_offload_mpse().is_none(), "the null-ctor fixture folds the engine seat to None (cited)");
     }
 
     #[test]
@@ -478,13 +493,13 @@ mod tests {
         let mut g3 = MpseGroup::new();
         assert!(!g3.create_offload_mpse_sc(std::ptr::null(), &fp as *const FastPatternConfig));
         // cc:165-:170: DISTINCT offload api -> get_module (null until
-        // loaded) + the ctor seat is None -> the cited inert arm nulls the
-        // seat while the ground-shaped return is true (cc:170).
+        // loaded) + the ctor seat is None -> the inert arm leaves the
+        // seat None while the ground-shaped return is true (cc:170).
         let api2 = null_seat_api("ac_full");
         fp.offload_search_api = api2;
         let mut g4 = MpseGroup::new();
         assert!(g4.create_offload_mpse_sc(std::ptr::null(), &fp as *const FastPatternConfig));
-        assert!(g4.get_offload_mpse().is_null(), "ctor seat None -> inert seat (cited)");
+        assert!(g4.get_offload_mpse().is_none(), "ctor seat None -> inert seat (cited)");
     }
 
     #[test]

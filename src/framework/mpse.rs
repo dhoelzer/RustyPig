@@ -136,17 +136,30 @@ pub type MpseOptFunc = unsafe extern "C" fn(*mut SnortConfig);
 pub type MpseExeFunc = unsafe extern "C" fn();
 
 /// mpse.h :126 — `typedef Mpse* (*MpseNewFunc)(const SnortConfig*,
-/// class Module*, const MpseAgent*);`. The C `Mpse*` return folds to
-/// `*mut c_void` until the concrete-engine (U9b) legs land the dyn seat
-/// (the `Mpse` base is a trait here — h:47 `class SO_PUBLIC Mpse` is only
-/// ever subclassed; the ctor is protected, h:114-:115). `Module*` rides
-/// `*const Module` (module.rs:276 landing); `MpseAgent*` rides
-/// `*const MpseAgent` (search_common.rs:81 landing).
-pub type MpseNewFunc = unsafe extern "C" fn(*const SnortConfig, *const Module, *const MpseAgent) -> *mut c_void;
+/// class Module*, const MpseAgent*);`.
+///
+/// P2p: the C `Mpse*` return now rides the FAT engine seat `Option<*mut dyn
+/// MpseBase>` — the direct Rust mirror of the C++ vtable (mpse.h:47
+/// `class SO_PUBLIC Mpse` is a concrete base whose `set_api`/`get_api` are
+/// non-virtual inline accessors over the private `api` member, mpse.h:111-
+/// :112/:120). The `Option` null arm is the house nullable-fat seat (the
+/// ground `MpseNewFunc` may return null on OOM, and a raw null `*mut dyn`
+/// is UB — its vtable must be non-null). `MpseBase` is OBJECT-SAFE (all 16
+/// methods are `&self`/`&mut self`, no generics, no `Self` returns —
+/// framework/mpse.rs:222), so the seat object-dispatches `set_api`/`get_api`
+/// with NO concrete downcast. `Module*` rides `*const Module` (module.rs:276
+/// landing); `MpseAgent*` rides `*const MpseAgent` (search_common.rs:81
+/// landing).
+pub type MpseNewFunc = unsafe extern "C" fn(
+    *const SnortConfig,
+    *const Module,
+    *const MpseAgent,
+) -> Option<*mut dyn MpseBase>;
 
 /// mpse.h :127 — `typedef void (*MpseDelFunc)(Mpse*);` (the `Mpse*` arm
-/// folds to `*mut c_void`, the MpseNewFunc cite).
-pub type MpseDelFunc = unsafe extern "C" fn(*mut c_void);
+/// folds to the FAT engine seat `Option<*mut dyn MpseBase>`, the MpseNewFunc
+/// cite — P2p).
+pub type MpseDelFunc = unsafe extern "C" fn(Option<*mut dyn MpseBase>);
 
 /// mpse.h :129 — `typedef Mpse::MpseRespType (*MpsePollFunc)(MpseBatch*&,
 /// Mpse::MpseType);`. The `MpseBatch*&` ref-to-pointer arm folds to
@@ -180,8 +193,13 @@ pub struct MpseApi {
     /// h:144 `MpseExeFunc stop;` (mpse_manager.cc:102-:107 call-through).
     pub stop: Option<MpseExeFunc>,
     /// h:145 `MpseNewFunc ctor;` (mpse_manager.cc:56-:63 call-through).
+    /// P2p: the seat returns the FAT engine `Option<*mut dyn MpseBase>`
+    /// (the MpseNewFunc cite, mpse.rs:138) — object-dispatchable, no
+    /// concrete downcast.
     pub ctor: Option<MpseNewFunc>,
     /// h:146 `MpseDelFunc dtor;` (mpse_manager.cc:65-:69 call-through).
+    /// P2p: the seat takes the FAT engine `Option<*mut dyn MpseBase>`
+    /// (the MpseDelFunc cite, mpse.rs:160).
     pub dtor: Option<MpseDelFunc>,
     /// h:147 `MpseExeFunc init;` (mpse_manager.cc:46-:54 call-through).
     pub init: Option<MpseExeFunc>,

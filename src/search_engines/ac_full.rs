@@ -437,34 +437,34 @@ impl MpseBase for AcfMpse {
 
 /// cc:147-:151 `static Mpse* acf_ctor(const SnortConfig*, class Module*, const
 /// MpseAgent* agent) { return new AcfMpse(agent); }`. The C `Mpse*` return folds
-/// to `*mut c_void` (framework/mpse.rs:145 `MpseNewFunc` cite); the Rust ctor
-/// boxes the `AcfMpse` and erases it to the C-void seat. `acf_dtor` casts back
-/// and drops — the per-engine registration pairs ctor/dtor on the SAME record
-/// (`acf_api`), so the cast-back is type-sound.
+/// to the FAT engine seat `Option<*mut dyn MpseBase>` (the MpseNewFunc cite,
+/// framework/mpse.rs:153); the Rust ctor boxes the `AcfMpse` and coerces it
+/// to the trait-object seat. `acf_dtor` drops the box — the per-engine
+/// registration pairs ctor/dtor on the SAME record (`acf_api`).
 ///
-/// SAFETY: the returned seat is a live `Box<AcfMpse>` erased to `*mut c_void`;
-/// it MUST be released exactly once via `acf_dtor` (the record pairs them).
+/// SAFETY: the returned seat is a live `Box<dyn MpseBase>`; it MUST be
+/// released exactly once via `acf_dtor` (the record pairs them).
 pub unsafe extern "C" fn acf_ctor(
     _sc: *const SnortConfig,
     _module: *const Module,
     agent: *const MpseAgent,
-) -> *mut c_void {
+) -> Option<*mut dyn MpseBase> {
     unsafe {
         let mpse = AcfMpse::new(agent);
-        Box::into_raw(Box::new(mpse)) as *mut c_void
+        let boxed: Box<dyn MpseBase> = Box::new(mpse);
+        Some(Box::into_raw(boxed))
     }
 }
 
-/// cc:153-:156 `static void acf_dtor(Mpse* p) { delete p; }`. The `Mpse*` seat
-/// folds back to the boxed `AcfMpse` and is dropped (the ctor/dtor pairing on
-/// `acf_api` makes the cast type-sound).
+/// cc:153-:156 `static void acf_dtor(Mpse* p) { delete p; }`. The FAT engine
+/// seat is dropped via `Box::from_raw` (the ctor/dtor pairing on `acf_api`).
 ///
-/// SAFETY: `p` must be the seat returned by `acf_ctor` (a live `Box<AcfMpse>`);
-/// passing any other pointer is UB. Null is tolerated (no-op).
-pub unsafe extern "C" fn acf_dtor(p: *mut c_void) {
-    unsafe {
-        if !p.is_null() {
-            drop(Box::from_raw(p as *mut AcfMpse));
+/// SAFETY: `p` must be the seat returned by `acf_ctor` (a live `Box<dyn
+/// MpseBase>`); passing any other pointer is UB. `None` is tolerated (no-op).
+pub unsafe extern "C" fn acf_dtor(p: Option<*mut dyn MpseBase>) {
+    if let Some(ptr) = p {
+        unsafe {
+            drop(Box::from_raw(ptr));
         }
     }
 }

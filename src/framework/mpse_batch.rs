@@ -14,12 +14,14 @@
 //!
 //! HOUSE FOLDS (measured, never guessed):
 //! - `Mpse*` (h:64-:65 public members, h:43/:51 getters, cc:75/:81 delete
-//!   legs) folds to the U9a raw-ptr seat `*mut c_void`: mpse.rs
-//!   `MpseNewFunc`/`MpseDelFunc` document the SAME fold ("The C `Mpse*`
-//!   return folds to `*mut c_void`"), and mpse_manager.rs
-//!   `delete_search_engine(_mpse: *mut c_void)` (mpse_manager.rs:88) is
-//!   the seat the ground dtor legs call (cc:75/:81). No dereference ever
-//!   happens in this file — the pointers are IDENTITY seats only.
+//!   legs) folds to the P2p FAT engine seat `Option<*mut dyn MpseBase>`:
+//!   mpse.rs `MpseNewFunc`/`MpseDelFunc` carry the SAME seat type, and
+//!   mpse_manager.rs `delete_search_engine(eng: Option<*mut dyn
+//!   MpseBase>)` (P2p, ground mpse_manager.cc:65-:69 get_api + dtor leg)
+//!   is the face the ground dtor legs call (cc:75/:81). The FAT seat
+//!   carries the `MpseBase` vtable, so `set_api`/`get_api` (the ground's
+//!   non-virtual inline accessors, mpse.h:111-:112) are object-dispatchable
+//!   with no concrete downcast; the C `Mpse*` nullptr arm is `None`.
 //! - `MpseMatch mf` (h:113) rides the LANDED raw fn-pointer typedef
 //!   search_common.rs:100-:101 (`Option<MpseMatch>` — `None` is the
 //!   faithful null arm, the U9a MpseApi-seat posture; the ground leaves
@@ -74,13 +76,14 @@
 //! both getters are landed on `FastPatternConfig` (detection/fp_config.rs:72
 //! /:78, U35) — the U9b child confused them with the i32-only
 //! `FastPatternConfigFace` (snort_configp.rs:732-:735), the wrong home.
-//! The REAL gaps (and why the legs land CONTROL-FLOW-ONLY, functionally
-//! inert): `MpseManager::get_search_engine` is a stub returning null
-//! (mpse_manager.rs:96-:107; ground mpse_manager.cc:56-:63 =
-//! get_module(api->base.name) + api->ctor(sc, mod, agent) + eng->set_api(api)),
-//! the `MpseApi` ctor seat is `None` until a plugin registers (mpse.rs:183),
-//! and there is NO public registration face into the plug_map. No concrete
-//! engine lands (scope: no acsmx2/ac_full/ac_bnfa, no SearchTool wiring).
+//! P2p UPDATE — the legs are NO LONGER control-flow-only:
+//! `MpseManager::get_search_engine` is landed (P2p, mpse_manager.rs:151-
+//! :190; ground mpse_manager.cc:56-:63 = get_module(api->base.name) +
+//! api->ctor(sc, mod, agent) + eng->set_api(api)); the `MpseApi` ctor
+//! seat is `Option<MpseNewFunc>` returning the FAT engine seat
+//! `Option<*mut dyn MpseBase>` (mpse.rs `MpseNewFunc` cite) and is `None`
+//! until a plugin registers. The cc:120 / cc:169 `set_api` legs below are
+//! LANDED via trait dispatch (P2p).
 //!
 //!
 //! LANDED LEGS (self-contained):
@@ -124,9 +127,10 @@
 //!   (the C would UB — the Rust `and_then` chain is the null-safe
 //!   twin, cited).
 //!
-//! NO unsafe beyond the raw-ptr identity seats above (nothing in this
-//! file dereferences a `Mpse*` seat — the delete legs hand the seat to
-//! `MpseManager::delete_search_engine`, the U9a seat law).
+//! P2p unsafe surface: the four create legs deref the FAT engine seat to
+//! land the ground cc:120 / cc:169 `set_api` legs (trait dispatch on
+//! `MpseBase`); the delete legs hand the seat to
+//! `MpseManager::delete_search_engine` (landed, get_api + dtor).
 
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
@@ -134,23 +138,22 @@ use std::os::raw::c_void;
 
 use crate::detection::fp_config::FastPatternConfig;
 use crate::framework::module::Module;
-use crate::framework::mpse::{MpseApi, MpseRespType};
+use crate::framework::mpse::{MpseApi, MpseBase, MpseRespType};
 use crate::main::snort_configp::SnortConfig;
 use crate::managers::mpse_manager::MpseManager;
 use crate::search_engines::search_common::{MpseAgent, MpseMatch};
 
 /// `MpseGroup` (mpse_batch.h :32-:68).
 ///
-/// The C `Mpse*` seats (h:64-:65) ride the U9a `*mut c_void` raw-ptr
-/// fold (the mpse.rs `MpseNewFunc`/`MpseDelFunc` cite + the
-/// mpse_manager.rs:88 `delete_search_engine(*mut c_void)` seat). The
-/// `*_is_dup` NSDMI pair (h:66-:67 `= false`) rides the `Default`
-/// derive exactly.
+/// The C `Mpse*` seats (h:64-:65) ride the P2p FAT engine seat
+/// `Option<*mut dyn MpseBase>` (the mpse.rs `MpseNewFunc`/`MpseDelFunc`
+/// seat type + the landed `delete_search_engine` face). The `*_is_dup`
+/// NSDMI pair (h:66-:67 `= false`) rides the `Default` derive exactly.
 pub struct MpseGroup {
-    /// h:64 `Mpse* normal_mpse;` (the ctor h:36 nulls it).
-    pub normal_mpse: *mut c_void,
-    /// h:65 `Mpse* offload_mpse;` (the ctor h:36 nulls it).
-    pub offload_mpse: *mut c_void,
+    /// h:64 `Mpse* normal_mpse;` (the ctor h:36 nulls it -> `None`).
+    pub normal_mpse: Option<*mut dyn MpseBase>,
+    /// h:65 `Mpse* offload_mpse;` (the ctor h:36 nulls it -> `None`).
+    pub offload_mpse: Option<*mut dyn MpseBase>,
     /// h:66 `bool normal_is_dup = false;` (NSDMI).
     pub normal_is_dup: bool,
     /// h:67 `bool offload_is_dup = false;` (NSDMI).
@@ -162,8 +165,8 @@ impl Default for MpseGroup {
     /// nullptr; }` — the is_dup pair rides the h:66-:67 NSDMI (false).
     fn default() -> Self {
         Self {
-            normal_mpse: std::ptr::null_mut(),
-            offload_mpse: std::ptr::null_mut(),
+            normal_mpse: None,
+            offload_mpse: None,
             normal_is_dup: false,
             offload_is_dup: false,
         }
@@ -179,18 +182,23 @@ impl MpseGroup {
     /// h:38-:39: `MpseGroup(Mpse* normal) { normal_mpse = normal;
     /// offload_mpse = nullptr; }` — the is_dup pair rides the h:66-:67
     /// NSDMI (false; the C ctor body does NOT touch them).
-    pub fn with_normal(normal: *mut c_void) -> Self {
+    ///
+    /// P2p: the `Mpse*` arm is the FAT engine seat `Option<*mut dyn
+    /// MpseBase>` (the mpse.rs `MpseNewFunc` cite above) — the C `Mpse*`
+    /// null arm is `None`, and the seat only ever rides identity (the
+    /// delete leg hands it to `MpseManager::delete_search_engine`).
+    pub fn with_normal(normal: Option<*mut dyn MpseBase>) -> Self {
         Self {
             normal_mpse: normal,
-            offload_mpse: std::ptr::null_mut(),
+            offload_mpse: None,
             normal_is_dup: false,
             offload_is_dup: false,
         }
     }
 
     /// h:43-:44: `Mpse* get_normal_mpse() const { return normal_mpse;
-    /// }`.
-    pub fn get_normal_mpse(&self) -> *mut c_void {
+    /// }`. P2p: the C `Mpse*` nullptr arm is the `Option` seat's `None`.
+    pub fn get_normal_mpse(&self) -> Option<*mut dyn MpseBase> {
         self.normal_mpse
     }
 
@@ -198,9 +206,11 @@ impl MpseGroup {
     /// ? offload_mpse : normal_mpse; }` — the offload-search_api
     /// fallback ladder (the h:46-:50 comment: when the offload api ==
     /// the normal api only the normal mpse is created, so the offload
-    /// request returns the normal seat).
-    pub fn get_offload_mpse(&self) -> *mut c_void {
-        if !self.offload_mpse.is_null() {
+    /// request returns the normal seat). P2p: the C ternary null test
+    /// is the `Option` seat's `is_some()` (the mpse.rs MpseNewFunc
+    /// cite above — a raw fat `*mut dyn` cannot hold null).
+    pub fn get_offload_mpse(&self) -> Option<*mut dyn MpseBase> {
+        if self.offload_mpse.is_some() {
             self.offload_mpse
         } else {
             self.normal_mpse
@@ -208,7 +218,9 @@ impl MpseGroup {
     }
 
     /// h:60-:61: `inline bool can_fallback() const { return
-    /// get_offload_mpse() != normal_mpse; }`.
+    /// get_offload_mpse() != normal_mpse; }`. P2p: the `!=` is the
+    /// `Option<*mut dyn MpseBase>` seat's `PartialEq` (data-ptr + vtable
+    /// metadata — the raw-pointer identity compare, NOT a pointee eq).
     pub fn can_fallback(&self) -> bool {
         self.get_offload_mpse() != self.normal_mpse
     }
@@ -225,10 +237,11 @@ impl MpseGroup {
     ///   getter EXISTS (fp_config.rs:72, U35); null seat = documented
     ///   no-op path (plugins unregistered → cc:99-:103 else-arm, false).
     /// - cc:96 `normal_mpse = MpseManager::get_search_engine(sc, search_api,
-    ///   agent)` — STUB (mpse_manager.rs:96-:107, ground mpse_manager.cc:56-63)
-    ///   → null until a search-engine plugin registers. The ground assigns
-    ///   the result and returns true WITHOUT a null-check (cc:96-:97) — the
-    ///   seat law folds that to a plain assignment (null is a valid seat).
+    ///   agent)` — LANDED (P2p, mpse_manager.rs:151-:190, ground
+    ///   mpse_manager.cc:56-:63; the ctor/set_api legs ride the manager).
+    ///   The seat is `None` until a search-engine plugin registers. The
+    ///   ground assigns the result and returns true WITHOUT a null-check
+    ///   (cc:96-:97) — the seat law folds that to a plain assignment.
     pub fn create_normal_mpse_agent(
         &mut self,
         sc: *const c_void,
@@ -246,10 +259,10 @@ impl MpseGroup {
                 sc,
                 search_api as *const c_void,
                 agent as *const c_void,
-            ); // cc:96 (stub → null; set_api/ctor legs ride the stub)
+            ); // cc:96 (landed; None until a plugin registers)
             true // cc:97
         } else {
-            self.normal_mpse = std::ptr::null_mut(); // cc:101
+            self.normal_mpse = None; // cc:101
             false // cc:102
         }
     }
@@ -272,11 +285,12 @@ impl MpseGroup {
     ///   base.name)` (cc:118; plugin_manager.rs:604, ground
     ///   plugin_manager.cc:987-:1001 — null when the plugin isn't loaded)
     ///   then `search_api->ctor(sc, mod, nullptr)` (cc:119 — the ctor fn
-    ///   seat mpse.rs:183 is `None` until a plugin registers: the null-slot
-    ///   posture of mpse_manager.rs:78-:80 rides here as a cited no-op) and
-    ///   `normal_mpse->set_api(search_api)` (cc:120 — NO deref face exists
-    ///   on the U9a `*mut c_void` identity seat; cited no-op). The legs
-    ///   therefore stay functionally inert until a real engine registers.
+    ///   seat is `None` until a plugin registers) and
+    ///   `normal_mpse->set_api(search_api)` (cc:120 — LANDED (P2p): the
+    ///   FAT engine seat carries the `MpseBase` vtable, so the ground's
+    ///   non-virtual inline accessor (mpse.h:111) is called via trait
+    ///   dispatch — no concrete downcast). The legs stay functionally
+    ///   inert until a real engine registers (ctor seat `None`).
     pub fn create_normal_mpse_type(
         &mut self,
         sc: *const c_void,
@@ -302,18 +316,23 @@ impl MpseGroup {
                 // SAFETY: ctor non-None (just matched); the ctor builds the
                 // engine from its own plugin state; sc/m ride as identity
                 // seats (never dereferenced here).
-                unsafe {
-                    self.normal_mpse =
-                        ctor(sc as *const SnortConfig, m as *const Module, std::ptr::null());
+                let seat = unsafe {
+                    ctor(sc as *const SnortConfig, m as *const Module, std::ptr::null())
+                };
+                // cc:120: normal_mpse->set_api(search_api) — LANDED (P2p):
+                // trait dispatch on the FAT seat (ground mpse.h:111).
+                // SAFETY: `seat` is the live Box<dyn MpseBase> the ctor seat
+                // just minted; set_api writes the engine's private api member.
+                if let Some(eng) = seat {
+                    unsafe { (*eng).set_api(search_api) };
                 }
-                // cc:120 set_api: no deref face on the *mut c_void seat —
-                // cited no-op (the stub get_search_engine folds it too).
+                self.normal_mpse = seat;
             } else {
-                self.normal_mpse = std::ptr::null_mut(); // ctor seat None → inert (cited)
+                self.normal_mpse = None; // ctor seat None -> inert (cited)
             }
             true // cc:121
         } else {
-            self.normal_mpse = std::ptr::null_mut(); // cc:125
+            self.normal_mpse = None; // cc:125
             false // cc:126
         }
     }
@@ -330,8 +349,8 @@ impl MpseGroup {
     ///   the normal api (the h:46-:50 fallback ladder: when they're equal
     ///   only the normal engine exists);
     /// - cc:144 `offload_mpse = MpseManager::get_search_engine(sc,
-    ///   offload_search_api, agent)` — STUB (mpse_manager.rs:96-:107) →
-    ///   null until a plugin registers.
+    ///   offload_search_api, agent)` — LANDED (P2p, mpse_manager.rs:151-
+    ///   :190); the seat is `None` until a plugin registers.
     pub fn create_offload_mpse_agent(
         &mut self,
         sc: *const c_void,
@@ -351,10 +370,10 @@ impl MpseGroup {
                 sc,
                 offload_search_api as *const c_void,
                 agent as *const c_void,
-            ); // cc:144 (stub → null)
+            ); // cc:144 (landed; None until a plugin registers)
             true // cc:145
         } else {
-            self.offload_mpse = std::ptr::null_mut(); // cc:149
+            self.offload_mpse = None; // cc:149
             false // cc:150
         }
     }
@@ -369,9 +388,10 @@ impl MpseGroup {
     /// - cc:165 the same distinct-api guard as cc:142;
     /// - cc:167-:169 the true-arm: `PluginManager::get_module(offload_
     ///   search_api->base.name)` (null until loaded) + `offload_search_api->
-    ///   ctor(sc, mod, nullptr)` (ctor seat mpse.rs:183 `None` → cited
-    ///   no-op) + `set_api` (no deref face → cited no-op). Inert until a
-    ///   real engine registers.
+    ///   ctor(sc, mod, nullptr)` (ctor seat `None` until a plugin registers)
+    ///   + `set_api` (LANDED (P2p): trait dispatch on the FAT engine seat,
+    ///   ground mpse.h:111 — the ground calls ctor DIRECTLY at cc:168, not
+    ///   via get_search_engine). Inert until a real engine registers.
     pub fn create_offload_mpse_sc(&mut self, sc: *const c_void, fp: *const FastPatternConfig) -> bool {
         let mut search_api: *const MpseApi = std::ptr::null(); // cc:156
         let mut offload_search_api: *const MpseApi = std::ptr::null(); // cc:157
@@ -385,21 +405,27 @@ impl MpseGroup {
             let name = unsafe { (*offload_search_api).base.name }.unwrap_or(""); // cc:167 base.name seat
             let m = crate::managers::plugin_manager::PluginManager::get_module(name); // cc:167 (null until loaded)
             if let Some(ctor) = unsafe { (*offload_search_api).ctor } {
-                // cc:168: Mpse* ctor(sc, mod, nullptr) — fn-pointer call-through
-                // rides the Option seat (null-slot posture).
+                // cc:168: Mpse* ctor(sc, mod, nullptr) — fn-pointer
+                // call-through rides the Option seat (null-slot posture).
                 // SAFETY: ctor non-None (just matched); sc/m ride as
                 // identity seats (never dereferenced here).
-                unsafe {
-                    self.offload_mpse =
-                        ctor(sc as *const SnortConfig, m as *const Module, std::ptr::null());
+                let seat = unsafe {
+                    ctor(sc as *const SnortConfig, m as *const Module, std::ptr::null())
+                };
+                // cc:169: offload_mpse->set_api(offload_search_api) — LANDED
+                // (P2p): trait dispatch on the FAT seat (ground mpse.h:111).
+                // SAFETY: `seat` is the live Box<dyn MpseBase> the ctor seat
+                // just minted; set_api writes the engine's private api member.
+                if let Some(eng) = seat {
+                    unsafe { (*eng).set_api(offload_search_api) };
                 }
-                // cc:169 set_api: no deref face on the *mut c_void seat — cited no-op.
+                self.offload_mpse = seat;
             } else {
-                self.offload_mpse = std::ptr::null_mut(); // ctor seat None → inert (cited)
+                self.offload_mpse = None; // ctor seat None -> inert (cited)
             }
             true // cc:170
         } else {
-            self.offload_mpse = std::ptr::null_mut(); // cc:174
+            self.offload_mpse = None; // cc:174
             false // cc:175
         }
     }
@@ -408,28 +434,23 @@ impl MpseGroup {
 impl Drop for MpseGroup {
     /// cc:70-:84: `~MpseGroup()` — per seat: `if (mpse) { if (!is_dup)
     /// MpseManager::delete_search_engine(mpse); mpse = nullptr; }`.
-    /// The delete call hands the U9a `*mut c_void` seat to the landed
-    /// manager face (mpse_manager.rs:88); NO dereference happens here.
+    /// The delete call hands the P2p FAT engine seat to the landed manager
+    /// face (mpse_manager.rs:117, ground mpse_manager.cc:65-:69: get_api +
+    /// api->dtor); NO dereference happens here.
     fn drop(&mut self) {
         // cc:72-:77 the normal seat.
-        if !self.normal_mpse.is_null() {
+        if self.normal_mpse.is_some() {
             if !self.normal_is_dup {
-                // SAFETY (identity-seat law): the seat is the U9a
-                // Mpse* fold; delete_search_engine is the landed ground
-                // face (mpse_manager.cc:65-:69 api->dtor leg). The
-                // manager face is the landed U9a seat (mpse_manager.rs:
-                // :88-:93), so nothing dereferences the seat here; the
-                // delete-guard shape is verbatim cc:74-:75.
                 MpseManager::delete_search_engine(self.normal_mpse);
             }
-            self.normal_mpse = std::ptr::null_mut(); // cc:76
+            self.normal_mpse = None; // cc:76
         }
         // cc:78-:83 the offload seat.
-        if !self.offload_mpse.is_null() {
+        if self.offload_mpse.is_some() {
             if !self.offload_is_dup {
                 MpseManager::delete_search_engine(self.offload_mpse);
             }
-            self.offload_mpse = std::ptr::null_mut(); // cc:82
+            self.offload_mpse = None; // cc:82
         }
     }
 }

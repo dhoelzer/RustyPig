@@ -21,14 +21,22 @@
 //!
 //! P2o: landed the ground-shaped call-throughs — `get_search_api`'s
 //! `api->init()` leg (cc:50-51), `get_search_engine`'s
-//! `get_module`/`ctor`/`set_api` leg (cc:56-63), and the guarded
+//! `get_module`/`ctor` legs (cc:56-63), and the guarded
 //! `activate`/`setup`/`start`/`stop` call-throughs (cc:81-107).
-//! `delete_search_engine` stays a cited stub (the `eng->get_api()` leg
-//! needs the api back from an erased `*mut c_void` seat — see its cite).
+//!
+//! P2p: the engine-vtable unit — the engine seat is the FAT
+//! `Option<*mut dyn MpseBase>` (the Rust mirror of the C++ vtable) instead
+//! of the erased `*mut c_void`, so `MpseBase::set_api`/`get_api`
+//! (mpse.h:111-:112, the non-virtual inline accessors over the private
+//! `api` member h:120) are object-dispatchable with NO concrete downcast
+//! and NO new dependency direction (the manager only ever sees the
+//! `MpseBase` trait). `get_search_engine`'s `eng->set_api(api)` leg (cc:61)
+//! and `delete_search_engine`'s `eng->get_api()`/`api->dtor(eng)` leg
+//! (cc:65-:69) now LAND.
 
 use std::os::raw::c_void;
 use crate::framework::module::Module;
-use crate::framework::mpse::{MpseApi, MPSE_ASYNC, MPSE_REGEX, MPSE_MTBLD};
+use crate::framework::mpse::{MpseApi, MpseBase, MPSE_ASYNC, MPSE_REGEX, MPSE_MTBLD};
 use crate::managers::plug_interface::PlugInterface;
 use crate::managers::plugin_manager::PluginManager;
 use crate::main::snort_configp::SnortConfig;
@@ -96,46 +104,57 @@ impl MpseManager {
     /// Ground: mpse_manager.cc:65-69
     /// Calls api->dtor(eng).
     ///
-    /// P2o: stays a CITED STUB. The ground leg is
-    /// `const MpseApi* api = eng->get_api(); api->dtor(eng);` — but the
-    /// engine arrives here as an erased `*mut c_void` seat (the U9a fold),
-    /// and the generic `MpseBase` trait (framework/mpse.rs:222) is not
-    /// object-dispatchable through a raw seat: calling `get_api()` would
-    /// require a concrete downcast (AcBnfaMpse etc.), which would make the
-    /// manager depend on the concrete engines — the wrong direction and a
-    /// fabricated type law. The dtor leg lands with the engine-vtable unit.
-    pub fn delete_search_engine(_mpse: *mut c_void) {
-        // Ground: const MpseApi* api = eng->get_api(); api->dtor(eng);
-        // CITED STUB (P2o): the eng->get_api() leg is unreachable from an
-        // erased seat without fabricating a downcast (see the cite above).
+    /// P2p: the dtor leg LANDS. The engine seat is the FAT
+    /// `Option<*mut dyn MpseBase>` (the Rust mirror of the C++ vtable), so
+    /// `MpseBase::get_api()` (mpse.h:112) is object-dispatchable through
+    /// the trait vtable with no concrete downcast — the manager never
+    /// depends on the concrete engines. Ground:
+    /// `const MpseApi* api = eng->get_api(); api->dtor(eng);` (cc:66-:67).
+    /// The ground has no null-guards here; the Rust face rides the house
+    /// `is_null()` guard posture (the U34 header block) — a null seat, a
+    /// null api, or a null dtor seat all fold to a no-op (the ground would
+    /// deref null).
+    pub fn delete_search_engine(eng: Option<*mut dyn MpseBase>) {
+        if let Some(e) = eng {
+            // SAFETY: `e` is the live engine seat. `get_api()` reads the
+            // private `api` member the ctor/`set_api` stored (mpse.h:112/
+            // :120); the dtor leg rides the api's `dtor` seat, which frees
+            // the boxed engine (the `acf_dtor`/`bnfa_dtor` pair).
+            unsafe {
+                let api = (*e).get_api();
+                if !api.is_null() {
+                    if let Some(dtor) = (*api).dtor {
+                        dtor(Some(e));
+                    }
+                }
+            }
+        }
     }
 
     /// `get_search_engine` (mpse_manager.h:44-45).
     /// Ground: mpse_manager.cc:56-63
     /// Creates a new search engine via api->ctor.
     ///
-    /// P2o: the `get_module(api->base.name)` and `api->ctor(sc, mod, agent)`
-    /// legs land (plugin_manager.rs:604 `get_module`; the ctor seat is the
-    /// `MpseNewFunc` typedef, framework/mpse.rs:145). The `eng->set_api(api)`
-    /// leg stays a CITED NO-OP: the engine returns as an erased
-    /// `*mut c_void`, and `MpseBase::set_api` (framework/mpse.rs:314) is
-    /// generic-trait dispatch — reaching it would require a concrete
-    /// downcast in the manager (a fabricated type law; the manager must
-    /// not depend on the concrete engines). The ctor leg is load-bearing;
-    /// the engine is never driven end-to-end yet, so the seat law stands.
+    /// P2p: the `get_module(api->base.name)` (plugin_manager.rs:604),
+    /// `api->ctor(sc, mod, agent)` (the `MpseNewFunc` seat, framework/
+    /// mpse.rs:153) AND `eng->set_api(api)` (cc:61) legs ALL land. The
+    /// ctor returns the FAT engine seat `Option<*mut dyn MpseBase>`, so
+    /// `MpseBase::set_api` (framework/mpse.rs:332) is object-dispatchable
+    /// through the trait vtable — no concrete downcast, and the manager
+    /// never depends on the concrete engines.
     ///
     /// The ground has no null-guards here (it derefs `api` and calls the
     /// ctor unconditionally, cc:59-:61); the Rust face rides the house
     /// `is_null()` guard posture (the release-build guard, cited per the
-    /// U34 header block) — null api / null name / null ctor seat all fold
-    /// to a null engine, the ground's own null-arm result.
+    /// U34 header block) — null api / null name / null ctor seat / a null
+    /// ctor result all fold to `None`, the ground's own null-arm result.
     pub fn get_search_engine(
         sc: *const c_void,
         api: *const c_void,
         agent: *const c_void,
-    ) -> *mut c_void {
+    ) -> Option<*mut dyn MpseBase> {
         if api.is_null() {
-            return std::ptr::null_mut();
+            return None;
         }
         // SAFETY: `api` is non-null and is a valid `&MpseApi` (the seat
         // law: the caller — e.g. mpse_batch.rs:245 — vends the seat from
@@ -145,30 +164,29 @@ impl MpseManager {
             let api_ref = &*(api as *const MpseApi);
             let name = match api_ref.base.name {
                 Some(n) => n,
-                None => return std::ptr::null_mut(),
+                None => return None,
             };
             let module = PluginManager::get_module(name);
             // Ground cc:60: Mpse* eng = api->ctor(sc, mod, agent);
             let ctor = match api_ref.ctor {
                 Some(c) => c,
-                None => return std::ptr::null_mut(),
+                None => return None,
             };
             let eng = ctor(
                 sc as *const SnortConfig,
                 module as *const Module,
                 agent as *const MpseAgent,
             );
-            if eng.is_null() {
-                return std::ptr::null_mut();
+            // Ground cc:61: eng->set_api(api); — P2p: the FAT seat makes
+            // this object-dispatchable (no concrete downcast). `api` is the
+            // non-null MpseApi the caller vends; set_api stores it on the
+            // engine (mpse.h:111-:112).
+            if let Some(e) = eng {
+                (*e).set_api(api as *const MpseApi);
+                Some(e)
+            } else {
+                None
             }
-            // Ground cc:61: eng->set_api(api); — CITED NO-OP (P2o): the
-            // engine seat is erased `*mut c_void`; `MpseBase::set_api`
-            // (framework/mpse.rs:314, implemented on AcBnfaMpse at
-            // ac_bnfa.rs:451) needs concrete downcast dispatch, which the
-            // manager cannot do without fabricating a type law. The ctor
-            // leg is the load-bearing one; the engine is never driven
-            // end-to-end yet.
-            eng
         }
     }
 
