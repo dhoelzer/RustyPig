@@ -700,7 +700,13 @@ fn t10_own_token_zero_faces() {
     // [P2e boot-seam rider 2,991->2,997: the SnortConfigWorld::fp_create trait
     //  signature change (&mut self) -> (&mut self, sc, log) + the call-site
     //  pass-through at :1538; the SpineWorld override lands in spine_world.rs]
-    assert_eq!(rs.lines().count(), 2997, "the land-ing wc anch-or (HYGIENE re-pin 2,991->2,997 — snort_configp.rs grew 6 lines from the P2e boot-seam trait-signature change; verified pre-existing at clean HEAD via git stash)");
+    // [P2q boot-arm rider 2,997->3,000: the :316 fast_pattern_config slot
+    //  retyped to the REAL landed detection/fp_config.rs FastPatternConfig
+    //  (one-home law) + the hand-rolled i32 FastPatternConfigFace retired +
+    //  the SnortConfigWorld::stop_search_engine seam re-typed to the landed
+    //  MpseManager `*const c_void` shape + the cc :283-:289 destroy
+    //  comparison arm re-read off get_search_api() (net +3 lines)]
+    assert_eq!(rs.lines().count(), 3000, "the land-ing wc anch-or (HYGIENE re-pin 2,997->3,000 — snort_configp.rs grew 3 lines from the P2q boot-arm seat retype + face retirement + stop_search_engine seam re-type; verified via wc -l)");
 }
 
 // ==========================================================================

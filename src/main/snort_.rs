@@ -485,7 +485,56 @@ impl Snort {
         }
         world.sc_post_setup_leg();               // :222 sc->post_setup()
         world.detection_filter_init();           // :224
-        // :226-:233 the two MpseManager::activate arms (null-api default = ZERO)
+        // :226-:233 the two MpseManager::activate arms — P2q LANDED (ground
+        // snort.cc:226-:233). The two MpseApi seats ride the P2q boot seat
+        // sc->fast_pattern_config (parser.cc:345 `sc->fast_pattern_config =
+        // new FastPatternConfig();` — the port mirror constructs it in
+        // spine_world.rs parse_snort_conf off the REAL landed home
+        // detection/fp_config.rs, one-home law). The sc identity rides the
+        // landed thread-local SNORT_CONF (published at :417 sc_set_conf;
+        // snort_configp.rs:1162 get_conf — the same face the cc :283-:289
+        // destroy comparison arm rides). The P2o REUSE:
+        // MpseManager::activate_search_engine (mpse_manager.rs:201 = the
+        // mpse_manager.cc:81-86 guarded face). Today ac_bnfa's activate
+        // seat is None (ac_bnfa.rs:550), so both arms are guarded no-ops —
+        // EXPECTED (no fabricated engine body). The ground `and` arm's
+        // `!=` rides raw-pointer inequality; the null arms ride is_null().
+        {
+            let (search_api, offload_search_api, sc_ptr) =
+                match crate::main::snort_configp::SnortConfig::get_conf() {
+                    Some(rc) => {
+                        let b = rc.borrow();
+                        match b.fast_pattern_config.as_ref() {
+                            Some(fp) => (
+                                fp.get_search_api() as *const std::os::raw::c_void,
+                                fp.get_offload_search_api() as *const std::os::raw::c_void,
+                                std::ptr::addr_of!(*b)
+                                    as *const crate::main::snort_configp::SnortConfig
+                                    as *mut std::os::raw::c_void, // the ground `sc` identity (heap sc; mpse_manager.rs:211 sc as *mut SnortConfig law)
+                            ),
+                            // the None seat = the ground null-default: ZERO arms
+                            None => (
+                                std::ptr::null(),
+                                std::ptr::null(),
+                                std::ptr::null_mut(),
+                            ),
+                        }
+                    }
+                    None => (
+                        std::ptr::null(),
+                        std::ptr::null(),
+                        std::ptr::null_mut(),
+                    ),
+                };
+            if !search_api.is_null() {
+                // cc :228-:229 `if ( search_api ) MpseManager::activate_search_engine(search_api, sc);`
+                crate::managers::mpse_manager::MpseManager::activate_search_engine(search_api, sc_ptr);
+            }
+            if !offload_search_api.is_null() && offload_search_api != search_api {
+                // cc :232-:233 the offload != search arm
+                crate::managers::mpse_manager::MpseManager::activate_search_engine(offload_search_api, sc_ptr);
+            }
+        }
         world.trough_setup();                    // :236
         // :239-:243 the bpf read_infile arms:
         let (mut bpf_filter, bpf_file) = {

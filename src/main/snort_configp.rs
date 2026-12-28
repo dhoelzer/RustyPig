@@ -459,7 +459,7 @@ pub struct SnortConfig {
     pub bpf_file: String,              // h :312 /* -F or config bpf_file */
     // various modules h :315-:323 -> the NEVER-land slots stay Option<
     // Box<face>> for the three THIS module cites, rest cited-only:
-    pub fast_pattern_config: Option<Box<FastPatternConfigFace>>, // h :316 (the dtor :283-:289 search_api leg cites detection/fp_config.rs REUSE home, :316 slot owned here as face)
+    pub fast_pattern_config: Option<Box<crate::detection::fp_config::FastPatternConfig>>, // h :316 `FastPatternConfig* fast_pattern_config` — the REAL landed home (detection/fp_config.rs, P2n; one-home law). P2q: constructed at boot (parser.cc:345 -> spine_world.rs parse_snort_conf); the cc :226-:233 activate arms (snort.cc) read get_search_api()/get_offload_search_api() off it.
     pub event_queue_config: Option<Box<EventQueueConfigFace>>,   // h :317
     pub payload_injector_config: Option<Box<PayloadInjectorConfigFace>>, // h :318 fwd :157 (the dtor :315 delete face -> drop)
     // "policy specific?" h :320-:323:
@@ -725,13 +725,12 @@ impl Default for SnortConfig {
 /// cite -> seam). DEV-cited empty record.
 #[derive(Clone, Debug, Default)]
 pub struct PlugSetFace;
-/// h :142 `class FastPatternConfig;` -- the dtor :283-:289 search_api
-/// leg reads get_search_api() :283/:286 (the detection/fp_config.rs
-/// FastPatternConfig REUSE cite); search_api slot owned for THIS leg.
-#[derive(Clone, Debug, Default)]
-pub struct FastPatternConfigFace {
-    pub search_api: i32, // the cc :283/:286 get_search_api() comparison face
-}
+/// h :142 `class FastPatternConfig;` -- the dtor :283-:289 search_api leg
+/// reads get_search_api(). P2q: the hand-rolled i32 FastPatternConfigFace is
+/// RETIRED -- the :316 slot now holds the REAL landed home
+/// (detection/fp_config.rs FastPatternConfig, one-home law), which carries
+/// the search_api/offload_search_api MpseApi seats the cc :226-:233 activate
+/// arms read (snort.cc). The face was the pre-P2q placeholder; NEVER re-fork.
 /// h :157 `struct PayloadInjectorConfig;` -- dtor :315 delete face only.
 #[derive(Clone, Debug, Default)]
 pub struct PayloadInjectorConfigFace;
@@ -934,8 +933,10 @@ pub trait SnortConfigWorld {
     /// cite; body wall -> cited, the slot drop face is REAL)
     fn otn_lookup_free_internals(&mut self) {}
     /// cc :287 MpseManager::stop_search_engine (managers/mpse_manager.h
-    /// wall -> seam)
-    fn stop_search_engine(&mut self, _api: i32) {}
+    /// wall -> seam). P2q: the api seat rides the landed MpseManager face's
+    /// `*const c_void` shape (mpse_manager.rs:267) -- the real
+    /// FastPatternConfig search_api is a MpseApi pointer, not the old i32.
+    fn stop_search_engine(&mut self, _api: *const std::os::raw::c_void) {}
     /// cc :294 ActionManager::delete_config (managers wall)
     fn action_manager_delete_config(&mut self) {}
     /// cc :327 Profiler::clear(this) (profiler wall; the ProfilerConfig
@@ -1900,17 +1901,19 @@ impl SnortConfig {
         // delete fast_pattern_config;` — the get_conf() deref CRASH arm
         // cited (None -> the compare legs skip), the stop leg the wall:
         let conf_api = SnortConfig::get_conf()
-            .and_then(|c| c.borrow().fast_pattern_config.as_ref().map(|f| f.search_api));
+            .and_then(|c| c.borrow().fast_pattern_config.as_ref().map(|f| f.get_search_api()));
         if let Some(mine) = self.fast_pattern_config.as_ref() {
             if let Some(other_api) = conf_api {
                 // cc :283-:284 the != chain + cc :286 `if (
-                // ...get_search_api() )` (the null-0 arm) — the two C
-                // ifs collapse into one condition face here:
-                if mine.search_api != other_api && mine.search_api != 0 {
-                    w.stop_search_engine(mine.search_api); // cc :287 (managers/mpse_manager.h wall -> seam)
+                // ...get_search_api() )` (the null arm) — the two C
+                // ifs collapse into one condition face here. P2q: the api
+                // seat is the real MpseApi pointer (fp_config.rs:77).
+                let mine_api = mine.get_search_api();
+                if mine_api != other_api && !mine_api.is_null() {
+                    w.stop_search_engine(mine_api as *const std::os::raw::c_void); // cc :287 (managers/mpse_manager.h wall -> seam)
                 }
             }
-            self.fast_pattern_config = None; // cc :289 `delete fast_pattern_config;` -> drop face
+            self.fast_pattern_config = None; // cc :289 `delete fast_pattern_config;` -> drop
         }
         // cc :291-:293 clear_reload_resource_tuner_list(); delete
         // policy_map; policy_map = nullptr; -> the REAL method leg +

@@ -1123,6 +1123,21 @@ impl SnortWorld for SpineWorld {
     /// :355). The FULL SnortConfig population from the evaluated lua globals
     /// is a FOLLOW-UP unit; here the world hands back the cmd_line conf.
     fn parse_snort_conf(&mut self, main_conf: &CliConf, fname: &str) -> CliConf {
+        // parser.cc :343-:345 — OtnInit(sc) + sc->fast_pattern_config =
+        // new FastPatternConfig(). P2q: the REAL landed home (detection/
+        // fp_config.rs FastPatternConfig, one-home law) — the ctor resolves
+        // search_api via MpseManager::get_search_api("ac_bnfa")
+        // (fp_config.cc:43; se_ac_bnfa is registered by the :396 load_plugins
+        // leg before this point, so the production boot resolves NON-null;
+        // test threads without the registration keep the null arm). The
+        // cc :226-:233 activate arms (snort.cc, snort_.rs) read the two
+        // MpseApi seats off it. The ground builds it BEFORE the :355
+        // `if (*fname)` leg, so the seat is built unconditionally here too.
+        if let Some(sc) = self.sc.as_ref() {
+            sc.borrow_mut().fast_pattern_config = Some(Box::new(
+                crate::detection::fp_config::FastPatternConfig::new(),
+            ));
+        }
         // parser.cc :355 `if (*fname)` — empty fname skips the file leg.
         if fname.is_empty() {
             return main_conf.clone();
