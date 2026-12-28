@@ -516,7 +516,7 @@ impl Packet {
                 // Move past this IP layer and any IPv6 extensions.
                 while ((lyr as u32 + 1) < num_layers as u32)
                     && is_ip6_extension(ProtocolId(unsafe {
-                        (*self.layers.add((lyr as usize + 1))).prot_id as u16
+                        (*self.layers.add(lyr as usize + 1)).prot_id as u16
                     }))
                 {
                     lyr += 1;
@@ -576,7 +576,7 @@ impl Packet {
     /// `PacketManager::get_proto_name` call maps to the Rust twin at
     /// packet_manager.rs (the `get_proto_name` face).
     pub fn get_type(&self) -> &'static str {
-        use crate::framework::codec::protocol_id::ProtocolId;
+        
         use crate::framework::decode_data::{PROTO_BIT__ARP, PROTO_BIT__TCP, PROTO_BIT__UDP, PktType};
 
         match self.ptrs.get_pkt_type() {

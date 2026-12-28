@@ -526,7 +526,7 @@ pub fn decode_nsec(
 /// BEFORE the rdata cursor (the RR's type/class/ttl/rdlength header that
 /// get_rr_data walked past). The port folds that as an explicit
 /// `rr_type_header: Option<&[u8]>` (the 10-byte header get_rr_data holds).
-pub fn decode_opt(rdata: &[u8], rr_type_header: Option<&[u8]>, rdata_str: &mut String) {
+pub fn decode_opt(_rdata: &[u8], rr_type_header: Option<&[u8]>, rdata_str: &mut String) {
     const EXTENDED_RCODE_OFFSET: usize = 4;
     const DO_Z_OFFSET: usize = 6;
     const DO_MASK: u16 = 0x8000;

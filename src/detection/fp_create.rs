@@ -1008,7 +1008,7 @@ fn p2f_compile_one_table(
     // store the SAME Rc (ground mhash/mhashx share the PortObject2* payload,
     // port_table.cc:180-:200). merge_key = the sorted set of input-object
     // indices that contributed (the plx_t* signature twin).
-    let mut mpo: HashMap<Vec<u16>, PortObject2Handle> = HashMap::new();
+    let _mpo: HashMap<Vec<u16>, PortObject2Handle> = HashMap::new();
     let mut face_ports: Vec<PortBitSet> = Vec::new();
     let mut face_rules: Vec<Vec<i32>> = Vec::new();
     let mut face_po: Vec<PortObject> = Vec::new();

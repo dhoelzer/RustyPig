@@ -99,7 +99,7 @@ extern "C" fn s_term_signal_handler(_signum: i32) {
 /// cc :460 init_signals() seat — install the SIGTERM/SIGINT handler.
 /// Returns true on success (the ground's add_signal legs :500-:514).
 fn install_term_signal_handlers() -> bool {
-    let handler = s_term_signal_handler as usize;
+    let handler = s_term_signal_handler as *const () as usize;
     let act = SigAction {
         sa_handler: handler,
         sa_mask: 0,

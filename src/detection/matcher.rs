@@ -39,7 +39,6 @@ use std::collections::HashSet;
 use crate::detection::fp_create::{PMD_LITERAL, PMD_NEGATED, PMD_NO_CASE, PMD_RELATIVE};
 use crate::detection::mpse_from_rules::{self as mpse, P2bMatch};
 use crate::detection::parse_rule::{LiteralContent, RuleCoreState};
-use crate::detection::signature::{OtnMap, otn_lookup};
 use crate::detection::treenodes::{OptTreeNode, RtnHandle, get_rtn_from_otn};
 use crate::framework::cursor::Cursor;
 use crate::framework::ips_option::{EvalStatus, OptionType};

@@ -15,7 +15,6 @@
 //! `event_manager::register_logger` — one entry per landed logger body,
 //! consumed by `EventManager::instantiate` (event_manager.cc:150).
 
-use crate::main::snort_configp::OUTPUT_FLAG__ALERTS;
 use crate::managers::event_manager::{register_logger, InstantiatedLogger};
 use crate::managers::plugin_manager::PluginManager;
 

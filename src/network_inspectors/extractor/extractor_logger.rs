@@ -415,7 +415,7 @@ impl ExtractorLogger {
 /// C `new` returns a heap pointer that outlives the call and the caller
 /// owns; the C never frees it in this path — match that posture.
 fn boxed_logger<L: ExtractorLoggerFace + 'static>(lg: L) -> *mut dyn ExtractorLoggerFace {
-    let mut b: Box<L> = Box::new(lg);
+    let b: Box<L> = Box::new(lg);
     // SAFETY: leak the box to a 'static wide seat mirroring the C `new`
     // heap allocation that make_logger returns and the caller owns. The
     // wide pointer is derived from the leaked Box (the sound idiom), NOT

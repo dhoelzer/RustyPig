@@ -591,7 +591,7 @@ pub const FILE_CTOR_SEAT: InspectNew = file_ctor;
 /// (InspectDelFunc, h :259) and the house fn-ptr precedent; the unsafety
 /// is the C-boundary call convention plus the caller's obligation that
 /// `p` is a live, uniquely-owned heap Inspector produced by file_ctor.
-pub unsafe extern "C" fn file_dtor(p: *mut Inspector) {
+pub unsafe extern "C" fn file_dtor(p: *mut Inspector) { unsafe {
     // cc:142-:145 — `delete p`. SAFETY: `p` is the live heap Inspector
     // file_ctor allocated via Box::into_raw; recovered exactly once here
     // (the Trash faces call the dtor seat exactly once per Trash row and
@@ -609,7 +609,7 @@ pub unsafe extern "C" fn file_dtor(p: *mut Inspector) {
         drop(Box::from_raw(payload as *mut FileInspect));
     }
     drop(insp);
-}
+}}
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
 /// that the file producer IS an `InspectDelFunc` fn-ptr (the twin test

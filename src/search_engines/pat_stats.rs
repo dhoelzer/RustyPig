@@ -51,7 +51,6 @@
 //!   the bump logic stays with the fp_detect row (ONE-HOME law — the
 //!   fp_detect seat is NOT edited).
 
-use crate::framework::counts::PegCount;
 
 // ---------------------------------------------------------------------------
 // h :28-:37 `struct PatMatQStat` — the SEVEN PegCount slots.

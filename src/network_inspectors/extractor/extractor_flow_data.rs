@@ -47,7 +47,6 @@
 use std::sync::OnceLock;
 
 use crate::flow::flow::Flow;
-use crate::flow::flow_data::FlowData;
 
 // Row 121: the C `ServiceType` class seat landed at its canonical home
 // src/network_inspectors/extractor/extractor_enums.rs (row 121);
@@ -132,7 +131,7 @@ impl ExtractorFlowData {
 /// # Safety
 /// The caller must ensure `f` is a valid Flow whose flow-data slot is either
 /// empty or a valid ExtractorFlowData subclass (the C reinterpret_cast posture).
-pub unsafe fn get_extractor_flow_data<T: HasServiceType>(f: &mut Flow) -> *mut T {
+pub unsafe fn get_extractor_flow_data<T: HasServiceType>(f: &mut Flow) -> *mut T { unsafe {
     let base = f.get_flow_data(get_data_id()) as *mut ExtractorFlowData;
     if !base.is_null() && T::service_type() == (*base).get_type() {
         // base-at-offset-0: T's first field is the ExtractorFlowData base
@@ -144,7 +143,7 @@ pub unsafe fn get_extractor_flow_data<T: HasServiceType>(f: &mut Flow) -> *mut T
         f.free_flow_data_by_id(get_data_id());
     }
     std::ptr::null_mut()
-}
+}}
 
 /// The type_id face the get<T> check reads (ground `T::type_id`, a static
 /// constexpr ServiceType on the subclass). NOTE: the ground constexpr rides

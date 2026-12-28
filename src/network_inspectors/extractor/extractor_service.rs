@@ -465,7 +465,7 @@ thread_local! {
 /// (extractor_ssh.rs:73-74).
 pub fn ssh_service_internal_tinit() -> ConnectorId {
     let id = match service_logger() {
-        Some(mut lg) => {
+        Some(lg) => {
             // SAFETY: the seat is a live `*mut dyn ExtractorLoggerFace` the
             // thread_local owns; `get_id` takes `&self` (the ground's
             // non-virtual inline is a const read, extractor_logger.h:63-64).
@@ -545,7 +545,7 @@ thread_local! {
 /// port's documented representable stand-in (same rule as `ssh_service_internal_tinit`).
 pub fn service_internal_tinit(v: ServiceValue) -> ConnectorId {
     let id = match service_logger() {
-        Some(mut lg) => {
+        Some(lg) => {
             // SAFETY: the seat is a live `*mut dyn ExtractorLoggerFace` the
             // thread_local owns; `get_id` takes `&self` (the ground's
             // non-virtual inline is a const read, extractor_logger.h:63-64).

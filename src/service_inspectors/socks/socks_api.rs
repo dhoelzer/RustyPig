@@ -240,7 +240,7 @@ pub const SOCKS_CTOR_SEAT: InspectNew = socks_ctor;
 /// (InspectDelFunc, h :259); the unsafety is the C-boundary call convention
 /// plus the caller's obligation that `p` is a live, uniquely-owned heap
 /// Inspector produced by socks_ctor.
-pub unsafe extern "C" fn socks_dtor(p: *mut Inspector) {
+pub unsafe extern "C" fn socks_dtor(p: *mut Inspector) { unsafe {
     // socks.cc:1690 `socks_dtor,` — `delete p`. SAFETY: `p` is the live heap Inspector
     // socks_ctor allocated via Box::into_raw; recovered exactly once here (the
     // Trash faces call the dtor seat exactly once per Trash row and then
@@ -256,7 +256,7 @@ pub unsafe extern "C" fn socks_dtor(p: *mut Inspector) {
         drop(Box::from_raw(payload as *mut Socks));
     }
     drop(insp);
-}
+}}
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
 /// that the socks producer IS an `InspectDelFunc` fn-ptr (the FILE_DTOR_SEAT

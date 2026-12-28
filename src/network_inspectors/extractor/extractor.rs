@@ -174,7 +174,7 @@ use crate::managers::connector_manager::ConnectorManager;
 use crate::network_inspectors::extractor::extractor_config::ExtractorConfig;
 use crate::network_inspectors::extractor::extractor_logger::ExtractorLogger;
 use crate::network_inspectors::extractor::extractor_service::{
-    ExtractorService, make_service, service_tterm_add_footer, service_tinit_set_logger,
+    ExtractorService, make_service, service_tinit_set_logger,
 };
 
 /// Ground extractor.h:108-134 `class Extractor : public snort::Inspector`.

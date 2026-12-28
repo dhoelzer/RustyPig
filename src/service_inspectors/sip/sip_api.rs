@@ -220,7 +220,7 @@ pub const SIP_CTOR_SEAT: InspectNew = sip_ctor;
 /// (InspectDelFunc, h :259); the unsafety is the C-boundary call convention
 /// plus the caller's obligation that `p` is a live, uniquely-owned heap
 /// Inspector produced by sip_ctor.
-pub unsafe extern "C" fn sip_dtor(p: *mut Inspector) {
+pub unsafe extern "C" fn sip_dtor(p: *mut Inspector) { unsafe {
     // sip.cc:348 `sip_dtor,` — `delete p`. SAFETY: `p` is the live heap Inspector
     // sip_ctor allocated via Box::into_raw; recovered exactly once here (the
     // Trash faces call the dtor seat exactly once per Trash row and then
@@ -234,7 +234,7 @@ pub unsafe extern "C" fn sip_dtor(p: *mut Inspector) {
     let mut insp = Box::from_raw(p);
     let _null_seat = insp.take_payload();
     drop(insp);
-}
+}}
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
 /// that the sip producer IS an `InspectDelFunc` fn-ptr (the FILE_DTOR_SEAT

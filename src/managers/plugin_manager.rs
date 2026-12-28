@@ -880,7 +880,7 @@ impl PluginManager {
         let mut count = 0u32;
         
         unsafe {
-            for (name, plugin) in (*plug_map).iter() {
+            for (_name, plugin) in (*plug_map).iter() {
                 let api = plugin.api as *const crate::framework::base_api::BaseApi;
                 if api.is_null() {
                     continue;
@@ -912,7 +912,7 @@ impl PluginManager {
         _handle: *mut c_void,
         _file: &str,
         _reload: bool,
-    ) -> bool {
+    ) -> bool { unsafe {
         // Validate plugin type
         if api.plugin_type as u32 >= PT_MAX {
             // ParseWarning(WARN_PLUGINS, "%s: invalid plugin type: %u", file, (unsigned)api->type);
@@ -1098,5 +1098,5 @@ impl PluginManager {
         // The Rust port skips this — the pin is a raw pointer with no virtual dispatch.
 
         true
-    }
+    }}
 }

@@ -227,7 +227,7 @@ pub const DNS_CTOR_SEAT: InspectNew = dns_ctor;
 /// (InspectDelFunc, h :259); the unsafety is the C-boundary call convention
 /// plus the caller's obligation that `p` is a live, uniquely-owned heap
 /// Inspector produced by dns_ctor.
-pub unsafe extern "C" fn dns_dtor(p: *mut Inspector) {
+pub unsafe extern "C" fn dns_dtor(p: *mut Inspector) { unsafe {
     // dns.cc:1406 `dns_dtor,` — `delete p`. SAFETY: `p` is the live heap Inspector
     // dns_ctor allocated via Box::into_raw; recovered exactly once here (the
     // Trash faces call the dtor seat exactly once per Trash row and then
@@ -243,7 +243,7 @@ pub unsafe extern "C" fn dns_dtor(p: *mut Inspector) {
         drop(Box::from_raw(payload as *mut Dns));
     }
     drop(insp);
-}
+}}
 
 /// The typed dtor seat value (h :259 `InspectDelFunc`) — the explicit pin
 /// that the dns producer IS an `InspectDelFunc` fn-ptr (the FILE_DTOR_SEAT

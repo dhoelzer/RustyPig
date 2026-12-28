@@ -80,7 +80,6 @@
 
 use std::cell::RefCell;
 
-use crate::detection::ips_context::DAQ_PktHdr_t;
 use crate::file_api::file_inspect::{
     API_OPTIONS, INSAPI_VERSION, PROBE_SIZEOF_INSPECT_API, PT_INSPECTOR, InspectApiRecord,
 };

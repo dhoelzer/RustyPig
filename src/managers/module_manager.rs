@@ -8,7 +8,6 @@ use std::ffi::c_void;
 use std::collections::HashMap;
 use crate::managers::plugin_manager::PluginManager;
 use crate::framework::parameter::Parameter;
-use crate::framework::module::ModuleVirt;
 use crate::codecs::codec_module::RuleMap;
 
 /// make_rule (ground: module_manager.cc:1260-1271).

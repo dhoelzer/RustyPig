@@ -2862,7 +2862,7 @@ pub fn parse_rules_driver(
             let data = sc.s_aux_rules.clone().into_bytes();
             {
                 let pol = &mut sc.policies[idx];
-                let mut vctx = VarContext::new(&mut pol.ip_vartable, &mut pol.port_var_table);
+                let vctx = VarContext::new(&mut pol.ip_vartable, &mut pol.port_var_table);
                 let _ = vctx; // the aux string is already literal; no expand here
                 pc.push_parse_location(
                     Some("W"),

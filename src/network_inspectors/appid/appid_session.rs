@@ -38,14 +38,13 @@
 use std::collections::HashMap;
 
 use crate::framework::codec::ip_protocol::IpProtocol;
-use crate::framework::codec::ip_protocol::PROTO_NOT_SET;
 use crate::framework::survivor_flow_data::create_flow_data_id;
 use crate::network_inspectors::appid::appid_config::{AppIdConfig, OdpContext};
 use crate::network_inspectors::appid::appid_flow_data::AppIdFlowData;
 use crate::network_inspectors::appid::appid_session_api::{AppIdSessionApi, HttpSessionIds, APP_ID_HTTP2, APP_ID_HTTP3, APP_ID_HTTPS, APP_ID_HTTP_TUNNEL, APP_ID_FTPS, APP_ID_IMAPS, APP_ID_IRCS, APP_ID_QUIC, APP_ID_UNKNOWN, APP_ID_SMB_OVER_QUIC};
 use crate::network_inspectors::appid::appid_types::{
     AppIdDiscoveryState, ClientAppDetectType, FirstPktAppIdDiscovered, MatchedTlsType,
-    SessionServiceSearchState, APPID_SESSION_FUTURE_FLOW, APPID_SESSION_APP_REINSPECT,
+    SessionServiceSearchState, APPID_SESSION_APP_REINSPECT,
     APPID_SESSION_APP_REINSPECT_SSL, APPID_SESSION_SPDY_SESSION, APPID_SESSION_CHP_INSPECTING,
     APPID_SESSION_SERVICE_DETECTED, APPID_SESSION_CLIENT_DETECTED, APPID_SESSION_DECRYPTED,
     APPID_SESSION_FIRST_PKT_CACHE_MATCHED, APPID_SESSION_NO_TPI, APPID_SESSION_CONTINUE,
@@ -570,9 +569,9 @@ impl AppIdSession {
 
     /// Ground cc:782-787 `bool is_svc_taking_too_much_time() const`.
     pub fn is_svc_taking_too_much_time(&self) -> bool {
-        (self.init_pkts_without_reply > self.odp_ctxt.max_packet_service_fail_ignore_bytes
+        self.init_pkts_without_reply > self.odp_ctxt.max_packet_service_fail_ignore_bytes
             || (self.init_pkts_without_reply > self.odp_ctxt.max_packet_before_service_fail
-                && self.init_bytes_without_reply > self.odp_ctxt.max_bytes_before_service_fail))
+                && self.init_bytes_without_reply > self.odp_ctxt.max_bytes_before_service_fail)
     }
 
     /// Ground cc:789-792 `bool is_midstream_svc_taking_too_much_time() const`.
@@ -1041,7 +1040,7 @@ impl AppIdSession {
     /// real AppIdHttpSession (DOCUMENTED-DEFERRED); tpsession legs
     /// DOCUMENTED-DEFERRED; `scan_flags` leg DOCUMENTED-DEFERRED (hsessions
     /// are HttpSessionIds seats, not full sessions).
-    pub fn reinit_session_data(&mut self, change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
+    pub fn reinit_session_data(&mut self, _change_bits: &mut crate::pub_sub::appid_events::AppidChangeBits) {
         self.misc_app_id = APP_ID_NONE;
 
         //data

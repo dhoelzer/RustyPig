@@ -139,9 +139,8 @@ pub fn log_char_data(
 
 use crate::main::snort_configp::SnortConfig;
 use crate::protocols::packet::Packet;
-use crate::sfip::sf_cidr::SfCidr;
 use crate::sfip::sf_ip::SfIp;
-use crate::utils::cfmt::{cfmt, Arg};
+use crate::utils::cfmt::Arg;
 use crate::utils::util_net::{obfuscate_ip_to_text, InetBuf};
 
 /// Render an `InetBuf` (`[u8; INET6_ADDRSTRLEN]`, NUL-terminated) as a `&str`

@@ -211,26 +211,26 @@ pub struct acsm_summary_t {
 // ---------------------------------------------------------------------------
 
 /// cc:138 `static int acsm2_total_memory = 0;`
-static mut acsm2_total_memory: i32 = 0;
+static mut ACSM2_TOTAL_MEMORY: i32 = 0;
 /// cc:139 `static int acsm2_pattern_memory = 0;`
-static mut acsm2_pattern_memory: i32 = 0;
+static mut ACSM2_PATTERN_MEMORY: i32 = 0;
 /// cc:140 `static int acsm2_matchlist_memory = 0;`
-static mut acsm2_matchlist_memory: i32 = 0;
+static mut ACSM2_MATCHLIST_MEMORY: i32 = 0;
 /// cc:141 `static int acsm2_transtable_memory = 0;`
-static mut acsm2_transtable_memory: i32 = 0;
+static mut ACSM2_TRANSTABLE_MEMORY: i32 = 0;
 /// cc:142 `static int acsm2_dfa_memory = 0;`
-static mut acsm2_dfa_memory: i32 = 0;
+static mut ACSM2_DFA_MEMORY: i32 = 0;
 /// cc:143 `static int acsm2_dfa1_memory = 0;`
-static mut acsm2_dfa1_memory: i32 = 0;
+static mut ACSM2_DFA1_MEMORY: i32 = 0;
 /// cc:144 `static int acsm2_dfa2_memory = 0;`
-static mut acsm2_dfa2_memory: i32 = 0;
+static mut ACSM2_DFA2_MEMORY: i32 = 0;
 /// cc:145 `static int acsm2_dfa4_memory = 0;`
-static mut acsm2_dfa4_memory: i32 = 0;
+static mut ACSM2_DFA4_MEMORY: i32 = 0;
 /// cc:146 `static int acsm2_failstate_memory = 0;`
-static mut acsm2_failstate_memory: i32 = 0;
+static mut ACSM2_FAILSTATE_MEMORY: i32 = 0;
 
 /// cc:162 `static acsm_summary_t summary;`
-static mut summary: acsm_summary_t = acsm_summary_t {
+static mut SUMMARY: acsm_summary_t = acsm_summary_t {
     num_states: 0,
     num_transitions: 0,
     num_instances: 0,
@@ -257,10 +257,10 @@ static mut summary: acsm_summary_t = acsm_summary_t {
 };
 
 /// cc:184 `static uint8_t xlatcase[256];`
-static mut xlatcase: [u8; 256] = [0u8; 256];
+static mut XLATCASE: [u8; 256] = [0u8; 256];
 
 /// cc:185 `static bool xlatinit = true;`
-static mut xlatinit: bool = true;
+static mut XLATINIT: bool = true;
 
 /// cc:189 `static std::mutex _m;` — the process-wide mutex for xlatcase init.
 /// Folded to a const-init process-wide `std::sync::Mutex` (the module_manager.rs:174-:180
@@ -301,15 +301,15 @@ unsafe fn AC_MALLOC(n: usize, mem_type: Acsm2MemoryType) -> *mut c_void {
 
         // Ground: switch(type) { ... } (cc:224-:242) — bump the per-type counter.
         match mem_type {
-            Acsm2MemoryType::PATTERN => acsm2_pattern_memory += n as i32,
-            Acsm2MemoryType::MATCHLIST => acsm2_matchlist_memory += n as i32,
-            Acsm2MemoryType::TRANSTABLE => acsm2_transtable_memory += n as i32,
-            Acsm2MemoryType::FAILSTATE => acsm2_failstate_memory += n as i32,
+            Acsm2MemoryType::PATTERN => ACSM2_PATTERN_MEMORY += n as i32,
+            Acsm2MemoryType::MATCHLIST => ACSM2_MATCHLIST_MEMORY += n as i32,
+            Acsm2MemoryType::TRANSTABLE => ACSM2_TRANSTABLE_MEMORY += n as i32,
+            Acsm2MemoryType::FAILSTATE => ACSM2_FAILSTATE_MEMORY += n as i32,
             Acsm2MemoryType::NONE => {}
         }
 
         // Ground: `acsm2_total_memory += n;` (cc:243)
-        acsm2_total_memory += n as i32;
+        ACSM2_TOTAL_MEMORY += n as i32;
 
         p
     }
@@ -327,14 +327,14 @@ unsafe fn AC_MALLOC_DFA(n: usize, sizeofstate: i32) -> *mut c_void {
 
         // Ground: switch(sizeofstate) { ... } (cc:252-:264) — bump the DFA counter.
         match sizeofstate {
-            1 => acsm2_dfa1_memory += n as i32,
-            2 => acsm2_dfa2_memory += n as i32,
-            _ => acsm2_dfa4_memory += n as i32, // cc:260-:263 default arm
+            1 => ACSM2_DFA1_MEMORY += n as i32,
+            2 => ACSM2_DFA2_MEMORY += n as i32,
+            _ => ACSM2_DFA4_MEMORY += n as i32, // cc:260-:263 default arm
         }
 
         // Ground: `acsm2_dfa_memory += n; acsm2_total_memory += n;` (cc:266-:267)
-        acsm2_dfa_memory += n as i32;
-        acsm2_total_memory += n as i32;
+        ACSM2_DFA_MEMORY += n as i32;
+        ACSM2_TOTAL_MEMORY += n as i32;
 
         p
     }
@@ -350,15 +350,15 @@ unsafe fn AC_FREE(p: *mut c_void, n: usize, mem_type: Acsm2MemoryType) {
         if !p.is_null() {
             // Ground: switch(type) { ... } (cc:276-:293) — decrement the per-type counter.
             match mem_type {
-                Acsm2MemoryType::PATTERN => acsm2_pattern_memory -= n as i32,
-                Acsm2MemoryType::MATCHLIST => acsm2_matchlist_memory -= n as i32,
-                Acsm2MemoryType::TRANSTABLE => acsm2_transtable_memory -= n as i32,
-                Acsm2MemoryType::FAILSTATE => acsm2_failstate_memory -= n as i32,
+                Acsm2MemoryType::PATTERN => ACSM2_PATTERN_MEMORY -= n as i32,
+                Acsm2MemoryType::MATCHLIST => ACSM2_MATCHLIST_MEMORY -= n as i32,
+                Acsm2MemoryType::TRANSTABLE => ACSM2_TRANSTABLE_MEMORY -= n as i32,
+                Acsm2MemoryType::FAILSTATE => ACSM2_FAILSTATE_MEMORY -= n as i32,
                 Acsm2MemoryType::NONE => {}
             }
 
             // Ground: `acsm2_total_memory -= n; snort_free(p);` (cc:295-:296)
-            acsm2_total_memory -= n as i32;
+            ACSM2_TOTAL_MEMORY -= n as i32;
             libc::free(p);
         }
     }
@@ -374,15 +374,15 @@ unsafe fn AC_FREE_DFA(p: *mut c_void, n: usize, sizeofstate: i32) {
         if !p.is_null() {
             // Ground: switch(sizeofstate) { ... } (cc:304-:316) — decrement the DFA counter.
             match sizeofstate {
-                1 => acsm2_dfa1_memory -= n as i32,
-                2 => acsm2_dfa2_memory -= n as i32,
-                _ => acsm2_dfa4_memory -= n as i32, // cc:312-:315 default arm
+                1 => ACSM2_DFA1_MEMORY -= n as i32,
+                2 => ACSM2_DFA2_MEMORY -= n as i32,
+                _ => ACSM2_DFA4_MEMORY -= n as i32, // cc:312-:315 default arm
             }
 
             // Ground: `acsm2_dfa_memory -= n; acsm2_total_memory -= n; snort_free(p);`
             // (cc:318-:320)
-            acsm2_dfa_memory -= n as i32;
-            acsm2_total_memory -= n as i32;
+            ACSM2_DFA_MEMORY -= n as i32;
+            ACSM2_TOTAL_MEMORY -= n as i32;
             libc::free(p);
         }
     }
@@ -404,14 +404,14 @@ pub unsafe fn acsmx2_init_xlatcase() {
         let _lock = XLAT_MUTEX.lock();
 
         // Ground: `if ( !xlatinit ) return;` (cc:191-:192)
-        if !xlatinit {
+        if !XLATINIT {
             return;
         }
 
         // Ground: `for (i = 0; i < 256; i++) { xlatcase[i] = (uint8_t)toupper(i); }`
         // (cc:194-:198) — fold to the ASCII uppercase conversion (the ground's
         // `toupper` is locale-dependent, but Snort3 runs in the C locale).
-        let t = std::ptr::addr_of_mut!(xlatcase) as *mut u8;
+        let t = std::ptr::addr_of_mut!(XLATCASE) as *mut u8;
         for i in 0..256 {
             *t.add(i) = if (i as u8).is_ascii_lowercase() {
                 i as u8 - 32
@@ -421,7 +421,7 @@ pub unsafe fn acsmx2_init_xlatcase() {
         }
 
         // Ground: `xlatinit = false;` (cc:200)
-        xlatinit = false;
+        XLATINIT = false;
     }
 }
 
@@ -434,7 +434,7 @@ pub unsafe fn acsmx2_init_xlatcase() {
 unsafe fn ConvertCaseEx(d: *mut u8, s: *const u8, m: usize) {
     unsafe {
         // Ground: `for (int i=0; i < m; i++) { d[i] = xlatcase[ s[i] ]; }` (cc:205-:208)
-        let xlat_ptr = std::ptr::addr_of!(xlatcase) as *const u8;
+        let xlat_ptr = std::ptr::addr_of!(XLATCASE) as *const u8;
         for i in 0..m {
             *d.add(i) = *xlat_ptr.add(*s.add(i) as usize);
         }
@@ -452,30 +452,30 @@ unsafe fn ConvertCaseEx(d: *mut u8, s: *const u8, m: usize) {
 pub unsafe fn acsm_init_summary() {
     unsafe {
         // Ground: zero all the summary fields (cc:166-:175)
-        summary.num_states = 0;
-        summary.num_transitions = 0;
-        summary.num_instances = 0;
-        summary.num_patterns = 0;
-        summary.num_characters = 0;
-        summary.num_match_states = 0;
-        summary.num_1byte_instances = 0;
-        summary.num_2byte_instances = 0;
-        summary.num_4byte_instances = 0;
+        SUMMARY.num_states = 0;
+        SUMMARY.num_transitions = 0;
+        SUMMARY.num_instances = 0;
+        SUMMARY.num_patterns = 0;
+        SUMMARY.num_characters = 0;
+        SUMMARY.num_match_states = 0;
+        SUMMARY.num_1byte_instances = 0;
+        SUMMARY.num_2byte_instances = 0;
+        SUMMARY.num_4byte_instances = 0;
 
         // Ground: `memset(&summary.acsm, 0, sizeof(ACSM_STRUCT2));` (cc:175)
         std::ptr::write_bytes(
-            std::ptr::addr_of_mut!(summary.acsm) as *mut u8,
+            std::ptr::addr_of_mut!(SUMMARY.acsm) as *mut u8,
             0,
             std::mem::size_of::<ACSM_STRUCT2>(),
         );
 
         // Ground: zero all the memory counters (cc:176-:181)
-        acsm2_total_memory = 0;
-        acsm2_pattern_memory = 0;
-        acsm2_matchlist_memory = 0;
-        acsm2_transtable_memory = 0;
-        acsm2_dfa_memory = 0;
-        acsm2_failstate_memory = 0;
+        ACSM2_TOTAL_MEMORY = 0;
+        ACSM2_PATTERN_MEMORY = 0;
+        ACSM2_MATCHLIST_MEMORY = 0;
+        ACSM2_TRANSTABLE_MEMORY = 0;
+        ACSM2_DFA_MEMORY = 0;
+        ACSM2_FAILSTATE_MEMORY = 0;
     }
 }
 
@@ -1242,7 +1242,7 @@ unsafe fn acsmUpdateMatchStates(acsm: *mut ACSM_STRUCT2) {
                 }
 
                 // Ground: `summary.num_match_states++;` (cc:847)
-                summary.num_match_states += 1;
+                SUMMARY.num_match_states += 1;
             }
         }
     }
@@ -1340,8 +1340,8 @@ unsafe fn _acsmCompile2(acsm: *mut ACSM_STRUCT2) -> i32 {
         // (cc:909-:914)
         plist = (*acsm).acsmPatterns;
         while !plist.is_null() {
-            summary.num_patterns += 1;
-            summary.num_characters += (*plist).n as u32;
+            SUMMARY.num_patterns += 1;
+            SUMMARY.num_characters += (*plist).n as u32;
             AddPatternStates(acsm, plist);
             plist = (*plist).next;
         }
@@ -1356,13 +1356,13 @@ unsafe fn _acsmCompile2(acsm: *mut ACSM_STRUCT2) -> i32 {
         let num_states = (*acsm).acsmNumStates;
         if num_states < u8::MAX as i32 {
             (*acsm).sizeofstate = 1;
-            summary.num_1byte_instances += 1;
+            SUMMARY.num_1byte_instances += 1;
         } else if num_states < u16::MAX as i32 {
             (*acsm).sizeofstate = 2;
-            summary.num_2byte_instances += 1;
+            SUMMARY.num_2byte_instances += 1;
         } else {
             (*acsm).sizeofstate = 4;
-            summary.num_4byte_instances += 1;
+            SUMMARY.num_4byte_instances += 1;
         }
 
         // Ground: `acsm->acsmFailState = (acstate_t*)AC_MALLOC(sizeof(acstate_t) *
@@ -1406,14 +1406,14 @@ unsafe fn _acsmCompile2(acsm: *mut ACSM_STRUCT2) -> i32 {
 
         // Ground: `summary.num_states += acsm->acsmNumStates;
         // summary.num_transitions += acsm->acsmNumTrans; summary.num_instances++;` (cc:962-:964)
-        summary.num_states += (*acsm).acsmNumStates as u32;
-        summary.num_transitions += (*acsm).acsmNumTrans as u32;
-        summary.num_instances += 1;
+        SUMMARY.num_states += (*acsm).acsmNumStates as u32;
+        SUMMARY.num_transitions += (*acsm).acsmNumTrans as u32;
+        SUMMARY.num_instances += 1;
 
         // Ground: `memcpy(&summary.acsm, acsm, sizeof(ACSM_STRUCT2));` (cc:966)
         std::ptr::copy_nonoverlapping(
             acsm as *const u8,
-            std::ptr::addr_of_mut!(summary.acsm) as *mut u8,
+            std::ptr::addr_of_mut!(SUMMARY.acsm) as *mut u8,
             std::mem::size_of::<ACSM_STRUCT2>(),
         );
 
@@ -1488,7 +1488,7 @@ pub unsafe fn acsm_search_dfa_full(
         // macro (cc:992-:1013) is expanded here for each sizeofstate case.
         let sizeofstate = (*acsm).sizeofstate;
         let next_state_table = (*acsm).acsmNextState;
-        let xlat_ptr = std::ptr::addr_of!(xlatcase) as *const u8;
+        let xlat_ptr = std::ptr::addr_of!(XLATCASE) as *const u8;
 
         match sizeofstate {
             1 => {
@@ -1645,7 +1645,7 @@ pub unsafe fn acsm_search_dfa_full_all(
         // AC_SEARCH_ALL macro (cc:1089-:1114) is expanded here for each sizeofstate case.
         let sizeofstate = (*acsm).sizeofstate;
         let next_state_table = (*acsm).acsmNextState;
-        let xlat_ptr = std::ptr::addr_of!(xlatcase) as *const u8;
+        let xlat_ptr = std::ptr::addr_of!(XLATCASE) as *const u8;
 
         match sizeofstate {
             1 => {
@@ -2038,10 +2038,10 @@ pub unsafe fn acsmPrintDetailInfo2(acsm: *mut ACSM_STRUCT2) -> i32 {
 pub unsafe fn acsmPrintSummaryInfo2() -> i32 {
     unsafe {
         // Ground: `const ACSM_STRUCT2* p = &summary.acsm;` (cc:1306)
-        let _p = std::ptr::addr_of!(summary.acsm);
+        let _p = std::ptr::addr_of!(SUMMARY.acsm);
 
         // Ground: `if ( !summary.num_states ) return 0;` (cc:1308-:1309)
-        if summary.num_states == 0 {
+        if SUMMARY.num_states == 0 {
             return 0;
         }
 

@@ -19,9 +19,8 @@ use std::ffi::CStr;
 use std::cell::RefCell;
 use crate::network_inspectors::extractor::extractor_logger::ExtractorLoggerFace;
 
-use crate::flow::flow_data::FlowData;
 use crate::network_inspectors::extractor::extractor_enums::{ServiceType, ServiceValue};
-use crate::network_inspectors::extractor::extractor_flow_data::{ExtractorFlowData, get_data_id};
+use crate::network_inspectors::extractor::extractor_flow_data::ExtractorFlowData;
 // Re-export the trait under its name so the twin can import it from this module.
 pub use crate::network_inspectors::extractor::extractor_flow_data::HasServiceType;
 use crate::protocols::packet::{PKT_FROM_CLIENT, PKT_FROM_SERVER};
@@ -440,12 +439,12 @@ impl SshExtractorFlowData {
 /// SAFETY: the SshAlgoEvent algorithm getters return NUL-terminated `*const u8`
 /// seats (ssh_events.rs union reads); a null pointer would be UB, but the
 /// union is initialised from `c""`/named seats (never null in the tests).
-unsafe fn cstr_arg(p: *const u8) -> String {
+unsafe fn cstr_arg(p: *const u8) -> String { unsafe {
     if p.is_null() {
         return String::new();
     }
     CStr::from_ptr(p as *const c_char).to_string_lossy().into_owned()
-}
+}}
 
 // ---------------------------------------------------------------------
 // A3.3c-ii.b — the ssh FLOW-DATA getters + tables (ground

@@ -481,7 +481,7 @@ fn listener_guard() -> std::sync::MutexGuard<'static, i32> {
 
 /// cc :247-:290 `get_peer_credentials(int connfd, ucred& peer_cred)` — read the
 /// peer's uid/gid over SO_PEERCRED (Linux). Returns false where unsupported.
-fn get_peer_credentials(connfd: i32, peer_uid: &mut u32, peer_gid: &mut u32) -> bool {
+fn get_peer_credentials(_connfd: i32, _peer_uid: &mut u32, _peer_gid: &mut u32) -> bool {
     #[cfg(target_os = "linux")]
     {
         let mut cred = ucred::default();

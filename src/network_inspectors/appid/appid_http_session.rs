@@ -7,7 +7,7 @@
 
 use crate::network_inspectors::appid::application_ids::AppId;
 use crate::network_inspectors::appid::appid_session_api::{AppIdDescriptor, HttpSessionIds};
-use crate::network_inspectors::appid::appid_types::{AppIdSessionDirection, HttpFieldIds};
+use crate::network_inspectors::appid::appid_types::HttpFieldIds;
 
 /// Ground appid_http_session.h:68-73 `struct TunnelDest`.
 /// Wall: ip.clear() + ip.set(string_srcip) needs SfIp::set(const char*) — DOCUMENTED-DEFERRED.

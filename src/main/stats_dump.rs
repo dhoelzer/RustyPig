@@ -275,7 +275,7 @@ fn add_module_section(log: &mut LogEngine) {
 /// this section is byte-invisible against ground.  The leg is landed for
 /// parity with the ground call site (stats.cc :362) so future module
 /// registration flows through without a second structural change.
-fn add_dynamic_sections(log: &mut LogEngine) {
+fn add_dynamic_sections(_log: &mut LogEngine) {
     // Ground: PluginManager::get_all_modules() — the Rust twin fills a
     // caller-provided buffer (get_all_modules_into, plugin_manager.rs :300).
     // The plug_map is empty at runtime (add_module has zero callers), so

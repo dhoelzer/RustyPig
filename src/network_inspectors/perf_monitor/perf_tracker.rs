@@ -53,9 +53,7 @@ use crate::log::messages::LogEngine;
 use crate::utils::cfmt::Arg;
 use crate::main::snort_configp::SnortConfig;
 use crate::main::thread::{get_instance_file, NamingConfig, ThreadState};
-use crate::network_inspectors::perf_monitor::perf_module::{
-    MAX_PERF_FILE_SIZE, MIN_PERF_FILE_SIZE,
-};
+use crate::network_inspectors::perf_monitor::perf_module::MAX_PERF_FILE_SIZE;
 
 /// cc :34 `const std::string PerfTracker::PERF_FILE_PREFIX = "perf_";` —
 /// the one-home home for the prefix (base_tracker.cc :134 re-reads it via
