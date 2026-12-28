@@ -62,21 +62,29 @@ pub fn load_service_inspectors() {
     // unit).
     PluginManager::load_plugins(crate::service_inspectors::http_inspect::http_api::sin_http());
 
-    // cc :91 — PluginManager::load_plugins(sin_sip); the third landed seat
+    // cc :91 — PluginManager::load_plugins(sin_http2); the third landed seat
+    // (http2_inspect/http2_api.rs sin_http2(), P3d — the http2_api.cc:88-:98
+    // face, main head only; the ips_http2_frame_header/frame_data (+ REG_TEST
+    // decoded_header) keyword faces land with a later unit). Ground cc :91 is
+    // the http2 leg (sin_file cc :90 is SKIPPED below), so http2 lands BEFORE
+    // sip here to mirror the ground call order dns→http→http2→sip→socks.
+    PluginManager::load_plugins(crate::service_inspectors::http2_inspect::http2_api::sin_http2());
+
+    // cc :92 — PluginManager::load_plugins(sin_sip); the fourth landed seat
     // (sip/sip_api.rs sin_sip(), P3c — the sip.cc:361- face, main head only;
     // the 4 ips_sip_* keyword faces land with a later unit).
     PluginManager::load_plugins(crate::service_inspectors::sip::sip_api::sin_sip());
 
-    // cc :93 — PluginManager::load_plugins(sin_socks); the fourth landed
+    // cc :93 — PluginManager::load_plugins(sin_socks); the fifth landed
     // seat (socks/socks_api.rs sin_socks(), P3c — the socks.cc:1716- face,
     // main head only; the 6 ips_socks_* keyword faces land with a later unit).
     PluginManager::load_plugins(crate::service_inspectors::socks::socks_api::sin_socks());
 
-    // cc :92, :94 — sin_http2, sin_file: NO
-    // landed BaseApi face in the port (grep-verified: only the file_api
-    // SIN_FILE_FLOW record exists, and it is the file-flow record, not the
-    // service_inspectors-chapter seat). SKIPPED in this unit per the brief
-    // (skip, do not stub-fail) — they land with their own registration units.
+    // cc :90 — sin_file: NO landed BaseApi face in the port (grep-verified:
+    // only the file_api SIN_FILE_FLOW record exists, and it is the file-flow
+    // record, not the service_inspectors-chapter seat). SKIPPED in this unit
+    // per the brief (skip, do not stub-fail) — it lands with its own
+    // registration unit.
 
     // cc :96-:108 — the STATIC_INSPECTORS legs: ground-measured-OFF (the 19p
     // posture; service_inspectors.cc:67 `#ifdef STATIC_INSPECTORS` bodies
