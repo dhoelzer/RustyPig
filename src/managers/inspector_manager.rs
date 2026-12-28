@@ -1818,27 +1818,96 @@ impl Default for InspectorVector {
 /// };
 /// ```
 ///
-/// CITED-DEV (P3j): the port lands ONLY the `ilist` member (the ground's
-/// only member `already_instantiated` reads, cc:1295) + the `new` ctor.
-/// The dtor, `dump_handler`, `np_id`/`ip_id`, `old_np_id`/`old_ip_id`
-/// statics, and the `vectorize` pure-virtual are DOCUMENT-DEFERRED:
-/// they drive the Trash/purge_trash cluster (cc:793+, out of P3j scope)
-/// and the old-policy-id statics (cc:899-:900, the reconcile_map unit).
-/// The ground's `PHInstanceList ilist` is `vector<PHInstance*>` (cc:763);
-/// the port's `PHInstanceList` is `Vec<*mut PHInstance>` (P3i,
+/// CITED-DEV (P3j, amended P3l): the port landed the `ilist` member (the
+/// ground's only member `already_instantiated` reads, cc:1295) + the `new`
+/// ctor in P3j; P3l lands the dtor EFFECT (`destroy`, cc:858-867) + the
+/// `np_id`/`ip_id` fields (cc:897-898) + the old-policy-id write-back
+/// (the OLD_NP_ID/OLD_IP_ID seats, P3i C43, cc:899-900). Still
+/// DOCUMENT-DEFERRED: the `vectorize` pure-virtual + the GlobalPig/
+/// TrafficPig/ServicePig subclass hierarchy (cc:911/:949/:1006 — later
+/// unit). The ground's `PHInstanceList ilist` is `vector<PHInstance*>`
+/// (cc:763); the port's `PHInstanceList` is `Vec<*mut PHInstance>` (P3i,
 /// inspector_manager.rs:420) — the same raw-pointer-vector shape.
 pub struct PolicyInspectorGroup {
     /// cc:891 `PHInstanceList ilist;` — the port's `Vec<*mut PHInstance>`
     /// (inspector_manager.rs:420, P3i).
     pub ilist: PHInstanceList,
+    /// cc:897 `uint64_t np_id = 0;` — the outgoing network-policy id the
+    /// pig's dtor writes back to OLD_NP_ID (cc:859). P3l.
+    pub np_id: u64,
+    /// cc:898 `uint64_t ip_id = 0;` — the outgoing inspection-policy id
+    /// the pig's dtor writes back to OLD_IP_ID (cc:860). P3l.
+    pub ip_id: u64,
 }
 
 impl PolicyInspectorGroup {
     /// Constructor — the ground has no explicit ctor (cc:856-:905 shows
     /// only the dtor); the `ilist` keeps its `vector<PHInstance*>` default
-    /// (empty). The port mirrors the shape: `ilist` starts empty.
+    /// (empty) and `np_id`/`ip_id` keep their `= 0` defaults (cc:897-898).
+    /// The port mirrors the shape: all three start at their defaults.
     pub fn new() -> Self {
-        PolicyInspectorGroup { ilist: Vec::new() }
+        PolicyInspectorGroup { ilist: Vec::new(), np_id: 0, ip_id: 0 }
+    }
+
+    /// cc:858-867 `virtual ~PolicyInspectorGroup() {...}` — the pig
+    /// teardown face (P3l): write the outgoing policy ids back to the
+    /// old-id statics (cc:859-860), then walk ilist routing each row
+    /// through dump_handler (cc:863) and freeing it (cc:865 `delete p`).
+    ///
+    /// CITED-DEV (P3l) — explicit `destroy` face, NOT `impl Drop`:
+    /// - The ground's dtor is `virtual` only for the subclass hierarchy
+    ///   (GlobalPig/TrafficPig/ServicePig, cc:911/:949/:1006 — out of
+    ///   scope, later unit); the dtor BODY is base-only, so an inherent
+    ///   method is ground-faithful — no vtable to invent (the port's PIG
+    ///   twin is not virtual, and Rust has no virtual methods on concrete
+    ///   structs anyway).
+    /// - The ground fires the dtor exactly once per pig, on `delete pig`
+    ///   (cc:1185/:1191/:1197 — the create_group faces, out of scope).
+    ///   The port's pigs live in the GROUPS thread-local seat as
+    ///   Box::leak'd pointers (install_test_group, :2138) and are never
+    ///   auto-dropped; an `impl Drop` would instead fire on the P3j stack
+    ///   pigs (tests/p3j_instantiate_parity_test.rs:259 — dropped AFTER
+    ///   teardown_iv) and panic in dump_handler's null-curr_iv assert
+    ///   (:363). House precedent for deferred teardown is an explicit
+    ///   face (P3k purge_trash/empty_trash, cc:812/:833).
+    /// - `destroy` DRAINS ilist so the effect happens exactly once (the
+    ///   ground's dtor runs once at delete time); a stale row would
+    ///   double-free on a second call.
+    ///
+    /// # SAFETY
+    /// `self` must be a live PolicyInspectorGroup whose ilist rows are
+    /// each a live `Box::leak`'d heap PHInstance (the instantiate cc:1359
+    /// push, :2094) with a live curr_iv seat (dump_handler's get_handler
+    /// reads it, cc:870/:708). Each row is `Box::from_raw`'d exactly
+    /// once; the pinned Inspectors are freed by dump_handler (trash_dtor
+    /// cc:881 or the s_trash/s_trash2 seats), NOT here — the ground's
+    /// `delete p` frees only the PHInstance (cc:865).
+    pub fn destroy(&mut self) {
+        // cc:859-860 — `old_np_id = np_id; old_ip_id = ip_id;`
+        // The C43 AtomicU64 seats are the port's mirror of the ground's
+        // `static uint64_t old_np_id/old_ip_id` (cc:899-900); Relaxed
+        // matches the seat's own load face (cc:1367-1368) and the ground's
+        // plain non-atomic static write.
+        OLD_NP_ID.store(self.np_id, Ordering::Relaxed);
+        OLD_IP_ID.store(self.ip_id, Ordering::Relaxed);
+
+        // cc:861-866 — `for ( auto p : ilist ) { dump_handler(p); delete p; }`
+        for p in self.ilist.drain(..) {
+            // SAFETY: `p` is a live Box::leak'd heap PHInstance (fn
+            // SAFETY); the shared reference is read-only and lives only
+            // for the dump_handler call — the ground's `const PHInstance*
+            // p` iteration variable (cc:863).
+            Self::dump_handler(unsafe { &*p });
+            // cc:865 — `delete p;`
+            // SAFETY: `p` was Box::leak'd exactly once by the producer
+            // (instantiate cc:1359, :2094) and is consumed here exactly
+            // once (drain); Box::from_raw recovers and drops it.
+            // PHInstance has no Drop glue over the iv pin — the pin's
+            // life is dump_handler's (trash_dtor cc:881 / trash seats),
+            // matching the ground where `delete p` frees only the
+            // PHInstance, never the pinned Inspector.
+            drop(unsafe { Box::from_raw(p) });
+        }
     }
 }
 
