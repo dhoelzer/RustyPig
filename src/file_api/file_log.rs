@@ -71,6 +71,7 @@ use super::file_inspect::{
     InspectApiRecord, API_OPTIONS, API_RESERVED, INSAPI_VERSION, IT_PASSIVE,
     PT_INSPECTOR, PROBE_SIZEOF_INSPECT_API, PROTO_BIT__NONE,
 };
+use crate::framework::base_api::{BaseApi, PlugType};
 use crate::framework::counts::{CountType, PegCount, PegInfo};
 use crate::framework::parameter::{Parameter, Type as PtType};
 use crate::framework::value::Value;
@@ -749,9 +750,9 @@ pub const FL_API: InspectApiRecord = InspectApiRecord {
 /// file_inspect.cc:175 <-> the landed SIN_FILE_FLOW, file_inspect.rs:
 /// :515) and `const BaseApi* sin_file[] = { &fl_api.base,
 /// sin_file_flow, nullptr }` — THE row's only non-static data export.
-/// Stays a DOC-SEAM (flog PLAN §3 row 6: "add the pin, no new
-/// record" — the file_inspect.rs:511-:512 comment already names this
-/// consumer): the readback below mirrors V1's count/name walk ONLY.
+/// P3e: the readback mirrors V1's count/name walk AND the face rides
+/// real 'static BaseApi storage + the `sin_file()` accessor (the
+/// dns_api.rs:157 / http_api.rs:183 / http2_api.rs:219 precedent).
 pub mod sin_file {
     use super::super::file_inspect::SIN_FILE_FLOW;
     use super::FL_API;
@@ -766,6 +767,67 @@ pub mod sin_file {
     pub fn names() -> [Option<&'static str>; 3] {
         [Some(FL_API.name), Some(SIN_FILE_FLOW.name), None]
     }
+}
+
+// ============================================================================
+// Record -> BaseApi bridge (the dns_api.rs:138-:149 / http_api.rs:163-:174 /
+// http2_api.rs:198-:209 precedent — BaseApi is the record's prefix by
+// construction of the C struct, file_inspect.rs:510-:514). The bridge copies
+// the base-prefix slots only (base_api.h:76-:83); the record-specific seats
+// (itype/proto_bits/fn-presence bools) stay on the record. The 9th local copy
+// of this const fn is the house posture (packet_capture / appid / snort_ml /
+// snort_ml_engine / normalize / dns / http / http2 each carry their own copy).
+// ============================================================================
+
+/// Bridge an InspectApiRecord to its BaseApi head (base_api.h:74-:86). Slot
+/// map (the fl_api base head, file_log.cc:296-:306): plugin_type=
+/// PT_INSPECTOR (cc:297), size=the 152 probe pin (cc:298, never Rust
+/// size_of), api_version=INSAPI_VERSION (cc:299), version (cc:300), features
+/// API_RESERVED=0 (cc:301), options: API_OPTIONS=0 (cc:302) -> None (the load
+/// walk never dereferences the C string; register_plugin
+/// plugin_manager.rs:937-:940 reads name/type only), name=MODULE_NAME
+/// "file_log" (cc:304), help=MODULE_HELP "log file event to file.log"
+/// (cc:305). NOTE: unlike the dns/http/http2 records, these two seats carry
+/// API_RESERVED (0) at the features seat, NOT PLUGIN_SO_RELOAD — the bridge
+/// copies `r.features` verbatim, so the ground value rides through.
+pub const fn inspector_record_to_base_api(r: &InspectApiRecord) -> BaseApi {
+    BaseApi {
+        plugin_type: PlugType::PtInspector,
+        size: r.size as u32,
+        api_version: r.api_version,
+        version: r.version,
+        features: r.features,
+        options: None, // file_log.cc:302 API_OPTIONS=0 -> None (packet_capture.rs:843)
+        name: Some(r.name),
+        help: Some(r.help),
+    }
+}
+
+/// file_log.cc:324-:329 `const BaseApi* sin_file[] = { &fl_api.base,
+/// sin_file_flow, nullptr };` as 'static storage: PluginManager stores the
+/// api pointer long-term (plugin_manager.rs:962), so the load face must point
+/// at 'static storage, not a call-local Vec (the dns_api.rs:157 /
+/// http_api.rs:183 / http2_api.rs:219 precedent). TWO real entries (the
+/// ground cc:326 `&fl_api.base,` + cc:327 `sin_file_flow,`); the cc:328
+/// `nullptr` terminator rides the slice length (the 19p posture).
+static SIN_FILE_STORAGE: [BaseApi; 2] = [
+    inspector_record_to_base_api(&FL_API),
+    inspector_record_to_base_api(&super::file_inspect::SIN_FILE_FLOW),
+];
+
+/// The load face storage: the file_log.cc:326-:327 `&fl_api.base,` +
+/// `sin_file_flow,` heads (sin_file_flow = &file_inspect_api.base,
+/// file_inspect.cc:175).
+static SIN_FILE_REFS: [&'static BaseApi; 2] = [&SIN_FILE_STORAGE[0], &SIN_FILE_STORAGE[1]];
+
+/// file_log.cc:324-:329 `sin_file[]` as the loader consumes it —
+/// service_inspectors.cc:90 `PluginManager::load_plugins(sin_file);`. TWO
+/// real heads ([0]=file_log FL_API, [1]=file_inspect SIN_FILE_FLOW, the
+/// cc:327 `sin_file_flow` = file_inspect.cc:175 `&file_inspect_api.base`);
+/// the cc:328 `nullptr` terminator is implicit in the slice length (the 19p
+/// posture; the dns_api.rs:167 / http_api.rs:193 precedent).
+pub fn sin_file() -> &'static [&'static BaseApi] {
+    &SIN_FILE_REFS
 }
 
 // ==================================================================
